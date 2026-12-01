@@ -33,6 +33,11 @@ data class CatalogSource(
 
     companion object {
         const val HUB = "firmwarehub"
+        const val MVAVE_OPEN = "mvave-open"
+        val mvaveOpen get() = CatalogSource(MVAVE_OPEN, "M-VAVE OPEN", "https://open.m-vave.com/",
+            enabled = true, builtin = true, intervalHours = 24, packageScopes = setOf(
+                "https://open.m-vave.com/assets/fm1/",
+                "https://open.m-vave.com/releases/smk37/"))
         const val HOUR = 3_600_000L
         val hub get() = CatalogSource(HUB, "The Firmware Hub", "https://thefirmwarehub.com/catalog.json",
             enabled = true, builtin = true, intervalHours = 24, artworkScopes = setOf("https://thefirmwarehub.com/"))

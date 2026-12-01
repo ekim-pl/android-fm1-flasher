@@ -39,6 +39,7 @@ Keep power and USB connections stable throughout installation. A normal firmware
 
 ## Firmware sources — third-party, untrusted content
 
+- **[M-VAVE OPEN](https://open.m-vave.com/)** is enabled by default on Android. Its reviewed catalog ships with the app and lists FM-1 OPEN V14 and SMK-37 Pro / Elite OPEN V01. Package downloads come directly from the official workbenches. Catalog revisions are delivered with app updates.
 - **[The Firmware Hub](https://thefirmwarehub.com):** the built-in catalog, enabled by default.
 - **[Awesome FM-1](https://github.com/ekim-pl/awesome-fm1):** a community directory of firmware projects, available as an optional source.
 - **Your own sources:** add supported HTTPS catalogs, GitHub repositories with firmware releases or direct `.fwsc` links in **Settings → Firmware sources**. Private sources can use authentication.

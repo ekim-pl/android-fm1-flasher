@@ -13,7 +13,7 @@ import java.util.concurrent.locks.ReentrantLock
 /** Shared by foreground tasks and WorkManager. No background import during a flash. */
 object CatalogOperations { val lock = ReentrantLock() }
 
-class CatalogDatabase(internal val context: Context, name: String = "firmware-library.db") : SQLiteOpenHelper(context, name, null, 3) {
+class CatalogDatabase(internal val context: Context, name: String = "firmware-library.db") : SQLiteOpenHelper(context, name, null, 4) {
     override fun onConfigure(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE sources (id TEXT PRIMARY KEY, url TEXT NOT NULL UNIQUE, json TEXT NOT NULL)")
@@ -23,9 +23,12 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
         db.execSQL("CREATE TABLE app_settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
         db.execSQL("CREATE INDEX package_hash ON downloaded_packages(sha256)")
         listOf(CatalogSource.hub, CatalogSource.awesome.copy(intervalHours = BuildConfig.DEFAULT_SOURCE_REFRESH_HOURS)).forEach { putSource(db, it) }
+        addOpenSource(db)
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        check(oldVersion in 1..2 && newVersion == 3) { "Unsupported database migration $oldVersion → $newVersion" }
+        check(oldVersion in 1..3 && newVersion == 4) { "Unsupported database migration $oldVersion → $newVersion" }
+        addOpenSource(db)
+        if (oldVersion >= 3) return
         val preset = CatalogSource.awesome
         val source = db.rawQuery("SELECT json FROM sources WHERE id=?", arrayOf(preset.id)).use { cursor ->
             if (cursor.moveToFirst()) sourceFromJson(JSONObject(cursor.getString(0))) else null
@@ -36,6 +39,17 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
                 name = if (oldVersion == 1 && source.name == "awesome-fm1") preset.name else source.name,
                 packageScopes = if (source.packageScopes == previousScopes) preset.packageScopes else source.packageScopes))
         }
+    }
+
+    private fun addOpenSource(db: SQLiteDatabase) {
+        val preset = CatalogSource.mvaveOpen
+        val existing = db.rawQuery("SELECT url FROM sources", null).use { cursor ->
+            buildSet { while (cursor.moveToNext()) add(cursor.getString(0)) }
+        }
+        // Keep any user-created subscription at the publisher's homepage, including its settings.
+        val url = generateSequence(0) { it + 1 }.map { if (it == 0) preset.url else "${preset.url}?catalog=mvave-open-$it" }
+            .first { it !in existing }
+        putSource(db, preset.copy(url = url))
     }
 
     fun <T> transaction(action: () -> T): T {
@@ -122,7 +136,7 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
         putSource(s.copy(enabled = false, deleted = true, revision = s.revision + 1))
     }
     fun restoreDefaults() = transaction {
-        listOf(CatalogSource.hub, CatalogSource.awesome.copy(intervalHours = BuildConfig.DEFAULT_SOURCE_REFRESH_HOURS)).forEach { default ->
+        listOf(CatalogSource.hub, CatalogSource.awesome.copy(intervalHours = BuildConfig.DEFAULT_SOURCE_REFRESH_HOURS), CatalogSource.mvaveOpen).forEach { default ->
             val s = source(default.id)
             putSource(s.copy(enabled = default.enabled, intervalHours = default.intervalHours,
                 packageScopes = default.packageScopes, artworkScopes = default.artworkScopes, authMethod = HttpAuthMethod.NONE,

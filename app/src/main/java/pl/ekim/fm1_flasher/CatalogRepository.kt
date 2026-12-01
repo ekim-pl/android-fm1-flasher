@@ -34,7 +34,9 @@ class CatalogRepository(private val database: CatalogDatabase,
                 val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.MINUTES.toNanos(2)
                 val initialHeaders = CatalogSync.headers(original) + if (attempted.provider == CatalogProviderType.REPO_URL)
                     mapOf("Accept" to "application/vnd.github+json", "X-GitHub-Api-Version" to "2026-03-10") else emptyMap()
-                val response = fetch(attempted, initialHeaders)
+                val response = if (original.builtin && original.id == CatalogSource.MVAVE_OPEN) {
+                    database.context.assets.open("mvave-open.json").use { CatalogResponse(200, it.readBytes()) }
+                } else fetch(attempted, initialHeaders)
                 if (response.code !in listOf(200, 304)) {
                     val current = database.source(original.id)
                     if (current.revision == original.revision) database.putSource(current.copy(
