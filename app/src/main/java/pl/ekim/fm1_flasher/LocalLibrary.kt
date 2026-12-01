@@ -166,7 +166,7 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
                 (0 until kinds.length()).map { kinds.getString(it) }.toSet(), json.optString("date"), optional("cardUrl"),
                 json.optString("sourceId", CatalogSource.HUB), optional("site"), json.optString("originalJson"))
             require(entry.id.length in 1..256 && (entry.repo.isEmpty() || CatalogParser.validRepo(entry.repo)) &&
-                Regex("[0-9a-f]{64}").matches(entry.sha256) && (allowUnsupported || Regex("FM-1_[0-9]{1,16}").matches(entry.product))) { invalid(msg(R.string.package_metadata_invalid)) }
+                Regex("[0-9a-f]{64}").matches(entry.sha256) && (allowUnsupported || FirmwareIdentity.fromProduct(entry.product) != null)) { invalid(msg(R.string.package_metadata_invalid)) }
             return entry
         }
     }

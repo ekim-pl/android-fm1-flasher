@@ -1,9 +1,33 @@
 package pl.ekim.fm1_flasher
 
 
+enum class InstrumentModel(val productName: String) {
+    FM1("FM-1"), SMK37_PRO("SMK-37 Pro"), SMK37_ELITE("SMK-37 Elite");
+
+    companion object {
+        fun named(name: String) = entries.find { it.productName == name }
+    }
+}
+
 data class FirmwareIdentity(val model: String, val version: String) {
+    companion object {
+        private val versionDigits = Regex("[0-9]{1,16}")
+
+        fun fromProduct(product: String): FirmwareIdentity? {
+            val model = InstrumentModel.named(product.substringBefore('_')) ?: return null
+            val version = product.substringAfter('_', "")
+            return if (versionDigits.matches(version)) FirmwareIdentity(model.productName, version) else null
+        }
+    }
+
     val isLoader get() = model.startsWith("ota-", ignoreCase = true)
     val baseModel get() = if (isLoader) model.substring(4) else model
+    val reportedModel get() = InstrumentModel.named(baseModel)
+    // MBOOT reports Pro for both variants. A direct loader session cannot establish a variant.
+    val instrumentModel get() = reportedModel.takeUnless { isLoader && it != InstrumentModel.FM1 }
+
+    val supportsFirmwareInstall get() = instrumentModel == InstrumentModel.FM1
+
     fun sameAs(other: FirmwareIdentity) = model == other.model &&
         version.trimStart('0') == other.version.trimStart('0')
     override fun toString() = "${model}_$version"
@@ -77,6 +101,10 @@ object Protocol {
     fun identity(packet: ByteArray): FirmwareIdentity? {
         val payload = payload(packet, 0x11)?.takeIf { it.size == 27 } ?: return null
         val plain = payload.latin1().trimEnd('\u0000')
+        val isOta = plain.startsWith("ota-")
+        FirmwareIdentity.fromProduct(plain.removePrefix("ota-"))?.let {
+            return if (isOta) it.copy(model = "ota-${it.model}") else it
+        }
         val match = Regex("([A-Za-z0-9-]+)_([0-9]{1,16})").matchEntire(plain)
         if (match != null) return FirmwareIdentity(match.groupValues[1], match.groupValues[2])
         // Older stock firmware includes a second identity field with ASCII '0' subtracted.

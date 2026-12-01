@@ -189,7 +189,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
                 monitor.stopMonitor(); val port = refreshPorts().singleOrNull { it.appPort().id == action.id } ?: failed(msg("usb_port_gone"))
                 state.update { it.copy(target = null, identity = null, chip = FlashChip.UNKNOWN) }
                 val identity = midi.open(port).use { FlashSession({ _, _ -> error("Identity never reconnects") }, { _, _ -> }).identify(it) }
-                check(identity.baseModel == "FM-1") { failed(msg("wrong_device_identity", identity)) }
+                check(identity.reportedModel != null) { failed(msg("wrong_device_identity", identity)) }
                 check(port in refreshPorts()) { failed(msg("usb_port_gone")) }
                 state.update { it.copy(target = port.appPort(), identity = identity) }; report(msg("connected_only", port.label, identity))
             }

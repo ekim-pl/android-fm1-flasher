@@ -307,7 +307,7 @@ fun FlasherApp(backend: AppBackend) {
         if (recovery) AppDialog(text("recovery_title"), { recovery = false }, text("close")) {
             Text(text("recovery_help"))
             if (state.usbRecovery && state.experimental) {
-                Button({ confirmation = AppAction(AppActionKind.RECOVERY_ENTER, state.target?.id.orEmpty()) to msg("recovery_enter_confirm", state.target?.label.orEmpty()) }, enabled = !state.busy && state.identity?.isLoader == false) { Text(text("recovery_enter")) }
+                Button({ confirmation = AppAction(AppActionKind.RECOVERY_ENTER, state.target?.id.orEmpty()) to msg("recovery_enter_confirm", state.target?.label.orEmpty()) }, enabled = !state.busy && state.identity?.supportsFirmwareInstall == true && state.identity?.isLoader == false) { Text(text("recovery_enter")) }
                 Button({ send(AppActionKind.RECOVERY_BACKUP) }, enabled = !state.busy) { Text(text("recovery_backup")) }
                 Button({ send(AppActionKind.RECOVERY_PREPARE) }, enabled = !state.busy) { Text(text("recovery_prepare")) }
                 state.recovery?.let { plan -> Button({ confirmation = AppAction(AppActionKind.RECOVERY_WRITE, plan.token) to plan.confirmation }, enabled = !state.busy) { Text(text("recovery_write_plan")) } }
@@ -358,7 +358,10 @@ private fun title(entry: CatalogEntry, language: String) = if (entry.stock) reso
             Choice(text("select_device_accessibility"), state.ports.firstOrNull { it.id == port }?.label ?: text("select_port"), state.ports.map { it.id to it.label }, { port = it }, enabled = !state.busy)
             Button({ send(AppAction(AppActionKind.CONNECT, port)) }, enabled = !state.busy && state.ports.any { it.id == port }) { Text(text("connect_selected")) }
             Text(state.target?.let { text("connected_identity", it.label, state.identity ?: text("identity_waiting")) } ?: text("connect_otg", state.ports.size))
-            Choice(text("flash_chip_label"), text(state.chip.labelKey), FlashChip.entries.map { it.name to text(it.labelKey) }, { send(AppAction(AppActionKind.CHIP, it)) }, enabled = !state.busy && state.identity != null)
+            if (state.identity?.supportsFirmwareInstall == false) {
+                Text(text(if (state.identity?.isLoader == true) "smk_loader_read_only" else "smk_read_only"))
+            }
+            Choice(text("flash_chip_label"), text(state.chip.labelKey), FlashChip.entries.map { it.name to text(it.labelKey) }, { send(AppAction(AppActionKind.CHIP, it)) }, enabled = !state.busy && state.identity?.supportsFirmwareInstall == true)
             Text(text("flash_chip_help"), style = MaterialTheme.typography.bodySmall)
             if (state.experimental && state.usbRecovery) {
                 TextButton({ send(AppAction(AppActionKind.DETECT)) }, enabled = !state.busy) { Text(text("detect_chip")) }
@@ -371,9 +374,9 @@ private fun title(entry: CatalogEntry, language: String) = if (entry.stock) reso
             Text(text(if (state.ready == null) "choose_downloaded_help" else if (state.chip.allows(state.ready)) "saved_ready" else "chip_not_supported"))
             val ready = state.ready; val target = state.target
             if (state.fleetAvailable) Text(text("fleet_legacy_queue")) else Button({ if (ready != null && target != null) confirm(AppAction(AppActionKind.FLASH, target.id, ready.sha256), msg("flash_confirmation", target.label, state.identity ?: "", title(ready, language), ready.version, ready.product)) },
-                enabled = !state.busy && ready != null && target != null && state.identity != null && state.ports.any { it.id == target.id } && state.chip.allows(ready) && state.downloads.any { it.entry.key == ready.key && it.entry.sha256 == ready.sha256 }) { Text(text("install_selected")) }
+                enabled = !state.busy && ready != null && target != null && state.identity?.supportsFirmwareInstall == true && state.ports.any { it.id == target.id } && state.chip.allows(ready) && state.downloads.any { it.entry.key == ready.key && it.entry.sha256 == ready.sha256 }) { Text(text("install_selected")) }
             if (ready != null && target != null && state.chip.canForce(ready)) {
-                OutlinedButton({ forceDialog = true }, enabled = !state.busy && state.identity != null && state.ports.any { it.id == target.id }) { Text(text("force_unknown")) }
+                OutlinedButton({ forceDialog = true }, enabled = !state.busy && state.identity?.supportsFirmwareInstall == true && state.ports.any { it.id == target.id }) { Text(text("force_unknown")) }
                 if (forceDialog) ForceUnknownDialog(language, "${target.label} · ${title(ready, language)} · ${ready.version}\nSHA-256 ${ready.sha256}", !state.busy, { forceDialog = false }) {
                     forceDialog = false
                     confirm(AppAction(AppActionKind.FLASH, target.id, ready.sha256, forceUnknown = true), msg("flash_confirmation", target.label, state.identity ?: "", title(ready, language), ready.version, ready.product))

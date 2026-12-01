@@ -65,7 +65,7 @@ class FlashSession(
         sessionDeadline = started + MAX_SESSION_MS
         try {
             val current = identify(link)
-            check(current.sameAs(expectedCurrent) && current.baseModel == image.identity.model) {
+            check(current.supportsFirmwareInstall && current.sameAs(expectedCurrent) && current.baseModel == image.identity.model) {
                 failed(msg("flash_identity_changed"))
             }
             var twoPassLoader = current.isLoader && current.version == "900"

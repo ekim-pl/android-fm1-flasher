@@ -95,6 +95,8 @@ import androidx.compose.ui.semantics.semantics
                 }, enabled = !state.busy) { Text(t("tools_open")) }
                 if (device.identity == null) {
                     Button({ send(AppAction(AppActionKind.CONNECT, portId)) }, enabled = !state.busy) { Text(t("fleet_identify")) }
+                } else if (device.identity?.supportsFirmwareInstall == false) {
+                    Text(t(if (device.identity?.isLoader == true) "smk_loader_read_only" else "smk_read_only"))
                 } else {
                     Choice(t("flash_chip_label"), t(device.chip.labelKey), FlashChip.entries.map { it.name to t(it.labelKey) },
                         { send(AppAction(AppActionKind.DEVICE_CHIP, device.id, it)) }, enabled = !state.busy && !pinned)

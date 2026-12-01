@@ -13,7 +13,7 @@ import java.util.concurrent.locks.ReentrantLock
 /** Shared by foreground tasks and WorkManager. No background import during a flash. */
 object CatalogOperations { val lock = ReentrantLock() }
 
-class CatalogDatabase(internal val context: Context, name: String = "firmware-library.db") : SQLiteOpenHelper(context, name, null, 2) {
+class CatalogDatabase(internal val context: Context, name: String = "firmware-library.db") : SQLiteOpenHelper(context, name, null, 3) {
     override fun onConfigure(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE sources (id TEXT PRIMARY KEY, url TEXT NOT NULL UNIQUE, json TEXT NOT NULL)")
@@ -25,12 +25,17 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
         listOf(CatalogSource.hub, CatalogSource.awesome.copy(intervalHours = BuildConfig.DEFAULT_SOURCE_REFRESH_HOURS)).forEach { putSource(db, it) }
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        check(oldVersion == 1 && newVersion == 2) { "Unsupported database migration $oldVersion → $newVersion" }
+        check(oldVersion in 1..2 && newVersion == 3) { "Unsupported database migration $oldVersion → $newVersion" }
         val preset = CatalogSource.awesome
         val source = db.rawQuery("SELECT json FROM sources WHERE id=?", arrayOf(preset.id)).use { cursor ->
             if (cursor.moveToFirst()) sourceFromJson(JSONObject(cursor.getString(0))) else null
         }
-        if (source?.builtin == true && source.name == "awesome-fm1") putSource(db, source.copy(name = preset.name))
+        if (source?.builtin == true) {
+            val previousScopes = setOf("https://shrub.audio/editor/firmware/")
+            putSource(db, source.copy(
+                name = if (oldVersion == 1 && source.name == "awesome-fm1") preset.name else source.name,
+                packageScopes = if (source.packageScopes == previousScopes) preset.packageScopes else source.packageScopes))
+        }
     }
 
     fun <T> transaction(action: () -> T): T {

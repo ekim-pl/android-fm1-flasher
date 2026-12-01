@@ -38,7 +38,8 @@ data class CatalogSource(
             enabled = true, builtin = true, intervalHours = 24, artworkScopes = setOf("https://thefirmwarehub.com/"))
         val awesome get() = CatalogSource("awesome-fm1", "Awesome FM-1",
             "https://raw.githubusercontent.com/ekim-pl/awesome-fm1/main/catalog.json", builtin = true,
-            packageScopes = setOf("https://shrub.audio/editor/firmware/"))
+            packageScopes = setOf("https://shrub.audio/editor/firmware/",
+                "https://raw.githubusercontent.com/m-vave/smk37_open/b2d6bcbcd724adb13bcf85e44cfa16bb2c8153a8/sdk/firmware/"))
         fun key(source: String, id: String) = "$source/$id"
     }
 }

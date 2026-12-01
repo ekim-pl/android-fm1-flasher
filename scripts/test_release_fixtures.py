@@ -10,7 +10,7 @@ from release_fixtures import HttpsRedirect, fixtures, prepare, validate, verify
 
 class ReleaseFixtureTest(unittest.TestCase):
     def test_official_fixture_manifest_has_both_versions(self):
-        self.assertEqual({v['product'] for v in fixtures().values()}, {'FM-1_015', 'FM-1_016'})
+        self.assertEqual({v['product'] for v in fixtures().values()}, {'FM-1_015', 'FM-1_016', 'SMK-37 Pro_016', 'SMK-37 Elite_016'})
 
     def test_download_validates_bytes_and_uses_verified_cache(self):
         raw = b'x' * 960

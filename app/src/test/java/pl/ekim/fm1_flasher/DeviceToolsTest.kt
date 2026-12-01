@@ -20,7 +20,7 @@ internal class DeviceToolsTest {
         if (open) {
             "AC79BLID".toByteArray().copyInto(payload, 64)
             ByteArray(8).also { "fm1".toByteArray().copyInto(it) }.copyInto(payload, 72)
-            ByteArray(32).also { "2.4-test".toByteArray().copyInto(it) }.copyInto(payload, 80)
+            ByteArray(32).also { "3.0-cd3eecf".toByteArray().copyInto(it) }.copyInto(payload, 80)
         }
         return ByteArray(16).also {
             put(it, 0, 1, 2); put(it, 2, payload.size.toLong(), 2); put(it, 8, 16, 4)
@@ -77,7 +77,7 @@ internal class DeviceToolsTest {
     @Test fun bootPreviewChangesOnlyBootAndKeepsKeyRecord() {
         val before = image(); val plan = plan(before); val target = plan.targetImage()
         FlashLayout.checkBoot(target)
-        assertEquals("2.4-test", FlashLayout.bootIdentity(FlashLayout.storedBoot(target))!!.second)
+        assertEquals("3.0-cd3eecf", FlashLayout.bootIdentity(FlashLayout.storedBoot(target))!!.second)
         assertArrayEquals(before.copyOfRange(0x3900, 0x3922), target.copyOfRange(0x3FA0, 0x3FC2))
         assertArrayEquals(before.copyOfRange(0x4000, before.size), target.copyOfRange(0x4000, target.size))
         for (address in listOf(-4096, 1, 0x4000, 0xFF000)) assertThrows(IllegalArgumentException::class.java) { plan.checkSector(address) }

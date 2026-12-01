@@ -49,7 +49,7 @@
     <string name="tools_region_reserved">已声明数据</string>
     <string name="tools_region_boot">引导程序 / 配置</string>
     <string name="tools_region_factory">出厂密钥 / MAC（受保护）</string>
-    <string name="tools_op_mboot">安装 m-bootloader 2.4</string>
+    <string name="tools_op_mboot">安装 m-bootloader 3.0</string>
     <string name="tools_op_stock_boot">恢复原厂引导程序（V15）</string>
     <string name="tools_op_firmware">通过 ROM 安装固件</string>
     <string name="tools_op_restore">恢复备份；保留引导程序</string>
