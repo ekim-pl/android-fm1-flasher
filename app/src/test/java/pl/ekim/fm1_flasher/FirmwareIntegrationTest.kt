@@ -15,6 +15,16 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
         return FirmwarePackage.parse(raw, item.getString("sha256"), item.getString("product"))
     }
 
+    @Test fun officialSmkPackagesHaveDistinctProductsAndLayouts() {
+        for ((key, model, markers) in listOf(
+            Triple("smk37-pro-v16", "SMK-37 Pro", 36), Triple("smk37-elite-v16", "SMK-37 Elite", 20)
+        )) {
+            val pkg = packageFor(key)
+            assertEquals(FirmwareIdentity(model, "016"), pkg.identity)
+            assertEquals(markers, pkg.rawSize - pkg.logical.size)
+        }
+    }
+
     override fun v15() = packageFor("v15")
     override fun operations(image: FirmwarePackage) = Recovery.operations
 
@@ -34,7 +44,7 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
         }
     }
     @Test fun deviceToolsParseOfficialLayoutsAndBuildBothBootTargets() {
-        val boot = File("src/main/assets/fm1-uboot-2.4.boot").readBytes()
+        val boot = File("src/main/assets/fm1-uboot-3.0.boot").readBytes()
         for (version in listOf("v15", "v16")) {
             val pkg = packageFor(version)
             val full = ByteArray(FlashLayout.SIZE) { -1 }.also { pkg.flashImage.copyInto(it) }
@@ -46,7 +56,7 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
             val info = DeviceDiagnostics(0x856014, 0x980F, full.size)
             val plan = FlashWritePlan.create(FlashOperation.MBOOT, full, info, boot, FirmwarePackage.sha256(boot))
             FlashLayout.checkBoot(plan.targetImage())
-            assertEquals("2.4-395e6cc", FlashLayout.bootIdentity(FlashLayout.storedBoot(plan.targetImage()))!!.second)
+            assertEquals("3.0-cd3eecf", FlashLayout.bootIdentity(FlashLayout.storedBoot(plan.targetImage()))!!.second)
             val raw = File(System.getProperty("fm1.fixtureDir"), "v15.fwsc").readBytes()
             val stock = FlashWritePlan.create(FlashOperation.STOCK_BOOT, plan.targetImage(), info, raw, FirmwarePackage.sha256(raw))
             FlashLayout.checkBoot(stock.targetImage())
@@ -54,7 +64,7 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
         }
     }
     @Test fun allDeviceToolsOperationsWriteAndVerifyOnBothSupportedChips() {
-        val boot = File("src/main/assets/fm1-uboot-2.4.boot").readBytes()
+        val boot = File("src/main/assets/fm1-uboot-3.0.boot").readBytes()
         val stock = File(System.getProperty("fm1.fixtureDir"), "v15.fwsc").readBytes()
         val firmware = File(System.getProperty("fm1.fixtureDir"), "v16.fwsc").readBytes()
         for (chip in listOf(0x856014L, 0xB36014L)) {
@@ -88,7 +98,7 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
             }
             val mboot = apply(FlashOperation.MBOOT, boot)
             assertArrayEquals(original.copyOfRange(FlashLayout.BOOT_END, original.size), mboot.copyOfRange(FlashLayout.BOOT_END, mboot.size))
-            assertEquals("2.4-395e6cc", FlashLayout.bootIdentity(FlashLayout.storedBoot(mboot))!!.second)
+            assertEquals("3.0-cd3eecf", FlashLayout.bootIdentity(FlashLayout.storedBoot(mboot))!!.second)
             val installed = apply(FlashOperation.FIRMWARE, firmware)
             val app = packageFor("v16").flashImage
             assertArrayEquals(mboot.copyOfRange(0, FlashLayout.BOOT_END), installed.copyOfRange(0, FlashLayout.BOOT_END))

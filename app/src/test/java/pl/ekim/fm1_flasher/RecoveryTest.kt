@@ -55,6 +55,21 @@ internal open class RecoveryTest {
         assertTrue(flash.erased.isEmpty())
         assertEquals(backup, store.list().single())
     }
+    @Test fun smkRomBackupIsReadOnlyEvenWithAKnownStockBoot() {
+        val pkg = v15()
+        val flash = Flash().apply {
+            pkg.flashImage.copyInto(bytes)
+            flashId = 0xEB6014
+        }
+        val store = store()
+        val backup = Recovery.backup(flash, store, silent)
+        assertArrayEquals(flash.bytes, store.load(backup))
+        assertThrows(IllegalStateException::class.java) {
+            operations(pkg).plan(backup, store, pkg, "smk", 1, "v15")
+        }
+        assertTrue(flash.erased.isEmpty())
+    }
+
     @Test fun unstableReadDoesNotPublishBackup() {
         val flash = Flash().apply { changeOnSecondRead = true }; val store = store()
         assertThrows(IllegalStateException::class.java) { Recovery.backup(flash, store, silent) }

@@ -44,7 +44,8 @@ class MbootClient(private val link: MidiConnection, private val now: () -> Long 
             val version = body.copyOfRange(28, body.lastIndex)
             require(version.isNotEmpty() && version.all { it.toInt() in 32..126 })
             return DeviceDiagnostics(Protocol.uint(body, 14, 4), Protocol.uint(body, 8, 2).toInt(), capacity.toInt(),
-                DeviceDiagnostics.uid(body.copyOfRange(18, 26)), version.decodeToString(), "MIDI")
+                DeviceDiagnostics.uid(body.copyOfRange(18, 26)), version.decodeToString(), "MIDI",
+                if (body[6].toInt() == 1) MbootKind.BOOTLOADER else MbootKind.RAM_STAGE, body[7].toInt() and 255)
         }
     }
 }

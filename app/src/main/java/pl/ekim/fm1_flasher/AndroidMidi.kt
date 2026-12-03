@@ -68,9 +68,17 @@ class AndroidMidi(private val manager: MidiManager?, private val main: Handler) 
         check(devices().any { it.endpoint == target.endpoint }) { synchronized(lock) { opened?.close() }; failed(msg(R.string.usb_port_gone)) }
         val device = synchronized(lock) { opened } ?: failed(msg(R.string.midi_busy))
         try {
-            check(target.info.inputPortCount == 1 && target.info.outputPortCount == 1) { failed(msg("fleet_ports_ambiguous")) }
-            val inputIndex = target.info.ports.first { it.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }.portNumber
-            val outputIndex = target.info.ports.first { it.type == MidiDeviceInfo.PortInfo.TYPE_OUTPUT }.portNumber
+            fun portNumber(type: Int): Int {
+                val ports = target.info.ports.filter { it.type == type }
+                // Stock SMK exposes several MIDI ports. Only its uniquely named Private pair serves updates.
+                val port = ports.singleOrNull() ?: ports.singleOrNull {
+                    val name = it.name.orEmpty()
+                    name.startsWith("SMK-37 ", ignoreCase = true) && name.endsWith(" Private", ignoreCase = true)
+                }
+                return port?.portNumber ?: failed(msg("fleet_ports_ambiguous"))
+            }
+            val inputIndex = portNumber(MidiDeviceInfo.PortInfo.TYPE_INPUT)
+            val outputIndex = portNumber(MidiDeviceInfo.PortInfo.TYPE_OUTPUT)
             val input = device.openInputPort(inputIndex) ?: failed(msg(R.string.midi_write_busy))
             try {
                 val output = device.openOutputPort(outputIndex) ?: failed(msg(R.string.midi_read_busy))

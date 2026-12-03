@@ -17,12 +17,20 @@ class FirmwarePackage private constructor(
                 invalid(msg("package_hash_mismatch"))
             }
             val product = productPrefix(raw)
-            require(product == expectedProduct && Regex("FM-1_[0-9]{1,16}").matches(product)) {
+            val identity = FirmwareIdentity.fromProduct(product)
+            require(product == expectedProduct && identity != null) {
                 invalid(msg("package_identity_invalid"))
             }
-            val logical = ByteArray(raw.size - 20)
-            repeat(20) { raw.copyInto(logical, it * 47, it * 48, it * 48 + 47) }
-            raw.copyInto(logical, 940, 960)
+            // The first eight UFW bytes precede the first interleave marker.
+            val imageSizeField = Protocol.uint(decrypt(raw.copyOfRange(0, 8)), 4, 4)
+            val markers = (raw.size - imageSizeField).toInt()
+            require(markers == 20 || (identity.model != "FM-1" && markers == 36)) { invalid(msg("ufw_invalid_list")) }
+            require(raw.size >= markers * 48 && (20 until markers).all { raw[it * 48 + 47] == 0x7D.toByte() }) {
+                invalid(msg("ufw_invalid_list"))
+            }
+            val logical = ByteArray(raw.size - markers)
+            repeat(markers) { raw.copyInto(logical, it * 47, it * 48, it * 48 + 47) }
+            raw.copyInto(logical, markers * 47, markers * 48)
             val header = decrypt(logical.copyOfRange(0, 64))
             require(crc16(header, 2, 64) == Protocol.uint(header, 0, 2).toInt()) { invalid(msg("ufw_header_crc")) }
             require(header.copyOfRange(16, 64).decodeToString().trimEnd('\u0000') == "AC791N") {
@@ -62,7 +70,7 @@ class FirmwarePackage private constructor(
                 if (name == "ota.bin" && type == 100 && size > 0) hasLoader = true
             }
             require(flashImage != null && hasLoader) { invalid(msg("ufw_missing_images")) }
-            return FirmwarePackage(FirmwareIdentity("FM-1", product.substringAfter('_')), logical, expectedHash.lowercase(), raw.size, checkNotNull(flashImage))
+            return FirmwarePackage(identity, logical, expectedHash.lowercase(), raw.size, checkNotNull(flashImage))
         }
 
         /** Identifies metadata only. Installation still requires parse() with the pinned hash. */

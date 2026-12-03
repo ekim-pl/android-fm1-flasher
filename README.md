@@ -39,11 +39,14 @@ Keep power and USB connections stable throughout installation. A normal firmware
 
 ## Firmware sources — third-party, untrusted content
 
+- **[M-VAVE OPEN](https://open.m-vave.com/)** is enabled by default on Android. Its reviewed catalog ships with the app and lists FM-1 OPEN V14 and SMK-37 Pro / Elite OPEN V01. Package downloads come directly from the official workbenches. Catalog revisions are delivered with app updates.
 - **[The Firmware Hub](https://thefirmwarehub.com):** the built-in catalog, enabled by default.
 - **[Awesome FM-1](https://github.com/ekim-pl/awesome-fm1):** a community directory of firmware projects, available as an optional source.
 - **Your own sources:** add supported HTTPS catalogs, GitHub repositories with firmware releases or direct `.fwsc` links in **Settings → Firmware sources**. Private sources can use authentication.
 
 Treat every source and firmware package as **untrusted third-party content**, including built-in catalogs. Inclusion is not an endorsement or a guarantee of safety. File-integrity checks do not prove an author's identity or firmware quality; check the publisher and hardware compatibility before installing. Unsafe or incompatible firmware can erase data or leave the instrument unable to boot. Read the [third-party firmware risk notice](docs/firmware-safety.md). Firmware retains its authors' licenses; The Firmware Hub catalog is credited under CC BY 4.0.
+
+SMK-37 Pro and Elite packages can be identified, verified and downloaded. Android supports full read-only backups over a responding MBOOT MIDI connection or supported USB ROM flash. SMK firmware installation, selective restore and bootloader writes await hardware acceptance. A direct SMK MBOOT connection can report Pro on either keyboard.
 
 ## Backups and experimental tools
 
@@ -51,7 +54,7 @@ On Android, open **Devices → MIDI and backups** for m-bootloader MIDI diagnost
 
 The experimental backup tool reads the **entire 1 MiB flash memory** of supported chips in USB ROM/download mode, compares two complete reads and stores the copy locally. You can export it as a ZIP archive. This is separate from downloading a firmware package.
 
-**Flash inspection and recovery** can install the bundled m-bootloader 2.4, restore the stock V15 bootloader, install compatible downloaded firmware over ROM, and restore a verified backup to the same device with or without its bootloader. Prepare a plan, export its new pre-write backup, then choose **Write reviewed plan** and confirm. Supported chips are Puya `0x856014` and UCUN `0xB36014`; factory key/MAC data are always preserved. The separate limited V15 application recovery remains available. Write verification does not establish a successful boot; the newly enabled operations still need physical acceptance testing.
+**Flash inspection and recovery** can install the bundled m-bootloader 3.0, restore the stock V15 bootloader, install compatible downloaded firmware over ROM, and restore a verified backup to the same device with or without its bootloader. Prepare a plan, export its new pre-write backup, then choose **Write reviewed plan** and confirm. Supported chips are Puya `0x856014` and UCUN `0xB36014`; factory key/MAC data are always preserved. The separate limited V15 application recovery remains available. Write verification does not establish a successful boot; the newly enabled operations still need physical acceptance testing.
 
 ## Acknowledgements
 

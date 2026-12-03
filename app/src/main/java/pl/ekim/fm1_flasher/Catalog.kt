@@ -31,7 +31,7 @@ object CatalogParser {
                 (repo.isEmpty() || validRepo(repo)) &&
                 Regex("[0-9a-f]{64}").matches(hash) && product.isNotBlank()) { invalid(msg(R.string.catalog_invalid)) }
             // Keep unsupported identities as non-flashable entries so they cannot masquerade as removals.
-            val supported = Regex("FM-1_[0-9]{1,16}").matches(product)
+            val supported = FirmwareIdentity.fromProduct(product) != null
             entries += CatalogEntry(
                 item.getString("id"), item.getString("name"), item.optString("author"), item.optString("what"),
                 item.optString("version"), repo, item.optional("tag"),
@@ -56,7 +56,7 @@ object CatalogParser {
             val product = stock.optString("product")
             require(Regex("[0-9a-f]{64}").matches(hash) && product.isNotBlank()) { invalid(msg(R.string.catalog_invalid)) }
             val pinned = source.id == CatalogSource.HUB && hash == Recovery.V15_PACKAGE && product == "FM-1_015"
-            val supported = Regex("FM-1_[0-9]{1,16}").matches(product)
+            val supported = FirmwareIdentity.fromProduct(product) != null
             val upstream = match?.let { "https://raw.githubusercontent.com/${it.groupValues[1]}/${it.groupValues[2]}/${it.groupValues[3]}" }
             entries.add(0, CatalogEntry("mvave-stock", "M‑VAVE · stock firmware", "M‑VAVE",
                 "Stock package declared by this catalog. Compatibility must be verified for these exact bytes.",

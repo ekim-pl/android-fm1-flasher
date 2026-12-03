@@ -66,7 +66,7 @@ object Recovery {
         store.save(readVerified(flash, report), flash.flashId, flash.chipKey, (flash as? UsbBootConnection)?.diagnostics)
 
     internal fun readVerified(flash: RecoveryFlash, report: (AppText, Int) -> Unit): ByteArray {
-        checkDevice(flash)
+        if (flash.flashId != 0xEB6014L || flash.chipKey != 0x980F) checkDevice(flash)
         val first = readAll(flash) { report(msg(R.string.recovery_read_first), it) }
         val second = readAll(flash) { report(msg(R.string.recovery_read_second), it) }
         check(first.contentEquals(second)) { failed(msg(R.string.recovery_reads_differ)) }
@@ -121,6 +121,7 @@ internal class RecoveryOperations(
              deviceName: String, deviceId: Int, packageId: String): RecoveryPlan {
         check(knownBoots.contains(backup.bootHash)) { failed(msg(R.string.recovery_unknown_boot)) }
         val before = store.load(backup)
+        check(backup.flashId != 0xEB6014L && !FlashLayout.hasSmkEvidence(before, backup.chipKey)) { failed(msg(R.string.recovery_unknown_device)) }
         return RecoveryPlan(UUID.randomUUID().toString(), backup, deviceName, deviceId, packageId, image.sha256,
             Recovery.changedSectors(before, region(image)).size)
     }
@@ -130,6 +131,7 @@ internal class RecoveryOperations(
         check(flash.flashId == plan.backup.flashId && flash.chipKey == plan.backup.chipKey &&
             image.sha256 == plan.packageHash && knownBoots.contains(plan.backup.bootHash)) { failed(msg(R.string.recovery_changed)) }
         val before = store.load(plan.backup)
+        check(!FlashLayout.hasSmkEvidence(before, flash.chipKey)) { failed(msg(R.string.recovery_unknown_device)) }
         val firmware = region(image)
         val current = Recovery.readAll(flash) { report(msg(R.string.recovery_recheck), it) }
         check(current.contentEquals(before)) { failed(msg(R.string.recovery_changed)) }

@@ -4,6 +4,26 @@ import kotlin.test.*
 
 
 class FirmwarePackageTest {
+    @Test fun smkStockPackagesPreserveProductAndLogicalImage() {
+        for ((model, blocks) in listOf("SMK-37 Pro" to 36, "SMK-37 Elite" to 20)) {
+            val product = "${model}_016"
+            val image = FirmwarePackage.inspect(testPackage(product, blocks))
+            assertEquals(product, image.identity.toString())
+            assertContentEquals(FirmwarePackage.inspect(testPackage()).logical, image.logical)
+            val packet = Protocol.frame(0x11, product.encodeToByteArray().copyOf(27))
+            assertEquals(image.identity, Protocol.identity(packet))
+        }
+    }
+
+    @Test fun rejectsCrossVariantIdentityAndCorruptExtendedInterleave() {
+        val raw = testPackage("SMK-37 Pro_016", 36)
+        assertFailsWith<IllegalArgumentException> {
+            FirmwarePackage.parse(raw, FirmwarePackage.sha256(raw), "SMK-37 Elite_016")
+        }
+        raw[35 * 48 + 47] = 0
+        assertFailsWith<IllegalArgumentException> { FirmwarePackage.inspect(raw) }
+    }
+
     @Test fun standardCrcVector() = assertEquals(0x31C3, FirmwarePackage.crc16("123456789".encodeToByteArray()))
 
     @Test fun parsesValidPackageAndStripsOnlyTwentyMarkers() {
@@ -28,7 +48,7 @@ class FirmwarePackageTest {
 }
 
 // Synthetic UFW fixture; contains no manufacturer firmware.
-internal fun testPackage(): ByteArray {
+internal fun testPackage(product: String = "FM-1_900", blocks: Int = 20): ByteArray {
     val logical = ByteArray(0x4404)
     fun put(offset: Int, value: Long, length: Int) = Protocol.little(value, length).copyInto(logical, offset)
     put(4, logical.size.toLong(), 4); put(8, 3, 2)
@@ -55,13 +75,12 @@ internal fun testPackage(): ByteArray {
     Protocol.little(FirmwarePackage.crc16(logical, 64, 304).toLong(), 2).copyInto(logical, 2)
     Protocol.little(FirmwarePackage.crc16(logical, 2, 64).toLong(), 2).copyInto(logical, 0)
     scramble(logical, 0, 64)
-    val product = "FM-1_900"
-    val raw = ByteArray(logical.size + 20)
-    repeat(20) { i ->
+    val raw = ByteArray(logical.size + blocks)
+    repeat(blocks) { i ->
         logical.copyInto(raw, i * 48, i * 47, i * 47 + 47)
         raw[i * 48 + 47] = if (i < product.length) (product[i].code + i + 1).toByte() else 125
     }
-    logical.copyInto(raw, 960, 940)
+    logical.copyInto(raw, blocks * 48, blocks * 47)
     return raw
 }
 

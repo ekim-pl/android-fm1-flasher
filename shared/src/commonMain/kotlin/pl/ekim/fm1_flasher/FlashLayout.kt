@@ -122,7 +122,7 @@ object FlashLayout {
         require(shortSupported || e.length > 96) { "Stock bootloader needs full configuration" }
     }
     fun installBoot(image: ByteArray, boot: ByteArray): ByteArray {
-        require(bootIdentity(boot)?.let { it.first == "fm1" && it.second.startsWith("2.4-") } == true) { "Unsupported bootloader" }
+        require(bootIdentity(boot)?.let { it.first == "fm1" && it.second == "3.0-cd3eecf" } == true) { "Unsupported bootloader" }
         require(boot.size <= 0x3FA0 - 0xA0)
         val table = bootTable(image)
         require(table.size >= 3 && table[0].name == "uboot.boot" && table[0].address == 0xA0)
@@ -151,6 +151,13 @@ object FlashLayout {
         checkBoot(area)
         return area
     }
+    fun hasSmkEvidence(image: ByteArray, key: Int): Boolean {
+        if (image.size != SIZE) return false
+        return image.copyOfRange(0xC1224, 0xC122C).contentEquals("trimdat\u0000".encodeToByteArray()) ||
+            image.copyOfRange(FACTORY, FACTORY + 8).contentEquals("TRIMCOPY".encodeToByteArray()) ||
+            runCatching { appTable(image, key).any { it.name == "USRTRIM" && it.address == 0xC1000 } }.getOrDefault(false)
+    }
+
     fun analyze(image: ByteArray, key: Int): Analysis {
         require(image.size == SIZE)
         val boot = runCatching { storedBoot(image) }.getOrNull()
@@ -193,12 +200,15 @@ object FlashLayout {
             regions += Region(sectors[start], start * SECTOR, end * SECTOR); start = end
         }
         return Analysis(regions, runCatching { checkApp(image, key) }.isSuccess, runCatching { checkBoot(image) }.isSuccess,
-            identity?.let { "m-bootloader ${it.second} (${it.first})" }, fm1, valid)
+            identity?.let { "m-bootloader ${it.second} (${it.first})" }, fm1 && !hasSmkEvidence(image, key), valid)
     }
 }
 
+enum class MbootKind { BOOTLOADER, RAM_STAGE }
+
 data class DeviceDiagnostics(val flashId: Long, val chipKey: Int, val capacity: Int,
-    val uid: String? = null, val loader: String? = null, val transport: String = "ROM") {
+    val uid: String? = null, val loader: String? = null, val transport: String = "ROM",
+    val mbootKind: MbootKind? = null, val mbootFlags: Int = 0) {
     companion object {
         fun uid(bytes: ByteArray): String? = bytes.takeIf { it.size == 8 && it.any { b -> b != 0.toByte() } && it.any { b -> b != (-1).toByte() } }
             ?.joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }

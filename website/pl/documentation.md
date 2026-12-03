@@ -86,7 +86,7 @@ Pasywny logger MIDI ma ograniczone bufory i wybrane wejścia. Zatrzymuje się au
 
 Włącz **Ustawienia → Funkcje eksperymentalne**, aby korzystać z diagnostyki, mapy sektorów, pełnych kopii, importu kopii i Loggera MIDI. Operacje ROM wymagają dokładnie jednego obsługiwanego FM-1 w trybie pobierania. Diagnostyka i kopie MBOOT wymagają wybranego urządzenia MIDI z obsługiwanym bootloaderem.
 
-Pięć operacji zapisu pozwala instalować m-bootloader 2.4, przywracać fabryczny bootloader V15, instalować zgodne pobrane firmware przez ROM oraz przywracać kopię tego samego urządzenia z bootloaderem lub bez niego. Wybierz operację, **Przygotuj plan zapisu**, **Eksportuj kopię sprzed zapisu**, następnie **Zapisz sprawdzony plan** i potwierdź. Samo przygotowanie niczego nie zapisuje. Klucz fabryczny i MAC są chronione; kopia musi odpowiadać tożsamości urządzenia. Aplikacja weryfikuje sektory i całą pamięć, ale nie sprawdza uruchomienia. Nowo włączone operacje wymagają jeszcze prób sprzętowych; błąd zapisu bootloadera może wymagać sprzętowego odzyskiwania.
+Pięć operacji zapisu pozwala instalować m-bootloader 3.0, przywracać fabryczny bootloader V15, instalować zgodne pobrane firmware przez ROM oraz przywracać kopię tego samego urządzenia z bootloaderem lub bez niego. Wybierz operację, **Przygotuj plan zapisu**, **Eksportuj kopię sprzed zapisu**, następnie **Zapisz sprawdzony plan** i potwierdź. Samo przygotowanie niczego nie zapisuje. Klucz fabryczny i MAC są chronione; kopia musi odpowiadać tożsamości urządzenia. Aplikacja weryfikuje sektory i całą pamięć, ale nie sprawdza uruchomienia. Nowo włączone operacje wymagają jeszcze prób sprzętowych; błąd zapisu bootloadera może wymagać sprzętowego odzyskiwania.
 
 <a id="building-and-testing"></a>
 ## Budowanie i testy
@@ -180,7 +180,7 @@ Historia zakończonych zadań jest domyślnie przechowywana przez 30 dni. W Usta
 
 Narzędzia ROM odczytują pełne 1 MiB dwukrotnie i zapisują kopię tylko przy zgodności odczytów. MBOOT MIDI dodatkowo sprawdza CRC32 urządzenia. Diagnostyka pokazuje ID pamięci, klucz układu, pojemność, wersję loadera i UID, jeśli dostępny. Klucz układu nie jest numerem seryjnym. Mapa przedstawia 256 sektorów po 4 KiB; nieznane miejsce nie oznacza wolnego obszaru.
 
-Importuj ZIP aplikacji lub wybierz razem BIN 1 MiB i jego plik JSON. Brak tożsamości lub metadanych integralności pozwala tylko na analizę. Instalacja firmware i fabrycznego bootloadera używa paczki wybranej w Bibliotece; przywracanie używa aktualnie analizowanej kopii. Bootloader 2.4 jest dołączony i sprawdzany hashem. Przywracanie fabrycznego bootloadera wymaga zatwierdzonej paczki V15 i obejmuje pełną konfigurację.
+Importuj ZIP aplikacji lub wybierz razem BIN 1 MiB i jego plik JSON. Brak tożsamości lub metadanych integralności pozwala tylko na analizę. Instalacja firmware i fabrycznego bootloadera używa paczki wybranej w Bibliotece; przywracanie używa aktualnie analizowanej kopii. Bootloader 3.0 jest dołączony i sprawdzany hashem. Przywracanie fabrycznego bootloadera wymaga zatwierdzonej paczki V15 i obejmuje pełną konfigurację.
 
 Obsługiwane ID pamięci to Puya `0x856014` i UCUN `0xB36014`, przy kluczu FM-1 i poprawnym układzie danych. Po przygotowaniu wyeksportuj nową kopię; anulowanie lub błąd eksportu nie odblokuje zapisu. Ponowne podłączenie lub zmiana wybranej paczki wymaga nowego planu. Przed kasowaniem aplikacja ponownie porównuje całą pamięć z kopią. Zapisuje wyłącznie zmienione sektory i zatrzymuje się po błędzie bez automatycznej próby ponowienia ani restartu. Wynik i kopia pozostają lokalnie.
 

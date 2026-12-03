@@ -18,7 +18,7 @@ internal object PackageUrlProvider : CatalogProvider {
         check(response.code == 200) { failed(msg(R.string.http_error, response.code)) }
         val image = FirmwarePackage.inspect(response.bytes)
         val entry = CatalogEntry("package", source.name, "", "", image.identity.version, "", null, null,
-            image.sha256, "FM-1_${image.identity.version}", source.packageChips[image.sha256] ?: "unknown", false, directUrl = source.url, sourceId = source.id, site = source.url)
+            image.sha256, image.identity.toString(), source.packageChips[image.sha256] ?: "unknown", false, directUrl = source.url, sourceId = source.id, site = source.url)
         return CatalogSnapshot(listOf(entry), image.identity.version, "", response.etag, response.modified)
     }
 }
@@ -71,9 +71,9 @@ internal object RepositoryUrlProvider : CatalogProvider {
                         val payload = get("https://api.github.com/repos/$repo/releases/assets/$id", headers)
                         check(payload.code in listOf(200, 206)) { failed(githubError(payload.code)) }
                         if (digest != null) { hash = digest; product = FirmwarePackage.productPrefix(payload.bytes) }
-                        else { check(payload.code == 200); val image = FirmwarePackage.inspect(payload.bytes); hash = image.sha256; product = "FM-1_${image.identity.version}" }
+                        else { check(payload.code == 200); val image = FirmwarePackage.inspect(payload.bytes); hash = image.sha256; product = image.identity.toString() }
                     }
-                    require(product.matches(Regex("FM-1_[0-9]{1,16}"))) { invalid(msg(R.string.package_identity_invalid)) }
+                    require((FirmwareIdentity.fromProduct(product) != null)) { invalid(msg(R.string.package_identity_invalid)) }
                     entries += CatalogEntry(id, asset.getString("name").removeSuffix(".fwsc"), repo.substringBefore('/'), release.optString("body").take(16384),
                         tag, repo, tag, id, hash, product, source.packageChips[hash] ?: "unknown", release.optBoolean("prerelease"), sourceId = source.id,
                         site = "https://github.com/$repo/releases", originalJson = asset.toString(), date = release.optString("published_at"))

@@ -33,12 +33,18 @@ data class CatalogSource(
 
     companion object {
         const val HUB = "firmwarehub"
+        const val MVAVE_OPEN = "mvave-open"
+        val mvaveOpen get() = CatalogSource(MVAVE_OPEN, "M-VAVE OPEN", "https://open.m-vave.com/",
+            enabled = true, builtin = true, intervalHours = 24, packageScopes = setOf(
+                "https://open.m-vave.com/assets/fm1/",
+                "https://open.m-vave.com/releases/smk37/"))
         const val HOUR = 3_600_000L
         val hub get() = CatalogSource(HUB, "The Firmware Hub", "https://thefirmwarehub.com/catalog.json",
             enabled = true, builtin = true, intervalHours = 24, artworkScopes = setOf("https://thefirmwarehub.com/"))
         val awesome get() = CatalogSource("awesome-fm1", "Awesome FM-1",
             "https://raw.githubusercontent.com/ekim-pl/awesome-fm1/main/catalog.json", builtin = true,
-            packageScopes = setOf("https://shrub.audio/editor/firmware/"))
+            packageScopes = setOf("https://shrub.audio/editor/firmware/",
+                "https://raw.githubusercontent.com/m-vave/smk37_open/b2d6bcbcd724adb13bcf85e44cfa16bb2c8153a8/sdk/firmware/"))
         fun key(source: String, id: String) = "$source/$id"
     }
 }

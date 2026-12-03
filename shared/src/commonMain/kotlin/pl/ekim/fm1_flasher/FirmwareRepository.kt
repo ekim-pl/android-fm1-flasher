@@ -72,7 +72,7 @@ object CatalogCodec {
         return entries to root.string("updated")
     }
     internal fun valid(id: String, repo: String, hash: String, product: String) = id.length in 1..256 &&
-        repo.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")) && hash.matches(Regex("[a-f0-9]{64}")) && product.matches(Regex("FM-1_[0-9]{1,16}"))
+        repo.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")) && hash.matches(Regex("[a-f0-9]{64}")) && (FirmwareIdentity.fromProduct(product) != null)
     internal fun encode(entry: CatalogEntry) = buildJsonObject {
         put("id", entry.id); put("name", entry.name); put("author", entry.author); put("description", entry.description)
         put("version", entry.version); put("repo", entry.repo); put("tag", entry.tag); put("assetId", entry.assetId)

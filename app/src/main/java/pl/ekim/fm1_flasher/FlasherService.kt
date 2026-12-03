@@ -370,7 +370,7 @@ class FlasherService : Service() {
             val measurement = analytics.begin(AnalyticsOperation.CONNECT)
             try {
                 val identity = midi.open(target).use { FlashSession({ _, _ -> failed(msg(R.string.not_applicable)) }, { _, _ -> }).identify(it) }
-                check(identity.baseModel == "FM-1") { failed(msg(R.string.wrong_device_identity, identity)) }
+                check(identity.reportedModel != null) { failed(msg(R.string.wrong_device_identity, identity)) }
                 fleet.identify(target.endpoint, identity, runCatching { target.usb.serialNumber }.getOrNull())
                 publishFleet()
                 update { it.copy(identity = identity, chip = fleet.devices.single { d -> d.endpoint == target.endpoint }.chip) }
@@ -470,7 +470,7 @@ class FlasherService : Service() {
     }
 
     fun removeSource(id: String) = libraryTask { database.removeSource(id); credentials.remove(id); publishLibrary(); restoreSelection() }
-    fun restoreSources() = libraryTask { database.restoreDefaults(); listOf(CatalogSource.HUB, "awesome-fm1").forEach { credentials.remove(it); sourceColors.set(it, null) }; refreshWhenIdle = true }
+    fun restoreSources() = libraryTask { database.restoreDefaults(); listOf(CatalogSource.HUB, "awesome-fm1", CatalogSource.MVAVE_OPEN).forEach { credentials.remove(it); sourceColors.set(it, null) }; refreshWhenIdle = true }
     fun configureSource(id: String?, name: String, url: String, hours: Int, packages: Set<String>, artwork: Set<String>,
                         checkNow: Boolean, provider: CatalogProviderType? = null, authentication: HttpCredentials? = null, packageChips: Map<String, String>? = null,
                         finished: (String?, AppText?) -> Unit) {
@@ -860,8 +860,8 @@ class FlasherService : Service() {
                             if (operation != null) {
                                 var savedInfo: DeviceDiagnostics? = null
                                 val input = when (operation) {
-                                    FlashOperation.MBOOT -> assets.open("fm1-uboot-2.4.boot").use { it.readBytes() }.also {
-                                        check(FirmwarePackage.sha256(it) == "677ae52a11721b1811b2688b45f6f0cfae51882810e0a4f4b409da08ce5b49e4")
+                                    FlashOperation.MBOOT -> assets.open("fm1-uboot-3.0.boot").use { it.readBytes() }.also {
+                                        check(FirmwarePackage.sha256(it) == "ea52dcec2658904c26fb3c9204dfa9437f094fbce341e0184af583954151e02d")
                                     }
                                     FlashOperation.STOCK_BOOT, FlashOperation.FIRMWARE -> {
                                         val selected = checkNotNull(snapshot.ready) { "Select a downloaded package" }

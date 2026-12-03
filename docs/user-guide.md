@@ -223,7 +223,7 @@ New backups retain flash UID and acquisition provenance; older backups still loa
 Importing or inspecting a backup never writes to the instrument.
 
 **Prepare write plan** first creates a new full backup and can show the
-changed sectors for installing m-bootloader 2.4, restoring stock V15 bootloader,
+changed sectors for installing m-bootloader 3.0, restoring stock V15 bootloader,
 installing the selected downloaded firmware over ROM, or restoring a same-device
 backup. Firmware operations use the package selected in Library; restore uses the
 backup currently inspected. The bootloader artifact is hash-pinned to its release.
