@@ -52,6 +52,7 @@ internal val androidResourceKeys = mapOf(
     R.string.tools_region_boot to "tools_region_boot",
     R.string.tools_region_factory to "tools_region_factory",
     R.string.tools_op_mboot to "tools_op_mboot",
+    R.string.tools_op_mboot_3 to "tools_op_mboot_3",
     R.string.tools_op_stock_boot to "tools_op_stock_boot",
     R.string.tools_op_firmware to "tools_op_firmware",
     R.string.tools_op_restore to "tools_op_restore",

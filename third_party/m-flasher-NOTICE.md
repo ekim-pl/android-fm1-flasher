@@ -24,6 +24,10 @@ revision 8fbece7348d758ac284325eed455781675ac95ff (formats.rs, boards.rs,
 sectormap.rs, ops.rs). Kotlin ports retain independent bounds and write-policy
 checks; this is not a claim of hardware validation.
 
+fm1-uboot-2.4.boot is unmodified fm1-uboot.boot from m-bootloader v2.4
+(2.4-395e6cc), MIT, Copyright (c) 2026 Julius Vitkauskas.
+SHA-256: 677ae52a11721b1811b2688b45f6f0cfae51882810e0a4f4b409da08ce5b49e4
+
 fm1-uboot-3.0.boot is unmodified fm1-uboot.boot from m-bootloader v3.0
 (3.0-cd3eecf), MIT, Copyright (c) 2026 Julius Vitkauskas.
 SHA-256: ea52dcec2658904c26fb3c9204dfa9437f094fbce341e0184af583954151e02d

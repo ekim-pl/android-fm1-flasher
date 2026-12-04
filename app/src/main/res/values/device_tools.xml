@@ -49,7 +49,8 @@
     <string name="tools_region_reserved">Declared data</string>
     <string name="tools_region_boot">Bootloader / configuration</string>
     <string name="tools_region_factory">Factory key / MAC (protected)</string>
-    <string name="tools_op_mboot">Install m-bootloader 3.0</string>
+    <string name="tools_op_mboot">Install m-bootloader 2.4 (FM-1)</string>
+    <string name="tools_op_mboot_3">Install m-bootloader 3.0 (experimental)</string>
     <string name="tools_op_stock_boot">Restore stock bootloader (V15)</string>
     <string name="tools_op_firmware">Install firmware over ROM</string>
     <string name="tools_op_restore">Restore backup; keep bootloader</string>

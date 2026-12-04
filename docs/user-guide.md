@@ -225,7 +225,7 @@ both together). Missing identity/checksum metadata permits inspection, not resto
 New backups retain flash UID and acquisition provenance; older backups still load.
 Importing or inspecting a backup never writes to the instrument.
 
-**Prepare write plan** first creates a pre-write backup. FM-1 plans offer the existing bootloader, compatible ROM firmware and backup operations. SMK-37 Pro and Elite V016 plans offer installation of the pinned SMK m-bootloader 3.0, restoration from a verified same-unit backup with or without its bootloader, and restoration of user data only. A boot-inclusive restore checks the stored bootloader and the device's chip-key record. A full SMK restore preserves BTIF, USRTRIM, factory USR, key/MAC and the boot area unless the bootloader was explicitly selected. The user-data operation is limited to VM and USRFLASH.
+**Prepare write plan** first creates a pre-write backup. FM-1 plans offer m-bootloader 2.4 by default, an experimental m-bootloader 3.0 option, compatible ROM firmware and backup operations. SMK-37 Pro and Elite V016 plans offer installation of the pinned SMK m-bootloader 3.0, restoration from a verified same-unit backup with or without its bootloader, and restoration of user data only. A boot-inclusive restore checks the stored bootloader and the device's chip-key record. A full SMK restore preserves BTIF, USRTRIM, factory USR, key/MAC and the boot area unless the bootloader was explicitly selected. The user-data operation is limited to VM and USRFLASH.
 
 After preparing, choose **Export the pre-write backup** and finish saving the ZIP.
 Cancellation or export failure leaves writing disabled. Review the operation and
@@ -268,7 +268,7 @@ For OPEN, completion requires the corresponding family code (Pro 8, Elite 9), th
 | Full 1 MiB image | Use **Read and back up ROM flash** after entering USB download mode. Use **Back up through MBOOT MIDI** if the current bootloader responds to the MBOOT handshake. Both compare two reads; MIDI also checks the device CRC32. |
 | Restore a V016 backup | Import and inspect the ZIP in **MIDI and backups**, enter ROM mode, and prepare the same-device restore. A recognized V016 layout, matching UID and protected factory data are required. Choose whether the backup's bootloader should also be restored. |
 | V016 settings and user data | In ROM tools, back up only user data and restore to the same keyboard with matching firmware. This covers the supported stock VM and USRFLASH partitions. |
-| Install m-bootloader | From ROM tools, choose **Install m-bootloader 3.0**, review the plan and export its pre-write backup. A recognized V016 image selects the SMK-37 3.0 binary. The plan preserves the chip-key record and limits writes to the boot area. |
+| Install m-bootloader | From ROM tools, choose **Install m-bootloader 3.0 (experimental)**, review the plan and export its pre-write backup. A recognized V016 image selects the SMK-37 3.0 binary. The plan preserves the chip-key record and limits writes to the boot area. |
 | OPEN workspace, voices and samples | In **MIDI and backups**, export the OPEN archive. It contains the current workspace, DX7 banks A–D and a separate audio sample bank. Load other saved projects one at a time to back them up. |
 | Restore OPEN files | Select **Restore OPEN backup** on the matching OPEN model and build. Confirm replacing the workspace and banks. Save the verified workspace to a project slot to retain it after reboot. Older banks above the 446,464-byte write limit must be reduced in the workbench first. |
 
