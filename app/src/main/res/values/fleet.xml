@@ -62,7 +62,7 @@
     <string name="device_tools_help">Read your FM-1 over MIDI or use USB download mode to detect its flash chip.</string>
     <string name="mode_midi">MIDI connection</string>
     <string name="mode_download">USB download mode</string>
-    <string name="mode_download_help">Switch a connected FM-1 from MIDI to USB download mode. This disconnects MIDI.</string>
+    <string name="mode_download_help">Switch a connected instrument from MIDI to USB download mode. This disconnects MIDI.</string>
     <string name="chip_result_title">Flash chip detected</string>
     <string name="tools_open">Modes / chip</string>
     <string name="mode_current">Current MIDI device: %1$s</string>

@@ -62,9 +62,9 @@
     <string name="tools_backup_data">Utwórz kopię banków i danych użytkownika</string>
     <string name="tools_user_data">Kopia danych użytkownika</string>
     <string name="tools_op_restore_data">Przywróć banki i dane użytkownika</string>
-    <string name="tools_restore_data_help">Kopia obejmuje dostępne ustawienia, brzmienia, sekwencje i presety. Przywracanie wymaga tego samego FM-1 i zgodnego firmware.</string>
+    <string name="tools_restore_data_help">Kopia obejmuje dane użytkownika FM-1 lub fabrycznego SMK-37 V016. Przywracaj na tym samym instrumencie ze zgodnym firmware.</string>
     <string name="tools_confirm_data">Przywrócić banki i dane użytkownika w tym instrumencie? Nie odłączaj zasilania ani USB.</string>
-    <string name="tools_rom_help">Aby wykonać kopię lub odzyskać dane przez USB, podłącz jeden FM-1 w trybie download.</string>
+    <string name="tools_rom_help">Aby wykonać kopię lub odzyskać dane przez USB, podłącz jeden wspierany instrument w trybie download.</string>
     <string name="tools_saved_backups">Zapisane kopie</string>
     <string name="tools_full_backup">Pełna kopia pamięci</string>
     <string name="tools_hide_details">Ukryj szczegóły</string>

@@ -118,11 +118,14 @@ object FlashLayout {
         require(FirmwarePackage.crc16(config) == e.crc && FirmwarePackage.crc16(config, 0, 32) == number(config, 32, 2).toInt()) { "Boot configuration or key checksum failed" }
         val identity = bootIdentity(boot)
         val version = identity?.second?.substringBefore('-')?.split('.')?.mapNotNull { it.toIntOrNull() }
-        val shortSupported = identity?.first == "fm1" && version?.size == 2 && (version[0] > 1 || version[0] == 1 && version[1] >= 4)
+        val shortSupported = identity?.first in setOf("fm1", "smk37") && version?.size == 2 && (version[0] > 1 || version[0] == 1 && version[1] >= 4)
         require(shortSupported || e.length > 96) { "Stock bootloader needs full configuration" }
     }
-    fun installBoot(image: ByteArray, boot: ByteArray): ByteArray {
-        require(bootIdentity(boot)?.let { it.first == "fm1" && it.second == "3.0-cd3eecf" } == true) { "Unsupported bootloader" }
+    fun installBoot(image: ByteArray, boot: ByteArray): ByteArray = installBoot(image, boot, smk = false)
+
+    internal fun installBoot(image: ByteArray, boot: ByteArray, smk: Boolean): ByteArray {
+        val board = if (smk) "smk37" else "fm1"
+        require(bootIdentity(boot) == (board to "3.0-cd3eecf")) { "Unsupported bootloader" }
         require(boot.size <= 0x3FA0 - 0xA0)
         val table = bootTable(image)
         require(table.size >= 3 && table[0].name == "uboot.boot" && table[0].address == 0xA0)
@@ -199,8 +202,8 @@ object FlashLayout {
             for (e in regions) mark(names[e.name]?.let { "tools_region_$it" } ?: "tools_region_reserved", e.address, e.address + e.length)
             val stock = regions.any { it.name == "VM" && it.address == 0x93000 } && regions.any { it.name == "USR" && it.address == 0xEA000 }
             val v16 = regions.any { it.name == "VM" && it.address == 0xBA000 } && regions.any { it.name == "SEQ64" && it.address == 0xDA000 } && regions.any { it.name == "BTIF" && it.address == 0xEC000 }
-            require(identity == null || identity.first == "fm1")
-            fm1 = fm1 || stock || v16
+            require(identity == null || identity.first in setOf("fm1", "smk37"))
+            fm1 = identity?.first != "smk37" && (fm1 || stock || v16)
             valid = true
         }.onFailure { sectors.fill("tools_region_unknown"); fm1 = false }
         for (i in 0 until BOOT_END / SECTOR) sectors[i] = "tools_region_boot"

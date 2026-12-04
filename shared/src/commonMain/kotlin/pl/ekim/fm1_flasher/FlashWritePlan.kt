@@ -26,8 +26,10 @@ class FlashWritePlan private constructor(
     }
     companion object {
         const val STOCK_V15 = "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a"
+        const val SMK_MBOOT_HASH = "29e4df85df53bb8dc9b9e85e245cd1cda7a83e87604ec7de3d3c4ae4d8ed44d8"
+        private const val SMK_STOCK_BOOT_HASH = "730e54f0a439f58d147be4364ad21e19566945ada9d3a7bbc8371dce5068d3ef"
         private fun restoreSmkStock(
-            before: ByteArray, info: DeviceDiagnostics, input: ByteArray, inputHash: String, backupInfo: DeviceDiagnostics?,
+            operation: FlashOperation, before: ByteArray, info: DeviceDiagnostics, input: ByteArray, inputHash: String, backupInfo: DeviceDiagnostics?,
         ): FlashWritePlan {
             require(info.flashId in setOf(0xEB6014L, 0x856014L, 0xB36014L)) { "Unsupported hardware" }
             require(input.size == FlashLayout.SIZE && info.uid != null && backupInfo?.uid == info.uid &&
@@ -47,10 +49,22 @@ class FlashWritePlan private constructor(
                 (0xf4000 + 37382 until 0xfe000).all { before[it] == (-1).toByte() }
             require(liveFirmware == savedFirmware || compatibleDamagedApp) { "SMK-37 variant or V016 layout differs" }
             // PRCT and VM, then USRFLASH. The boot, BTIF, calibration, factory USR and key/MAC stay untouched.
-            val ranges = listOf(FlashLayout.BOOT_END until 0xc0000, 0xc2000 until 0xeb000)
+            val ranges = mutableListOf(FlashLayout.BOOT_END until 0xc0000, 0xc2000 until 0xeb000)
+            if (operation == FlashOperation.RESTORE_BOOT) {
+                FlashLayout.checkBoot(input)
+                require(FirmwarePackage.sha256(FlashLayout.storedBoot(input)) in setOf(SMK_STOCK_BOOT_HASH, SMK_MBOOT_HASH)) {
+                    "Unsupported SMK-37 backup bootloader"
+                }
+                fun keyRecord(image: ByteArray): ByteArray {
+                    val config = FlashLayout.bootTable(image).single { it.name == "isd_config.ini" }
+                    return image.copyOfRange(config.address, config.address + 34)
+                }
+                require(keyRecord(before).contentEquals(keyRecord(input))) { "Boot chip-key record differs" }
+                ranges += 0 until FlashLayout.BOOT_END
+            }
             val target = before.copyOf()
             for (range in ranges) input.copyInto(target, range.first, range.first, range.last + 1)
-            return FlashWritePlan(FlashOperation.RESTORE, before, target, info, inputHash, false, ranges, smkRecovery = true)
+            return FlashWritePlan(operation, before, target, info, inputHash, false, ranges, smkRecovery = true)
                 .also { it.changedSectors.forEach(it::checkSector) }
         }
 
@@ -58,8 +72,29 @@ class FlashWritePlan private constructor(
                    input: ByteArray, inputHash: String, backupInfo: DeviceDiagnostics? = null): FlashWritePlan {
             require(before.size == FlashLayout.SIZE && info.capacity == FlashLayout.SIZE && info.chipKey == 0x980F) { "Unsupported hardware" }
             require(FirmwarePackage.sha256(input) == inputHash) { "Input changed" }
-            if (operation == FlashOperation.RESTORE && FlashLayout.hasSmkEvidence(before, info.chipKey)) {
-                return restoreSmkStock(before, info, input, inputHash, backupInfo)
+            if (operation == FlashOperation.RESTORE_DATA && FlashLayout.stockSmkFirmware(before) != null) {
+                require(info.flashId in setOf(0xEB6014L, 0x856014L, 0xB36014L) && info.uid != null &&
+                    backupInfo?.uid == info.uid && backupInfo.flashId == info.flashId &&
+                    backupInfo.chipKey == info.chipKey && backupInfo.capacity == info.capacity) {
+                    "Backup device identity is missing or different"
+                }
+                val target = before.copyOf()
+                val ranges = UserDataBackup.restore(before, info.chipKey, input, target)
+                return FlashWritePlan(operation, before, target, info, inputHash, false, ranges)
+                    .also { it.changedSectors.forEach(it::checkSector) }
+            }
+            if (operation == FlashOperation.MBOOT && FlashLayout.stockSmkFirmware(before) != null) {
+                require(info.flashId in setOf(0xEB6014L, 0x856014L, 0xB36014L) && info.uid != null) { "Unsupported hardware or missing device UID" }
+                require(inputHash == SMK_MBOOT_HASH) { "A pinned SMK-37 bootloader is required" }
+                FlashLayout.checkBoot(before)
+                val target = before.copyOf()
+                FlashLayout.installBoot(before, input, smk = true).copyInto(target)
+                return FlashWritePlan(operation, before, target, info, inputHash, false, emptyList())
+                    .also { it.changedSectors.forEach(it::checkSector) }
+            }
+            if (operation in setOf(FlashOperation.RESTORE, FlashOperation.RESTORE_BOOT) &&
+                FlashLayout.hasSmkEvidence(before, info.chipKey)) {
+                return restoreSmkStock(operation, before, info, input, inputHash, backupInfo)
             }
             require(info.flashId in setOf(0x856014L, 0xB36014L)) { "Unsupported hardware" }
             val analysis = FlashLayout.analyze(before, info.chipKey)

@@ -62,9 +62,9 @@
     <string name="tools_backup_data">备份音色库和用户数据</string>
     <string name="tools_user_data">用户数据备份</string>
     <string name="tools_op_restore_data">恢复音色库和用户数据</string>
-    <string name="tools_restore_data_help">备份包含可用的设置、音色、序列和预设。恢复需要同一台 FM-1 和匹配的固件。</string>
+    <string name="tools_restore_data_help">包含 FM-1 或运行原厂 V016 的 SMK-37 的用户数据。请在运行匹配固件的同一台设备上恢复。</string>
     <string name="tools_confirm_data">要恢复此设备上的音色库和用户数据吗？请保持电源和 USB 连接。</string>
-    <string name="tools_rom_help">通过 USB 备份或恢复时，请连接一台处于下载模式的 FM-1。</string>
+    <string name="tools_rom_help">通过 USB 备份或恢复时，请连接一台处于下载模式的受支持设备。</string>
     <string name="tools_saved_backups">已保存的备份</string>
     <string name="tools_full_backup">完整闪存备份</string>
     <string name="tools_hide_details">隐藏详情</string>

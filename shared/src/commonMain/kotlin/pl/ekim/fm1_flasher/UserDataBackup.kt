@@ -8,6 +8,7 @@ object UserDataBackup {
     private val partitions = setOf("VM", "USR", "SEQ64", "USRFLASH")
 
     private fun ranges(image: ByteArray, key: Int): List<IntRange> {
+        if (FlashLayout.stockSmkFirmware(image) != null) return listOf(0x9d000 until 0xc0000, 0xc2000 until 0xeb000)
         val layout = FlashLayout.analyze(image, key)
         require(layout.fm1Evidence && layout.layoutValid && layout.appValid) { "Unrecognized FM-1 data layout" }
         return FlashLayout.appTable(image, key)
@@ -22,6 +23,10 @@ object UserDataBackup {
     }
 
     private fun compatibility(image: ByteArray, key: Int): ByteArray {
+        if (FlashLayout.stockSmkFirmware(image) != null) {
+            return FirmwarePackage.sha256(image.copyOfRange(FlashLayout.BOOT_END, 0x9d000) +
+                image.copyOfRange(0xc1000, 0xc2000) + image.copyOfRange(FlashLayout.FACTORY, FlashLayout.SIZE)).encodeToByteArray()
+        }
         val firmware = FlashLayout.analyze(image, key).regions.single { it.name == "tools_region_firmware" }
         return FirmwarePackage.sha256(image.copyOfRange(firmware.start, firmware.end) +
             image.copyOfRange(FlashLayout.FACTORY, FlashLayout.SIZE)).encodeToByteArray()

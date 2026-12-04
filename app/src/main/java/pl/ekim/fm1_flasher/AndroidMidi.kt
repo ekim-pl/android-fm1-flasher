@@ -65,10 +65,10 @@ class AndroidMidi(private val manager: MidiManager?, private val main: Handler) 
             current.any { port -> port.endpoint == target.endpoint } && matching.singleOrNull() == target.usb.deviceName }
     }
 
-    fun open(target: UsbMidi): MidiConnection {
+    fun open(target: UsbMidi, firstPortForRom: Boolean = false): MidiConnection {
         MidiSessionGuard.acquire()
         try {
-            val connection = openUnlocked(target)
+            val connection = openUnlocked(target, firstPortForRom)
             return object : MidiConnection by connection {
                 override val unitSerial get() = this@AndroidMidi.unitSerial(target)
                 private var closed = false
@@ -81,10 +81,17 @@ class AndroidMidi(private val manager: MidiManager?, private val main: Handler) 
         } catch (failure: Exception) { MidiSessionGuard.release(); throw failure }
     }
 
-    private fun openUnlocked(target: UsbMidi): MidiConnection {
+    private fun openUnlocked(target: UsbMidi, firstPortForRom: Boolean): MidiConnection {
         val manager = manager ?: failed(msg(R.string.midi_unavailable))
         check(devices().any { it.endpoint == target.endpoint }) { failed(msg(R.string.usb_port_gone)) }
         check(devices().count { it.usb.deviceName == target.usb.deviceName } == 1) { failed(msg("fleet_ports_ambiguous")) }
+        if (firstPortForRom) {
+            val usbInterfaces = manager.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM).filter {
+                it.type == MidiDeviceInfo.TYPE_USB &&
+                    it.properties.getParcelable(MidiDeviceInfo.PROPERTY_USB_DEVICE, UsbDevice::class.java)?.deviceName == target.usb.deviceName
+            }
+            check(usbInterfaces.singleOrNull()?.id == target.info.id) { failed(msg("fleet_ports_ambiguous")) }
+        }
         val ready = CountDownLatch(1)
         val lock = Any()
         var opened: MidiDevice? = null
@@ -103,7 +110,7 @@ class AndroidMidi(private val manager: MidiManager?, private val main: Handler) 
         check(devices().any { it.endpoint == target.endpoint }) { synchronized(lock) { opened?.close() }; failed(msg(R.string.usb_port_gone)) }
         val device = synchronized(lock) { opened } ?: failed(msg(R.string.midi_busy))
         try {
-            val pair = privatePair(target.info) ?: run {
+            val pair = if (firstPortForRom) 0 to 0 else privatePair(target.info) ?: run {
                 check(target.info.inputPortCount == 1 && target.info.outputPortCount == 1) { failed(msg("fleet_ports_ambiguous")) }
                 0 to 0
             }

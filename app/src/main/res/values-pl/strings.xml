@@ -335,7 +335,7 @@
     <string name="experimental_features">Funkcje eksperymentalne</string>
     <string name="experimental_help">Włącza logger MIDI, wykrywanie pamięci i recovery ROM. Te funkcje nie są w pełni sprawdzone na sprzęcie. Zapis recovery może uniemożliwić uruchomienie instrumentu. Wyłączenie zatrzymuje logger i usuwa plan recovery. Ustawienia nie można zmienić podczas operacji.</string>
     <string name="experimental_disabled">Najpierw włącz funkcje eksperymentalne w ustawieniach.</string>
-    <string name="chip_detected_separate">Wykryto %2$s w %1$s. Wynik nie zmienia ustawień wybranego instrumentu MIDI. Po ponownym podłączeniu tego samego urządzenia w trybie MIDI wybierz ręcznie jego typ pamięci.</string>
+    <string name="chip_detected_separate">Wykryto %2$s w %1$s. Sprawdź raport przed rozpoczęciem operacji w trybie ROM.</string>
     <string name="settings_repaired">Uszkodzone ustawienia biblioteki zostały zresetowane. Firmware i kopie zachowano; włączono tryb offline.</string>
     <string name="network_url_blocked">Niedozwolony adres pobierania.</string>
     <string name="network_deadline">Przekroczono czas pobierania. Spróbuj ponownie, gdy będzie to dozwolone.</string>

@@ -96,7 +96,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             ready = next.ready, awaitingPort = next.awaitingPort, candidates = next.reconnectCandidates.map(::port),
             progress = next.progress, status = next.status, logs = next.logs, usbRecovery = true,
             backups = next.recoveryBackups.map { BackupRow(it.id, listOfNotNull(it.id, it.firmware?.toString(),
-                getString(ChipDetector.classify(it.flashId).label), it.diagnostics.transport).joinToString(" · "), it.dataOnly) },
+                resolve(ChipDetector.display(it.flashId)), it.diagnostics.transport).joinToString(" · "), it.dataOnly) },
             recovery = next.recoveryPlan?.let { RecoveryView(it.token, msg(R.string.recovery_confirmation, it.deviceName,
                 msg(ChipDetector.classify(it.backup.flashId).labelKey), it.changedSectors, it.backup.id, it.backup.sha256)) })
         refreshLogger()

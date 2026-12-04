@@ -27,7 +27,11 @@ checks; this is not a claim of hardware validation.
 fm1-uboot-3.0.boot is unmodified fm1-uboot.boot from m-bootloader v3.0
 (3.0-cd3eecf), MIT, Copyright (c) 2026 Julius Vitkauskas.
 SHA-256: ea52dcec2658904c26fb3c9204dfa9437f094fbce341e0184af583954151e02d
-Verified against the release SHA256SUMS. The existing v2.3 RAM loaders remain
+Verified against the release SHA256SUMS.
+smk37-uboot-3.0.boot is the unmodified SMK-37 build from the same release,
+verified against its SHA256SUMS:
+29e4df85df53bb8dc9b9e85e245cd1cda7a83e87604ec7de3d3c4ae4d8ed44d8.
+ The existing v2.3 RAM loaders remain
 unchanged. MIDI read extensions and the READ_KEY reference vector follow
 m-bootloader docs/SPEC.md at 3ac7651a019fa44daba061b05654278496477b64.
 

@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
                     Text(t("mode_download"), Modifier.semantics { heading() }, style = typography.titleLarge)
                     if (state.experimental) {
                         Text(t("mode_download_help"), style = typography.bodyMedium, color = colors.onSurfaceVariant)
-                        val canEnter = target != null && identity?.isLoader == false
+                        val canEnter = target != null && identity?.instrumentModel != null && identity.isLoader == false
                         if (!canEnter) {
                             Text(t("mode_enter_requirement"), style = typography.bodySmall, color = colors.onSurfaceVariant)
                         } else {

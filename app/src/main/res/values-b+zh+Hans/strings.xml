@@ -335,7 +335,7 @@
     <string name="experimental_features">实验性功能</string>
     <string name="experimental_help">启用 MIDI 日志、闪存检测和 ROM 恢复。这些功能尚未经过完整硬件验证。恢复写入可能导致设备无法启动。关闭此选项会停止日志并清除恢复计划。操作期间无法更改此设置。</string>
     <string name="experimental_disabled">请先在设置中启用实验性功能。</string>
-    <string name="chip_detected_separate">在 %1$s 上检测到 %2$s。此结果不会更改所选 MIDI 设备的设置。将同一设备重新连接为 MIDI 模式后，请手动选择其闪存类型。</string>
+    <string name="chip_detected_separate">在 %1$s 上检测到 %2$s。开始 ROM 操作之前请检查报告。</string>
     <string name="settings_repaired">库设置损坏，已重置。固件和备份已保留，并已启用离线模式。</string>
     <string name="network_url_blocked">不允许此下载地址。</string>
     <string name="network_deadline">下载超时。请在允许时重试。</string>

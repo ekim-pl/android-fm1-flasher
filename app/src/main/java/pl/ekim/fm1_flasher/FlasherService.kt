@@ -348,7 +348,7 @@ class FlasherService : Service() {
         try {
             val info = UsbBootConnection.open(getSystemService(UsbManager::class.java), device, assets).use { checkNotNull(it.diagnostics) }
             check(usbEpoch(device.deviceName) == epoch)
-            val result = msg(R.string.chip_detected_separate, device.deviceName, msg(ChipDetector.classify(info.flashId).labelKey))
+            val result = msg(R.string.chip_detected_separate, device.deviceName, ChipDetector.display(info.flashId))
             update { if (usbEpoch(device.deviceName) == epoch) it.copy(chipDetection = result, diagnostics = info) else it }; status(result)
         } finally { MidiSessionGuard.release() }
     }
@@ -765,11 +765,14 @@ class FlasherService : Service() {
     private fun enterDownloadModeStopped() = libraryTask {
         val target = state.target ?: failed(msg(R.string.flash_missing_requirements))
         val expected = state.identity ?: failed(msg(R.string.flash_missing_requirements))
-        check(!expected.isLoader) { failed(msg(R.string.recovery_midi_required)) }
+        check(!expected.isLoader && expected.instrumentModel != null) { failed(msg(R.string.recovery_midi_required)) }
         midi.open(target).use { link ->
             val current = FlashSession({ _, _ -> failed(msg(R.string.not_applicable)) }, { _, _ -> }).identify(link)
-            check(current.sameAs(expected) && current.model == "FM-1") { failed(msg(R.string.flash_identity_changed)) }
-            link.send(Protocol.hex("f0 22 24 35 7d f7"))
+            check(current.sameAs(expected)) { failed(msg(R.string.flash_identity_changed)) }
+            if (current.instrumentModel == InstrumentModel.FM1) link.send(Protocol.hex("f0 22 24 35 7d f7"))
+        }
+        if (expected.instrumentModel != InstrumentModel.FM1) {
+            midi.open(target, firstPortForRom = true).use { it.send(Protocol.hex("f0 22 24 35 7d f7")) }
         }
         update { it.copy(target = null, identity = null, chip = FlashChip.UNKNOWN, recoveryPlan = null) }
         status(msg(R.string.recovery_key_sent))
@@ -921,8 +924,12 @@ class FlasherService : Service() {
                             if (operation != null) {
                                 var savedInfo: DeviceDiagnostics? = null
                                 val input = when (operation) {
-                                    FlashOperation.MBOOT -> assets.open("fm1-uboot-3.0.boot").use { it.readBytes() }.also {
-                                        check(FirmwarePackage.sha256(it) == "ea52dcec2658904c26fb3c9204dfa9437f094fbce341e0184af583954151e02d")
+                                    FlashOperation.MBOOT -> {
+                                        val smk = FlashLayout.stockSmkFirmware(before) != null
+                                        val asset = if (smk) "smk37-uboot-3.0.boot" else "fm1-uboot-3.0.boot"
+                                        val hash = if (smk) FlashWritePlan.SMK_MBOOT_HASH
+                                            else "ea52dcec2658904c26fb3c9204dfa9437f094fbce341e0184af583954151e02d"
+                                        assets.open(asset).use { it.readBytes() }.also { check(FirmwarePackage.sha256(it) == hash) }
                                     }
                                     FlashOperation.STOCK_BOOT, FlashOperation.FIRMWARE -> {
                                         val selected = checkNotNull(snapshot.ready) { "Select a downloaded package" }

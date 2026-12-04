@@ -417,6 +417,84 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
             assertArrayEquals(packageFor("v15").flashImage.copyOfRange(0, 0x4000), stock.targetImage().copyOfRange(0, 0x4000))
         }
     }
+    @Test fun smkBootloaderWritesOnlyBootForBothPinnedStockModels() {
+        val smk = File("src/main/assets/smk37-uboot-3.0.boot").readBytes()
+        val fm = File("src/main/assets/fm1-uboot-3.0.boot").readBytes()
+        for (variant in listOf("pro", "elite")) {
+            val pkg = packageFor("smk37-$variant-v16")
+            val before = ByteArray(FlashLayout.SIZE) { -1 }.also { pkg.flashImage.copyInto(it) }
+            val info = DeviceDiagnostics(0xEB6014, 0x980f, before.size, "0102030405060708")
+            val plan = FlashWritePlan.create(FlashOperation.MBOOT, before, info, smk, FirmwarePackage.sha256(smk))
+            assertTrue(plan.changedSectors.isNotEmpty())
+            assertTrue(plan.changedSectors.all { it < FlashLayout.BOOT_END })
+            val after = plan.targetImage()
+            assertEquals("smk37" to "3.0-cd3eecf", FlashLayout.bootIdentity(FlashLayout.storedBoot(after)))
+            assertArrayEquals(before.copyOfRange(FlashLayout.BOOT_END, before.size),
+                after.copyOfRange(FlashLayout.BOOT_END, after.size))
+            val oldKey = FlashLayout.bootTable(before).single { it.name == "isd_config.ini" }.address
+            val newKey = FlashLayout.bootTable(after).single { it.name == "isd_config.ini" }.address
+            assertArrayEquals(before.copyOfRange(oldKey, oldKey + 34), after.copyOfRange(newKey, newKey + 34))
+            val restore = FlashWritePlan.create(FlashOperation.RESTORE_BOOT, after, info, before,
+                FirmwarePackage.sha256(before), info)
+            assertArrayEquals(before, restore.targetImage())
+            assertTrue(restore.changedSectors.all { it < FlashLayout.BOOT_END })
+            val simulated = before.copyOf()
+            val erased = mutableListOf<Int>()
+            val flash = object : RecoveryFlash {
+                override val flashId = info.flashId
+                override val chipKey = info.chipKey
+                override fun read(address: Int, length: Int) = simulated.copyOfRange(address, address + length)
+                override fun eraseSector(address: Int) {
+                    erased += address
+                    simulated.fill(-1, address, address + FlashLayout.SECTOR)
+                }
+                override fun programSector(address: Int, data: ByteArray) { data.copyInto(simulated, address) }
+            }
+            DeviceToolsWriter.apply(flash, info, before, plan)
+            assertArrayEquals(after, simulated)
+            assertEquals(plan.changedSectors, erased)
+            erased.clear()
+            DeviceToolsWriter.apply(flash, info, after, restore)
+            assertArrayEquals(before, simulated)
+            assertEquals(restore.changedSectors, erased)
+
+            assertThrows(IllegalArgumentException::class.java) {
+                FlashWritePlan.create(FlashOperation.RESTORE_BOOT, after, info, before,
+                    FirmwarePackage.sha256(before), info.copy(uid = "0807060504030201"))
+            }
+            assertThrows(IllegalArgumentException::class.java) {
+                FlashWritePlan.create(FlashOperation.MBOOT, before, info, fm, FirmwarePackage.sha256(fm))
+            }
+        }
+        val fmBefore = ByteArray(FlashLayout.SIZE) { -1 }.also { packageFor("v15").flashImage.copyInto(it) }
+        val fmInfo = DeviceDiagnostics(0x856014, 0x980f, fmBefore.size)
+        assertThrows(IllegalArgumentException::class.java) {
+            FlashWritePlan.create(FlashOperation.MBOOT, fmBefore, fmInfo, smk, FirmwarePackage.sha256(smk))
+        }
+    }
+
+    @Test fun stockSmkDataOnlyBackupPreservesProtectedPartitions() {
+        for (variant in listOf("pro", "elite")) {
+            val pkg = packageFor("smk37-$variant-v16")
+            val before = ByteArray(FlashLayout.SIZE) { -1 }.also { pkg.flashImage.copyInto(it) }
+            val saved = before.copyOf().apply {
+                this[0x9d000] = 8
+                this[0xc2000] = 9
+                this[0xc0000] = 10
+                this[0xf4000] = 11
+            }
+            val info = DeviceDiagnostics(0xEB6014, 0x980f, before.size, "0102030405060708")
+            val payload = UserDataBackup.capture(saved, info.chipKey)
+            val plan = FlashWritePlan.create(FlashOperation.RESTORE_DATA, before, info, payload, FirmwarePackage.sha256(payload), info)
+            assertEquals(listOf(0x9d000, 0xc2000), plan.changedSectors)
+            assertArrayEquals(before.copyOf().apply { this[0x9d000] = 8; this[0xc2000] = 9 }, plan.targetImage())
+            assertThrows(IllegalArgumentException::class.java) {
+                FlashWritePlan.create(FlashOperation.RESTORE_DATA, before, info, payload, FirmwarePackage.sha256(payload), info.copy(uid = "0807060504030201"))
+            }
+        }
+        assertEquals(AppText.Plain("JEDEC 0xEB6014"), ChipDetector.display(0xEB6014))
+    }
+
     @Test fun allDeviceToolsOperationsWriteAndVerifyOnBothSupportedChips() {
         val boot = File("src/main/assets/fm1-uboot-3.0.boot").readBytes()
         val stock = File(System.getProperty("fm1.fixtureDir"), "v15.fwsc").readBytes()
