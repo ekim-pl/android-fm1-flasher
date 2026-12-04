@@ -398,7 +398,7 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
         }
     }
     @Test fun deviceToolsParseOfficialLayoutsAndBuildBothBootTargets() {
-        val boot = File("src/main/assets/fm1-uboot-3.0.boot").readBytes()
+        val boot = File("src/main/assets/fm1-uboot-2.4.boot").readBytes()
         for (version in listOf("v15", "v16")) {
             val pkg = packageFor(version)
             val full = ByteArray(FlashLayout.SIZE) { -1 }.also { pkg.flashImage.copyInto(it) }
@@ -410,7 +410,18 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
             val info = DeviceDiagnostics(0x856014, 0x980F, full.size)
             val plan = FlashWritePlan.create(FlashOperation.MBOOT, full, info, boot, FirmwarePackage.sha256(boot))
             FlashLayout.checkBoot(plan.targetImage())
-            assertEquals("3.0-cd3eecf", FlashLayout.bootIdentity(FlashLayout.storedBoot(plan.targetImage()))!!.second)
+            assertEquals("2.4-395e6cc", FlashLayout.bootIdentity(FlashLayout.storedBoot(plan.targetImage()))!!.second)
+            val experimental = File("src/main/assets/fm1-uboot-3.0.boot").readBytes()
+            val upgraded = FlashWritePlan.create(FlashOperation.MBOOT_3, plan.targetImage(), info,
+                experimental, FirmwarePackage.sha256(experimental))
+            assertEquals("fm1" to "3.0-cd3eecf", FlashLayout.bootIdentity(FlashLayout.storedBoot(upgraded.targetImage())))
+            assertTrue(upgraded.changedSectors.all { it < FlashLayout.BOOT_END })
+            assertThrows(IllegalArgumentException::class.java) {
+                FlashWritePlan.create(FlashOperation.MBOOT, full, info, experimental, FirmwarePackage.sha256(experimental))
+            }
+            assertThrows(IllegalArgumentException::class.java) {
+                FlashWritePlan.create(FlashOperation.MBOOT_3, full, info, boot, FirmwarePackage.sha256(boot))
+            }
             val raw = File(System.getProperty("fm1.fixtureDir"), "v15.fwsc").readBytes()
             val stock = FlashWritePlan.create(FlashOperation.STOCK_BOOT, plan.targetImage(), info, raw, FirmwarePackage.sha256(raw))
             FlashLayout.checkBoot(stock.targetImage())
@@ -424,7 +435,7 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
             val pkg = packageFor("smk37-$variant-v16")
             val before = ByteArray(FlashLayout.SIZE) { -1 }.also { pkg.flashImage.copyInto(it) }
             val info = DeviceDiagnostics(0xEB6014, 0x980f, before.size, "0102030405060708")
-            val plan = FlashWritePlan.create(FlashOperation.MBOOT, before, info, smk, FirmwarePackage.sha256(smk))
+            val plan = FlashWritePlan.create(FlashOperation.MBOOT_3, before, info, smk, FirmwarePackage.sha256(smk))
             assertTrue(plan.changedSectors.isNotEmpty())
             assertTrue(plan.changedSectors.all { it < FlashLayout.BOOT_END })
             val after = plan.targetImage()
@@ -463,13 +474,13 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
                     FirmwarePackage.sha256(before), info.copy(uid = "0807060504030201"))
             }
             assertThrows(IllegalArgumentException::class.java) {
-                FlashWritePlan.create(FlashOperation.MBOOT, before, info, fm, FirmwarePackage.sha256(fm))
+                FlashWritePlan.create(FlashOperation.MBOOT_3, before, info, fm, FirmwarePackage.sha256(fm))
             }
         }
         val fmBefore = ByteArray(FlashLayout.SIZE) { -1 }.also { packageFor("v15").flashImage.copyInto(it) }
         val fmInfo = DeviceDiagnostics(0x856014, 0x980f, fmBefore.size)
         assertThrows(IllegalArgumentException::class.java) {
-            FlashWritePlan.create(FlashOperation.MBOOT, fmBefore, fmInfo, smk, FirmwarePackage.sha256(smk))
+            FlashWritePlan.create(FlashOperation.MBOOT_3, fmBefore, fmInfo, smk, FirmwarePackage.sha256(smk))
         }
     }
 
@@ -496,7 +507,7 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
     }
 
     @Test fun allDeviceToolsOperationsWriteAndVerifyOnBothSupportedChips() {
-        val boot = File("src/main/assets/fm1-uboot-3.0.boot").readBytes()
+        val boot = File("src/main/assets/fm1-uboot-2.4.boot").readBytes()
         val stock = File(System.getProperty("fm1.fixtureDir"), "v15.fwsc").readBytes()
         val firmware = File(System.getProperty("fm1.fixtureDir"), "v16.fwsc").readBytes()
         for (chip in listOf(0x856014L, 0xB36014L)) {
@@ -530,7 +541,7 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
             }
             val mboot = apply(FlashOperation.MBOOT, boot)
             assertArrayEquals(original.copyOfRange(FlashLayout.BOOT_END, original.size), mboot.copyOfRange(FlashLayout.BOOT_END, mboot.size))
-            assertEquals("3.0-cd3eecf", FlashLayout.bootIdentity(FlashLayout.storedBoot(mboot))!!.second)
+            assertEquals("2.4-395e6cc", FlashLayout.bootIdentity(FlashLayout.storedBoot(mboot))!!.second)
             val installed = apply(FlashOperation.FIRMWARE, firmware)
             val app = packageFor("v16").flashImage
             assertArrayEquals(mboot.copyOfRange(0, FlashLayout.BOOT_END), installed.copyOfRange(0, FlashLayout.BOOT_END))

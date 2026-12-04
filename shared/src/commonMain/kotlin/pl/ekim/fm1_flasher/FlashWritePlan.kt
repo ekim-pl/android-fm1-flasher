@@ -1,6 +1,6 @@
 package pl.ekim.fm1_flasher
 
-enum class FlashOperation { MBOOT, STOCK_BOOT, FIRMWARE, RESTORE, RESTORE_BOOT, RESTORE_DATA }
+enum class FlashOperation { MBOOT, MBOOT_3, STOCK_BOOT, FIRMWARE, RESTORE, RESTORE_BOOT, RESTORE_DATA }
 
 /** Owns its bytes: a preview cannot be changed after validation. */
 class FlashWritePlan private constructor(
@@ -18,7 +18,7 @@ class FlashWritePlan private constructor(
     fun checkSector(address: Int) {
         require(address % FlashLayout.SECTOR == 0 && address in changedSectors)
         require(if (smkRecovery) dataRanges.any { address in it } else when (operation) {
-            FlashOperation.MBOOT, FlashOperation.STOCK_BOOT -> address in 0 until FlashLayout.BOOT_END
+            FlashOperation.MBOOT, FlashOperation.MBOOT_3, FlashOperation.STOCK_BOOT -> address in 0 until FlashLayout.BOOT_END
             FlashOperation.FIRMWARE, FlashOperation.RESTORE -> address in FlashLayout.BOOT_END until FlashLayout.FACTORY
             FlashOperation.RESTORE_BOOT -> address in 0 until FlashLayout.FACTORY
             FlashOperation.RESTORE_DATA -> dataRanges.any { address in it }
@@ -83,12 +83,12 @@ class FlashWritePlan private constructor(
                 return FlashWritePlan(operation, before, target, info, inputHash, false, ranges)
                     .also { it.changedSectors.forEach(it::checkSector) }
             }
-            if (operation == FlashOperation.MBOOT && FlashLayout.stockSmkFirmware(before) != null) {
+            if (operation == FlashOperation.MBOOT_3 && FlashLayout.stockSmkFirmware(before) != null) {
                 require(info.flashId in setOf(0xEB6014L, 0x856014L, 0xB36014L) && info.uid != null) { "Unsupported hardware or missing device UID" }
                 require(inputHash == SMK_MBOOT_HASH) { "A pinned SMK-37 bootloader is required" }
                 FlashLayout.checkBoot(before)
                 val target = before.copyOf()
-                FlashLayout.installBoot(before, input, smk = true).copyInto(target)
+                FlashLayout.installBoot(before, input, "smk37" to "3.0-cd3eecf").copyInto(target)
                 return FlashWritePlan(operation, before, target, info, inputHash, false, emptyList())
                     .also { it.changedSectors.forEach(it::checkSector) }
             }
@@ -103,6 +103,7 @@ class FlashWritePlan private constructor(
             var dataRanges = emptyList<IntRange>()
             when (operation) {
                 FlashOperation.MBOOT -> FlashLayout.installBoot(before, input).copyInto(target)
+                FlashOperation.MBOOT_3 -> FlashLayout.installBoot(before, input, "fm1" to "3.0-cd3eecf").copyInto(target)
                 FlashOperation.STOCK_BOOT, FlashOperation.FIRMWARE -> {
                     val pkg = FirmwarePackage.inspect(input)
                     require(pkg.identity.model == "FM-1")

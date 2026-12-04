@@ -121,11 +121,10 @@ object FlashLayout {
         val shortSupported = identity?.first in setOf("fm1", "smk37") && version?.size == 2 && (version[0] > 1 || version[0] == 1 && version[1] >= 4)
         require(shortSupported || e.length > 96) { "Stock bootloader needs full configuration" }
     }
-    fun installBoot(image: ByteArray, boot: ByteArray): ByteArray = installBoot(image, boot, smk = false)
+    fun installBoot(image: ByteArray, boot: ByteArray): ByteArray = installBoot(image, boot, "fm1" to "2.4-395e6cc")
 
-    internal fun installBoot(image: ByteArray, boot: ByteArray, smk: Boolean): ByteArray {
-        val board = if (smk) "smk37" else "fm1"
-        require(bootIdentity(boot) == (board to "3.0-cd3eecf")) { "Unsupported bootloader" }
+    internal fun installBoot(image: ByteArray, boot: ByteArray, expectedIdentity: Pair<String, String>): ByteArray {
+        require(bootIdentity(boot) == expectedIdentity) { "Unsupported bootloader" }
         require(boot.size <= 0x3FA0 - 0xA0)
         val table = bootTable(image)
         require(table.size >= 3 && table[0].name == "uboot.boot" && table[0].address == 0xA0)

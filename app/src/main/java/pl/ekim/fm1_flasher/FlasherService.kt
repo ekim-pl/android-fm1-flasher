@@ -924,7 +924,10 @@ class FlasherService : Service() {
                             if (operation != null) {
                                 var savedInfo: DeviceDiagnostics? = null
                                 val input = when (operation) {
-                                    FlashOperation.MBOOT -> {
+                                    FlashOperation.MBOOT -> assets.open("fm1-uboot-2.4.boot").use { it.readBytes() }.also {
+                                        check(FirmwarePackage.sha256(it) == "677ae52a11721b1811b2688b45f6f0cfae51882810e0a4f4b409da08ce5b49e4")
+                                    }
+                                    FlashOperation.MBOOT_3 -> {
                                         val smk = FlashLayout.stockSmkFirmware(before) != null
                                         val asset = if (smk) "smk37-uboot-3.0.boot" else "fm1-uboot-3.0.boot"
                                         val hash = if (smk) FlashWritePlan.SMK_MBOOT_HASH
