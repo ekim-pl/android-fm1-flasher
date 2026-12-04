@@ -72,55 +72,69 @@ object CatalogCodec {
         return entries to root.string("updated")
     }
     internal fun valid(id: String, repo: String, hash: String, product: String) = id.length in 1..256 &&
-        repo.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")) && hash.matches(Regex("[a-f0-9]{64}")) && product.matches(Regex("FM-1_[0-9]{1,16}"))
+        repo.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")) && hash.matches(Regex("[a-f0-9]{64}")) && (FirmwareIdentity.fromProduct(product) != null)
     internal fun encode(entry: CatalogEntry) = buildJsonObject {
         put("id", entry.id); put("name", entry.name); put("author", entry.author); put("description", entry.description)
         put("version", entry.version); put("repo", entry.repo); put("tag", entry.tag); put("assetId", entry.assetId)
         put("sha256", entry.sha256); put("product", entry.product); put("chip", entry.chip); put("beta", entry.beta)
         put("stock", entry.stock); put("directUrl", entry.directUrl); put("date", entry.date); put("cardUrl", entry.cardUrl)
+        put("sourceId", entry.sourceId); put("site", entry.site)
         put("kinds", JsonArray(entry.kinds.map(::JsonPrimitive)))
     }
     internal fun decode(item: JsonObject): CatalogEntry {
         require(valid(item.string("id"), item.string("repo"), item.string("sha256"), item.string("product")))
         return CatalogEntry(item.string("id"), item.string("name"), item.string("author"), item.string("description"), item.string("version"),
             item.string("repo"), item.optional("tag"), item.optional("assetId"), item.string("sha256"), item.string("product"), item.string("chip"),
-            item.flag("beta"), item.flag("stock"), item.optional("directUrl"), item.array("kinds").map { it.jsonPrimitive.content }.toSet(), item.string("date"), item.optional("cardUrl"))
+            item.flag("beta"), item.flag("stock"), item.optional("directUrl"), item.array("kinds").map { it.jsonPrimitive.content }.toSet(), item.string("date"), item.optional("cardUrl"),
+            sourceId = item.string("sourceId", CatalogSource.HUB), site = item.optional("site"))
     }
 }
 
 fun allowedUrl(url: String, artworkOnly: Boolean = false): Boolean {
     val match = Regex("https://([A-Za-z0-9.-]+)(?::443)?(/[^#]*)?").matchEntire(url) ?: return false
     val hosts = if (artworkOnly) setOf("thefirmwarehub.com") else setOf("thefirmwarehub.com", "api.github.com", "github.com", "raw.githubusercontent.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com")
-    return match.groupValues[1].lowercase() in hosts
+    return match.groupValues[1].lowercase() in hosts ||
+        (!artworkOnly && UrlScope.contains("https://open.m-vave.com/releases/smk37/", url))
 }
 
 /** Common repository retains the Android metadata format and immutable SHA-256 package blobs. */
-class FirmwareRepository(private val storage: AppStorage, private val http: HttpClient, private val clock: () -> Long) {
+class FirmwareRepository(private val storage: AppStorage, private val http: HttpClient, private val clock: () -> Long,
+                         private val bundled: List<CatalogEntry> = emptyList()) {
     companion object { const val DAY = 86_400_000L }
     var settingsRepaired = false
         private set
     val problems = mutableListOf<AppText>()
     private fun text(path: String, limit: Int = 128000) = storage.read(path, limit)?.decodeToString()
     private fun writeText(path: String, value: String) = storage.write(path, value.encodeToByteArray())
-    fun cached(): Catalog? {
+    fun cached(): Catalog? = withBundled(cachedHub())
+    private fun withBundled(hub: Catalog?): Catalog? {
+        if (bundled.isEmpty()) return hub
+        val now = clock()
+        val entries = hub?.entries.orEmpty() + bundled
+        val open = CatalogSource.mvaveOpen.copy(snapshot = true, checkedAt = now, entryCount = bundled.size)
+        val hubSource = CatalogSource.hub.copy(snapshot = hub != null, checkedAt = hub?.fetchedAt ?: 0L)
+        return Catalog(entries, hub?.updated.orEmpty(), hub?.fetchedAt ?: now, hub?.fresh == true, listOf(hubSource, open))
+    }
+
+    private fun cachedHub(): Catalog? {
         val json = text("catalog.json", 4 * 1024 * 1024) ?: return null
         val stamp = text("catalog-fetched.txt")?.toLongOrNull() ?: 0L
         val (entries, updated) = CatalogCodec.parse(json)
         return Catalog(entries, updated, stamp, clock() >= stamp && clock() - stamp < DAY)
     }
     fun refresh(): Catalog {
-        val existing = runCatching { cached() }.getOrNull()
-        if (existing?.fresh == true) return existing
+        val existing = runCatching { cachedHub() }.getOrNull()
+        if (existing?.fresh == true) return checkNotNull(withBundled(existing))
         val stamp = maxOf(text("catalog-fetched.txt")?.toLongOrNull() ?: 0, text("catalog-attempt.txt")?.toLongOrNull() ?: 0)
         val now = clock()
-        if (now >= stamp && now - stamp < DAY) return existing ?: failed(msg("catalog_retry_later"))
+        if (now >= stamp && now - stamp < DAY) return withBundled(existing) ?: failed(msg("catalog_retry_later"))
         writeText("catalog-attempt.txt", now.toString())
         return try {
             val json = http.get("https://thefirmwarehub.com/catalog.json", 4 * 1024 * 1024, false).decodeToString()
             CatalogCodec.parse(json)
             writeText("catalog.json", json); writeText("catalog-fetched.txt", now.toString())
             checkNotNull(cached())
-        } catch (failure: Exception) { existing?.copy(fresh = false) ?: throw failure }
+        } catch (failure: Exception) { withBundled(existing?.copy(fresh = false)) ?: throw failure }
     }
     fun settings(): LibrarySettings {
         val raw = storage.read("library/settings.json", 128000) ?: return LibrarySettings()
@@ -153,7 +167,7 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
         return storage.list("library/records").filter { it.endsWith(".json") }.mapNotNull { name ->
             try {
                 record("library/records/$name").also {
-                    check(recordPath(it.entry.id) == "library/records/$name")
+                    check(recordPath(it.entry.key) == "library/records/$name")
                     check(storage.size(packagePath(it.entry.sha256)) == it.bytes)
                 }
             } catch (_: Exception) { problems += msg("local_package_unreadable", name.take(12)); null }
@@ -162,7 +176,8 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
     fun load(id: String, catalog: Catalog? = cached()): Pair<LocalPackage, FirmwarePackage> {
         val saved = record(recordPath(id)); check(saved.entry.id == id || saved.entry.key == id)
         val latest = catalog?.entries?.singleOrNull { it.key == saved.entry.key }
-        check(catalog == null || latest != null) { failed(msg("firmware_removed")) }
+        check(catalog == null || latest != null ||
+            (saved.entry.sourceId == CatalogSource.HUB && catalog.sources.any { it.id == CatalogSource.HUB && !it.snapshot })) { failed(msg("firmware_removed")) }
         val effective = if (latest?.sha256 == saved.entry.sha256) latest else saved.entry
         check(catalog?.conflicting(effective) != true) { failed(msg("source_conflict")) }
         val bytes = storage.read(packagePath(saved.entry.sha256), FirmwarePackage.MAX_SIZE) ?: failed(msg("local_file_invalid"))
@@ -174,7 +189,7 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
         require(CatalogCodec.valid(entry.id, entry.repo, entry.sha256, entry.product))
         val record = buildJsonObject { put("entry", CatalogCodec.encode(entry)); put("downloadedAt", clock()); put("bytes", bytes.size) }.toString()
         require(record.encodeToByteArray().size <= 128000)
-        storage.write(packagePath(entry.sha256), bytes); writeText(recordPath(entry.id), record)
+        storage.write(packagePath(entry.sha256), bytes); writeText(recordPath(entry.key), record)
         prune()
     }
     fun remove(id: String) {
@@ -196,8 +211,10 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
         storage.list("library/packages").filter { it.endsWith(".fwsc") && it.removeSuffix(".fwsc") !in used }.forEach { storage.remove("library/packages/$it") }
     }
     fun downloadBytes(entry: CatalogEntry): ByteArray {
-        val catalog = refresh()
-        check(catalog.fresh && catalog.entries.any { it.id == entry.id && it.sha256 == entry.sha256 }) { failed(msg("download_stale")) }
+        if (entry !in bundled) {
+            val catalog = refresh()
+            check(catalog.fresh && catalog.entries.any { it.key == entry.key && it.sha256 == entry.sha256 }) { failed(msg("download_stale")) }
+        }
         val url = entry.directUrl ?: run {
             check(entry.tag != null && entry.assetId != null) { failed(msg("release_not_identified")) }
             val tag = entry.tag.encodeToByteArray().joinToString("") { byte ->
@@ -214,6 +231,6 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
     }
     fun download(entry: CatalogEntry) {
         save(entry, downloadBytes(entry))
-        clearSelection(entry.id)
+        clearSelection(entry.key)
     }
 }

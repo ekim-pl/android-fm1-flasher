@@ -62,7 +62,7 @@
     <string name="device_tools_help">通过 MIDI 读取 FM-1 信息，或在 USB 下载模式下检测闪存芯片。</string>
     <string name="mode_midi">MIDI 连接</string>
     <string name="mode_download">USB 下载模式</string>
-    <string name="mode_download_help">将已连接的 FM-1 从 MIDI 切换到 USB 下载模式。切换时会断开 MIDI 连接。</string>
+    <string name="mode_download_help">将已连接的设备 从 MIDI 切换到 USB 下载模式。切换时会断开 MIDI 连接。</string>
     <string name="chip_result_title">已检测到闪存芯片</string>
     <string name="tools_open">模式 / 芯片</string>
     <string name="mode_current">当前 MIDI 设备：%1$s</string>

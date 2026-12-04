@@ -348,7 +348,7 @@ class FlasherService : Service() {
         try {
             val info = UsbBootConnection.open(getSystemService(UsbManager::class.java), device, assets).use { checkNotNull(it.diagnostics) }
             check(usbEpoch(device.deviceName) == epoch)
-            val result = msg(R.string.chip_detected_separate, device.deviceName, msg(ChipDetector.classify(info.flashId).labelKey))
+            val result = msg(R.string.chip_detected_separate, device.deviceName, ChipDetector.display(info.flashId))
             update { if (usbEpoch(device.deviceName) == epoch) it.copy(chipDetection = result, diagnostics = info) else it }; status(result)
         } finally { MidiSessionGuard.release() }
     }
@@ -370,8 +370,8 @@ class FlasherService : Service() {
             val measurement = analytics.begin(AnalyticsOperation.CONNECT)
             try {
                 val identity = midi.open(target).use { FlashSession({ _, _ -> failed(msg(R.string.not_applicable)) }, { _, _ -> }).identify(it) }
-                check(identity.baseModel == "FM-1") { failed(msg(R.string.wrong_device_identity, identity)) }
-                fleet.identify(target.endpoint, identity, runCatching { target.usb.serialNumber }.getOrNull())
+                check(identity.reportedModel != null || identity.model == "ota-SMK37") { failed(msg(R.string.wrong_device_identity, identity)) }
+                fleet.identify(target.endpoint, identity, midi.unitSerial(target))
                 publishFleet()
                 update { it.copy(identity = identity, chip = fleet.devices.single { d -> d.endpoint == target.endpoint }.chip) }
                 status(msg(R.string.connected_only, target.usb.deviceName, identity))
@@ -470,7 +470,7 @@ class FlasherService : Service() {
     }
 
     fun removeSource(id: String) = libraryTask { database.removeSource(id); credentials.remove(id); publishLibrary(); restoreSelection() }
-    fun restoreSources() = libraryTask { database.restoreDefaults(); listOf(CatalogSource.HUB, "awesome-fm1").forEach { credentials.remove(it); sourceColors.set(it, null) }; refreshWhenIdle = true }
+    fun restoreSources() = libraryTask { database.restoreDefaults(); listOf(CatalogSource.HUB, "awesome-fm1", CatalogSource.MVAVE_OPEN).forEach { credentials.remove(it); sourceColors.set(it, null) }; refreshWhenIdle = true }
     fun configureSource(id: String?, name: String, url: String, hours: Int, packages: Set<String>, artwork: Set<String>,
                         checkNow: Boolean, provider: CatalogProviderType? = null, authentication: HttpCredentials? = null, packageChips: Map<String, String>? = null,
                         finished: (String?, AppText?) -> Unit) {
@@ -535,6 +535,17 @@ class FlasherService : Service() {
         val settings = library.settings()
         val favorites = if (id in settings.favorites) settings.favorites - id else settings.favorites + id
         library.saveSettings(settings.copy(favorites = favorites))
+    }
+
+    fun importFirmware(uri: android.net.Uri) = libraryTask(msg(R.string.checking_local_package)) {
+        val raw = checkNotNull(contentResolver.openInputStream(uri)).use {
+            BackupImport.bounded(it, FirmwarePackage.MAX_SIZE)
+        }
+        val saved = library.importOfficialSmk(raw)
+        library.saveSettings(library.settings().copy(selectedId = saved.entry.key))
+        toolPlan = null
+        update { it.copy(ready = saved.entry, tools = it.tools?.copy(token = null)) }
+        status(msg(R.string.package_selected, saved.entry.name, saved.entry.version))
     }
 
     fun useLocal(id: String) = libraryTask(msg(R.string.checking_local_package)) {
@@ -626,6 +637,9 @@ class FlasherService : Service() {
             check(intent.getStringExtra("plan") == FleetPolicy.token(fleet.jobs)) { failed(msg("fleet_plan_changed")) }
             val plan = fleet.jobs.filter { it.outcome == JobOutcome.QUEUED }
             check(plan.isNotEmpty()) { failed(msg("fleet_empty_tasks")) }
+            check(!FleetPolicy.needsSmkConfirmation(plan) || intent.getStringExtra("smkConfirmation") == FleetPolicy.token(plan)) {
+                failed(msg("smk_confirm_backup"))
+            }
             check(plan.all { job -> FleetPolicy.ready(job, fleet.devices.singleOrNull { it.id == job.deviceId }) }) { failed(msg("fleet_plan_changed")) }
             monitor.stop()
             startForeground(1, notification(msg(R.string.flash_preparing)))
@@ -636,7 +650,9 @@ class FlasherService : Service() {
                     // Validate every pinned package before the first device receives any command.
                     FleetPolicy.runPlan(plan, { stopQueue }, prepare = { job ->
                         val (saved, _) = library.load(job.packageKey, repository.cached())
-                        check(saved.entry.sha256 == job.hash && job.chip.allows(saved.entry, job.forceUnknown)) { failed(msg("local_package_changed")) }
+                        check(saved.entry.sha256 == job.hash) { failed(msg("local_package_changed")) }
+                        val device = fleet.devices.single { it.id == job.deviceId }
+                        InstallPolicy.block(job.expected, saved.entry, job.chip, device.serial, job.forceUnknown)?.let { failed(it) }
                     }, run = { job ->
                         check(FleetPolicy.ready(job, fleet.devices.singleOrNull { it.id == job.deviceId })) { failed(msg("fleet_plan_changed")) }
                         runJob(job)
@@ -676,17 +692,21 @@ class FlasherService : Service() {
             check(getSystemService(UsbManager::class.java).hasPermission(target.usb)) { failed(msg("reconnect_permission")) }
             MidiSessionGuard.acquire(); ownsMidi = true; wake.acquire(16 * 60_000L)
             val (saved, firmware) = library.load(job.packageKey, repository.cached())
-            check(saved.entry.sha256 == job.hash && job.chip.allows(saved.entry, job.forceUnknown)) { failed(msg("local_package_changed")) }
+            check(saved.entry.sha256 == job.hash) { failed(msg("local_package_changed")) }
+            val liveSerial = midi.unitSerial(target)
+            val originalSerial = fleet.devices.single { it.id == job.deviceId }.serial
+            check(originalSerial == null || liveSerial == originalSerial) { failed(msg("fleet_serial_changed")) }
+            InstallPolicy.block(job.expected, saved.entry, job.chip, liveSerial, job.forceUnknown)?.let { failed(it) }
             persistence.begin(); activeJob = job.id; publishFleet()
             update { it.copy(target = target, identity = job.expected, chip = job.chip, progress = -1) }
             val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(FlashSession.MAX_SESSION_MS)
             synchronized(continuityLock) { activeGate = ReconnectGate(target.endpoint, midi.devices().map { it.endpoint }, getSystemService(UsbManager::class.java).deviceList.keys) }
             val sessionPaths = mutableSetOf(target.endpoint.usbPath)
-            val originalSerial = fleet.devices.single { it.id == job.deviceId }.serial
             val session = FlashSession(reconnect = { _, loader ->
-                persistence.progress(if (loader) "reconnect_loader" else "reconnect_final"); publishFleet()
+                persistence.stage(if (loader) "reconnect_loader" else "reconnect_final"); publishFleet()
                 analyticsPhase = AnalyticsStage.RECONNECTING
-                val chosen = awaitReconnect(checkNotNull(activeGate), loader, deadline)
+                val smk = job.expected.instrumentModel in setOf(InstrumentModel.SMK37_PRO, InstrumentModel.SMK37_ELITE)
+                val chosen = awaitReconnect(checkNotNull(activeGate), loader, deadline, manualOnly = smk)
                 val serial = runCatching { chosen.usb.serialNumber }.getOrNull()
                 check(originalSerial.isNullOrBlank() || serial.isNullOrBlank() || originalSerial == serial) { failed(msg("fleet_serial_changed")) }
                 synchronized(continuityLock) {
@@ -701,8 +721,12 @@ class FlasherService : Service() {
             }, report = { text, progress ->
                 analyticsStage(text)?.let { analyticsPhase = it }
                 val phase = (text as? AppText.Resource)?.key ?: "flash_preparing"
-                persistence.progress(phase, progress); publishFleet()
-                status(text, progress)
+                if (progress < 100) {
+                    if (phase in listOf("flash_stage_verify", "flash_stage_write", "smk_restore_usr")) persistence.stage(phase, progress)
+                    else persistence.progress(phase, progress)
+                    publishFleet()
+                }
+                if (progress < 100) status(text, progress)
             }, validate = { endpoint ->
                 synchronized(continuityLock) {
                     val current = midi.devices().map { it.endpoint }
@@ -714,7 +738,8 @@ class FlasherService : Service() {
             persistence.rebind(checkNotNull(state.target).endpoint, installed)
             val durable = persistence.confirmed()
             publishFleet()
-            if (!durable) status(msg("fleet_storage_error"))
+            if (durable) status(msg("flash_completed", installed), 100)
+            else status(msg("fleet_storage_error"))
             update { it.copy(identity = installed) }
             measurement.complete()
         } catch (failure: Exception) {
@@ -740,14 +765,50 @@ class FlasherService : Service() {
     private fun enterDownloadModeStopped() = libraryTask {
         val target = state.target ?: failed(msg(R.string.flash_missing_requirements))
         val expected = state.identity ?: failed(msg(R.string.flash_missing_requirements))
-        check(!expected.isLoader) { failed(msg(R.string.recovery_midi_required)) }
+        check(!expected.isLoader && expected.instrumentModel != null) { failed(msg(R.string.recovery_midi_required)) }
         midi.open(target).use { link ->
             val current = FlashSession({ _, _ -> failed(msg(R.string.not_applicable)) }, { _, _ -> }).identify(link)
-            check(current.sameAs(expected) && current.model == "FM-1") { failed(msg(R.string.flash_identity_changed)) }
-            link.send(Protocol.hex("f0 22 24 35 7d f7"))
+            check(current.sameAs(expected)) { failed(msg(R.string.flash_identity_changed)) }
+            if (current.instrumentModel == InstrumentModel.FM1) link.send(Protocol.hex("f0 22 24 35 7d f7"))
+        }
+        if (expected.instrumentModel != InstrumentModel.FM1) {
+            midi.open(target, firstPortForRom = true).use { it.send(Protocol.hex("f0 22 24 35 7d f7")) }
         }
         update { it.copy(target = null, identity = null, chip = FlashChip.UNKNOWN, recoveryPlan = null) }
         status(msg(R.string.recovery_key_sent))
+    }
+
+    fun transferOpenBackup(endpoint: Endpoint, uri: android.net.Uri, restore: Boolean) = libraryTask(
+        msg(if (restore) "smk_restore_open" else "tools_reading"),
+    ) {
+        check(state.target?.endpoint == endpoint && state.identity?.isSmkOpen == true) { failed(msg("flash_identity_changed")) }
+        val target = checkNotNull(state.target)
+        val expected = checkNotNull(state.identity)
+        monitor.stop()
+        val wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fm1:open-backup")
+        startForeground(1, notification(msg(if (restore) "smk_restore_open" else "tools_reading")))
+        try {
+            wake.acquire(13 * 60_000L)
+            midi.open(target).use { link ->
+                val flashSession = FlashSession({ _, _ -> error("OPEN files stay on the application connection") }, { _, _ -> })
+                val build = flashSession.identifyOpenBuild(link, expected)
+                val session = SmkOpenFiles(link, validate = {
+                    check(midi.devices().any { it.endpoint == endpoint }) { failed(msg("usb_port_gone")) }
+                })
+                if (restore) {
+                    val files = checkNotNull(contentResolver.openInputStream(uri)).use { OpenBackupArchive.read(it, expected, build) }
+                    session.restoreFiles(files)
+                    check(flashSession.identifyOpenBuild(link, expected) == build)
+                } else {
+                    val files = session.backupFiles()
+                    checkNotNull(contentResolver.openOutputStream(uri, "wt")).use { OpenBackupArchive.write(files, expected, build, it) }
+                }
+            }
+        } finally {
+            if (wake.isHeld) wake.release()
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        }
+        status(msg(if (restore) "smk_open_restored" else "recovery_exported"))
     }
 
     fun exportRecovery(id: String, uri: android.net.Uri) = libraryTask {
@@ -825,7 +886,9 @@ class FlasherService : Service() {
                             val first = read(); check(first.contentEquals(read())) { "Backup reads differ" }
                             val crc = java.util.zip.CRC32().also { it.update(first) }.value
                             check(client.crc32(0, first.size) == crc) { "Device checksum differs" }
-                            showTools(recoveryStore.save(first, info.flashId, info.chipKey, info))
+                            check(usbEpoch(device.deviceName) == epoch)
+                            val reported = FlashLayout.stockSmkFirmware(first) ?: snapshot.identity?.takeUnless { it.isLoader }
+                            showTools(recoveryStore.save(first, info.flashId, info.chipKey, info, firmware = reported))
                         }
                     }
                 } else {
@@ -854,14 +917,19 @@ class FlasherService : Service() {
                             if (dataOnly) check(info.uid != null) { "Device UID is required" }
                             val before = Recovery.readVerified(flash, ::status)
                             val payload = if (dataOnly) UserDataBackup.capture(before, info.chipKey) else before
-                            val backup = recoveryStore.save(payload, flash.flashId, flash.chipKey, info, dataOnly = dataOnly)
+                            val backup = recoveryStore.save(payload, flash.flashId, flash.chipKey, info, dataOnly = dataOnly,
+                                firmware = FlashLayout.stockSmkFirmware(before))
                             check(usbEpoch(device.deviceName) == epoch)
                             showTools(backup)
                             if (operation != null) {
                                 var savedInfo: DeviceDiagnostics? = null
                                 val input = when (operation) {
-                                    FlashOperation.MBOOT -> assets.open("fm1-uboot-2.4.boot").use { it.readBytes() }.also {
-                                        check(FirmwarePackage.sha256(it) == "677ae52a11721b1811b2688b45f6f0cfae51882810e0a4f4b409da08ce5b49e4")
+                                    FlashOperation.MBOOT -> {
+                                        val smk = FlashLayout.stockSmkFirmware(before) != null
+                                        val asset = if (smk) "smk37-uboot-3.0.boot" else "fm1-uboot-3.0.boot"
+                                        val hash = if (smk) FlashWritePlan.SMK_MBOOT_HASH
+                                            else "ea52dcec2658904c26fb3c9204dfa9437f094fbce341e0184af583954151e02d"
+                                        assets.open(asset).use { it.readBytes() }.also { check(FirmwarePackage.sha256(it) == hash) }
                                     }
                                     FlashOperation.STOCK_BOOT, FlashOperation.FIRMWARE -> {
                                         val selected = checkNotNull(snapshot.ready) { "Select a downloaded package" }
@@ -873,7 +941,13 @@ class FlasherService : Service() {
                                         val saved = recoveryStore.list().single { it.id == intent.getStringExtra("sourceBackup") }
                                         check(saved.verified) { "Backup integrity metadata required" }
                                         check(saved.dataOnly == (operation == FlashOperation.RESTORE_DATA)) { "Wrong backup type" }
-                                        savedInfo = saved.diagnostics; recoveryStore.load(saved)
+                                        savedInfo = saved.diagnostics
+                                        recoveryStore.load(saved).also { bytes ->
+                                            val detected = FlashLayout.stockSmkFirmware(bytes)
+                                            check(saved.firmware == null || detected == null || saved.firmware == detected) {
+                                                "Backup variant metadata disagrees with the image"
+                                            }
+                                        }
                                     }
                                 }
                                 val plan = FlashWritePlan.create(operation, before, info, input, FirmwarePackage.sha256(input), savedInfo)
@@ -991,7 +1065,7 @@ class FlasherService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun awaitReconnect(gate: ReconnectGate, loader: Boolean, sessionDeadline: Long): UsbMidi {
+    private fun awaitReconnect(gate: ReconnectGate, loader: Boolean, sessionDeadline: Long, manualOnly: Boolean): UsbMidi {
         resumePort.clear()
         status(if (loader) msg(R.string.reconnect_loader)
             else msg(R.string.reconnect_final))
@@ -1006,7 +1080,9 @@ class FlasherService : Service() {
                 gate.candidates(all.map { it.endpoint }, usb.deviceList.keys).toSet()
             }
             val candidates = all.filter { it.endpoint in allowed }
-            val automatic = synchronized(continuityLock) { gate.automaticCandidate(all.map { it.endpoint }, usb.deviceList.keys) }
+            val automatic = if (manualOnly) null else synchronized(continuityLock) {
+                gate.automaticCandidate(all.map { it.endpoint }, usb.deviceList.keys)
+            }
             val automaticTarget = candidates.singleOrNull { it.endpoint == automatic }
             if (state.reconnectCandidates.map { it.endpoint } != candidates.map { it.endpoint } ||
                 state.automaticReconnect?.endpoint != automatic) {
@@ -1015,6 +1091,7 @@ class FlasherService : Service() {
             val approved = resumePort.poll(500, TimeUnit.MILLISECONDS)
             val current = midi.devices()
             val chosen = if (approved != null) current.singleOrNull { it.endpoint == approved }
+                else if (manualOnly) null
                 else synchronized(continuityLock) { gate.automaticCandidate(current.map { it.endpoint }, usb.deviceList.keys) }?.let { endpoint ->
                     current.singleOrNull { it.endpoint == endpoint && usb.hasPermission(it.usb) }
                 }

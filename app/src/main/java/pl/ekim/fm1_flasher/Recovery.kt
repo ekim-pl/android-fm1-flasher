@@ -18,7 +18,7 @@ interface RecoveryFlash {
 
 data class RecoveryBackup(val id: String, val sha256: String, val flashId: Long, val chipKey: Int, val bootHash: String,
     val diagnostics: DeviceDiagnostics = DeviceDiagnostics(flashId, chipKey, Recovery.FLASH_SIZE),
-    val verified: Boolean = true, val dataOnly: Boolean = false) {
+    val verified: Boolean = true, val dataOnly: Boolean = false, val firmware: FirmwareIdentity? = null) {
     val imageName get() = if (dataOnly) "user-data.bin" else "full-flash-before.bin"
 }
 data class RecoveryPlan(
@@ -66,7 +66,7 @@ object Recovery {
         store.save(readVerified(flash, report), flash.flashId, flash.chipKey, (flash as? UsbBootConnection)?.diagnostics)
 
     internal fun readVerified(flash: RecoveryFlash, report: (AppText, Int) -> Unit): ByteArray {
-        checkDevice(flash)
+        if (flash.flashId != 0xEB6014L || flash.chipKey != 0x980F) checkDevice(flash)
         val first = readAll(flash) { report(msg(R.string.recovery_read_first), it) }
         val second = readAll(flash) { report(msg(R.string.recovery_read_second), it) }
         check(first.contentEquals(second)) { failed(msg(R.string.recovery_reads_differ)) }
@@ -121,6 +121,7 @@ internal class RecoveryOperations(
              deviceName: String, deviceId: Int, packageId: String): RecoveryPlan {
         check(knownBoots.contains(backup.bootHash)) { failed(msg(R.string.recovery_unknown_boot)) }
         val before = store.load(backup)
+        check(backup.flashId != 0xEB6014L && !FlashLayout.hasSmkEvidence(before, backup.chipKey)) { failed(msg(R.string.recovery_unknown_device)) }
         return RecoveryPlan(UUID.randomUUID().toString(), backup, deviceName, deviceId, packageId, image.sha256,
             Recovery.changedSectors(before, region(image)).size)
     }
@@ -130,6 +131,7 @@ internal class RecoveryOperations(
         check(flash.flashId == plan.backup.flashId && flash.chipKey == plan.backup.chipKey &&
             image.sha256 == plan.packageHash && knownBoots.contains(plan.backup.bootHash)) { failed(msg(R.string.recovery_changed)) }
         val before = store.load(plan.backup)
+        check(!FlashLayout.hasSmkEvidence(before, flash.chipKey)) { failed(msg(R.string.recovery_unknown_device)) }
         val firmware = region(image)
         val current = Recovery.readAll(flash) { report(msg(R.string.recovery_recheck), it) }
         check(current.contentEquals(before)) { failed(msg(R.string.recovery_changed)) }
@@ -157,12 +159,13 @@ class RecoveryStore(private val root: File) {
     private fun durable(file: File, bytes: ByteArray) {
         FileOutputStream(file).use { it.write(bytes); it.fd.sync() }
     }
-    fun save(bytes: ByteArray, flashId: Long, chipKey: Int, diagnostics: DeviceDiagnostics? = null, verified: Boolean = true, dataOnly: Boolean = false): RecoveryBackup {
+    fun save(bytes: ByteArray, flashId: Long, chipKey: Int, diagnostics: DeviceDiagnostics? = null, verified: Boolean = true, dataOnly: Boolean = false,
+             firmware: FirmwareIdentity? = null): RecoveryBackup {
         require(if (dataOnly) bytes.size in UserDataBackup.MIN_SIZE..UserDataBackup.MAX_SIZE &&
             diagnostics?.uid != null && verified else bytes.size == Recovery.FLASH_SIZE)
         val backup = RecoveryBackup(UUID.randomUUID().toString(), FirmwarePackage.sha256(bytes), flashId, chipKey,
             if (dataOnly) "" else FirmwarePackage.sha256(bytes.copyOfRange(0, Recovery.START)),
-            diagnostics ?: DeviceDiagnostics(flashId, chipKey, Recovery.FLASH_SIZE), verified, dataOnly)
+            diagnostics ?: DeviceDiagnostics(flashId, chipKey, Recovery.FLASH_SIZE), verified, dataOnly, firmware)
         val dir = directory(backup.id)
         check(dir.mkdirs())
         durable(File(dir, backup.imageName), bytes)
@@ -171,6 +174,7 @@ class RecoveryStore(private val root: File) {
             .put("createdAt", System.currentTimeMillis()).put("size", bytes.size).put("schema", if (dataOnly) 3 else 2)
             .put("uid", backup.diagnostics.uid).put("loader", backup.diagnostics.loader)
             .put("transport", backup.diagnostics.transport).put("verified", verified)
+            .put("reportedFirmware", firmware?.toString())
         durable(File(dir, "backup.json.pending"), metadata.toString(2).toByteArray())
         check(File(dir, "backup.json.pending").renameTo(File(dir, "backup.json")))
         load(backup)
@@ -193,7 +197,8 @@ class RecoveryStore(private val root: File) {
             RecoveryBackup(dir.name, meta.getString("sha256"), meta.getLong("flashId"), meta.getInt("chipKey"), meta.getString("bootHash"),
                 DeviceDiagnostics(meta.getLong("flashId"), meta.getInt("chipKey"), Recovery.FLASH_SIZE,
                     meta.optString("uid").takeIf { it.matches(Regex("[0-9a-f]{16}")) && it != "0000000000000000" && it != "ffffffffffffffff" },
-                    meta.optString("loader").takeIf { it.isNotBlank() }, meta.optString("transport", "ROM")), meta.optBoolean("verified", true), schema == 3).also {
+                    meta.optString("loader").takeIf { it.isNotBlank() }, meta.optString("transport", "ROM")), meta.optBoolean("verified", true), schema == 3,
+                FirmwareIdentity.fromProduct(meta.optString("reportedFirmware"))).also {
                 require(File(dir, it.imageName).length() == size.toLong())
             }
         }.getOrNull() }.orEmpty()

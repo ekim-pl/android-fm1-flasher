@@ -106,16 +106,39 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         }
     }
 
-    fun testOnlyHubEnabledAndDisabledSourceDoesNotFetch() {
+    fun testOpenSourceEnabledByDefaultWithoutFetchingCatalogOrPackages() {
         database.migrate(directory)
         val calls = mutableListOf<String>()
         val repository = CatalogRepository(database) { source, _ -> calls += source.id; response() }
         repository.load(now)
         assertEquals(listOf(CatalogSource.HUB), calls)
+        val open = database.source(CatalogSource.MVAVE_OPEN)
+        assertTrue(open.enabled && open.builtin)
+        val offers = repository.cached(now).entries.filter { it.sourceId == open.id }
+        assertEquals(setOf("FM-1_8000014", "SMK-37 Pro_8000001", "SMK-37 Elite_8000001", "SMK-37 Pro_016", "SMK-37 Elite_016"), offers.map { it.product }.toSet())
+        assertTrue(offers.all { repository.cached(now).canDownload(it, now) && it.directUrl!!.endsWith(it.sha256 + ".bin") })
         assertFalse(database.source("awesome-fm1").enabled)
         assertEquals("Awesome FM-1", database.source("awesome-fm1").name)
         repository.load(now + 1)
         assertEquals(1, calls.size)
+    }
+
+    fun testVersionThreeAddsOpenAlongsideAnExistingPublisherSubscription() {
+        val db = database.writableDatabase
+        db.delete("sources", "id=?", arrayOf(CatalogSource.MVAVE_OPEN))
+        val prior = database.configure(null, "My workbench", CatalogSource.mvaveOpen.url, 48, emptySet(), emptySet())
+        db.version = 3
+        database.close()
+        database = CatalogDatabase(instrumentation.targetContext, databaseName)
+        assertEquals(prior, database.source(prior.id))
+        assertTrue(database.source(CatalogSource.MVAVE_OPEN).active)
+        database.setEnabled(CatalogSource.MVAVE_OPEN, false)
+        database.close()
+        database = CatalogDatabase(instrumentation.targetContext, databaseName)
+        assertFalse(database.source(CatalogSource.MVAVE_OPEN).enabled)
+        database.restoreDefaults()
+        assertTrue(database.source(CatalogSource.MVAVE_OPEN).enabled)
+        assertEquals(prior, database.source(prior.id))
     }
 
     fun testMigrationKeepsLibraryOfflineFavoritesSelectionAndRequestBudget() {
@@ -139,6 +162,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     }
 
     fun testCorruptCatalogMigrationCannotBypassDailyBudget() {
+        database.setEnabled(CatalogSource.MVAVE_OPEN, false)
         File(directory, "catalog.json").writeText("{")
         File(directory, "catalog-fetched.txt").writeText(now.toString())
         database.migrate(directory)
@@ -158,6 +182,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     }
 
     fun testInvalidSnapshotKeepsExistingEntriesAndEmptySnapshotWithdraws() {
+        database.setEnabled(CatalogSource.MVAVE_OPEN, false)
         var text = json()
         val repository = CatalogRepository(database) { _, _ -> response(text) }
         val catalog = repository.load(now)
@@ -194,6 +219,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     }
 
     fun testSeparateSourcesKeepSameIdsAndPartialFailureIndependent() {
+        database.setEnabled(CatalogSource.MVAVE_OPEN, false)
         database.setEnabled("awesome-fm1", true)
         val repository = CatalogRepository(database) { source, _ ->
             if (source.id == CatalogSource.HUB) throw java.io.IOException("unavailable") else response()
@@ -233,6 +259,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     }
 
     fun testDisablingSourceHidesOffersButRetainsUsableLocalPackageAndFavorites() {
+        database.setEnabled(CatalogSource.MVAVE_OPEN, false)
         val entry = CatalogRepository(database) { _, _ -> response() }.load(now).entries.single()
         val library = LocalLibrary(File(directory, "library"), database)
         library.save(entry, testPackage())
@@ -348,7 +375,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         assertEquals(custom, database.source(custom.id))
         assertEquals(LibrarySettings(setOf(entry.key), true, entry.key), database.settings())
         assertEquals(entry.sha256, LocalLibrary(File(directory, "library"), database).load(entry.key, null).second.sha256)
-        assertEquals(2, database.readableDatabase.version)
+        assertEquals(4, database.readableDatabase.version)
     }
 
 }

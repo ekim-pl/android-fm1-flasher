@@ -16,12 +16,15 @@ LIMIT = 4 * 1024 * 1024
 
 def fixtures(manifest=MANIFEST):
     data = json.loads(manifest.read_text())
-    if set(data) != {'v15', 'v16'}:
-        raise ValueError('Expected V15 and V16 fixtures')
+    products = {'v15': 'FM-1_015', 'v16': 'FM-1_016',
+                'smk37-pro-v16': 'SMK-37 Pro_016', 'smk37-elite-v16': 'SMK-37 Elite_016',
+                'smk37-pro-open-v01': 'SMK-37 Pro_8000001', 'smk37-elite-open-v01': 'SMK-37 Elite_8000001'}
+    if set(data) != set(products):
+        raise ValueError('Expected pinned FM-1 and SMK-37 fixtures')
     for name, item in data.items():
         if (not item['url'].startswith('https://') or
                 not re.fullmatch(r'[0-9a-f]{64}', item['sha256']) or
-                item['product'] != 'FM-1_0' + name[1:]):
+                item['product'] != products[name]):
             raise ValueError('Invalid pinned firmware fixture')
     return data
 
@@ -64,7 +67,16 @@ def verify(directory, integration=False):
                     for test in suite.findall('testcase')}
         if not {'officialPackagesHavePinnedIdentitiesAndV16CannotBeRecovered',
                 'recoveryRevalidatesBackupAndPreservesDeviceDataOnBothChips',
-                'changedDeviceAndUnknownBootBlockRecovery'}.issubset(coverage):
+                'changedDeviceAndUnknownBootBlockRecovery',
+                'officialSmkPackagesHaveDistinctProductsAndLayouts',
+                'sharedLoaderRequiresContinuityBeforeSendingEliteFirmware',
+                'fourSmkTransitionsRequireVerifiedApplicationAndResources',
+                'preventsAllSixCrossModelInstallsEvenWithAForcedChip',
+                'queuedSmkJobsRequireFreshAttachmentAfterProcessRestart',
+                'importingOfflineUsesTheInternalProductAndRechecksBytes',
+                'stockSmkRecoveryRestoresOnlyDataSectorsOnTheSameUnit',
+                'openDataBackupKeepsWorkspaceVoicesAndAudioInSeparateFiles',
+                'portableCatalogDownloadsAndReopensPinnedSmkPackagesWithoutTheHub'}.issubset(coverage):
             raise ValueError('Required official package/recovery scenarios are missing')
     for suite in suites:
         tests = suite.findall('testcase')

@@ -30,6 +30,7 @@ class ReconnectGate(private val previous: Endpoint, before: List<Endpoint>, usbB
 
 interface MidiConnection : AutoCloseable {
     val endpoint: Endpoint
+    val unitSerial: String? get() = null
     @Throws(Exception::class) fun send(bytes: ByteArray)
     @Throws(Exception::class) fun receive(timeoutMs: Long): ByteArray?
     @Throws(Exception::class) override fun close()
@@ -65,8 +66,26 @@ class FlashSession(
         sessionDeadline = started + MAX_SESSION_MS
         try {
             val current = identify(link)
-            check(current.sameAs(expectedCurrent) && current.baseModel == image.identity.model) {
-                failed(msg("flash_identity_changed"))
+            check(current.sameAs(expectedCurrent)) { failed(msg("flash_identity_changed")) }
+            val serial = link.unitSerial
+            InstallPolicy.block(current, image.identity, image.sha256, serial)?.let { failed(it) }
+            val smk = SmkRelease.find(image.identity.toString(), image.sha256)
+            fun verifyUnit() {
+                checkTime()
+                validate(link.endpoint)
+                if (smk != null) check(!serial.isNullOrBlank() && serial == link.unitSerial) {
+                    failed(msg("install_continuity_required"))
+                }
+            }
+            if (smk?.isStock == true) {
+                val cap = exchange(link, 49)
+                val open = SmkRelease.entries.single { !it.isStock && it.family == smk.family }
+                verifyOpen(cap, open)
+                verifyUnit()
+                val targetTag = smk.buildId.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+                val ack = exchange(link, 50, byteArrayOf(1, smk.family.toByte()) +
+                    Protocol.little(image.logical.size.toLong(), 4) + targetTag)
+                check(ack.contentEquals(byteArrayOf(0))) { failed(msg("flash_stage_unexpected")) }
             }
             var twoPassLoader = current.isLoader && current.version == "900"
             if (!current.isLoader) {
@@ -78,8 +97,12 @@ class FlashSession(
                 checkTime()
                 link = reconnect(previous, true)
                 checkTime()
+                verifyUnit()
                 val loader = identify(link)
-                check(loader.isLoader && loader.baseModel == image.identity.model) { failed(msg("loader_not_fm1")) }
+                val allowed = if (smk == null) loader.isLoader && loader.baseModel == image.identity.model else
+                    loader.toString() in setOf("ota-FM-1_015", "ota-$current", "ota-SMK37${smk.buildId.take(16)}") ||
+                        loader.isLoader && loader.reportedModel in setOf(current.instrumentModel, InstrumentModel.SMK37_PRO)
+                check(allowed) { failed(msg("flash_stage_unexpected")) }
                 twoPassLoader = loader.version == "900"
             }
             // A directly connected loader may validate and request the image twice (MBOOT).
@@ -92,16 +115,73 @@ class FlashSession(
             checkTime()
             link = reconnect(previous, false)
             checkTime()
+            verifyUnit()
             val installed = identify(link)
             check(installed.sameAs(image.identity)) {
                 failed(msg("flash_identity_mismatch", installed, image.identity))
             }
-            validate(link.endpoint)
+            if (smk?.isStock == true) restoreFactory(link, checkNotNull(image.factoryResource), installed)
+            else if (smk != null) {
+                verifyOpen(exchange(link, 49), smk)
+                SmkOpenFiles(link, now, pause, ::verifyUnit).sampleSize()
+            }
+            verifyUnit()
             report(msg("flash_completed", installed), 100)
             return installed
         } finally {
             link.close()
         }
+    }
+
+    private fun exchange(link: MidiConnection, command: Int, body: ByteArray = byteArrayOf(), reply: Int = command): ByteArray {
+        checkTime()
+        validate(link.endpoint)
+        link.send(Protocol.frame(command, body))
+        val deadline = minOf(now() + 2000, sessionDeadline)
+        while (now() < deadline) {
+            val packet = link.receive((deadline - now()).coerceAtLeast(1)) ?: break
+            Protocol.payload(packet, reply)?.let { return it }
+        }
+        failed(msg("flash_timeout"))
+    }
+
+    private fun verifyOpen(cap: ByteArray, release: SmkRelease) {
+        check(cap.size == 47 && cap.copyOfRange(0, 4).decodeToString() == "FMC1" &&
+            cap[4] == 1.toByte() && cap[5] == release.family.toByte() && cap[6] == 0.toByte() &&
+            cap[7] == 1.toByte() && Protocol.uint(cap, 8, 2) == 512L && Protocol.uint(cap, 10, 4) == 1048576L &&
+            cap.copyOfRange(14, 46).contentEquals(release.buildId.chunked(2).map { it.toInt(16).toByte() }.toByteArray()) &&
+            cap[46] == 0.toByte()) { failed(msg("smk_open_verification")) }
+    }
+
+    fun identifyOpenBuild(link: MidiConnection, expected: FirmwareIdentity): String {
+        val current = identify(link)
+        check(current.sameAs(expected)) { failed(msg("flash_identity_changed")) }
+        val release = SmkRelease.entries.singleOrNull { !it.isStock && it.product == current.toString() }
+            ?: failed(msg("install_transition_unsupported"))
+        verifyOpen(exchange(link, 49), release)
+        return release.buildId
+    }
+
+    private fun restoreFactory(link: MidiConnection, resource: ByteArray, installed: FirmwareIdentity) {
+        check(FirmwarePackage.sha256(resource) == SmkRelease.FACTORY_HASH && identify(link).sameAs(installed)) {
+            failed(msg("smk_usr_verification"))
+        }
+        report(msg("smk_restore_usr"), -1)
+        val region = ByteArray(0xa000) { -1 }.also { resource.copyInto(it) }
+        for (offset in region.indices step Protocol.MAX_DATA) {
+            val address = 0xf4000 + offset
+            val header = byteArrayOf(0) + Protocol.little(address.toLong(), 4) +
+                Protocol.little(Protocol.MAX_DATA.toLong(), 3)
+            val block = region.copyOfRange(offset, offset + Protocol.MAX_DATA)
+            if (offset % 4096 == 0) {
+                check(exchange(link, 33, header.copyOf(5), 0).contentEquals(byteArrayOf(0))) {
+                    failed(msg("smk_usr_verification"))
+                }
+            }
+            check(exchange(link, 34, header + block, 0).contentEquals(byteArrayOf(0)) &&
+                exchange(link, 35, header).contentEquals(header + block)) { failed(msg("smk_usr_verification")) }
+        }
+        check(identify(link).sameAs(installed)) { failed(msg("smk_usr_verification")) }
     }
 
     private fun serve(link: MidiConnection, image: FirmwarePackage, terminal: Long, idleMs: Long, started: Long, indeterminate: Boolean = false) {
@@ -121,6 +201,7 @@ class FlashSession(
                 check(request.address == terminal && request.length == 8 && request.flashType == 0 && requests > 0) {
                     failed(msg("flash_stage_unexpected"))
                 }
+                validate(link.endpoint)
                 link.send(Protocol.response(request, "success\u0000".encodeToByteArray()))
                 return
             }

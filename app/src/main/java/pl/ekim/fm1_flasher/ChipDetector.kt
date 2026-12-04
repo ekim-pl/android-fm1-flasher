@@ -12,6 +12,14 @@ object ChipDetector {
         else -> FlashChip.UNKNOWN
     }
 
+    fun display(id: Long): AppText {
+        val label = AppText.Plain("JEDEC " + FlashLayout.hex(id))
+        return when (val chip = classify(id)) {
+            FlashChip.UNKNOWN -> label
+            else -> AppText.Joined(listOf(label, msg(chip.labelKey)), " · ")
+        }
+    }
+
     fun detect(manager: UsbManager, device: UsbDevice, assets: AssetManager): Long =
         UsbBootConnection.open(manager, device, assets).use { it.flashId }
 

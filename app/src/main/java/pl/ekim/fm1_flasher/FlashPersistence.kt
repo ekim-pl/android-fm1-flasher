@@ -25,6 +25,16 @@ internal class FlashPersistence(
         fleet.result(job.id, JobOutcome.RUNNING, phase, percent, durable = false)
     }
 
+    fun stage(phase: String, percent: Int = -1) {
+        try {
+            fleet.result(job.id, JobOutcome.RUNNING, phase, percent)
+            journal.record(job.hash, job.deviceId, phase, jobId = job.id)
+        } catch (error: Exception) {
+            failedWrite(error)
+            throw error
+        }
+    }
+
     fun rebind(endpoint: Endpoint, identity: FirmwareIdentity? = null) = checkpoint {
         fleet.rebind(job.deviceId, endpoint, identity, durable = false)
     }

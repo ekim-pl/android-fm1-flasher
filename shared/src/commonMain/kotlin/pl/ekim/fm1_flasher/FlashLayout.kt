@@ -118,11 +118,14 @@ object FlashLayout {
         require(FirmwarePackage.crc16(config) == e.crc && FirmwarePackage.crc16(config, 0, 32) == number(config, 32, 2).toInt()) { "Boot configuration or key checksum failed" }
         val identity = bootIdentity(boot)
         val version = identity?.second?.substringBefore('-')?.split('.')?.mapNotNull { it.toIntOrNull() }
-        val shortSupported = identity?.first == "fm1" && version?.size == 2 && (version[0] > 1 || version[0] == 1 && version[1] >= 4)
+        val shortSupported = identity?.first in setOf("fm1", "smk37") && version?.size == 2 && (version[0] > 1 || version[0] == 1 && version[1] >= 4)
         require(shortSupported || e.length > 96) { "Stock bootloader needs full configuration" }
     }
-    fun installBoot(image: ByteArray, boot: ByteArray): ByteArray {
-        require(bootIdentity(boot)?.let { it.first == "fm1" && it.second.startsWith("2.4-") } == true) { "Unsupported bootloader" }
+    fun installBoot(image: ByteArray, boot: ByteArray): ByteArray = installBoot(image, boot, smk = false)
+
+    internal fun installBoot(image: ByteArray, boot: ByteArray, smk: Boolean): ByteArray {
+        val board = if (smk) "smk37" else "fm1"
+        require(bootIdentity(boot) == (board to "3.0-cd3eecf")) { "Unsupported bootloader" }
         require(boot.size <= 0x3FA0 - 0xA0)
         val table = bootTable(image)
         require(table.size >= 3 && table[0].name == "uboot.boot" && table[0].address == 0xA0)
@@ -151,6 +154,25 @@ object FlashLayout {
         checkBoot(area)
         return area
     }
+    /** Exact application sectors from the pinned Pro and Elite V016 packages. */
+    fun stockSmkFirmware(image: ByteArray): FirmwareIdentity? {
+        if (image.size < 0x9d000) return null
+        return when (FirmwarePackage.sha256(image.copyOfRange(BOOT_END, 0x9d000))) {
+            "5bc5cb7e73a991d2bdf6b89cafcb80a31c8137129b71d753415b1cd07bf9d636" ->
+                FirmwareIdentity(InstrumentModel.SMK37_PRO.productName, "016")
+            "b93af4e160c2b67a194853f57a3e4a578e4bcb7641168e69b417243222e9820b" ->
+                FirmwareIdentity(InstrumentModel.SMK37_ELITE.productName, "016")
+            else -> null
+        }
+    }
+
+    fun hasSmkEvidence(image: ByteArray, key: Int): Boolean {
+        if (image.size != SIZE) return false
+        return image.copyOfRange(0xC1224, 0xC122C).contentEquals("trimdat\u0000".encodeToByteArray()) ||
+            image.copyOfRange(FACTORY, FACTORY + 8).contentEquals("TRIMCOPY".encodeToByteArray()) ||
+            runCatching { appTable(image, key).any { it.name == "USRTRIM" && it.address == 0xC1000 } }.getOrDefault(false)
+    }
+
     fun analyze(image: ByteArray, key: Int): Analysis {
         require(image.size == SIZE)
         val boot = runCatching { storedBoot(image) }.getOrNull()
@@ -180,8 +202,8 @@ object FlashLayout {
             for (e in regions) mark(names[e.name]?.let { "tools_region_$it" } ?: "tools_region_reserved", e.address, e.address + e.length)
             val stock = regions.any { it.name == "VM" && it.address == 0x93000 } && regions.any { it.name == "USR" && it.address == 0xEA000 }
             val v16 = regions.any { it.name == "VM" && it.address == 0xBA000 } && regions.any { it.name == "SEQ64" && it.address == 0xDA000 } && regions.any { it.name == "BTIF" && it.address == 0xEC000 }
-            require(identity == null || identity.first == "fm1")
-            fm1 = fm1 || stock || v16
+            require(identity == null || identity.first in setOf("fm1", "smk37"))
+            fm1 = identity?.first != "smk37" && (fm1 || stock || v16)
             valid = true
         }.onFailure { sectors.fill("tools_region_unknown"); fm1 = false }
         for (i in 0 until BOOT_END / SECTOR) sectors[i] = "tools_region_boot"
@@ -193,12 +215,15 @@ object FlashLayout {
             regions += Region(sectors[start], start * SECTOR, end * SECTOR); start = end
         }
         return Analysis(regions, runCatching { checkApp(image, key) }.isSuccess, runCatching { checkBoot(image) }.isSuccess,
-            identity?.let { "m-bootloader ${it.second} (${it.first})" }, fm1, valid)
+            identity?.let { "m-bootloader ${it.second} (${it.first})" }, fm1 && !hasSmkEvidence(image, key), valid)
     }
 }
 
+enum class MbootKind { BOOTLOADER, RAM_STAGE }
+
 data class DeviceDiagnostics(val flashId: Long, val chipKey: Int, val capacity: Int,
-    val uid: String? = null, val loader: String? = null, val transport: String = "ROM") {
+    val uid: String? = null, val loader: String? = null, val transport: String = "ROM",
+    val mbootKind: MbootKind? = null, val mbootFlags: Int = 0) {
     companion object {
         fun uid(bytes: ByteArray): String? = bytes.takeIf { it.size == 8 && it.any { b -> b != 0.toByte() } && it.any { b -> b != (-1).toByte() } }
             ?.joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }

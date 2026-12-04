@@ -29,6 +29,14 @@ class MbootClientTest {
         link.replies += Protocol.frame(0x24, header + Protocol.little(0x12345678, 4))
         assertEquals(0x12345678L, client.crc32(0, 32))
     }
+    @Test fun exposesRamStageCapabilitiesWithoutInferringKeyboardVariant() {
+        val info = MbootClient.parseInfo(info().also { it[6] = 2; it[7] = 1 })
+        assertEquals(MbootKind.RAM_STAGE, info.mbootKind)
+        assertEquals(1, info.mbootFlags)
+        assertNull(FirmwareIdentity("ota-SMK-37 Pro", "900").instrumentModel)
+        assertEquals(InstrumentModel.SMK37_ELITE, FirmwareIdentity("SMK-37 Elite", "016").instrumentModel)
+    }
+
     @Test fun refusesStockUnsupportedVersionAndTruncatedFrames() {
         for (body in listOf(byteArrayOf(), info().copyOf(20), info().also { it[5] = 2 }, info().also { it[26] = 1 })) {
             assertFails { MbootClient.parseInfo(body) }

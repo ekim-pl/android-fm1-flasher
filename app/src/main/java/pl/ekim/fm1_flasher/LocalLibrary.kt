@@ -50,6 +50,14 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
         return saved
     }
 
+    fun importOfficialSmk(raw: ByteArray): LocalPackage {
+        val product = FirmwarePackage.productPrefix(raw)
+        val hash = FirmwarePackage.sha256(raw)
+        val entry = officialSmkCatalogEntries().singleOrNull { it.product == product && it.sha256 == hash }
+            ?: failed(msg("install_transition_unsupported"))
+        return save(entry, raw)
+    }
+
     fun load(id: String, catalog: Catalog?): Pair<LocalPackage, FirmwarePackage> {
         val saved = if (database != null) database.downloaded().singleOrNull { it.entry.key == id }
             ?: failed(msg(R.string.local_file_invalid)) else readRecord(recordFile(id))
@@ -166,7 +174,7 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
                 (0 until kinds.length()).map { kinds.getString(it) }.toSet(), json.optString("date"), optional("cardUrl"),
                 json.optString("sourceId", CatalogSource.HUB), optional("site"), json.optString("originalJson"))
             require(entry.id.length in 1..256 && (entry.repo.isEmpty() || CatalogParser.validRepo(entry.repo)) &&
-                Regex("[0-9a-f]{64}").matches(entry.sha256) && (allowUnsupported || Regex("FM-1_[0-9]{1,16}").matches(entry.product))) { invalid(msg(R.string.package_metadata_invalid)) }
+                Regex("[0-9a-f]{64}").matches(entry.sha256) && (allowUnsupported || FirmwareIdentity.fromProduct(entry.product) != null)) { invalid(msg(R.string.package_metadata_invalid)) }
             return entry
         }
     }

@@ -49,7 +49,7 @@
     <string name="tools_region_reserved">Declared data</string>
     <string name="tools_region_boot">Bootloader / configuration</string>
     <string name="tools_region_factory">Factory key / MAC (protected)</string>
-    <string name="tools_op_mboot">Install m-bootloader 2.4</string>
+    <string name="tools_op_mboot">Install m-bootloader 3.0</string>
     <string name="tools_op_stock_boot">Restore stock bootloader (V15)</string>
     <string name="tools_op_firmware">Install firmware over ROM</string>
     <string name="tools_op_restore">Restore backup; keep bootloader</string>
@@ -62,9 +62,9 @@
     <string name="tools_backup_data">Back up banks and user data</string>
     <string name="tools_user_data">User data backup</string>
     <string name="tools_op_restore_data">Restore banks and user data</string>
-    <string name="tools_restore_data_help">Includes settings, sounds, sequences and presets where present. Restore on the same FM-1 with matching firmware.</string>
+    <string name="tools_restore_data_help">Includes user data for FM-1 or stock SMK-37 V016. Restore on the same instrument with matching firmware.</string>
     <string name="tools_confirm_data">Restore banks and user data on this instrument? Keep power and USB connected.</string>
-    <string name="tools_rom_help">For USB backups and recovery, connect one FM-1 in download mode.</string>
+    <string name="tools_rom_help">For USB backups and recovery, connect one supported instrument in download mode.</string>
     <string name="tools_saved_backups">Saved backups</string>
     <string name="tools_full_backup">Full flash backup</string>
     <string name="tools_hide_details">Hide details</string>

@@ -1,4 +1,4 @@
-# FM-1 Flasher 0.10.2
+# FM-1 Flasher
 
 An independent firmware manager for **M-VAVE FM-1**. Android organizes several instruments connected through an OTG hub into **Devices · Library · Tasks**, with one firmware write at a time.
 
@@ -36,9 +36,9 @@ Background catalog checks are optional and initially off. Some providers fetch f
 
 Settings provides English, Polish and Simplified Chinese, light/dark/system themes, offline mode, About and privacy. Experimental features start off. Enabling them exposes MIDI Logger and recovery tools. The receive-only logger pauses for connection/flashing.
 
-Enable **Settings → Experimental features** for flash diagnostics, a sector map, full backups, backup import and MIDI logging. ROM operations require exactly one supported FM-1 in download mode. MBOOT diagnostics and backups require a selected MIDI device with a supported bootloader.
+Enable **Settings → Experimental features** for flash diagnostics, a sector map, full backups, backup import and MIDI logging. ROM operations require exactly one supported instrument in download mode. MBOOT diagnostics and backups require a selected MIDI device with a supported bootloader.
 
-The five write operations install m-bootloader 2.4, restore the stock V15 bootloader, install compatible downloaded firmware over ROM, or restore a same-device backup with or without its bootloader. Choose the operation, **Prepare write plan**, **Export the pre-write backup**, then **Write reviewed plan** and confirm. Preparation alone never writes. Factory key/MAC data stay protected; a restored backup must match the device identity. The app verifies sectors and the complete flash, but does not verify boot. Newly enabled writes still need physical acceptance testing; a failed bootloader write may require hardware recovery.
+On FM-1, the five write operations install m-bootloader 3.0, restore the stock V15 bootloader, install compatible downloaded firmware over ROM, or restore a same-device backup with or without its bootloader. Choose the operation, **Prepare write plan**, **Export the pre-write backup**, then **Write reviewed plan** and confirm. Preparation alone never writes. Factory key/MAC data stay protected; a restored backup must match the device identity. The app verifies sectors and the complete flash, but does not verify boot. Newly enabled writes still need physical acceptance testing; a failed bootloader write may require hardware recovery.
 
 Android requires **14+**, USB Host/OTG, MIDI, a data cable and stable power. A powered hub is recommended. A port to iOS is planned for the future. There is no iOS release or announced release date.
 
@@ -71,3 +71,11 @@ Completed task history is kept for 30 days by default; Settings lets you change 
 ## Acknowledgements
 
 Thank you to **Julius Vitkauskas** for [M-Flasher](https://github.com/jvitkauskas/m-flasher) and [m-bootloader](https://github.com/jvitkauskas/m-bootloader). Their open-source code, protocol documentation and loaders made these flash diagnostics, bootloader and recovery tools possible. Adapted code and bundled binaries retain their MIT attribution; see the [component notice](../third_party/m-flasher-NOTICE.md) and [license](../third_party/m-flasher-LICENSE.txt).
+
+## Experimental SMK-37 Pro and Elite
+
+Use **Library → Filters & sort → Device model** and check the model label under **Devices**. The official V016 ↔ OPEN V01 transitions run in the Android preview. Confirm the model on the case, export a backup, start the queue and confirm the same returning keyboard in **Tasks**. The app checks continuity before sending blocks to the shared loader.
+
+The V016 ROM tools use the separate SMK build of m-bootloader 3.0 and can restore verified same-unit backups or user data. OPEN uses separate workspace, DX7 banks A–D and sample data files. Save a restored workspace to a project slot for persistence. The Pro and Elite workflows have passed simulation and still await physical acceptance.
+
+[Installation and recovery guide](../docs/user-guide.md#experimental-smk-37-pro-and-elite)

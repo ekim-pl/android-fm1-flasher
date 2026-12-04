@@ -17,6 +17,37 @@ class FleetStoreTest {
         store.configure(id, alias = "Bass", chip = FlashChip.OLD)
         return store.devices.single()
     }
+    @Test fun rememberedEliteKeepsItsModelWhenLastFirmwareReplyIsAmbiguous() = fixture { store, file ->
+        val endpoint = Endpoint(2, "usb/A", 9)
+        store.attach(listOf(endpoint))
+        store.identify(endpoint, FirmwareIdentity("SMK-37 Elite", "016"), null)
+        val id = store.devices.single().id
+        store.configure(id, color = 1)
+        store.identify(endpoint, FirmwareIdentity("ota-FM-1", "015"), null)
+        store.attach(emptyList())
+
+        val remembered = FleetStore(file).devices.single()
+        assertEquals(InstrumentModel.SMK37_ELITE, remembered.model)
+        assertNull(remembered.endpoint)
+        assertNull(remembered.identity?.instrumentModel)
+    }
+
+    @Test fun pairingRejectsDifferentModelsAndMigratesLegacyIdentity() = fixture { store, file ->
+        val old = ready(store)
+        store.attach(emptyList())
+        val json = org.json.JSONObject(file.readText())
+        json.getJSONArray("devices").getJSONObject(0).remove("model")
+        file.writeText(json.toString())
+        val restored = FleetStore(file)
+        assertEquals(InstrumentModel.FM1, restored.devices.single().model)
+        val endpoint = Endpoint(3, "usb/B", 10)
+        restored.attach(listOf(endpoint))
+        restored.identify(endpoint, FirmwareIdentity("SMK-37 Pro", "016"), null)
+        val live = restored.devices.single { it.endpoint == endpoint }
+        assertThrows(IllegalStateException::class.java) { restored.pair(old.id, live.id) }
+        assertEquals(2, restored.devices.size)
+    }
+
     @Test fun forceApprovalIsPerJobAndSurvivesPersistenceWithoutGrantingCompatibility() = fixture { store, file ->
         val device = ready(store)
         val unknown = localEntry().copy(chip = "unknown")

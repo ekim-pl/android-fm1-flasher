@@ -335,7 +335,7 @@
     <string name="experimental_features">Experimental features</string>
     <string name="experimental_help">Enable MIDI Logger, chip detection, and ROM recovery. These features are not fully validated on physical hardware. Recovery writes may leave the instrument unable to boot. Turning this off stops the logger and clears any recovery plan. This setting cannot change during an operation.</string>
     <string name="experimental_disabled">Enable experimental features in Settings first.</string>
-    <string name="chip_detected_separate">Detected %2$s on %1$s. This result does not change the selected MIDI instrument. After reconnecting the same unit in MIDI mode, select its chip type manually.</string>
+    <string name="chip_detected_separate">Detected %2$s on %1$s. Review the report before starting a ROM operation.</string>
     <string name="settings_repaired">Library settings were damaged and reset. Firmware and backups were kept; offline mode is enabled.</string>
     <string name="network_url_blocked">The download address is not allowed.</string>
     <string name="network_deadline">Download timed out. Try again when permitted.</string>

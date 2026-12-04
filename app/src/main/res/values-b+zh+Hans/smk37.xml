@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="install_model_unconfirmed">请先在应用程序模式下确认设备型号，再安装固件。</string>
+    <string name="install_model_mismatch">固件包适用于其他设备型号。</string>
+    <string name="install_continuity_required">设备重启前后必须能唯一确认是同一台设备。</string>
+    <string name="install_transition_unsupported">当前固件与所选固件包的升级路径不可用。</string>
+    <string name="smk_open_verification">无法验证 OPEN 的设备系列、构建版本或应用程序状态。</string>
+    <string name="smk_restore_usr">正在恢复官方 V016 USR 资源</string>
+    <string name="smk_usr_verification">V016 USR 资源验证失败。请重新连接同一台键盘，在 M-VAVE 工作台重试官方 V016 恢复。</string>
+    <string name="smk_samples_unverified">OPEN 已安装。采样库尚未验证，请在 M-VAVE 工作台检查。</string>
+    <string name="import_official_smk">导入官方 SMK-37 固件</string>
+    <string name="smk_export_open">导出 OPEN 工作区、音色和采样</string>
+    <string name="smk_export_open_scope">备份包括当前工作区、DX7 A–D 音色库和独立采样库。其他项目需逐个载入并备份。这些文件可在 M-VAVE 工作台恢复。</string>
+    <string name="smk_file_unavailable">OPEN 返回的文件数据不完整或格式不受支持。</string>
+    <string name="smk_migration_backup">在 V016 和 OPEN 之间切换可能会覆盖已保存的设置。安装前请导出设备数据和 OPEN 采样库。</string>
+    <string name="smk_confirm_backup">确认型号和备份</string>
+    <string name="smk_confirm_devices">请检查队列中每台键盘的 Pro 或 Elite 机身标识，并确认已导出需要恢复的数据。</string>
+    <string name="smk_confirm_install">已确认型号并导出备份</string>
+    <string name="smk_import_open">恢复 OPEN 备份</string>
+    <string name="smk_import_open_confirm">这将替换当前工作区、DX7 A–D 音色库和整个采样库。恢复后请将工作区保存到项目槽，以便重启后保留。</string>
+    <string name="smk_restore_open">正在恢复 OPEN 工作区、音色和采样</string>
+    <string name="smk_open_restored">OPEN 文件已恢复并回读验证。请将工作区保存到项目槽，以便重启后保留。</string>
+    <string name="smk_samples_restore_capacity">此采样库超过 OPEN V01 的写入上限。请先在 M-VAVE 工作台缩小采样库，再恢复。</string>
+    <string name="filter_device_model">设备型号</string>
+    <string name="filter_all_models">所有型号</string>
+</resources>

@@ -57,7 +57,10 @@ internal object BackupImport {
         if (!dataOnly && meta?.has("bootHash") == true) require(meta.getString("bootHash") == FirmwarePackage.sha256(image.copyOfRange(0, Recovery.START))) { "Boot backup checksum mismatch" }
         val uid = (meta?.optString("uid")?.takeIf { it.isNotBlank() } ?: meta?.optString("unit id"))
             ?.lowercase()?.takeIf { it.matches(Regex("[0-9a-f]{16}")) && it != "0000000000000000" && it != "ffffffffffffffff" }
-        return store.save(image, id, key, DeviceDiagnostics(id, key, Recovery.FLASH_SIZE, uid, transport = "IMPORT"),
-            expected.isNotEmpty() && (meta?.optBoolean("verified", true) == true), dataOnly)
+        val transport = meta?.optString("transport")?.takeIf { it in setOf("MIDI", "ROM") } ?: "IMPORT"
+        val loader = meta?.optString("loader")?.takeIf(String::isNotBlank)
+        val firmware = FirmwareIdentity.fromProduct(meta?.optString("reportedFirmware").orEmpty())
+        return store.save(image, id, key, DeviceDiagnostics(id, key, Recovery.FLASH_SIZE, uid, loader, transport),
+            expected.isNotEmpty() && (meta?.optBoolean("verified", true) == true), dataOnly, firmware)
     }
 }

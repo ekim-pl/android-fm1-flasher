@@ -142,7 +142,7 @@ class FlasherPanel(context: Context, connectAction: (UsbMidi) -> Unit, resumeAct
             else s(R.string.chip_not_supported)
         } ?: s(R.string.choose_downloaded_help)
         compatibility.setTextColor(if (next.ready != null && !next.chip.allows(next.ready)) Ui.WARNING else Ui.MUTED)
-        flash.isEnabled = !next.busy && next.target != null && next.identity != null && next.ready != null &&
+        flash.isEnabled = !next.busy && next.target != null && next.identity?.supportsFirmwareInstall == true && next.ready != null &&
             next.chip.allows(next.ready) && next.devices.any { it.endpoint == next.target.endpoint } &&
             next.downloads.any { it.entry.key == next.ready.key && it.entry.sha256 == next.ready.sha256 }
         status.text = context.resolve(next.status)

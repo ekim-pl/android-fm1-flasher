@@ -69,7 +69,8 @@ private final class BoundedDownload: NSObject, URLSessionDataDelegate, URLSessio
         guard let url, url.scheme == "https", url.user == nil, url.password == nil, url.fragment == nil,
               url.port == nil || url.port == 443, let host = url.host?.lowercased() else { return false }
         let allowed = artworkOnly ? ["thefirmwarehub.com"] : ["thefirmwarehub.com", "api.github.com", "github.com", "raw.githubusercontent.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"]
-        return allowed.contains(host)
+        return allowed.contains(host) ||
+            (!artworkOnly && host == "open.m-vave.com" && url.path.hasPrefix("/releases/smk37/"))
     }
     func fetch(_ address: String) throws -> KotlinByteArray {
         guard limit > 0, let url = URL(string: address), permitted(url) else { throw nativeError("Download address blocked") }

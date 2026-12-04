@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="install_model_unconfirmed">Confirm the instrument model in application mode before installing firmware.</string>
+    <string name="install_model_mismatch">The package is for a different instrument model.</string>
+    <string name="install_continuity_required">This operation requires the same uniquely identified instrument before and after restart.</string>
+    <string name="install_transition_unsupported">This source firmware and package combination is unsupported.</string>
+    <string name="smk_open_verification">OPEN family, build or application state could not be verified.</string>
+    <string name="smk_restore_usr">Restoring the official V016 USR resource</string>
+    <string name="smk_usr_verification">V016 USR verification failed. Reconnect the same keyboard and retry official V016 recovery in the M-VAVE workbench.</string>
+    <string name="smk_samples_unverified">OPEN is installed. Sample bank verification is incomplete. Check the bank in the M-VAVE workbench.</string>
+    <string name="import_official_smk">Import official SMK-37 firmware</string>
+    <string name="smk_export_open">Export OPEN workspace, voices and samples</string>
+    <string name="smk_export_open_scope">Includes the current workspace, DX7 banks A–D and a separate audio sample bank. Load another saved project to back it up separately. Restore the files in the M-VAVE workbench.</string>
+    <string name="smk_file_unavailable">OPEN returned incomplete or unsupported file data.</string>
+    <string name="smk_migration_backup">Changing between V016 and OPEN can replace saved settings. Export instrument data and the OPEN sample bank before installing.</string>
+    <string name="smk_confirm_backup">Confirm model and backup</string>
+    <string name="smk_confirm_devices">Check the Pro or Elite badge on each keyboard in the plan. Confirm that you have exported the data you need to restore.</string>
+    <string name="smk_confirm_install">Models checked, backups exported</string>
+    <string name="smk_import_open">Restore OPEN backup</string>
+    <string name="smk_import_open_confirm">This replaces the current workspace, DX7 banks A–D and the whole sample bank. After restoring, save the workspace to a project slot to keep it after restart.</string>
+    <string name="smk_restore_open">Restoring the OPEN workspace, voices and samples</string>
+    <string name="smk_open_restored">OPEN files restored and read back. Save the workspace to a project slot to keep it after restart.</string>
+    <string name="smk_samples_restore_capacity">This sample bank exceeds the OPEN V01 write limit. Reduce the bank in the M-VAVE workbench before restoring.</string>
+    <string name="filter_device_model">Device model</string>
+    <string name="filter_all_models">All models</string>
+</resources>

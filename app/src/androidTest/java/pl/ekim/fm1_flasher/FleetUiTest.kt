@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class FleetUiTest : InstrumentationTestCase() {
     fun testDeviceColorSelectionOnlineOfflineAndBusy() {
         val device = FleetDevice("color-device", "Color instrument", color = 0,
-            endpoint = Endpoint(1, "test/1", 1), identity = FirmwareIdentity("FM-1", "015"))
+            endpoint = Endpoint(1, "test/1", 1), identity = FirmwareIdentity("SMK-37 Elite", "016"))
         val actions = mutableListOf<AppAction>()
         val backend = object : AppBackend {
             override val state = MutableStateFlow(AppSnapshot(initialized = true, busy = false,
@@ -56,9 +56,18 @@ class FleetUiTest : InstrumentationTestCase() {
             }
             error("Missing $label")
         }
+        fun assertModelBadge() {
+            instrumentation.waitForIdleSync()
+            instrumentation.runOnMainSync {
+                assertTrue(roots.filter { it.view.isAttachedToWindow }
+                    .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+                    .any { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "SMK-37 Elite" } == true })
+            }
+        }
         try {
             instrumentation.runOnMainSync { activity.setContent { FlasherApp(backend) } }
             click("Devices")
+            assertModelBadge()
             click("Details")
             click("Pink")
             assertEquals(AppAction(AppActionKind.DEVICE_COLOR, device.id, "3"), actions.last())
@@ -72,6 +81,7 @@ class FleetUiTest : InstrumentationTestCase() {
             }
             instrumentation.waitForIdleSync(); Thread.sleep(100)
             click("Details")
+            assertModelBadge()
             click("Green")
             assertEquals("4", actions.last().value)
             instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(busy = true) }

@@ -62,7 +62,7 @@
     <string name="device_tools_help">Odczytaj FM-1 przez MIDI lub wykryj kość pamięci w trybie USB download.</string>
     <string name="mode_midi">Połączenie MIDI</string>
     <string name="mode_download">Tryb USB download</string>
-    <string name="mode_download_help">Przełącz podłączony FM-1 z MIDI w tryb USB download. Spowoduje to rozłączenie MIDI.</string>
+    <string name="mode_download_help">Przełącz podłączony instrument z MIDI w tryb USB download. Spowoduje to rozłączenie MIDI.</string>
     <string name="chip_result_title">Wykryto kość pamięci</string>
     <string name="tools_open">Tryby / kość</string>
     <string name="mode_current">Bieżące urządzenie MIDI: %1$s</string>

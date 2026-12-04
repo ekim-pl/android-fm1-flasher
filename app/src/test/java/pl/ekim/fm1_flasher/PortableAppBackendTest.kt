@@ -118,7 +118,7 @@ class PortableAppBackendTest {
         backend.perform(AppAction(AppActionKind.CONNECT, "1:0")); idle()
         if (forceUnknown) {
             backend.perform(AppAction(AppActionKind.FLASH, "1:0", hash)); idle()
-            assertEquals(msg("local_chip_unsupported"), backend.state.value.status)
+            assertEquals(msg("chip_not_supported"), backend.state.value.status)
             assertFalse(midi.sent.values.flatten().any { it.contentEquals(Protocol.upgrade) })
         }
         backend.perform(AppAction(AppActionKind.FLASH, "1:0", hash, forceUnknown = forceUnknown))

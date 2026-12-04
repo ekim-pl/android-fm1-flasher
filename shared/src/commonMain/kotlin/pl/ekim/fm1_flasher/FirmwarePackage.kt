@@ -7,6 +7,7 @@ class FirmwarePackage private constructor(
     val sha256: String,
     val rawSize: Int,
     val flashImage: ByteArray,
+    internal val factoryResource: ByteArray?,
 ) {
     companion object {
         const val MAX_SIZE = 4 * 1024 * 1024
@@ -17,12 +18,20 @@ class FirmwarePackage private constructor(
                 invalid(msg("package_hash_mismatch"))
             }
             val product = productPrefix(raw)
-            require(product == expectedProduct && Regex("FM-1_[0-9]{1,16}").matches(product)) {
+            val identity = FirmwareIdentity.fromProduct(product)
+            require(product == expectedProduct && identity != null) {
                 invalid(msg("package_identity_invalid"))
             }
-            val logical = ByteArray(raw.size - 20)
-            repeat(20) { raw.copyInto(logical, it * 47, it * 48, it * 48 + 47) }
-            raw.copyInto(logical, 940, 960)
+            // The first eight UFW bytes precede the first interleave marker.
+            val imageSizeField = Protocol.uint(decrypt(raw.copyOfRange(0, 8)), 4, 4)
+            val markers = (raw.size - imageSizeField).toInt()
+            require(markers == 20 || (identity.model != "FM-1" && markers == 36)) { invalid(msg("ufw_invalid_list")) }
+            require(raw.size >= markers * 48 && (20 until markers).all { raw[it * 48 + 47] == 0x7D.toByte() }) {
+                invalid(msg("ufw_invalid_list"))
+            }
+            val logical = ByteArray(raw.size - markers)
+            repeat(markers) { raw.copyInto(logical, it * 47, it * 48, it * 48 + 47) }
+            raw.copyInto(logical, markers * 47, markers * 48)
             val header = decrypt(logical.copyOfRange(0, 64))
             require(crc16(header, 2, 64) == Protocol.uint(header, 0, 2).toInt()) { invalid(msg("ufw_header_crc")) }
             require(header.copyOfRange(16, 64).decodeToString().trimEnd('\u0000') == "AC791N") {
@@ -35,7 +44,10 @@ class FirmwarePackage private constructor(
             require(listEnd <= 940 && listEnd <= logical.size &&
                 crc16(logical, 64, listEnd) == Protocol.uint(header, 2, 2).toInt()) { invalid(msg("ufw_list_crc")) }
             var flashImage: ByteArray? = null
+            val smk = SmkRelease.find(product, expectedHash)
+            require(smk == null || (smk.bytes == raw.size && smk.markers == markers)) { invalid(msg("ufw_invalid_list")) }
             var hasLoader = false
+            var factoryResource: ByteArray? = null
             val ranges = mutableListOf<LongRange>()
             repeat(count) { i ->
                 val entry = decrypt(logical.copyOfRange(64 + i * 80, 144 + i * 80))
@@ -59,10 +71,27 @@ class FirmwarePackage private constructor(
                     require(flashImage == null) { invalid(msg("ufw_overlap")) }
                     flashImage = logical.copyOfRange(offset.toInt(), (offset + size).toInt())
                 }
-                if (name == "ota.bin" && type == 100 && size > 0) hasLoader = true
+                if (name == "ota.bin" && type == 100 && size > 0) {
+                    if (smk != null) require(!hasLoader && sha256(logical.copyOfRange(offset.toInt(), (offset + size).toInt())) == SmkRelease.LOADER_HASH) {
+                        invalid(msg("ufw_file_crc", name))
+                    }
+                    hasLoader = true
+                }
+                if (smk?.isStock == true && type == 50 && name == "USR") {
+                    require(factoryResource == null && size == 37382L && padded == 37408L &&
+                        Protocol.uint(entry, 24, 4) == padded && offset + padded <= imageSize) { invalid(msg("ufw_invalid_list")) }
+                    val decoded = ByteArray(padded.toInt())
+                    for (at in decoded.indices step 32) {
+                        val start = offset.toInt() + at
+                        decrypt(logical.copyOfRange(start, start + 32), 0x980f xor (start ushr 2)).copyInto(decoded, at)
+                    }
+                    factoryResource = decoded.copyOf(size.toInt())
+                    require(crc16(factoryResource) == Protocol.uint(entry, 4, 2).toInt() &&
+                        sha256(factoryResource) == SmkRelease.FACTORY_HASH) { invalid(msg("ufw_file_crc", name)) }
+                }
             }
-            require(flashImage != null && hasLoader) { invalid(msg("ufw_missing_images")) }
-            return FirmwarePackage(FirmwareIdentity("FM-1", product.substringAfter('_')), logical, expectedHash.lowercase(), raw.size, checkNotNull(flashImage))
+            require(flashImage != null && hasLoader && (smk?.isStock != true || factoryResource != null)) { invalid(msg("ufw_missing_images")) }
+            return FirmwarePackage(identity, logical, expectedHash.lowercase(), raw.size, checkNotNull(flashImage), factoryResource)
         }
 
         /** Identifies metadata only. Installation still requires parse() with the pinned hash. */
@@ -88,8 +117,8 @@ class FirmwarePackage private constructor(
             return crc
         }
 
-        private fun decrypt(bytes: ByteArray): ByteArray {
-            var key = 0xFFFF
+        private fun decrypt(bytes: ByteArray, seed: Int = 0xFFFF): ByteArray {
+            var key = seed
             return ByteArray(bytes.size) { i ->
                 val value = (bytes[i].toInt() xor key).toByte()
                 key = ((key shl 1) xor if (key and 0x8000 != 0) 0x1021 else 0) and 0xFFFF

@@ -83,6 +83,8 @@ final class CoreMidiBackend: NSObject, ProbeBackend, PassiveMidiBackend {
             let device = MIDIGetDevice(index)
             var offline: Int32 = 0
             if MIDIObjectGetIntegerProperty(device, kMIDIPropertyOffline, &offline) == noErr && offline != 0 { continue }
+            let deviceName = midiName(device)
+            var devicePairs: [(Int32, Pair, Bool)] = []
             for entityIndex in 0..<MIDIDeviceGetNumberOfEntities(device) {
                 let entity = MIDIDeviceGetEntity(device, entityIndex)
                 guard MIDIEntityGetNumberOfSources(entity) == 1,
@@ -91,9 +93,21 @@ final class CoreMidiBackend: NSObject, ProbeBackend, PassiveMidiBackend {
                 let destination = MIDIEntityGetDestination(entity, 0)
                 guard source != 0 && destination != 0 else { continue }
                 let id = Int32(bitPattern: destination)
-                pairs[id] = Pair(source: source, destination: destination,
-                    label: "\(midiName(device)) · \(midiName(entity))\nIN #\(source) · OUT #\(destination)",
+                let entityName = midiName(entity)
+                let names = [deviceName, entityName, midiName(source), midiName(destination)]
+                let smk = names.contains { $0.localizedCaseInsensitiveContains("SMK-37") }
+                let privatePair = smk && (entityName.localizedCaseInsensitiveContains("Private") ||
+                    names.suffix(2).allSatisfy { $0.localizedCaseInsensitiveContains("Private") })
+                let pair = Pair(source: source, destination: destination,
+                    label: "\(deviceName) · \(entityName)\nIN #\(source) · OUT #\(destination)",
                     generation: [device, entity, source, destination].map { objectGenerations[$0] ?? 0 }.max() ?? 0)
+                devicePairs.append((id, pair, privatePair))
+            }
+            let privatePairs = devicePairs.filter { $0.2 }
+            let eligible = privatePairs.isEmpty ? devicePairs : privatePairs
+            guard privatePairs.count <= 1 else { continue }
+            for (id, pair, _) in eligible {
+                pairs[id] = pair
             }
         }
         return pairs
@@ -221,6 +235,7 @@ final class CoreMidiBackend: NSObject, ProbeBackend, PassiveMidiBackend {
 
 private final class CoreMidiConnection: NSObject, MidiConnection {
     let endpoint: Endpoint
+    var unitSerial: String? { nil }
     private let source: MIDIEndpointRef
     private let destination: MIDIEndpointRef
     private let alive: () -> Bool

@@ -65,6 +65,10 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     private var exportOperationLogUri: Uri? = null
     private var exportBackupId: String? = null
     private var exportBackupUri: Uri? = null
+    private var restoreOpenBackup = false
+    private var openBackupTarget: String? = null
+    private var openBackupUri: Uri? = null
+    private var importFirmwareUri: Uri? = null
     private var importBackupUris: List<Uri> = emptyList()
     private var logRevision = -1L
     private val prefs get() = getSharedPreferences("browse", MODE_PRIVATE)
@@ -91,7 +95,8 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             ports = next.devices.map(::port), target = next.target?.let(::port), identity = next.identity, chip = next.chip, chipDetection = next.chipDetection, diagnostics = next.diagnostics, tools = next.tools,
             ready = next.ready, awaitingPort = next.awaitingPort, candidates = next.reconnectCandidates.map(::port),
             progress = next.progress, status = next.status, logs = next.logs, usbRecovery = true,
-            backups = next.recoveryBackups.map { BackupRow(it.id, "${it.id} · ${getString(ChipDetector.classify(it.flashId).label)}", it.dataOnly) },
+            backups = next.recoveryBackups.map { BackupRow(it.id, listOfNotNull(it.id, it.firmware?.toString(),
+                resolve(ChipDetector.display(it.flashId)), it.diagnostics.transport).joinToString(" · "), it.dataOnly) },
             recovery = next.recoveryPlan?.let { RecoveryView(it.token, msg(R.string.recovery_confirmation, it.deviceName,
                 msg(ChipDetector.classify(it.backup.flashId).labelKey), it.changedSectors, it.backup.id, it.backup.sha256)) })
         refreshLogger()
@@ -103,6 +108,8 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         }
         dispatchBackupExport()
         dispatchBackupImport()
+        dispatchFirmwareImport()
+        dispatchOpenBackup()
         dispatchOperationLogExport()
         dispatchOAuthCallback()
         if (visible) checkAppUpdate()
@@ -141,6 +148,10 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             runOnUiThread { state.value = state.value.copy(operationLogDays = days) }
         }
         exportOperationLogUri = savedInstanceState?.getString("exportOperationLogUri")?.let(Uri::parse)
+        restoreOpenBackup = savedInstanceState?.getBoolean("restoreOpenBackup") ?: false
+        openBackupTarget = savedInstanceState?.getString("openBackupTarget")
+        openBackupUri = savedInstanceState?.getString("openBackupUri")?.let(Uri::parse)
+        importFirmwareUri = savedInstanceState?.getString("importFirmwareUri")?.let(Uri::parse)
         importBackupUris = savedInstanceState?.getStringArrayList("importBackupUris")?.map(Uri::parse).orEmpty()
         exportBackupId = savedInstanceState?.getString("exportBackupId")
         exportBackupUri = savedInstanceState?.getString("exportBackupUri")?.let(Uri::parse)
@@ -156,7 +167,8 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             appUpdate = appUpdate,
             appearance = prefs.getString("appearance", "SYSTEM") ?: "SYSTEM", browse = BrowseFilters(
                 prefs.getString("query", "").orEmpty(), runCatching { FirmwareCategory.valueOf(prefs.getString("category", "ALL")!!) }.getOrDefault(FirmwareCategory.ALL),
-                runCatching { FirmwareSort.valueOf(prefs.getString("sort", "NAME")!!) }.getOrDefault(FirmwareSort.NAME), prefs.all["downloaded"].toString().toBoolean(), prefs.all["favorites"].toString().toBoolean(), prefs.getString("source", null)?.takeIf { it.isNotBlank() }))
+                runCatching { FirmwareSort.valueOf(prefs.getString("sort", "NAME")!!) }.getOrDefault(FirmwareSort.NAME), prefs.all["downloaded"].toString().toBoolean(), prefs.all["favorites"].toString().toBoolean(), prefs.getString("source", null)?.takeIf { it.isNotBlank() },
+                InstrumentModel.entries.firstOrNull { it.name == prefs.getString("deviceModel", null) }))
         window.setDecorFitsSystemWindows(false)
         registerReceiver(receiver, IntentFilter(permissionAction).apply { addDataScheme("fm1-permission") }, RECEIVER_NOT_EXPORTED)
         setContent {
@@ -200,13 +212,17 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     }
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("exportOperationLogUri", exportOperationLogUri?.toString())
+        outState.putBoolean("restoreOpenBackup", restoreOpenBackup)
+        outState.putString("openBackupTarget", openBackupTarget)
+        outState.putString("openBackupUri", openBackupUri?.toString())
+        outState.putString("importFirmwareUri", importFirmwareUri?.toString())
         outState.putStringArrayList("importBackupUris", ArrayList(importBackupUris.map(Uri::toString)))
         outState.putString("exportBackupId", exportBackupId); outState.putString("exportBackupUri", exportBackupUri?.toString())
         super.onSaveInstanceState(outState)
     }
     override fun saveBrowse(filters: BrowseFilters) {
-        service?.saveBrowse(mapOf("query" to filters.query, "category" to filters.category.name, "sort" to filters.sort.name, "downloaded" to filters.downloadedOnly.toString(), "favorites" to filters.favoritesOnly.toString(), "source" to filters.sourceId.orEmpty()))
-        prefs.edit().putString("source", filters.sourceId.orEmpty()).putString("query", filters.query).putString("category", filters.category.name).putString("sort", filters.sort.name)
+        service?.saveBrowse(mapOf("query" to filters.query, "category" to filters.category.name, "sort" to filters.sort.name, "downloaded" to filters.downloadedOnly.toString(), "favorites" to filters.favoritesOnly.toString(), "source" to filters.sourceId.orEmpty(), "deviceModel" to filters.model?.name.orEmpty()))
+        prefs.edit().putString("deviceModel", filters.model?.name).putString("source", filters.sourceId.orEmpty()).putString("query", filters.query).putString("category", filters.category.name).putString("sort", filters.sort.name)
             .putBoolean("downloaded", filters.downloadedOnly).putBoolean("favorites", filters.favoritesOnly).apply()
     }
     override fun document(name: String): String = runCatching { assets.open("docs/$name").bufferedReader().use { it.readText() } }.getOrElse { getString(R.string.about_document_unavailable) }
@@ -331,7 +347,8 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             AppActionKind.QUEUE_STOP -> active.stopQueue()
             AppActionKind.QUEUE_START -> {
                 if (next.busy || action.id != FleetPolicy.token(next.jobs)) return
-                foreground(Intent(this, FlasherService::class.java).setAction("QUEUE").putExtra("plan", action.id))
+                foreground(Intent(this, FlasherService::class.java).setAction("QUEUE")
+                    .putExtra("plan", action.id).putExtra("smkConfirmation", action.confirmedHash))
             }
             AppActionKind.BACKGROUND_SYNC -> active.setBackgroundSync(action.id.toBooleanStrict())
             AppActionKind.SOURCE_COLOR -> active.setSourceColor(action.id, action.value.takeIf(String::isNotEmpty)?.let(SourceColor::valueOf))
@@ -377,6 +394,17 @@ class ComposeActivity : ComponentActivity(), AppBackend {
                 else withPermission(target.usb) { if (!active.state.busy && active.state.experimental && !active.monitor.running) { active.monitor.selected.add(target.key); refreshLogger() } }
             }
             AppActionKind.LOGGER_EXPORT -> if (next.experimental) startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain").putExtra(Intent.EXTRA_TITLE, "midi-log-${System.currentTimeMillis()}.txt"), 41)
+            AppActionKind.IMPORT_FIRMWARE -> if (!next.busy) startActivityForResult(
+                Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 64)
+            AppActionKind.TOOLS_OPEN_EXPORT, AppActionKind.TOOLS_OPEN_IMPORT -> if (!next.busy && next.identity?.isSmkOpen == true &&
+                next.target?.let { port(it).id } == action.id) {
+                openBackupTarget = action.id
+                restoreOpenBackup = action.kind == AppActionKind.TOOLS_OPEN_IMPORT
+                val picker = Intent(if (restoreOpenBackup) Intent.ACTION_OPEN_DOCUMENT else Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType(if (restoreOpenBackup) "*/*" else "application/zip")
+                if (!restoreOpenBackup) picker.putExtra(Intent.EXTRA_TITLE, "SMK37-OPEN-backup.zip")
+                startActivityForResult(picker, 65)
+            }
             AppActionKind.TOOLS_INSPECT -> active.inspectTools(action.id)
             AppActionKind.TOOLS_IMPORT -> if (!next.busy) startActivityForResult(
                 Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 63)
@@ -464,6 +492,27 @@ class ComposeActivity : ComponentActivity(), AppBackend {
                 .putExtra("operation", action.value).putExtra("token", action.id).putExtra("sourceBackup", sourceBackup))
         }
     }
+    private fun dispatchOpenBackup() {
+        val active = service ?: return
+        val uri = openBackupUri ?: return
+        val targetId = openBackupTarget
+        val restore = restoreOpenBackup
+        if (active.state.busy) return
+        openBackupTarget = null
+        openBackupUri = null
+        val target = active.state.target?.takeIf { port(it).id == targetId }
+        if (target == null) showFailure(msg("usb_port_gone"))
+        else withPermission(target.usb) { active.transferOpenBackup(target.endpoint, uri, restore) }
+    }
+
+    private fun dispatchFirmwareImport() {
+        val active = service ?: return
+        val uri = importFirmwareUri ?: return
+        if (active.state.busy) return
+        importFirmwareUri = null
+        active.importFirmware(uri)
+    }
+
     private fun dispatchBackupImport() {
         val active = service ?: return
         if (active.state.busy || importBackupUris.isEmpty()) return
@@ -500,6 +549,15 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     @Deprecated("Platform document picker API")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 65) {
+            openBackupUri = if (resultCode == RESULT_OK) data?.data else null
+            if (openBackupUri == null) openBackupTarget = null
+            dispatchOpenBackup()
+        }
+        if (requestCode == 64 && resultCode == RESULT_OK) {
+            importFirmwareUri = data?.data
+            dispatchFirmwareImport()
+        }
         if (requestCode == 63 && resultCode == RESULT_OK) {
             importBackupUris = data?.clipData?.let { clip -> (0 until clip.itemCount).map { clip.getItemAt(it).uri } }
                 ?: listOfNotNull(data?.data)

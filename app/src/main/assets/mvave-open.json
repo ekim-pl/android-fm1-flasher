@@ -1,0 +1,65 @@
+{
+  "updated": "2026-12-01",
+  "firmwares": [
+    {
+      "id": "fm1",
+      "name": "FM-1 OPEN",
+      "author": "M-VAVE",
+      "version": "V14",
+      "sha256": "7e7b6d260163cdf9d716f7fab44f19be600edeffcd390de74370b83c917fd0c6",
+      "product": "FM-1_8000014",
+      "chip": "unknown",
+      "kind": "synth",
+      "site": "https://open.m-vave.com/fm1-workbench",
+      "pkg": "https://open.m-vave.com/assets/fm1/7e7b6d260163cdf9d716f7fab44f19be600edeffcd390de74370b83c917fd0c6.bin"
+    },
+    {
+      "id": "pro",
+      "name": "SMK-37 Pro OPEN",
+      "author": "M-VAVE",
+      "version": "V01",
+      "sha256": "09fc934630d9a3565966f533abeda6330abc4b6ed6801d746753383946cbb44b",
+      "product": "SMK-37 Pro_8000001",
+      "chip": "unknown",
+      "kind": "synth",
+      "site": "https://open.m-vave.com/releases/smk37/V01-fa2b726-07f2269d67d5/pro/smk37-workbench.html",
+      "pkg": "https://open.m-vave.com/releases/smk37/V01-fa2b726-07f2269d67d5/pro/assets/smk37/09fc934630d9a3565966f533abeda6330abc4b6ed6801d746753383946cbb44b.bin"
+    },
+    {
+      "id": "elite",
+      "name": "SMK-37 Elite OPEN",
+      "author": "M-VAVE",
+      "version": "V01",
+      "sha256": "8b8d4b26a171feaaabb98aa345d292b8aa8d626e5ceb6b0b68e790ff61aee4f8",
+      "product": "SMK-37 Elite_8000001",
+      "chip": "unknown",
+      "kind": "synth",
+      "site": "https://open.m-vave.com/releases/smk37/V01-fa2b726-07f2269d67d5/elite/smk37-workbench.html",
+      "pkg": "https://open.m-vave.com/releases/smk37/V01-fa2b726-07f2269d67d5/elite/assets/smk37/8b8d4b26a171feaaabb98aa345d292b8aa8d626e5ceb6b0b68e790ff61aee4f8.bin"
+    },
+    {
+      "id": "pro-v16",
+      "name": "SMK-37 Pro Factory",
+      "author": "M-VAVE",
+      "version": "V016",
+      "sha256": "2d98ce72530e71d617384963423820536f094501299e2cfec0a8d3c3fb6bcfb0",
+      "product": "SMK-37 Pro_016",
+      "chip": "unknown",
+      "kind": "synth",
+      "site": "https://open.m-vave.com/releases/smk37/V01-fa2b726-07f2269d67d5/pro/smk37-workbench.html",
+      "pkg": "https://open.m-vave.com/releases/smk37/V01-fa2b726-07f2269d67d5/pro/assets/smk37/2d98ce72530e71d617384963423820536f094501299e2cfec0a8d3c3fb6bcfb0.bin"
+    },
+    {
+      "id": "elite-v16",
+      "name": "SMK-37 Elite Factory",
+      "author": "M-VAVE",
+      "version": "V016",
+      "sha256": "b2ee38abfef3ae922e4eecdb8a551e14345300ae6f270265feacd33b6ef99cb6",
+      "product": "SMK-37 Elite_016",
+      "chip": "unknown",
+      "kind": "synth",
+      "site": "https://open.m-vave.com/releases/smk37/V01-fa2b726-07f2269d67d5/elite/smk37-workbench.html",
+      "pkg": "https://open.m-vave.com/releases/smk37/V01-fa2b726-07f2269d67d5/elite/assets/smk37/b2ee38abfef3ae922e4eecdb8a551e14345300ae6f270265feacd33b6ef99cb6.bin"
+    }
+  ]
+}

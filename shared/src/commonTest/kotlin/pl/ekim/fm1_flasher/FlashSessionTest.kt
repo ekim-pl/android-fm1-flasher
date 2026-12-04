@@ -73,10 +73,10 @@ class FlashSessionTest {
     }
 
     @Test fun failedSecondStageVerificationCannotReportSuccess() {
-        val loader = Link(Endpoint(2, "usb/3"), "ota-FM-1_015", Protocol.VERIFIED)
+        val loader = Link(Endpoint(2, "usb/3"), "ota-FM-1_900", Protocol.VERIFIED)
         val progress = mutableListOf<Int>()
         assertFailsWith<IllegalStateException> {
-            session({ _, _ -> error("Must not reconnect") }, progress).flash(image(), loader, FirmwareIdentity("ota-FM-1", "015"))
+            session({ _, _ -> error("Must not reconnect") }, progress).flash(image(), loader, FirmwareIdentity("ota-FM-1", "900"))
         }
         assertFalse(100 in progress)
         assertTrue(loader.closed)
@@ -88,21 +88,21 @@ class FlashSessionTest {
             val sent = mutableListOf<ByteArray>()
             var queries = 0
             override fun send(bytes: ByteArray) { sent += bytes }
-            override fun receive(timeoutMs: Long) = if (queries++ == 0) identity("ota-FM-1_015") else readRequest(0xFFFFFFFF, 512)
+            override fun receive(timeoutMs: Long) = if (queries++ == 0) identity("ota-FM-1_900") else readRequest(0xFFFFFFFF, 512)
             override fun close() = Unit
         }
         assertFailsWith<IllegalStateException> {
-            session({ _, _ -> error("Must not reconnect") }).flash(image(), link, FirmwareIdentity("ota-FM-1", "015"))
+            session({ _, _ -> error("Must not reconnect") }).flash(image(), link, FirmwareIdentity("ota-FM-1", "900"))
         }
         assertEquals(2, link.sent.size) // Identity query and upgrade command only.
     }
 
     @Test fun wrongVersionAfterRebootIsNotSuccess() {
-        val loader = Link(Endpoint(4, "usb/5"), "ota-FM-1_015", Protocol.FINISHED)
+        val loader = Link(Endpoint(4, "usb/5"), "ota-FM-1_900", Protocol.FINISHED)
         val installed = Link(Endpoint(5, "usb/6"), "FM-1_015", null)
         val progress = mutableListOf<Int>()
         assertFailsWith<IllegalStateException> {
-            session({ _, _ -> installed }, progress).flash(image(), loader, FirmwareIdentity("ota-FM-1", "015"))
+            session({ _, _ -> installed }, progress).flash(image(), loader, FirmwareIdentity("ota-FM-1", "900"))
         }
         assertFalse(100 in progress)
         assertTrue(installed.closed)
