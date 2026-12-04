@@ -22,7 +22,7 @@ Po utracie połączenia lub restarcie procesu zapisane nazwy wymagają jawnego p
 
 ## Wspólna biblioteka firmware
 
-**Biblioteka** łączy wyszukiwanie, ulubione i pobrania. **Filtry i sortowanie** rozwijają kategorię, kolejność i źródło. Zapisane firmware działa offline. Zadanie chroni swoją paczkę przed usunięciem lub zastąpieniem. Zwykłe usunięcie poprawnej paczki można cofnąć w bieżącej sesji aplikacji.
+**Biblioteka** łączy wyszukiwanie, ulubione i pobrania. W sekcji **Filtry i sortowanie** najpierw wybierzesz model urządzenia, a następnie źródło, jeśli katalog zawiera źródła. Poniżej są kategoria i sortowanie. Zapisane firmware działa offline. Zadanie chroni swoją paczkę przed usunięciem lub zastąpieniem. Zwykłe usunięcie poprawnej paczki można cofnąć w bieżącej sesji aplikacji.
 
 W **Ustawieniach → Źródłach katalogu firmware** Hub jest domyślnie włączony, a Awesome FM-1 wyłączony. Własny katalog HTTPS używa obsługiwanego JSON, zatwierdzonych zakresów adresów paczek/grafik i interwału 1–168 godzin. Najpierw zapisz konfigurację; **Sprawdź teraz** to osobna akcja. Interwał obowiązuje także po błędzie (domyślnie 8 godzin w release i 1 w debug). Jawne sprawdzenie eksperymentalne może go pominąć poza Hub, który zachowuje minimum 24 godzin; opóźnienia serwera nadal obowiązują. Błąd zachowuje wcześniejszy katalog. Jawne sprawdzenie wyłączonego źródła jest możliwe, automatyczne żądania nie.
 
@@ -74,7 +74,7 @@ Dziękujemy **Juliusowi Vitkauskasowi** za [M-Flasher](https://github.com/jvitka
 
 ## Eksperymentalna obsługa SMK-37 Pro i Elite
 
-W Androidzie wybierz **Biblioteka → Filtry i sortowanie → Model urządzenia** i porównaj plakietkę w **Urządzeniach** z oznaczeniem na obudowie. Eksperymentalny build obsługuje oficjalne przejścia V016 ↔ OPEN V01. Przed startem kolejki wyeksportuj kopię, a po restarcie potwierdź powrót tej samej klawiatury w **Zadaniach**. Aplikacja sprawdza ciągłość połączenia, zanim wyśle bloki do wspólnego loadera.
+W Androidzie wybierz **Biblioteka → Filtry i sortowanie → Model urządzenia** i porównaj plakietkę w **Urządzeniach** z oznaczeniem na obudowie. Android 0.12.0 eksperymentalnie obsługuje oficjalne przejścia V016 ↔ OPEN V01. Przed startem kolejki wyeksportuj kopię, a po restarcie potwierdź powrót tej samej klawiatury w **Zadaniach**. Aplikacja sprawdza ciągłość połączenia, zanim wyśle bloki do wspólnego loadera.
 
 Narzędzia ROM dla V016 używają osobnego m-bootloadera 3.0 dla SMK i przywracają zgodną kopię tego samego instrumentu lub same dane użytkownika. Kopia OPEN przez MIDI obejmuje bieżący projekt roboczy, banki DX7 A–D i osobny bank próbek. Po odtworzeniu zapisz projekt w slocie. Oba warianty sprawdzono w symulacji. Odbiór fizycznych klawiatur pozostaje otwarty.
 

@@ -10,9 +10,9 @@
 ![Android 14+](https://img.shields.io/badge/Android-14%2B-3DDC84?logo=android&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.md)
 
-Browse, save and install firmware for **M-VAVE FM-1** from an Android phone. The experimental Android build adds **SMK-37 Pro and Elite**. Keep an offline library and update instruments in sequence over USB OTG.
+Browse, save and install firmware for **M-VAVE FM-1** from an Android phone. Android 0.12.0 adds experimental support for **SMK-37 Pro and Elite**. Keep an offline library and update instruments in sequence over USB OTG.
 
-[Experimental Android preview for PR #9](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.11.1-req-9.2203cde68f47) · [SMK-37 installation and recovery instructions](docs/user-guide.md#experimental-smk-37-pro-and-elite)
+[GitHub releases and APKs](https://github.com/ekim-pl/android-fm1-flasher/releases) · [SMK-37 installation and recovery instructions](docs/user-guide.md#experimental-smk-37-pro-and-elite)
 
 ## Project manifesto
 
@@ -24,7 +24,7 @@ FM-1 Flasher is an independent initiative and will always remain independent, op
 - **Local library database:** saved catalog information, favorites and download records remain available between sessions. Previously downloaded packages can be installed without internet access.
 - **Offline mode:** pause catalog checks and downloads while continuing to use your saved library. New releases and newly withdrawn firmware cannot be discovered offline.
 - **Several instruments, one queue:** connect through an OTG hub, name each instrument and assign its own firmware. Installation runs **one instrument at a time**, with individual results. After an SMK-37 restart, confirm the returning instrument in Tasks. Android also checks the observed USB serial.
-- **Model filters and labels:** filter firmware by FM-1, Pro or Elite, including downloaded and favorite entries. Device cards retain the detected model after disconnection.
+- **Model filters and labels:** open **Library → Filters & sort** and select the device model, then narrow the results by source or category. The model filter also applies to downloaded and favorite entries. Device cards retain the detected model after disconnection.
 - **Instrument colors:** choose one of six accents in device Details, including for disconnected saved instruments. Colors persist across restarts and manual pairing, and identify devices in lists, tasks and progress bars.
 - **Your interface:** English, Polish and Simplified Chinese, with light, dark or system appearance.
 
@@ -48,7 +48,7 @@ Treat every source and firmware package as **untrusted third-party content**, in
 
 ## Experimental SMK-37 support
 
-Android supports the four official Pro and Elite transitions between V016 and OPEN V01 in the experimental build. Tests exercised real pinned packages with a simulated transport. Hardware acceptance remains pending for both keyboards. A shared loader can report FM-1 or Pro. The app requires continuity with the original instrument before sending firmware to that loader.
+Android 0.12.0 supports the four official transitions between V016 and OPEN V01, two for Pro and two for Elite. Start these updates from the regular Devices and Tasks screens. Tests exercised real pinned packages with a simulated transport. Hardware acceptance remains pending for both keyboards. A shared loader can report FM-1 or Pro. The app requires continuity with the original instrument before sending firmware to that loader.
 
 The iOS catalog includes the official SMK-37 packages. SMK installation requires cross-mode device identity evidence that the current CoreMIDI backend does not supply. USB ROM and MBOOT backup tools are available on Android.
 

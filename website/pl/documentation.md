@@ -36,12 +36,13 @@ Zachowaj połączenie USB i zasilanie do zakończenia weryfikacji. Jeżeli firmw
 
 ## Biblioteka i źródła
 
-**Biblioteka** łączy wyszukiwanie, ulubione i pobrane paczki. **Tylko pobrane** i **Ulubione** są filtrami, a nie osobnymi zakładkami Androida. **Filtry i sortowanie** rozwija kategorię, kolejność i źródło. Przy aktywnym filtrze pobranych dostępna jest akcja aktualizacji paczek.
+**Biblioteka** łączy wyszukiwanie, ulubione i pobrane paczki. **Tylko pobrane** i **Ulubione** są filtrami, a nie osobnymi zakładkami Androida. W sekcji **Filtry i sortowanie** najpierw wybierzesz model urządzenia, a następnie źródło, jeśli katalog zawiera źródła. Poniżej są kategoria i sortowanie. Przy aktywnym filtrze pobranych dostępna jest akcja aktualizacji paczek.
 
 Szczegóły paczki pokazują wersję, autora/źródło, zgodność i SHA-256. Wybranie lokalnej paczki przenosi do Urządzeń; nie uruchamia zapisu. Zwykłe usunięcie poprawnej paczki można cofnąć w bieżącej sesji aplikacji. Paczki przypisanej do oczekującego lub aktywnego zadania nie można usunąć ani zastąpić: najpierw usuń oczekujące zadanie. Usunięcie paczki zachowuje ulubione.
 
 Otwórz **Ustawienia → Źródła katalogu firmware**:
 
+- **M-VAVE OPEN** jest domyślnie włączony na Androidzie. Katalog zawiera oficjalne paczki FM-1 OPEN oraz SMK-37 Pro i Elite. Katalog aktualizuje się wraz z aplikacją.
 - **The Firmware Hub** jest domyślnie włączony, a **Awesome FM-1** wyłączony. [Awesome FM-1](https://github.com/ekim-pl/awesome-fm1) jest społecznościowym katalogiem projektów i odnośników do ich wydawców.
 - Własne źródło może korzystać z katalogu HTTPS, wydań repozytorium GitHub lub adresu FWSC; wymaga nazwy, interwału 1–168 godzin i odpowiednich zakresów adresów paczek/grafik. **Zapisz** zapisuje konfigurację, a **Sprawdź teraz** jest osobnym działaniem. Nowe źródło jest początkowo wyłączone.
 - Zaplanowane odświeżanie uwzględnia interwał także po błędzie. Buildy release domyślnie sprawdzają źródła co 8 godzin, a debug co godzinę; każde źródło zachowuje własne ustawienie. W trybie eksperymentalnym jawne sprawdzenie może pominąć interwał dla źródeł innych niż Firmware Hub, z zachowaniem opóźnień ponawiania narzuconych przez serwer. Firmware Hub zawsze zachowuje minimum 24 godzin. Ekran źródeł pokazuje błędy i termin kolejnego sprawdzenia.
@@ -91,7 +92,7 @@ Na FM-1 pięć operacji zapisu pozwala instalować m-bootloader 3.0, przywracać
 <a id="building-and-testing"></a>
 ## Eksperymentalna obsługa SMK-37 Pro i Elite
 
-W Androidzie wybierz **Biblioteka → Filtry i sortowanie → Model urządzenia** i porównaj plakietkę w **Urządzeniach** z oznaczeniem na obudowie. Eksperymentalny build obsługuje oficjalne przejścia V016 ↔ OPEN V01. Przed startem kolejki wyeksportuj kopię, a po restarcie potwierdź powrót tej samej klawiatury w **Zadaniach**. Aplikacja sprawdza ciągłość połączenia, zanim wyśle bloki do wspólnego loadera.
+W Androidzie wybierz **Biblioteka → Filtry i sortowanie → Model urządzenia** i porównaj plakietkę w **Urządzeniach** z oznaczeniem na obudowie. Android 0.12.0 eksperymentalnie obsługuje oficjalne przejścia V016 ↔ OPEN V01. Przed startem kolejki wyeksportuj kopię, a po restarcie potwierdź powrót tej samej klawiatury w **Zadaniach**. Aplikacja sprawdza ciągłość połączenia, zanim wyśle bloki do wspólnego loadera.
 
 Narzędzia ROM dla V016 używają osobnego m-bootloadera 3.0 dla SMK i przywracają zgodną kopię tego samego instrumentu lub same dane użytkownika. Kopia OPEN przez MIDI obejmuje bieżący projekt roboczy, banki DX7 A–D i osobny bank próbek. Po odtworzeniu zapisz projekt w slocie. Oba warianty sprawdzono w symulacji. Odbiór fizycznych klawiatur pozostaje otwarty.
 
