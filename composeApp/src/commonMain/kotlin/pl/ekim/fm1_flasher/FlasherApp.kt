@@ -185,11 +185,11 @@ fun FlasherApp(backend: AppBackend) {
                                                             Choice(text("filter_device_model"), filters.model?.productName ?: text("filter_all_models"),
                                                                 listOf("" to text("filter_all_models")) + InstrumentModel.entries.map { it.name to it.productName },
                                                                 { modelFilter = it })
+                                                            if (state.catalog?.sources?.isNotEmpty() == true) Choice(text("source_filter"), state.catalog?.sources?.firstOrNull { it.id == sourceFilter }?.name ?: text("source_all"), listOf("" to text("source_all")) + state.catalog!!.sources.filter { !it.deleted }.map { it.id to it.name }, { sourceFilter = it })
                                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                                 Choice(text("filter_category"), text(filters.category.labelKey), FirmwareCategory.entries.map { it.name to text(it.labelKey) }, { categoryName = it }, Modifier.weight(1f))
                                                                 Choice(text("filter_sort"), text(filters.sort.labelKey), FirmwareSort.entries.map { it.name to text(it.labelKey) }, { sortName = it }, Modifier.weight(1f))
                                                             }
-                                                            if (state.catalog?.sources?.isNotEmpty() == true) Choice(text("source_filter"), state.catalog?.sources?.firstOrNull { it.id == sourceFilter }?.name ?: text("source_all"), listOf("" to text("source_all")) + state.catalog!!.sources.filter { !it.deleted }.map { it.id to it.name }, { sourceFilter = it })
                                                         }
                                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                             FilterChip(downloadedOnly, { downloadedOnly = !downloadedOnly }, label = { Text(text("downloaded_only")) })
