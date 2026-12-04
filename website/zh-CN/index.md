@@ -1,6 +1,8 @@
 # 多台 FM-1，一个安装计划。
 
-FM-1 Flasher **0.10.2** 提供本地固件库和顺序安装任务。通过 **设备 → MIDI 与备份** 可备份和恢复音色组、设置、序列及预设。实验性工具支持引导程序管理、ROM 固件安装及同设备闪存恢复。
+FM-1 Flasher 提供本地固件库和顺序安装任务。通过 **设备 → MIDI 与备份** 可备份和恢复音色组、设置、序列及预设。实验性工具支持引导程序管理、ROM 固件安装及同设备闪存恢复。
+
+Android 0.12.0 加入对 **SMK-37 Pro 和 Elite** 的实验性支持。请参阅[安装与恢复指南](../../docs/user-guide.md#experimental-smk-37-pro-and-elite)。
 
 
 [当前指南](documentation.md) · [关于应用](../../about/README.zh-Hans.md) · [版本历史](https://github.com/ekim-pl/android-fm1-flasher/releases)
@@ -36,7 +38,7 @@ FM-1 Flasher **0.10.2** 提供本地固件库和顺序安装任务。通过 **�
 - [集线器上的多台乐器](documentation.md#multiple-fm1-devices-on-a-hub)
 - [构建与测试](documentation.md#building-and-testing)
 - [架构与平台边界](../../MIGRATION.md)
-- [0.10.2 发布说明及 APK](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.10.2)
+- [发布说明及 APK](https://github.com/ekim-pl/android-fm1-flasher/releases)
 - [发布状态与工作流限制](publication.txt)
 - [构建网站](pages.md)
 

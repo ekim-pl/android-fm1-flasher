@@ -23,8 +23,8 @@ Add the [project repository](https://ekim-pl.github.io/android-fm1-flasher/fdroi
 1. Install the APK on Android 14 or newer. Updating requires the same signing certificate; a Google Play build may use a different certificate from local test builds.
 2. Open **Library**, find firmware and download it from its detail screen. Downloading verifies the package; it does not start an installation.
 3. Connect instruments with data-capable cables and an OTG hub. A separately powered hub is recommended. The app cannot measure or certify hub power quality.
-4. In **Devices**, use **Read instrument** on each card and grant Android USB access when requested. The experimental build also offers recognized SMK-37 Pro and Elite with a compatible official package.
-5. Open **Details** to set a useful instrument name. Choose the memory type from known hardware information and a local package for that instrument. A package compatible with both supported memory types can be allowed even when memory type is unknown; explicitly incompatible packages remain blocked; unknown compatibility requires the separate force confirmation described below.
+4. In **Devices**, use **Read instrument** on each card and grant Android USB access when requested. Android 0.12.0 offers experimental installation for recognized SMK-37 Pro and Elite models with a matching official package.
+5. Open **Details** to set a useful instrument name. Choose a local package for that instrument. For FM-1, select the memory type based on known hardware information. A package compatible with both supported memory types can be allowed even when memory type is unknown; explicitly incompatible packages remain blocked; unknown compatibility requires the separate force confirmation described below.
 6. Choose **Add to plan** for each instrument. Each device can have one pending/running job. Package assignments may differ between devices.
 7. Open **Tasks**, review names, versions and hashes, then choose **Install on N instruments**. SMK plans also ask you to confirm the model on the case and that you made a backup.
 
@@ -42,7 +42,7 @@ Local files remain available while kept in app storage. Clearing downloaded firm
 
 ## Library and sources
 
-**Library** combines search, favorites and local downloads. **Only downloaded** and **Favorites** are filters, not separate Android navigation tabs. **Filters & sort** expands device-model, category, sort and source controls. When the downloaded filter is active, the package-update action is available.
+**Library** combines search, favorites and local downloads. **Only downloaded** and **Favorites** are filters, not separate Android navigation tabs. **Filters & sort** shows **Device model** first, followed by **Filter by source** when catalog sources are available. **Category** and **Sort by** appear below. When the downloaded filter is active, the package-update action is available.
 
 Package details show versions, source/author links, compatibility and SHA-256. Selecting a saved package returns to Devices; it does not write firmware. Ordinary removal has **Undo** during the current app session for a valid package. A package referenced by a queued or running job cannot be deleted or replaced: remove its pending task first. Favorites survive package removal.
 
@@ -50,6 +50,7 @@ Treat all firmware sources, including built-in catalogs, as **untrusted third-pa
 
 Open **Settings → Firmware sources**:
 
+- **M-VAVE OPEN** starts enabled on Android. Its bundled catalog includes the official FM-1 OPEN and SMK-37 Pro and Elite packages. App updates refresh the catalog.
 - **[The Firmware Hub](https://thefirmwarehub.com)** starts enabled; **Awesome FM-1** starts disabled. [Awesome FM-1](https://github.com/ekim-pl/awesome-fm1) is a community directory linking to firmware projects and their publishers.
 - A custom source can use a supported HTTPS catalog, GitHub releases repository or direct FWSC URL, with a name, a 1–168 hour interval and the applicable package/artwork URL scopes. **Save** records the configuration; **Check now** is a separate action. Newly configured sources start disabled.
 - Scheduled refreshes follow the source interval, including after failed attempts. Release builds default to 8 hours and debug builds to 1 hour; each source keeps its configured interval. Manual checks in experimental mode can bypass the interval for sources other than The Firmware Hub, while server retry delays still apply. The Firmware Hub always keeps a 24-hour minimum. The source screen shows errors and the next allowed check.
@@ -161,15 +162,15 @@ python3 tools/sync-resources.py --check
 ./gradlew :shared:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
 ```
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`. Test APK: `app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk`. `dist/` is ignored by Git; the prepared build-19 copy is local, not a guaranteed file in a fresh clone.
+APK: `app/build/outputs/apk/debug/app-debug.apk`. Test APK: `app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk`. Local distribution copies in `dist/` are ignored by Git.
 
 Android XML under `app/src/main/res/values*` is authoritative for UI translations. Run `python3 tools/sync-resources.py` after changing it. App About documents are `about/app*.md`; Android bundles them with license/third-party documents through `:app:bundleProjectDocs`. The root README is not the in-app About document.
 
 See [implementation and reproducible test commands](../MIGRATION.md), [acceptance checklist](../tests/android14-acceptance.txt) and [website build instructions](../website/pages.md). Publishing is a separate step; [the inherited Google Play workflows do not currently target this fork's application ID](../publication/github-actions.txt).
 
-## Future iOS port
+## iOS development
 
-A port to iOS is planned for the future. There is no iOS release or announced release date.
+The repository includes an iOS app under development. iOS release availability and timing are unannounced.
 
 ## Privacy and attribution
 
@@ -250,7 +251,9 @@ does not restore sounds/presets already overwritten by firmware.
 
 ### Select and install firmware
 
-1. Install the [experimental Android preview](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.11.1-req-9.2203cde68f47) on Android 14+. This APK uses the separate `pl.ekim.fm1_flasher.preview` application ID and a local debug signature. Install future previews signed with the same key to keep that preview's app data.
+Use the regular Devices and Tasks screens for MIDI installation. Enable **Experimental features** for the USB ROM tools described below.
+
+1. Use Android 14+ and install FM-1 Flasher 0.12.0 or a newer build with SMK-37 support. Check [GitHub releases](https://github.com/ekim-pl/android-fm1-flasher/releases) for APKs or build from source using the [commands above](#building-and-testing). The earlier PR preview uses the separate `pl.ekim.fm1_flasher.preview` application ID. Export any backups you need from that preview and import them into the regular app.
 2. Connect one keyboard by USB and choose **Devices → Read instrument**. Check **Pro** or **Elite** on the case against the displayed model. A saved model remains visible offline. A loader that reports FM-1, Pro or a build tag does not establish a model by itself.
 3. In **Library → Filters & sort → Device model**, choose the matching model. Download official **OPEN V01** for an instrument running V016, or official **V016** for one running OPEN V01. The Android file picker also supports importing the four pinned official packages. The filter works for saved packages and favorites.
 4. Export the backups you need. Add the package to **Tasks**, review the selected model and file, then confirm the model and backup when starting. Grant USB permission if prompted.

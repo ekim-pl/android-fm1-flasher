@@ -18,7 +18,7 @@ After a planned restart, pair the returning instrument on its task card. Other c
 
 ## Sources and tools
 
-Firmware Hub is enabled by default; other sources can be configured in [Settings → Firmware sources](app://settings/sources). Offline mode uses saved packages and cannot discover new withdrawals. Hashes alone do not establish publisher authenticity. Optional source credentials are stored encrypted on the device.
+M-VAVE OPEN and Firmware Hub are enabled by default on Android. Other sources can be configured in [Settings → Firmware sources](app://settings/sources). Offline mode uses saved packages and cannot discover new withdrawals. Hashes alone do not establish publisher authenticity. Optional source credentials are stored encrypted on the device.
 
 Enable **Settings → Experimental features** for flash diagnostics, a sector map, full backups, backup import and MIDI logging. ROM operations require exactly one supported instrument in download mode. MBOOT diagnostics and backups require a selected MIDI device with a supported bootloader.
 
@@ -42,7 +42,7 @@ Thank you to **Julius Vitkauskas** for [M-Flasher](https://github.com/jvitkauska
 
 ## Experimental SMK-37 Pro and Elite
 
-Use **Library → Filters & sort → Device model** and check the model label under **Devices**. The official V016 ↔ OPEN V01 transitions run in the Android preview. Confirm the model on the case, export a backup, start the queue and confirm the same returning keyboard in **Tasks**. The app checks continuity before sending blocks to the shared loader.
+Use **Library → Filters & sort → Device model** and check the model label under **Devices**. Android 0.12.0 supports the official V016 ↔ OPEN V01 transitions as an experimental feature. Confirm the model on the case, export a backup, start the queue and confirm the same returning keyboard in **Tasks**. The app checks continuity before sending blocks to the shared loader.
 
 The V016 ROM tools use the separate SMK build of m-bootloader 3.0 and can restore verified same-unit backups or user data. OPEN uses separate workspace, DX7 banks A–D and sample data files. Save a restored workspace to a project slot for persistence. The Pro and Elite workflows have passed simulation and still await physical acceptance.
 

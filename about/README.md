@@ -22,7 +22,7 @@ Saved names require explicit pairing after a lost connection or app-process rest
 
 ## Shared firmware library
 
-**Library** combines search, favorites and downloads. **Filters & sort** reveals category, order and source choices. Saved firmware can be used offline. A task pins its package against deletion/replacement. Removing an ordinary valid package offers Undo during the current app session.
+**Library** combines search, favorites and downloads. **Filters & sort** shows the device model first, then the source filter when catalog sources are available. Category and sorting appear below. Saved firmware can be used offline. A task pins its package against deletion/replacement. Removing an ordinary valid package offers Undo during the current app session.
 
 In **Settings → Firmware sources**, Firmware Hub starts enabled and Awesome FM-1 disabled. Custom HTTPS catalogs use the supported JSON format, approved package/image URL scopes and a 1–168 hour interval. Save configuration first; **Check now** is separate. Checks respect the interval even after failure (release default: 8 hours; debug: 1 hour). Experimental manual checks may bypass it except for Firmware Hub, which retains a 24-hour minimum; server retry delays still apply; a failed source retains its previous cache. An explicit check is possible on a disabled source, while automatic requests are not.
 
@@ -74,7 +74,7 @@ Thank you to **Julius Vitkauskas** for [M-Flasher](https://github.com/jvitkauska
 
 ## Experimental SMK-37 Pro and Elite
 
-Use **Library → Filters & sort → Device model** and check the model label under **Devices**. The official V016 ↔ OPEN V01 transitions run in the Android preview. Confirm the model on the case, export a backup, start the queue and confirm the same returning keyboard in **Tasks**. The app checks continuity before sending blocks to the shared loader.
+Use **Library → Filters & sort → Device model** and check the model label under **Devices**. Android 0.12.0 supports the official V016 ↔ OPEN V01 transitions as an experimental feature. Confirm the model on the case, export a backup, start the queue and confirm the same returning keyboard in **Tasks**. The app checks continuity before sending blocks to the shared loader.
 
 The V016 ROM tools use the separate SMK build of m-bootloader 3.0 and can restore verified same-unit backups or user data. OPEN uses separate workspace, DX7 banks A–D and sample data files. Save a restored workspace to a project slot for persistence. The Pro and Elite workflows have passed simulation and still await physical acceptance.
 

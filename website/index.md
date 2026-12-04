@@ -1,6 +1,8 @@
 # Several FM-1 instruments. One installation plan.
 
-FM-1 Flasher **0.10.2** includes a local firmware library and sequential installation tasks. Back up and restore banks, settings, sequences and presets under **Devices → MIDI and backups**. Experimental tools support bootloader management, ROM firmware installation and same-device flash restoration.
+FM-1 Flasher includes a local firmware library and sequential installation tasks. Back up and restore banks, settings, sequences and presets under **Devices → MIDI and backups**. Experimental tools support bootloader management, ROM firmware installation and same-device flash restoration.
+
+Android 0.12.0 adds experimental support for **SMK-37 Pro and Elite**. See the [installation and recovery guide](../docs/user-guide.md#experimental-smk-37-pro-and-elite).
 
 
 [Read the current guide](../docs/user-guide.md) · [About](../about/README.md) · [Release history](https://github.com/ekim-pl/android-fm1-flasher/releases)
@@ -36,7 +38,7 @@ To join Awesome FM-1, fork the repository, add a short project proposal and open
 - [Several instruments through a hub](../docs/user-guide.md#multiple-fm1-devices-on-a-hub)
 - [Build and tests](../docs/user-guide.md#building-and-testing)
 - [Architecture and platform boundaries](../MIGRATION.md)
-- [0.10.2 release notes and APKs](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.10.2)
+- [Release notes and APKs](https://github.com/ekim-pl/android-fm1-flasher/releases)
 - [Publication status and workflow limitations](../publication/README.txt)
 - [Building this website](pages.md)
 
