@@ -1,6 +1,6 @@
 # FM-1 Flasher — instrukcja
 
-FM-1 Flasher **0.10.2** oferuje lokalną bibliotekę firmware i sekwencyjną kolejkę instalacji. W sekcji **Urządzenia → MIDI i kopie zapasowe** możesz zapisywać i przywracać banki, ustawienia, sekwencje i presety. Narzędzia eksperymentalne umożliwiają zarządzanie bootloaderem, instalację firmware przez ROM i przywracanie pamięci tego samego urządzenia.
+FM-1 Flasher oferuje lokalną bibliotekę firmware i sekwencyjną kolejkę instalacji. W sekcji **Urządzenia → MIDI i kopie zapasowe** możesz zapisywać i przywracać banki, ustawienia, sekwencje i presety. Narzędzia eksperymentalne umożliwiają zarządzanie bootloaderem, instalację firmware przez ROM i przywracanie pamięci tego samego urządzenia.
 
 Niezależny menedżer firmware dla **M-VAVE FM-1** na Androida. Android obsługuje wiele instrumentów przez hub OTG, zapisując firmware **kolejno, na jednym instrumencie naraz**.
 
@@ -24,10 +24,10 @@ Ręczny wybór koloru zapamiętuje wpis także z domyślną nazwą. Kolor przetr
 
 ## Pierwsza instalacja i plan aktualizacji
 
-1. Zainstaluj APK 0.10.2 na Androidzie 14 lub nowszym. Aktualizacja wymaga tego samego certyfikatu podpisu; wersja Google Play może używać innego certyfikatu niż lokalny build testowy.
+1. Zainstaluj APK na Androidzie 14 lub nowszym. Aktualizacja wymaga tego samego certyfikatu podpisu; wersja Google Play może używać innego certyfikatu niż lokalny build testowy.
 2. W **Bibliotece** znajdź firmware i pobierz paczkę z jej szczegółów. Pobranie sprawdza integralność, ale nie rozpoczyna instalacji.
 3. Podłącz instrumenty przewodami do transmisji danych przez hub OTG. Zalecany jest hub z osobnym zasilaniem. Aplikacja nie mierzy jakości zasilania.
-4. W **Urządzeniach** wybierz **Odczytaj instrument** na każdej karcie. Udziel systemowej zgody USB, gdy będzie potrzebna. Do planu można dodać rozpoznany FM-1.
+4. W **Urządzeniach** wybierz **Odczytaj instrument** na każdej karcie. Udziel systemowej zgody USB, gdy będzie potrzebna. Do planu można dodać rozpoznany model i zgodną paczkę.
 5. W **Szczegółach** nadaj czytelną nazwę. Wskaż typ pamięci na podstawie znanego sprzętu i wybierz lokalną paczkę. Paczka zgodna z obydwoma wspieranymi typami pamięci może być dopuszczona także przy nieznanym typie kości; paczki jawnie niezgodne pozostają zablokowane; nieznana zgodność wymaga osobnego potwierdzenia wymuszenia opisanego poniżej.
 6. Wybierz **Dodaj do planu** dla kolejnych instrumentów. Urządzenie może mieć jedno oczekujące lub wykonywane zadanie. Każdy instrument może otrzymać inną paczkę.
 7. W **Zadaniach** sprawdź nazwy, wersje i sumy paczek, a następnie wybierz **Zainstaluj na N instrumentach**. Ten przycisk zatwierdza plan; zwykła instalacja nie wyświetla drugiego okna potwierdzenia.
@@ -84,11 +84,19 @@ Ustawienia obejmują język/motyw, offline, źródła, O aplikacji i prywatnoś�
 
 Pasywny logger MIDI ma ograniczone bufory i wybrane wejścia. Zatrzymuje się automatycznie przy łączeniu/zapisie; jednoczesne logowanie i flashowanie nie jest gwarantowane.
 
-Włącz **Ustawienia → Funkcje eksperymentalne**, aby korzystać z diagnostyki, mapy sektorów, pełnych kopii, importu kopii i Loggera MIDI. Operacje ROM wymagają dokładnie jednego obsługiwanego FM-1 w trybie pobierania. Diagnostyka i kopie MBOOT wymagają wybranego urządzenia MIDI z obsługiwanym bootloaderem.
+Włącz **Ustawienia → Funkcje eksperymentalne**, aby korzystać z diagnostyki, mapy sektorów, pełnych kopii, importu kopii i Loggera MIDI. Operacje ROM wymagają dokładnie jednego obsługiwanego instrumentu w trybie pobierania. Diagnostyka i kopie MBOOT wymagają wybranego urządzenia MIDI z obsługiwanym bootloaderem.
 
-Pięć operacji zapisu pozwala instalować m-bootloader 3.0, przywracać fabryczny bootloader V15, instalować zgodne pobrane firmware przez ROM oraz przywracać kopię tego samego urządzenia z bootloaderem lub bez niego. Wybierz operację, **Przygotuj plan zapisu**, **Eksportuj kopię sprzed zapisu**, następnie **Zapisz sprawdzony plan** i potwierdź. Samo przygotowanie niczego nie zapisuje. Klucz fabryczny i MAC są chronione; kopia musi odpowiadać tożsamości urządzenia. Aplikacja weryfikuje sektory i całą pamięć, ale nie sprawdza uruchomienia. Nowo włączone operacje wymagają jeszcze prób sprzętowych; błąd zapisu bootloadera może wymagać sprzętowego odzyskiwania.
+Na FM-1 pięć operacji zapisu pozwala instalować m-bootloader 3.0, przywracać fabryczny bootloader V15, instalować zgodne pobrane firmware przez ROM oraz przywracać kopię tego samego urządzenia z bootloaderem lub bez niego. Wybierz operację, **Przygotuj plan zapisu**, **Eksportuj kopię sprzed zapisu**, następnie **Zapisz sprawdzony plan** i potwierdź. Samo przygotowanie niczego nie zapisuje. Klucz fabryczny i MAC są chronione; kopia musi odpowiadać tożsamości urządzenia. Aplikacja weryfikuje sektory i całą pamięć, ale nie sprawdza uruchomienia. Nowo włączone operacje wymagają jeszcze prób sprzętowych; błąd zapisu bootloadera może wymagać sprzętowego odzyskiwania.
 
 <a id="building-and-testing"></a>
+## Eksperymentalna obsługa SMK-37 Pro i Elite
+
+W Androidzie wybierz **Biblioteka → Filtry i sortowanie → Model urządzenia** i porównaj plakietkę w **Urządzeniach** z oznaczeniem na obudowie. Eksperymentalny build obsługuje oficjalne przejścia V016 ↔ OPEN V01. Przed startem kolejki wyeksportuj kopię, a po restarcie potwierdź powrót tej samej klawiatury w **Zadaniach**. Aplikacja sprawdza ciągłość połączenia, zanim wyśle bloki do wspólnego loadera.
+
+Narzędzia ROM dla V016 używają osobnego m-bootloadera 3.0 dla SMK i przywracają zgodną kopię tego samego instrumentu lub same dane użytkownika. Kopia OPEN przez MIDI obejmuje bieżący projekt roboczy, banki DX7 A–D i osobny bank próbek. Po odtworzeniu zapisz projekt w slocie. Oba warianty sprawdzono w symulacji. Odbiór fizycznych klawiatur pozostaje otwarty.
+
+[Szczegółowa instrukcja instalacji i odzyskiwania](../../docs/user-guide.md#experimental-smk-37-pro-and-elite)
+
 ## Budowanie i testy
 
 Wymagane są JDK 17, Android SDK platform 36 i Build Tools 35.0.0. Wrapper ustala Gradle; projekt ustala AGP 8.13.2, Kotlin 2.2.21 i Compose 1.9.3. Skonfiguruj SDK lokalnie przez środowisko lub narzędzia Androida.
@@ -104,9 +112,9 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`. Testy: `app/build/outputs/apk/
 
 Zobacz [architekturę i komendy testów](../../MIGRATION.md), [listę odbiorową](../../tests/android14-acceptance.txt) i [budowanie witryny](pages.md). [Odziedziczone workflow Google Play wskazują inny identyfikator aplikacji](github-actions.txt); publikacja jest osobnym działaniem.
 
-## Planowany port na iOS
+## iOS
 
-Port na iOS jest planowany w przyszłości. Nie ma jeszcze wydania na iOS ani ogłoszonego terminu.
+Kod aplikacji iOS obejmuje katalog SMK-37. Instalacja SMK jest zablokowana do czasu potwierdzenia tożsamości egzemplarza po restarcie przez CoreMIDI. Narzędzia ROM i kopie MBOOT są dostępne na Androidzie. Natywny odbiór iOS wymaga macOS z Xcode.
 
 ## Zakres weryfikacji
 

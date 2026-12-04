@@ -2,11 +2,11 @@
 
 Detailed instructions for the Android application: local firmware, offline use, firmware sources, sequential updates and experimental tools. Commands in this guide run from the repository root.
 
-FM-1 Flasher **0.10.2** includes a local firmware library, source colors, full-screen settings and sequential installation tasks. MIDI and backups provides diagnostics and backup management. Experimental tools add bootloader management, ROM firmware installation and same-device backup restoration.
+FM-1 Flasher includes a local firmware library, source colors, full-screen settings and sequential installation tasks. MIDI and backups provides diagnostics and backup management. Experimental tools add bootloader management, ROM firmware installation and same-device backup restoration.
 
 [Project README](../README.md) · [Polski](../website/pl/documentation.md) · [简体中文](../website/zh-CN/documentation.md) · [Privacy](../PRIVACY_POLICY.md)
 
-**Contents:** [Getting started](#getting-started) · [Local files and offline use](#local-files-and-offline-use) · [Firmware sources](#library-and-sources) · [Several instruments](#multiple-fm1-devices-on-a-hub) · [Full-flash backups](#full-flash-backups) · [Experimental tools](#settings-and-experimental-tools) · [Build and tests](#building-and-testing)
+**Contents:** [Getting started](#getting-started) · [Local files and offline use](#local-files-and-offline-use) · [Firmware sources](#library-and-sources) · [Several instruments](#multiple-instruments-on-a-hub) · [SMK-37 setup and recovery](#experimental-smk-37-pro-and-elite) · [Full-flash backups](#full-flash-backups) · [Experimental tools](#settings-and-experimental-tools) · [Build and tests](#building-and-testing)
 
 ## Platform support
 
@@ -20,13 +20,13 @@ The Android application ID is `pl.ekim.fm1_flasher`. English, Polish and Simplif
 
 Add the [project repository](https://ekim-pl.github.io/android-fm1-flasher/fdroid/repo/) to an F-Droid client to install and update the app, or download an APK from [GitHub releases](https://github.com/ekim-pl/android-fm1-flasher/releases). The project repository is separate from the official F-Droid catalog. Switching distributions requires compatible signing certificates.
 
-1. Install the 0.10.2 APK on Android 14 or newer. Updating requires the same signing certificate; a Google Play build may use a different certificate from local test builds.
+1. Install the APK on Android 14 or newer. Updating requires the same signing certificate; a Google Play build may use a different certificate from local test builds.
 2. Open **Library**, find firmware and download it from its detail screen. Downloading verifies the package; it does not start an installation.
 3. Connect instruments with data-capable cables and an OTG hub. A separately powered hub is recommended. The app cannot measure or certify hub power quality.
-4. In **Devices**, use **Read instrument** on each card and grant Android USB access when requested. Only a recognized FM-1 can be added to the plan.
+4. In **Devices**, use **Read instrument** on each card and grant Android USB access when requested. The experimental build also offers recognized SMK-37 Pro and Elite with a compatible official package.
 5. Open **Details** to set a useful instrument name. Choose the memory type from known hardware information and a local package for that instrument. A package compatible with both supported memory types can be allowed even when memory type is unknown; explicitly incompatible packages remain blocked; unknown compatibility requires the separate force confirmation described below.
 6. Choose **Add to plan** for each instrument. Each device can have one pending/running job. Package assignments may differ between devices.
-7. Open **Tasks**, review names, versions and hashes, then choose **Install on N instruments**. This is the plan approval; there is no second ordinary confirmation dialog.
+7. Open **Tasks**, review names, versions and hashes, then choose **Install on N instruments**. SMK plans also ask you to confirm the model on the case and that you made a backup.
 
 Preserve power and USB connections until verification finishes. Use firmware-specific tools to back up instrument data when available; an OTA update is not an automatic backup. Firmware can change instrument settings.
 
@@ -42,7 +42,7 @@ Local files remain available while kept in app storage. Clearing downloaded firm
 
 ## Library and sources
 
-**Library** combines search, favorites and local downloads. **Only downloaded** and **Favorites** are filters, not separate Android navigation tabs. **Filters & sort** expands category, sort and source controls. When the downloaded filter is active, the package-update action is available.
+**Library** combines search, favorites and local downloads. **Only downloaded** and **Favorites** are filters, not separate Android navigation tabs. **Filters & sort** expands device-model, category, sort and source controls. When the downloaded filter is active, the package-update action is available.
 
 Package details show versions, source/author links, compatibility and SHA-256. Selecting a saved package returns to Devices; it does not write firmware. Ordinary removal has **Undo** during the current app session for a valid package. A package referenced by a queued or running job cannot be deleted or replaced: remove its pending task first. Favorites survive package removal.
 
@@ -86,17 +86,19 @@ OAuth supports browser Authorization Code with **PKCE S256** and service **Clien
 
 Authenticated requests are limited to the configured source origin (GitHub API origin for `repo-url`). Authorization is stripped on cross-origin redirects, including CDNs; token POST redirects are refused. HTTPS and existing public-address/URL-scope restrictions remain. Source intervals can be set from 1 to 168 hours. Release builds default to 8 hours and debug builds to 1 hour. In experimental mode, a manual check can bypass the interval for non-Hub sources; server retry delays still apply and The Firmware Hub keeps a 24-hour minimum. Explicitly replacing credentials or completing authorization permits a new check so a previous authentication failure does not force a wait for the configured interval.
 
-## Multiple FM1 devices on a hub
+<a id="multiple-fm1-devices-on-a-hub"></a>
 
-A device card has a local record, name/color, observed firmware identity, memory selection and current attachment. **USB addresses are not physical hub socket numbers.** Model/version, VID/PID and JEDEC chip type do not uniquely identify an instrument. Observed USB serials are retained locally but have not been validated as unique across FM-1 operating modes.
+## Multiple instruments on a hub
+
+A device card has a local record, name/color, observed firmware identity, memory selection and current attachment. **USB addresses are not physical hub socket numbers.** Model/version, VID/PID and JEDEC chip type do not uniquely identify an instrument. Observed USB serials stay local. Hardware still needs to confirm serial uniqueness across operating modes.
 
 Only one job changes modes at a time. After a planned restart, Android tracks USB/MIDI events, excludes unchanged neighbors and requires a single eligible return. All other observed attachments must remain continuous. With several instruments, use the **inline pairing action in Tasks** only for the instrument being updated. There is no override to guess among multiple candidates. Do not swap indistinguishable devices during a transition.
 
 Automatic multi-device pairing remains disabled pending physical tests. The older conservative automatic path is available only when there are no MIDI siblings and Android reports one eligible MIDI endpoint and one USB device. An observed serial never independently authorizes automatic matching. System USB permission may be required again after disconnect/re-enumeration.
 
-A lost neighbor, hub reset, changed attachment generation, contradictory serial or ambiguous port arrangement stops further writing. Multiple MIDI port pairs or multiple MIDI endpoints on one USB device are blocked. A confirmed result means the return and expected firmware model/version were checked; it is not a complete flash-memory readback.
+A lost neighbor, hub reset, changed attachment generation, contradictory serial or ambiguous port arrangement stops further writing. Android selects a unique SMK Private pair for update traffic and rejects ambiguous MIDI endpoints. A confirmed result includes the checks for the selected firmware transition.
 
-Saved names survive restart, but live bindings do not survive process death or an untrusted disconnect. Read and physically identify the instrument again, remove affected pending jobs, then use **Saved instruments → Assign this saved name**. Pairing resets the old memory-type selection; choose it again before rebuilding the plan.
+Saved names and model labels survive restart. A process restart or an untrusted disconnect invalidates the live binding. Pair only devices with matching models. Read and physically identify the instrument again, remove affected pending jobs, then use **Saved instruments → Assign this saved name**. Pairing resets the old memory-type selection; choose it again before rebuilding the plan.
 
 ## Instrument colors
 
@@ -200,7 +202,7 @@ Completed task history is kept for 30 days by default; Settings lets you change 
 ## Experimental flash inspection and writing
 
 Open **Devices → Modes and flash chip → Flash inspection and recovery**.
-Enable Experimental features in Settings first. Connect exactly one FM-1 in ROM
+Enable Experimental features in Settings first. Connect exactly one supported instrument in ROM
 download mode for ROM tools. **Read and back up ROM flash** reads the entire
 1 MiB twice, saves a verified backup, and displays the actual flash layout.
 Use **Devices → MIDI and backups** to import, inspect or export backups without a connected instrument. Select a backup there before opening the ROM tools to restore it.
@@ -222,15 +224,8 @@ both together). Missing identity/checksum metadata permits inspection, not resto
 New backups retain flash UID and acquisition provenance; older backups still load.
 Importing or inspecting a backup never writes to the instrument.
 
-**Prepare write plan** first creates a new full backup and can show the
-changed sectors for installing m-bootloader 3.0, restoring stock V15 bootloader,
-installing the selected downloaded firmware over ROM, or restoring a same-device
-backup. Firmware operations use the package selected in Library; restore uses the
-backup currently inspected. The bootloader artifact is hash-pinned to its release.
-Stock boot restoration includes the full configuration, not only the executable.
+**Prepare write plan** first creates a pre-write backup. FM-1 plans offer the existing bootloader, compatible ROM firmware and backup operations. SMK-37 Pro and Elite V016 plans offer installation of the pinned SMK m-bootloader 3.0, restoration from a verified same-unit backup with or without its bootloader, and restoration of user data only. A boot-inclusive restore checks the stored bootloader and the device's chip-key record. A full SMK restore preserves BTIF, USRTRIM, factory USR, key/MAC and the boot area unless the bootloader was explicitly selected. The user-data operation is limited to VM and USRFLASH.
 
-Version 0.10.1 enables these writes on Puya `0x856014` and UCUN
-`0xB36014` with the FM-1 chip key and validated layout.
 After preparing, choose **Export the pre-write backup** and finish saving the ZIP.
 Cancellation or export failure leaves writing disabled. Review the operation and
 changed sectors, then choose **Write reviewed plan** and confirm. Preparing alone
@@ -250,3 +245,34 @@ simulations do not establish hardware compatibility or successful boot.
 Neither a backup nor m-bootloader guarantees recovery after a failed bootloader write.
 Official firmware updates may reinstall the stock bootloader; a V16-to-V15 downgrade
 does not restore sounds/presets already overwritten by firmware.
+
+## Experimental SMK-37 Pro and Elite
+
+### Select and install firmware
+
+1. Install the [experimental Android preview](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.11.1-req-9.2203cde68f47) on Android 14+. This APK uses the separate `pl.ekim.fm1_flasher.preview` application ID and a local debug signature. Install future previews signed with the same key to keep that preview's app data.
+2. Connect one keyboard by USB and choose **Devices → Read instrument**. Check **Pro** or **Elite** on the case against the displayed model. A saved model remains visible offline. A loader that reports FM-1, Pro or a build tag does not establish a model by itself.
+3. In **Library → Filters & sort → Device model**, choose the matching model. Download official **OPEN V01** for an instrument running V016, or official **V016** for one running OPEN V01. The Android file picker also supports importing the four pinned official packages. The filter works for saved packages and favorites.
+4. Export the backups you need. Add the package to **Tasks**, review the selected model and file, then confirm the model and backup when starting. Grant USB permission if prompted.
+5. After each planned restart, confirm the same returning keyboard in **Tasks**. Android requires the original serial to agree and a single eligible endpoint. A missing serial, ambiguous return or interrupted process leaves the operation stopped or unconfirmed.
+
+For OPEN, completion requires the corresponding family code (Pro 8, Elite 9), the expected build, a ready application and a verified bank status. An existing valid bank stays intact, including intentionally empty slots. Use the M-VAVE workbench to initialize uninitialized sample storage. For V016, the app verifies the returning firmware and writes and reads back the official USR resource. If that USR step fails, reconnect the same keyboard and retry official V016 recovery in the workbench. [M-VAVE workbench](https://open.m-vave.com/smk37-workbench)
+
+### Choose a backup and recovery path
+
+| Task | Android procedure |
+| --- | --- |
+| Full 1 MiB image | Use **Read and back up ROM flash** after entering USB download mode. Use **Back up through MBOOT MIDI** if the current bootloader responds to the MBOOT handshake. Both compare two reads; MIDI also checks the device CRC32. |
+| Restore a V016 backup | Import and inspect the ZIP in **MIDI and backups**, enter ROM mode, and prepare the same-device restore. A recognized V016 layout, matching UID and protected factory data are required. Choose whether the backup's bootloader should also be restored. |
+| V016 settings and user data | In ROM tools, back up only user data and restore to the same keyboard with matching firmware. This covers the supported stock VM and USRFLASH partitions. |
+| Install m-bootloader | From ROM tools, choose **Install m-bootloader 3.0**, review the plan and export its pre-write backup. A recognized V016 image selects the SMK-37 3.0 binary. The plan preserves the chip-key record and limits writes to the boot area. |
+| OPEN workspace, voices and samples | In **MIDI and backups**, export the OPEN archive. It contains the current workspace, DX7 banks A–D and a separate audio sample bank. Load other saved projects one at a time to back them up. |
+| Restore OPEN files | Select **Restore OPEN backup** on the matching OPEN model and build. Confirm replacing the workspace and banks. Save the verified workspace to a project slot to retain it after reboot. Older banks above the 446,464-byte write limit must be reduced in the workbench first. |
+
+To use ROM tools, enable **Experimental features** and open **Devices → Modes and flash chip**. On a recognized SMK application connection Android checks the device identity, then sends the ROM-entry message through an unambiguous first MIDI port. If no ROM device appears, check the supported download-mode procedure for that instrument. JEDEC identifies the flash chip and remains separate from the instrument model and UID. [Upstream download-mode instructions](https://github.com/jvitkauskas/m-bootloader#install)
+
+### Verification status
+
+FM-1 regressions, all four SMK MIDI transitions, same-device V016 ROM backups and restoration, SMK m-bootloader installation and reversal, and the OPEN archive round trip were exercised in simulation. The Pro and Elite physical acceptance runs still need to cover Private MIDI port selection, stable unit serials, USB ROM entry and detection, boot and controls after a write, and project persistence. Use designated test instruments and verify their backups before testing.
+
+On iOS, the catalog and package handling are available in the shared backend. SMK writes are blocked pending a reliable cross-mode identity from CoreMIDI. Native build and device validation still require a macOS/Xcode host. Android provides the USB ROM and MBOOT tools.

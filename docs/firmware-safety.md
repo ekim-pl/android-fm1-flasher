@@ -4,15 +4,15 @@ Firmware offered through The Firmware Hub, Awesome FM-1, custom catalogs, GitHub
 
 ## What can go wrong
 
-Incorrect, incompatible, defective or malicious firmware can change or erase instrument settings and stored data, cause unexpected behavior or leave the FM-1 unable to boot. Recovery may require separate tools or hardware access and is not guaranteed by this app.
+Incorrect, incompatible, defective or malicious firmware can change or erase instrument settings and stored data, cause unexpected behavior or leave the instrument unable to boot. Recovery may require separate tools or hardware access and is not guaranteed by this app.
 
 The app checks package integrity, product information and available compatibility declarations before installation. These checks cannot establish that the firmware is safe or that its publisher is authentic. A matching SHA-256 means the file matches the expected bytes; a source can publish a hash for unsafe firmware too.
 
 ## Before installing
 
 - Check the original author's release notes, project history and known issues. Do not rely on a catalog listing alone.
-- Confirm support for your FM-1's flash-memory variant. A version number or filename alone does not prove compatibility. Forcing unknown compatibility accepts additional risk; it does not make a package compatible.
-- Back up important instrument data using tools supported by that firmware. Downloading an installation package is not a backup of your FM-1, and a normal update does not create one automatically.
+- Confirm the physical model and the allowed firmware transition. For FM-1, also check the flash-memory variant. A version number or filename alone does not prove compatibility. Forcing unknown compatibility accepts additional risk; it does not make a package compatible.
+- Back up important instrument data using tools supported by that firmware. Downloading an installation package is not a backup of your instrument, and a normal update does not create one automatically.
 - Keep power and USB connections stable throughout the update.
 
 The experimental tools save and export full-flash backups and can restore a verified backup to the same instrument. UID, chip identity and factory data must match; arbitrary cross-device restoration is not supported. See [backup and recovery limitations](user-guide.md#full-flash-backups).
@@ -36,3 +36,9 @@ Newly enabled operations still require physical acceptance testing. Bootloader w
 failure may require hardware recovery; a backup does not guarantee recoverability.
 Read-only MBOOT commands require a validated capability handshake. Imported hashes
 establish integrity against supplied metadata, not publisher authenticity.
+
+### SMK-37 Pro and Elite
+
+The Android preview accepts pinned official packages for the V016 ↔ OPEN V01 transitions. A filename, version, chip ID or shared loader reply cannot establish which keyboard returned. The app requires manual confirmation of the return and a matching USB serial before transfer continues. Hardware still needs to confirm cross-mode serial behavior for both models.
+
+SMK ROM writes are limited to individually qualified V016 operations. The bootloader installer chooses the pinned SMK build for a recognized stock image. Same-unit backup operations require matching UID and chip information, and preserve protected factory regions. An explicitly approved boot restore also validates the backup bootloader and chip-key record. OPEN uses its own MIDI workspace, voice-bank and sample archive. [Procedures and remaining hardware validation](user-guide.md#experimental-smk-37-pro-and-elite)

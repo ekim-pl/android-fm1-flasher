@@ -9,11 +9,9 @@
 ![Android 14+](https://img.shields.io/badge/Android-14%2B-3DDC84?logo=android&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.md)
 
-Browse, save and install firmware for your **M-VAVE FM-1** from an Android phone. Keep a local firmware library and update one instrument or several in sequence over USB OTG.
+Browse, save and install firmware for **M-VAVE FM-1** from an Android phone. The experimental Android build adds **SMK-37 Pro and Elite**. Keep an offline library and update instruments in sequence over USB OTG.
 
-**Version 0.10.2** adds user-data backups and restores for banks, settings, sequences and presets. Restore a user-data archive to the same FM-1 with matching firmware. [Release notes and APKs](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.10.2).
-
-Version 0.10.1 introduced experimental bootloader installation, ROM firmware installation and same-device backup restoration, with a reviewed plan and exported backup required before writing.
+[Experimental Android preview for PR #9](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.11.1-req-9.2203cde68f47) · [SMK-37 installation and recovery instructions](docs/user-guide.md#experimental-smk-37-pro-and-elite)
 
 ## Project manifesto
 
@@ -24,7 +22,8 @@ FM-1 Flasher is an independent initiative and will always remain independent, op
 - **Local firmware files:** download packages to your phone for later installation. Downloading never starts flashing.
 - **Local library database:** saved catalog information, favorites and download records remain available between sessions. Previously downloaded packages can be installed without internet access.
 - **Offline mode:** pause catalog checks and downloads while continuing to use your saved library. New releases and newly withdrawn firmware cannot be discovered offline.
-- **Several FM-1s, one queue:** connect through an OTG hub, name each instrument and assign its own firmware. Installation runs **one instrument at a time**, with individual results. Multiple-device updates require manual pairing after restarts; automatic matching is disabled pending hardware tests.
+- **Several instruments, one queue:** connect through an OTG hub, name each instrument and assign its own firmware. Installation runs **one instrument at a time**, with individual results. After an SMK-37 restart, confirm the returning instrument in Tasks. Android also checks the observed USB serial.
+- **Model filters and labels:** filter firmware by FM-1, Pro or Elite, including downloaded and favorite entries. Device cards retain the detected model after disconnection.
 - **Instrument colors:** choose one of six accents in device Details, including for disconnected saved instruments. Colors persist across restarts and manual pairing, and identify devices in lists, tasks and progress bars.
 - **Your interface:** English, Polish and Simplified Chinese, with light, dark or system appearance.
 
@@ -32,21 +31,25 @@ FM-1 Flasher is an independent initiative and will always remain independent, op
 
 1. Install an APK on **Android 14 or newer**, with USB Host/OTG support. Use a data cable; for several instruments, a powered hub is recommended.
 2. In **Library**, choose firmware and download it.
-3. Connect your FM-1, open **Devices** and read the instrument. Confirm its memory type and choose a compatible downloaded package.
+3. Connect the instrument, open **Devices** and read it. For FM-1, select its memory type. For SMK-37, check the Pro or Elite label on the case and select the matching official package.
 4. Add it to **Tasks**, review the plan and start installation. Repeat for additional instruments before starting the queue.
 
 Keep power and USB connections stable throughout installation. A normal firmware update does not create a device backup and may change instrument settings.
 
 ## Firmware sources — third-party, untrusted content
 
-- **[M-VAVE OPEN](https://open.m-vave.com/)** is enabled by default on Android. Its reviewed catalog ships with the app and lists FM-1 OPEN V14 and SMK-37 Pro / Elite OPEN V01. Package downloads come directly from the official workbenches. Catalog revisions are delivered with app updates.
+- **[M-VAVE OPEN](https://open.m-vave.com/)** is enabled by default on Android. Its reviewed catalog ships with the app and lists FM-1 OPEN V14 and the matched SMK-37 Pro / Elite V016 and OPEN V01 packages. Package downloads come directly from the official workbenches. Catalog revisions are delivered with app updates.
 - **[The Firmware Hub](https://thefirmwarehub.com):** the built-in catalog, enabled by default.
 - **[Awesome FM-1](https://github.com/ekim-pl/awesome-fm1):** a community directory of firmware projects, available as an optional source.
 - **Your own sources:** add supported HTTPS catalogs, GitHub repositories with firmware releases or direct `.fwsc` links in **Settings → Firmware sources**. Private sources can use authentication.
 
 Treat every source and firmware package as **untrusted third-party content**, including built-in catalogs. Inclusion is not an endorsement or a guarantee of safety. File-integrity checks do not prove an author's identity or firmware quality; check the publisher and hardware compatibility before installing. Unsafe or incompatible firmware can erase data or leave the instrument unable to boot. Read the [third-party firmware risk notice](docs/firmware-safety.md). Firmware retains its authors' licenses; The Firmware Hub catalog is credited under CC BY 4.0.
 
-SMK-37 Pro and Elite packages can be identified, verified and downloaded. Android supports full read-only backups over a responding MBOOT MIDI connection or supported USB ROM flash. SMK firmware installation, selective restore and bootloader writes await hardware acceptance. A direct SMK MBOOT connection can report Pro on either keyboard.
+## Experimental SMK-37 support
+
+Android supports the four official Pro and Elite transitions between V016 and OPEN V01 in the experimental build. Tests exercised real pinned packages with a simulated transport. Hardware acceptance remains pending for both keyboards. A shared loader can report FM-1 or Pro. The app requires continuity with the original instrument before sending firmware to that loader.
+
+The iOS catalog includes the official SMK-37 packages. SMK installation requires cross-mode device identity evidence that the current CoreMIDI backend does not supply. USB ROM and MBOOT backup tools are available on Android.
 
 ## Backups and experimental tools
 
@@ -54,7 +57,7 @@ On Android, open **Devices → MIDI and backups** for m-bootloader MIDI diagnost
 
 The experimental backup tool reads the **entire 1 MiB flash memory** of supported chips in USB ROM/download mode, compares two complete reads and stores the copy locally. You can export it as a ZIP archive. This is separate from downloading a firmware package.
 
-**Flash inspection and recovery** can install the bundled m-bootloader 3.0, restore the stock V15 bootloader, install compatible downloaded firmware over ROM, and restore a verified backup to the same device with or without its bootloader. Prepare a plan, export its new pre-write backup, then choose **Write reviewed plan** and confirm. Supported chips are Puya `0x856014` and UCUN `0xB36014`; factory key/MAC data are always preserved. The separate limited V15 application recovery remains available. Write verification does not establish a successful boot; the newly enabled operations still need physical acceptance testing.
+**Flash inspection and recovery** offers the existing FM-1 operations and SMK-37 V016 recovery. The SMK path selects its own m-bootloader 3.0 and requires a recognized stock image and device UID. It can restore a verified same-unit V016 backup with or without its bootloader, or restore user data only. OPEN stores its workspace, DX7 banks and sample bank through a separate MIDI archive. Prepare the ROM plan, export its pre-write backup and confirm the reviewed write. Readback verifies the written bytes. Hardware boot acceptance remains pending. [Backup and recovery procedures](docs/user-guide.md#experimental-flash-inspection-and-writing)
 
 ## Acknowledgements
 
