@@ -20,15 +20,49 @@ class AndroidMidi(private val manager: MidiManager?, private val main: Handler) 
     private val paths = mutableMapOf<Int, String>()
     private var sequence = 0L
     private val retired = mutableSetOf<Int>()
+    private val ambiguousSerials = mutableSetOf<String>()
     @Synchronized fun added(id: Int) { retired.remove(id) }
     @Synchronized fun removed(id: Int) { generations.remove(id); retired.add(id) }
     @Synchronized fun removedPath(path: String) { paths.filterValues { it == path }.keys.toList().forEach { removed(it) } }
     @Synchronized fun devices(): List<UsbMidi> {
         val manager = manager ?: return emptyList()
         val infos = manager.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM)
-        return infos.filter { it.id !in retired && it.type == MidiDeviceInfo.TYPE_USB && it.inputPortCount > 0 && it.outputPortCount > 0 }
-            .mapNotNull { info -> info.properties.getParcelable(MidiDeviceInfo.PROPERTY_USB_DEVICE, UsbDevice::class.java)?.let { UsbMidi(info, it, generations.getOrPut(info.id) { ++sequence }).also { paths[info.id] = it.usb.deviceName } } }
-            .sortedBy { it.usb.deviceName }
+        val attached = infos.filter {
+            it.id !in retired && it.type == MidiDeviceInfo.TYPE_USB && it.inputPortCount > 0 && it.outputPortCount > 0
+        }.mapNotNull { info ->
+            info.properties.getParcelable(MidiDeviceInfo.PROPERTY_USB_DEVICE, UsbDevice::class.java)?.let { usb ->
+                val path = usb.deviceName
+                if (paths[info.id] != path) generations.remove(info.id)
+                paths[info.id] = path
+                UsbMidi(info, usb, generations.getOrPut(info.id) { ++sequence })
+            }
+        }
+        return attached.groupBy { it.usb.deviceName }.values.flatMap { group ->
+            val private = group.filter { privatePair(it.info) != null }
+            private.takeIf { it.size == 1 } ?: group
+        }.sortedBy { it.usb.deviceName }
+    }
+
+    private fun privatePair(info: MidiDeviceInfo): Pair<Int, Int>? {
+        val ports = info.ports.filter { port ->
+            val name = port.name.orEmpty()
+            name.startsWith("SMK-37 ", ignoreCase = true) && name.endsWith(" Private", ignoreCase = true)
+        }
+        val input = ports.singleOrNull { it.type == MidiDeviceInfo.PortInfo.TYPE_INPUT } ?: return null
+        val output = ports.singleOrNull { it.type == MidiDeviceInfo.PortInfo.TYPE_OUTPUT } ?: return null
+        return (input.portNumber to output.portNumber).takeIf { input.name.equals(output.name, ignoreCase = true) }
+    }
+
+    @Synchronized fun unitSerial(target: UsbMidi): String? {
+        val serial = runCatching { target.usb.serialNumber }.getOrNull()?.trim()
+            ?.takeIf { it.isNotBlank() && it.any { digit -> digit != '0' } && it.any { digit -> !digit.equals('f', true) } }
+            ?: return null
+        val current = devices()
+        val matching = current.filter { runCatching { it.usb.serialNumber }.getOrNull()?.trim() == serial }
+            .map { it.usb.deviceName }.distinct()
+        if (matching.size > 1) ambiguousSerials += serial
+        return serial.takeIf { it !in ambiguousSerials &&
+            current.any { port -> port.endpoint == target.endpoint } && matching.singleOrNull() == target.usb.deviceName }
     }
 
     fun open(target: UsbMidi): MidiConnection {
@@ -36,6 +70,7 @@ class AndroidMidi(private val manager: MidiManager?, private val main: Handler) 
         try {
             val connection = openUnlocked(target)
             return object : MidiConnection by connection {
+                override val unitSerial get() = this@AndroidMidi.unitSerial(target)
                 private var closed = false
                 override fun close() {
                     if (closed) return
@@ -68,17 +103,11 @@ class AndroidMidi(private val manager: MidiManager?, private val main: Handler) 
         check(devices().any { it.endpoint == target.endpoint }) { synchronized(lock) { opened?.close() }; failed(msg(R.string.usb_port_gone)) }
         val device = synchronized(lock) { opened } ?: failed(msg(R.string.midi_busy))
         try {
-            fun portNumber(type: Int): Int {
-                val ports = target.info.ports.filter { it.type == type }
-                // Stock SMK exposes several MIDI ports. Only its uniquely named Private pair serves updates.
-                val port = ports.singleOrNull() ?: ports.singleOrNull {
-                    val name = it.name.orEmpty()
-                    name.startsWith("SMK-37 ", ignoreCase = true) && name.endsWith(" Private", ignoreCase = true)
-                }
-                return port?.portNumber ?: failed(msg("fleet_ports_ambiguous"))
+            val pair = privatePair(target.info) ?: run {
+                check(target.info.inputPortCount == 1 && target.info.outputPortCount == 1) { failed(msg("fleet_ports_ambiguous")) }
+                0 to 0
             }
-            val inputIndex = portNumber(MidiDeviceInfo.PortInfo.TYPE_INPUT)
-            val outputIndex = portNumber(MidiDeviceInfo.PortInfo.TYPE_OUTPUT)
+            val (inputIndex, outputIndex) = pair
             val input = device.openInputPort(inputIndex) ?: failed(msg(R.string.midi_write_busy))
             try {
                 val output = device.openOutputPort(outputIndex) ?: failed(msg(R.string.midi_read_busy))

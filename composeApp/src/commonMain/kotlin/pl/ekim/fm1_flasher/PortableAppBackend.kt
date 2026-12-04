@@ -27,7 +27,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
     }
     private val covers = ArtworkCache(storage, http) { state.value.offline }
     override suspend fun artwork(entry: CatalogEntry) = covers.load(entry)
-    private val repository = FirmwareRepository(storage, http, ::epochMillis)
+    private val repository = FirmwareRepository(storage, http, ::epochMillis, officialSmkCatalogEntries())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
     private val requestedPort = MutableStateFlow<String?>(null)
     private var revision = -1L
@@ -167,7 +167,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
                 report(msg("checking_catalog")); state.update { it.copy(catalog = trackedRefresh(AnalyticsInitiator.MANUAL)) }; restoreSelection(); report(msg("library_ready"))
             }
             AppActionKind.OFFLINE -> { repository.saveSettings(repository.settings().copy(offline = action.id.toBooleanStrict())); publishLibrary(); report(msg(if (state.value.offline) "offline_enabled" else "online_enabled")) }
-            AppActionKind.FAVORITE -> { val prefs = repository.settings(); val favorites = prefs.favorites.map { if (it.startsWith("firmwarehub/")) it else CatalogSource.key(CatalogSource.HUB, it) }.toSet(); repository.saveSettings(prefs.copy(favorites = if (action.id in favorites) favorites - action.id else favorites + action.id)) }
+            AppActionKind.FAVORITE -> { val prefs = repository.settings(); val favorites = prefs.favorites.map { if (it.contains('/')) it else CatalogSource.key(CatalogSource.HUB, it) }.toSet(); repository.saveSettings(prefs.copy(favorites = if (action.id in favorites) favorites - action.id else favorites + action.id)) }
             AppActionKind.USE -> {
                 val entry = repository.load(action.id).first.entry; repository.saveSettings(repository.settings().copy(selectedId = entry.key))
                 state.update { it.copy(ready = entry) }; report(msg("package_selected", entry.name, entry.version))
@@ -189,7 +189,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
                 monitor.stopMonitor(); val port = refreshPorts().singleOrNull { it.appPort().id == action.id } ?: failed(msg("usb_port_gone"))
                 state.update { it.copy(target = null, identity = null, chip = FlashChip.UNKNOWN) }
                 val identity = midi.open(port).use { FlashSession({ _, _ -> error("Identity never reconnects") }, { _, _ -> }).identify(it) }
-                check(identity.reportedModel != null) { failed(msg("wrong_device_identity", identity)) }
+                check(identity.reportedModel != null || identity.model == "ota-SMK37") { failed(msg("wrong_device_identity", identity)) }
                 check(port in refreshPorts()) { failed(msg("usb_port_gone")) }
                 state.update { it.copy(target = port.appPort(), identity = identity) }; report(msg("connected_only", port.label, identity))
             }
@@ -207,8 +207,8 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
             AppActionKind.LOGGER_TOGGLE -> { check(state.value.experimental); if (monitor.monitorRunning) monitor.stopMonitor() else monitor.startMonitor(state.value.monitorSelected.map(String::toInt)); refreshLogger() }
             AppActionKind.LOGGER_CLEAR -> { monitor.midiLog.clear(); refreshLogger() }
             AppActionKind.LOGGER_EXPORT -> { check(state.value.experimental); host.exportText("midi-log-${epochMillis()}.txt", monitor.midiLog.snapshot().export()) }
-            AppActionKind.TOOLS_INSPECT, AppActionKind.TOOLS_IMPORT, AppActionKind.TOOLS_READ, AppActionKind.TOOLS_PREPARE,
-            AppActionKind.TOOLS_WRITE, AppActionKind.TOOLS_MIDI_INFO, AppActionKind.TOOLS_MIDI_BACKUP,
+            AppActionKind.IMPORT_FIRMWARE, AppActionKind.TOOLS_INSPECT, AppActionKind.TOOLS_IMPORT, AppActionKind.TOOLS_READ, AppActionKind.TOOLS_PREPARE,
+            AppActionKind.TOOLS_WRITE, AppActionKind.TOOLS_MIDI_INFO, AppActionKind.TOOLS_MIDI_BACKUP, AppActionKind.TOOLS_OPEN_EXPORT, AppActionKind.TOOLS_OPEN_IMPORT,
             AppActionKind.DETECT, AppActionKind.RECOVERY_ENTER, AppActionKind.RECOVERY_BACKUP, AppActionKind.RECOVERY_PREPARE, AppActionKind.RECOVERY_WRITE, AppActionKind.RECOVERY_EXPORT -> failed(msg("not_applicable"))
             else -> Unit // Handled synchronously so reconnect selection can reach a blocked flash worker.
         }
@@ -229,8 +229,9 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
         val selected = snapshot.ready ?: failed(msg("flash_missing_requirements")); val identity = snapshot.identity ?: failed(msg("flash_missing_requirements"))
         check(target.id == action.id && selected.sha256 == action.value) { failed(msg("local_package_changed")) }
         val initialPort = ports.singleOrNull { it.appPort().id == target.id } ?: failed(msg("usb_port_gone"))
-        val (saved, image) = repository.load(selected.id)
-        check(saved.entry.sha256 == action.value && snapshot.chip.allows(saved.entry, action.forceUnknown)) { failed(msg("local_chip_unsupported")) }
+        val (saved, image) = repository.load(selected.key)
+        check(saved.entry.sha256 == action.value) { failed(msg("local_package_changed")) }
+        InstallPolicy.block(identity, saved.entry, snapshot.chip, null, action.forceUnknown)?.let { failed(it) }
         state.update { it.copy(flashing = true) }; host.setFlashing(true)
         val measurement = analytics.begin(AnalyticsOperation.FLASH)
         var analyticsPhase = AnalyticsStage.PREPARING
@@ -264,10 +265,11 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
             }, { text, progress ->
                 analyticsStage(text)?.let { analyticsPhase = it }
                 if (text == msg("flash_stage_verify") || text == msg("flash_stage_write")) journal(image.sha256, target.id, if (text == msg("flash_stage_write")) "writing" else "verification")
-                report(text, progress)
+                if (progress < 100) report(text, progress)
             })
             val installed = session.flash(image, midi.open(initialPort), identity)
             journal(image.sha256, target.id, "confirmed"); state.update { it.copy(identity = installed) }
+            report(msg("flash_completed", installed), 100)
             measurement.complete()
         } catch (failure: Exception) { measurement.complete(false, analyticsError(failure), analyticsPhase); report(msg("flash_unconfirmed", failure.appMessage("flash_result_unknown"))) }
         finally { host.setFlashing(false); state.update { it.copy(flashing = false, awaitingPort = false, candidates = emptyList()) }; refreshPorts() }

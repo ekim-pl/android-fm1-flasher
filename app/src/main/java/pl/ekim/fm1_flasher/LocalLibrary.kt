@@ -50,6 +50,14 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
         return saved
     }
 
+    fun importOfficialSmk(raw: ByteArray): LocalPackage {
+        val product = FirmwarePackage.productPrefix(raw)
+        val hash = FirmwarePackage.sha256(raw)
+        val entry = officialSmkCatalogEntries().singleOrNull { it.product == product && it.sha256 == hash }
+            ?: failed(msg("install_transition_unsupported"))
+        return save(entry, raw)
+    }
+
     fun load(id: String, catalog: Catalog?): Pair<LocalPackage, FirmwarePackage> {
         val saved = if (database != null) database.downloaded().singleOrNull { it.entry.key == id }
             ?: failed(msg(R.string.local_file_invalid)) else readRecord(recordFile(id))

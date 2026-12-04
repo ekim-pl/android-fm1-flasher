@@ -307,7 +307,7 @@ fun FlasherApp(backend: AppBackend) {
         if (recovery) AppDialog(text("recovery_title"), { recovery = false }, text("close")) {
             Text(text("recovery_help"))
             if (state.usbRecovery && state.experimental) {
-                Button({ confirmation = AppAction(AppActionKind.RECOVERY_ENTER, state.target?.id.orEmpty()) to msg("recovery_enter_confirm", state.target?.label.orEmpty()) }, enabled = !state.busy && state.identity?.supportsFirmwareInstall == true && state.identity?.isLoader == false) { Text(text("recovery_enter")) }
+                Button({ confirmation = AppAction(AppActionKind.RECOVERY_ENTER, state.target?.id.orEmpty()) to msg("recovery_enter_confirm", state.target?.label.orEmpty()) }, enabled = !state.busy && state.identity?.instrumentModel == InstrumentModel.FM1 && state.identity?.isLoader == false) { Text(text("recovery_enter")) }
                 Button({ send(AppActionKind.RECOVERY_BACKUP) }, enabled = !state.busy) { Text(text("recovery_backup")) }
                 Button({ send(AppActionKind.RECOVERY_PREPARE) }, enabled = !state.busy) { Text(text("recovery_prepare")) }
                 state.recovery?.let { plan -> Button({ confirmation = AppAction(AppActionKind.RECOVERY_WRITE, plan.token) to plan.confirmation }, enabled = !state.busy) { Text(text("recovery_write_plan")) } }
@@ -370,12 +370,21 @@ private fun title(entry: CatalogEntry, language: String) = if (entry.stock) reso
         }
         item {
             Text(text("local_package_heading"), style = MaterialTheme.typography.titleMedium)
+            if (state.usbRecovery) TextButton({ send(AppAction(AppActionKind.IMPORT_FIRMWARE)) }, enabled = !state.busy) {
+                Text(text("import_official_smk"))
+            }
             Choice(text("select_downloaded_firmware"), state.ready?.let { "${title(it, language)} · ${it.version}" } ?: text("no_package_selected"), state.downloads.map { it.entry.key to "${title(it.entry, language)} · ${it.entry.version}" }, { send(AppAction(AppActionKind.USE, it)) }, enabled = !state.busy)
-            Text(text(if (state.ready == null) "choose_downloaded_help" else if (state.chip.allows(state.ready)) "saved_ready" else "chip_not_supported"))
             val ready = state.ready; val target = state.target
+            val serial = target?.let { port ->
+                state.fleet.singleOrNull { device ->
+                    device.endpoint?.let { "${it.id}:${it.usbPath}:${it.generation}" } == port.id
+                }?.serial
+            }
+            val block = ready?.let { InstallPolicy.block(state.identity, it, state.chip, serial) }
+            Text(block?.let { resolveCoreText(it, language) } ?: text(if (ready == null) "choose_downloaded_help" else "saved_ready"))
             if (state.fleetAvailable) Text(text("fleet_legacy_queue")) else Button({ if (ready != null && target != null) confirm(AppAction(AppActionKind.FLASH, target.id, ready.sha256), msg("flash_confirmation", target.label, state.identity ?: "", title(ready, language), ready.version, ready.product)) },
-                enabled = !state.busy && ready != null && target != null && state.identity?.supportsFirmwareInstall == true && state.ports.any { it.id == target.id } && state.chip.allows(ready) && state.downloads.any { it.entry.key == ready.key && it.entry.sha256 == ready.sha256 }) { Text(text("install_selected")) }
-            if (ready != null && target != null && state.chip.canForce(ready)) {
+                enabled = !state.busy && ready != null && target != null && state.identity?.supportsFirmwareInstall == true && state.ports.any { it.id == target.id } && block == null && state.downloads.any { it.entry.key == ready.key && it.entry.sha256 == ready.sha256 }) { Text(text("install_selected")) }
+            if (ready != null && target != null && block != null && InstallPolicy.block(state.identity, ready, state.chip, serial, true) == null) {
                 OutlinedButton({ forceDialog = true }, enabled = !state.busy && state.identity?.supportsFirmwareInstall == true && state.ports.any { it.id == target.id }) { Text(text("force_unknown")) }
                 if (forceDialog) ForceUnknownDialog(language, "${target.label} · ${title(ready, language)} · ${ready.version}\nSHA-256 ${ready.sha256}", !state.busy, { forceDialog = false }) {
                     forceDialog = false

@@ -183,6 +183,22 @@ internal class DeviceToolsTest {
         assertFalse(unchanged.programmed)
         assertArrayEquals(installed, unchanged.bytes)
     }
+    @Test fun fullBackupRoundTripPreservesReportedFirmwareAndTransport() {
+        val root = java.nio.file.Files.createTempDirectory("tools-smk-backup").toFile()
+        try {
+            val store = RecoveryStore(root)
+            val instrument = FirmwareIdentity("SMK-37 Elite", "016")
+            val midi = info.copy(transport = "MIDI")
+            val original = store.save(image(), midi.flashId, midi.chipKey, midi, firmware = instrument)
+            val archive = ByteArrayOutputStream().also { store.export(original, it) }.toByteArray()
+            val imported = BackupImport.read(archive, null, store)
+            assertEquals(instrument, imported.firmware)
+            assertEquals("MIDI", imported.diagnostics.transport)
+            assertEquals(midi.uid, imported.diagnostics.uid)
+            assertEquals(instrument, store.list().single { it.id == imported.id }.firmware)
+        } finally { root.deleteRecursively() }
+    }
+
     @Test fun backupRoundTripAndHostileImports() {
         val root = java.nio.file.Files.createTempDirectory("tools-backup").toFile()
         try {

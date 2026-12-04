@@ -40,7 +40,7 @@ class HistoryServiceTest : InstrumentationTestCase() {
             val endpoint = Endpoint(1234, "test-history", 1)
             fleet.attach(listOf(endpoint))
             fleet.identify(endpoint, FirmwareIdentity("FM-1", "015"), null)
-            val entry = CatalogEntry("test", "Test", "", "", "1", "", null, null, "a".repeat(64), "FM-1", "new", false)
+            val entry = CatalogEntry("test", "Test", "", "", "1", "", null, null, "a".repeat(64), "FM-1_900", "new", false)
             fleet.enqueue(fleet.devices.single().id, entry)
             fleet.result(fleet.jobs.single().id, JobOutcome.CANCELLED, "cancelled")
             fleet.enqueue(fleet.devices.single().id, entry)

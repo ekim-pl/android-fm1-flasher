@@ -37,12 +37,13 @@ class ReleaseSafetyTest {
     }
     @Test fun duplicateAndOverlappingReadsDoNotInflateProgress() {
         val image = image()
-        val loader = Link(Endpoint(1, "a"), "ota-FM-1_015", listOf(readRequest(0, 512), readRequest(0, 512), readRequest(256, 512), readRequest(Protocol.FINISHED, 8)))
+        val initial = Link(Endpoint(1, "a"), "FM-1_015", listOf(readRequest(0, 4), readRequest(Protocol.VERIFIED, 8)))
+        val loader = Link(Endpoint(3, "c"), "ota-FM-1_015", listOf(readRequest(0, 512), readRequest(0, 512), readRequest(256, 512), readRequest(Protocol.FINISHED, 8)))
         val final = Link(Endpoint(2, "b"), "FM-1_900", emptyList())
         var time = 0L
         val progress = mutableListOf<Int>()
-        FlashSession({ _, _ -> final }, { _, n -> progress += n }, { time += it }, { time++ })
-            .flash(image, loader, FirmwareIdentity("ota-FM-1", "015"))
-        assertEquals(listOf(0, 512 * 100 / image.logical.size, 768 * 100 / image.logical.size, 100), progress)
+        FlashSession({ _, loading -> if (loading) loader else final }, { _, n -> progress += n }, { time += it }, { time++ })
+            .flash(image, initial, FirmwareIdentity("FM-1", "015"))
+        assertEquals(listOf(-1, 0, 512 * 100 / image.logical.size, 768 * 100 / image.logical.size, 100), progress)
     }
 }

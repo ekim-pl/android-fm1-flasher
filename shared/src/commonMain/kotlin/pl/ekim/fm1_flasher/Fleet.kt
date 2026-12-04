@@ -23,6 +23,9 @@ object FleetPolicy {
         plan.forEach(prepare)
         for (job in plan) { if (stopped()) break; run(job) }
     }
+    fun needsSmkConfirmation(jobs: List<FlashJob>) = jobs.any {
+        it.outcome == JobOutcome.QUEUED && it.expected.instrumentModel in setOf(InstrumentModel.SMK37_PRO, InstrumentModel.SMK37_ELITE)
+    }
     fun token(jobs: List<FlashJob>) = jobs.filter { it.outcome == JobOutcome.QUEUED }.joinToString("|") { it.id }
     fun interrupted(jobs: List<FlashJob>) = jobs.map {
         if (it.outcome == JobOutcome.RUNNING) it.copy(outcome = JobOutcome.UNCONFIRMED, phase = "fleet_interrupted", progress = -1) else it

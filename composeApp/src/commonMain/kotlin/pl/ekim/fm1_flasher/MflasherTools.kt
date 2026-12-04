@@ -100,6 +100,24 @@ import androidx.compose.ui.unit.dp
             OutlinedButton({ send(AppAction(AppActionKind.TOOLS_MIDI_INFO)) }, enabled = idle && state.target != null) { Text(t("tools_midi_info")) }
             OutlinedButton({ send(AppAction(AppActionKind.TOOLS_MIDI_BACKUP)) }, enabled = idle && state.target != null) { Text(t("tools_midi_backup")) }
         }
+        if (state.usbRecovery && state.identity?.isSmkOpen == true && state.target != null) {
+            OutlinedButton({ send(AppAction(AppActionKind.TOOLS_OPEN_EXPORT, state.target.id)) }, enabled = idle) {
+                Text(t("smk_export_open"))
+            }
+            var restore by rememberSaveable { mutableStateOf(false) }
+            OutlinedButton({ restore = true }, enabled = idle) { Text(t("smk_import_open")) }
+            if (restore) AlertDialog(
+                onDismissRequest = { restore = false },
+                title = { Text(t("smk_import_open")) },
+                text = { Text(t("smk_import_open_confirm")) },
+                confirmButton = { TextButton({
+                    restore = false
+                    send(AppAction(AppActionKind.TOOLS_OPEN_IMPORT, state.target.id))
+                }) { Text(t("smk_import_open")) } },
+                dismissButton = { TextButton({ restore = false }) { Text(t("cancel")) } },
+            )
+            Text(t("smk_export_open_scope"), style = typography.bodySmall, color = colors.onSurfaceVariant)
+        }
         HorizontalDivider()
         TextButton({ send(AppAction(AppActionKind.TOOLS_IMPORT)) }, enabled = idle) { Text(t("tools_import")) }
         Text(t("tools_import_help"), style = typography.bodySmall, color = colors.onSurfaceVariant)

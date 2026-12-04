@@ -151,6 +151,18 @@ object FlashLayout {
         checkBoot(area)
         return area
     }
+    /** Exact application sectors from the pinned Pro and Elite V016 packages. */
+    fun stockSmkFirmware(image: ByteArray): FirmwareIdentity? {
+        if (image.size < 0x9d000) return null
+        return when (FirmwarePackage.sha256(image.copyOfRange(BOOT_END, 0x9d000))) {
+            "5bc5cb7e73a991d2bdf6b89cafcb80a31c8137129b71d753415b1cd07bf9d636" ->
+                FirmwareIdentity(InstrumentModel.SMK37_PRO.productName, "016")
+            "b93af4e160c2b67a194853f57a3e4a578e4bcb7641168e69b417243222e9820b" ->
+                FirmwareIdentity(InstrumentModel.SMK37_ELITE.productName, "016")
+            else -> null
+        }
+    }
+
     fun hasSmkEvidence(image: ByteArray, key: Int): Boolean {
         if (image.size != SIZE) return false
         return image.copyOfRange(0xC1224, 0xC122C).contentEquals("trimdat\u0000".encodeToByteArray()) ||

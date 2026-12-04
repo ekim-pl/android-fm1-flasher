@@ -119,7 +119,8 @@ class FleetStore(private val file: File, private val write: (File, ByteArray) ->
     @Synchronized fun enqueue(deviceId: String, entry: CatalogEntry, forceUnknown: Boolean = false) {
         val device = devices.single { it.id == deviceId }
         check(devices.count { it.endpoint?.usbPath == device.endpoint?.usbPath } == 1) { failed(msg("fleet_ports_ambiguous")) }
-        check(device.endpoint != null && device.identity?.supportsFirmwareInstall == true && device.chip.allows(entry, forceUnknown)) { failed(msg("flash_missing_requirements")) }
+        check(device.endpoint != null) { failed(msg("flash_missing_requirements")) }
+        InstallPolicy.block(device.identity, entry, device.chip, device.serial, forceUnknown)?.let { failed(it) }
         check(jobs.none { it.deviceId == deviceId && it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }) { failed(msg("fleet_device_pinned")) }
         jobs = jobs + FlashJob(UUID.randomUUID().toString(), device.id, device.alias, checkNotNull(device.endpoint),
             entry.key, entry.sha256, entry.name, entry.version, checkNotNull(device.identity), device.chip, updatedAt = System.currentTimeMillis(), forceUnknown = forceUnknown && device.chip.canForce(entry), color = device.color); persist()

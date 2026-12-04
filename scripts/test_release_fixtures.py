@@ -10,7 +10,7 @@ from release_fixtures import HttpsRedirect, fixtures, prepare, validate, verify
 
 class ReleaseFixtureTest(unittest.TestCase):
     def test_official_fixture_manifest_has_both_versions(self):
-        self.assertEqual({v['product'] for v in fixtures().values()}, {'FM-1_015', 'FM-1_016', 'SMK-37 Pro_016', 'SMK-37 Elite_016'})
+        self.assertEqual({v['product'] for v in fixtures().values()}, {'FM-1_015', 'FM-1_016', 'SMK-37 Pro_016', 'SMK-37 Elite_016', 'SMK-37 Pro_8000001', 'SMK-37 Elite_8000001'})
 
     def test_download_validates_bytes_and_uses_verified_cache(self):
         raw = b'x' * 960
@@ -64,8 +64,17 @@ class ReleaseFixtureTest(unittest.TestCase):
             report = target / 'TEST-FirmwareIntegrationTest.xml'
             scenarios = ['officialPackagesHavePinnedIdentitiesAndV16CannotBeRecovered',
                          'recoveryRevalidatesBackupAndPreservesDeviceDataOnBothChips',
-                         'changedDeviceAndUnknownBootBlockRecovery']
-            report.write_text('<testsuite name="pl.ekim.fm1_flasher.FirmwareIntegrationTest" tests="3">' +
+                         'changedDeviceAndUnknownBootBlockRecovery',
+                         'officialSmkPackagesHaveDistinctProductsAndLayouts',
+                         'sharedLoaderRequiresContinuityBeforeSendingEliteFirmware',
+                         'fourSmkTransitionsRequireVerifiedApplicationAndResources',
+                         'preventsAllSixCrossModelInstallsEvenWithAForcedChip',
+                         'queuedSmkJobsRequireFreshAttachmentAfterProcessRestart',
+                         'importingOfflineUsesTheInternalProductAndRechecksBytes',
+                         'stockSmkRecoveryRestoresOnlyDataSectorsOnTheSameUnit',
+                         'openDataBackupKeepsWorkspaceVoicesAndAudioInSeparateFiles',
+                         'portableCatalogDownloadsAndReopensPinnedSmkPackagesWithoutTheHub']
+            report.write_text('<testsuite name="pl.ekim.fm1_flasher.FirmwareIntegrationTest" tests="12">' +
                               ''.join(f'<testcase name="{name}"/>' for name in scenarios) + '</testsuite>')
             verify(target, integration=True)
 

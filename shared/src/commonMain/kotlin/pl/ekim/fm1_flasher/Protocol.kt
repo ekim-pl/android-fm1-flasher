@@ -24,13 +24,15 @@ data class FirmwareIdentity(val model: String, val version: String) {
     val baseModel get() = if (isLoader) model.substring(4) else model
     val reportedModel get() = InstrumentModel.named(baseModel)
     // MBOOT reports Pro for both variants. A direct loader session cannot establish a variant.
-    val instrumentModel get() = reportedModel.takeUnless { isLoader && it != InstrumentModel.FM1 }
+    val instrumentModel get() = reportedModel.takeUnless { isLoader && !(it == InstrumentModel.FM1 && version == "900") }
 
-    val supportsFirmwareInstall get() = instrumentModel == InstrumentModel.FM1
+    val supportsFirmwareInstall get() = instrumentModel != null
+    val isSmkOpen get() = !isLoader && version == "8000001" &&
+        instrumentModel in setOf(InstrumentModel.SMK37_PRO, InstrumentModel.SMK37_ELITE)
 
     fun sameAs(other: FirmwareIdentity) = model == other.model &&
         version.trimStart('0') == other.version.trimStart('0')
-    override fun toString() = "${model}_$version"
+    override fun toString() = if (model == "ota-SMK37") model + version else "${model}_$version"
 }
 
 object Protocol {
@@ -101,6 +103,9 @@ object Protocol {
     fun identity(packet: ByteArray): FirmwareIdentity? {
         val payload = payload(packet, 0x11)?.takeIf { it.size == 27 } ?: return null
         val plain = payload.latin1().trimEnd('\u0000')
+        if (Regex("ota-SMK37[0-9a-f]{16}").matches(plain)) {
+            return FirmwareIdentity("ota-SMK37", plain.removePrefix("ota-SMK37"))
+        }
         val isOta = plain.startsWith("ota-")
         FirmwareIdentity.fromProduct(plain.removePrefix("ota-"))?.let {
             return if (isOta) it.copy(model = "ota-${it.model}") else it

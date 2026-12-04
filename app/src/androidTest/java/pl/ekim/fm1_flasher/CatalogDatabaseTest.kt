@@ -115,7 +115,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         val open = database.source(CatalogSource.MVAVE_OPEN)
         assertTrue(open.enabled && open.builtin)
         val offers = repository.cached(now).entries.filter { it.sourceId == open.id }
-        assertEquals(setOf("FM-1_8000014", "SMK-37 Pro_8000001", "SMK-37 Elite_8000001"), offers.map { it.product }.toSet())
+        assertEquals(setOf("FM-1_8000014", "SMK-37 Pro_8000001", "SMK-37 Elite_8000001", "SMK-37 Pro_016", "SMK-37 Elite_016"), offers.map { it.product }.toSet())
         assertTrue(offers.all { repository.cached(now).canDownload(it, now) && it.directUrl!!.endsWith(it.sha256 + ".bin") })
         assertFalse(database.source("awesome-fm1").enabled)
         assertEquals("Awesome FM-1", database.source("awesome-fm1").name)

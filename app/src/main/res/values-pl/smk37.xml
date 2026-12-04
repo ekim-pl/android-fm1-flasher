@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="install_model_unconfirmed">Potwierdź model instrumentu w trybie aplikacji przed instalacją firmware.</string>
+    <string name="install_model_mismatch">Paczka jest przeznaczona dla innego modelu instrumentu.</string>
+    <string name="install_continuity_required">Ta operacja wymaga jednoznacznego powiązania z tym samym instrumentem przed restartem i po nim.</string>
+    <string name="install_transition_unsupported">Przejście z bieżącego firmware do wybranej paczki jest niedostępne.</string>
+    <string name="smk_open_verification">Nie udało się potwierdzić rodziny, kompilacji lub stanu aplikacji OPEN.</string>
+    <string name="smk_restore_usr">Przywracanie oficjalnego zasobu USR z V016</string>
+    <string name="smk_usr_verification">Weryfikacja zasobu USR z V016 nie powiodła się. Podłącz tę samą klawiaturę i ponów oficjalne odzyskiwanie V016 w aplikacji M-VAVE.</string>
+    <string name="smk_samples_unverified">OPEN został zainstalowany. Weryfikacja banku próbek jest niepełna. Sprawdź bank w aplikacji M-VAVE.</string>
+    <string name="import_official_smk">Importuj oficjalne firmware SMK-37</string>
+    <string name="smk_export_open">Eksportuj projekt roboczy, głosy i próbki OPEN</string>
+    <string name="smk_export_open_scope">Kopia zawiera bieżący projekt, banki DX7 A–D i osobny bank audio. Aby zachować inny zapisany projekt, wczytaj go i wyeksportuj oddzielnie. Pliki można odtworzyć w aplikacji M-VAVE.</string>
+    <string name="smk_file_unavailable">OPEN zwrócił niepełne dane lub nieobsługiwany format pliku.</string>
+    <string name="smk_migration_backup">Zmiana między V016 a OPEN może zastąpić zapisane ustawienia. Przed instalacją wyeksportuj dane instrumentu i bank próbek OPEN.</string>
+    <string name="smk_confirm_backup">Potwierdź model i kopię zapasową</string>
+    <string name="smk_confirm_devices">Sprawdź oznaczenie Pro lub Elite na obudowie każdej klawiatury w kolejce. Potwierdź, że wyeksportowano dane potrzebne do odtworzenia.</string>
+    <string name="smk_confirm_install">Sprawdzono modele i zapisano kopie</string>
+    <string name="smk_import_open">Przywróć kopię OPEN</string>
+    <string name="smk_import_open_confirm">Spowoduje to zastąpienie bieżącego projektu roboczego, banków DX7 A–D i całego banku próbek. Po przywróceniu zapisz projekt w slocie, aby zachować go po restarcie.</string>
+    <string name="smk_restore_open">Przywracanie projektu roboczego, głosów i próbek OPEN</string>
+    <string name="smk_open_restored">Dane OPEN przywrócono i zweryfikowano odczytem. Zapisz projekt w slocie, aby zachować go po restarcie.</string>
+    <string name="smk_samples_restore_capacity">Ten bank próbek przekracza limit zapisu OPEN V01. Przed przywróceniem zmniejsz bank w narzędziu M-VAVE.</string>
+</resources>
