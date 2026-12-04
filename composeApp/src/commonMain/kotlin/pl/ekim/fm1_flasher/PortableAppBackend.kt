@@ -103,13 +103,15 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
             appearance = value("appearance", "SYSTEM").takeIf { a -> a in listOf("SYSTEM", "LIGHT", "DARK") } ?: "SYSTEM",
             experimental = value("experimental") == "true", browse = BrowseFilters(value("query"),
                 runCatching { FirmwareCategory.valueOf(value("category", "ALL")) }.getOrDefault(FirmwareCategory.ALL),
-                runCatching { FirmwareSort.valueOf(value("sort", "NAME")) }.getOrDefault(FirmwareSort.NAME), value("downloaded") == "true", value("favorites") == "true")) }
+                runCatching { FirmwareSort.valueOf(value("sort", "NAME")) }.getOrDefault(FirmwareSort.NAME), value("downloaded") == "true", value("favorites") == "true",
+                model = InstrumentModel.entries.firstOrNull { it.name == value("deviceModel") })) }
     }
     private fun saveConfiguration() {
         val next = state.value
         storage.write("interface.json", buildJsonObject {
             put("language", next.language); put("appearance", next.appearance); put("experimental", next.experimental)
             put("query", next.browse.query); put("category", next.browse.category.name); put("sort", next.browse.sort.name)
+            put("deviceModel", next.browse.model?.name)
             put("downloaded", next.browse.downloadedOnly); put("favorites", next.browse.favoritesOnly)
         }.toString().encodeToByteArray())
     }

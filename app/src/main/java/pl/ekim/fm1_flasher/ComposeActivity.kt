@@ -167,7 +167,8 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             appUpdate = appUpdate,
             appearance = prefs.getString("appearance", "SYSTEM") ?: "SYSTEM", browse = BrowseFilters(
                 prefs.getString("query", "").orEmpty(), runCatching { FirmwareCategory.valueOf(prefs.getString("category", "ALL")!!) }.getOrDefault(FirmwareCategory.ALL),
-                runCatching { FirmwareSort.valueOf(prefs.getString("sort", "NAME")!!) }.getOrDefault(FirmwareSort.NAME), prefs.all["downloaded"].toString().toBoolean(), prefs.all["favorites"].toString().toBoolean(), prefs.getString("source", null)?.takeIf { it.isNotBlank() }))
+                runCatching { FirmwareSort.valueOf(prefs.getString("sort", "NAME")!!) }.getOrDefault(FirmwareSort.NAME), prefs.all["downloaded"].toString().toBoolean(), prefs.all["favorites"].toString().toBoolean(), prefs.getString("source", null)?.takeIf { it.isNotBlank() },
+                InstrumentModel.entries.firstOrNull { it.name == prefs.getString("deviceModel", null) }))
         window.setDecorFitsSystemWindows(false)
         registerReceiver(receiver, IntentFilter(permissionAction).apply { addDataScheme("fm1-permission") }, RECEIVER_NOT_EXPORTED)
         setContent {
@@ -220,8 +221,8 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         super.onSaveInstanceState(outState)
     }
     override fun saveBrowse(filters: BrowseFilters) {
-        service?.saveBrowse(mapOf("query" to filters.query, "category" to filters.category.name, "sort" to filters.sort.name, "downloaded" to filters.downloadedOnly.toString(), "favorites" to filters.favoritesOnly.toString(), "source" to filters.sourceId.orEmpty()))
-        prefs.edit().putString("source", filters.sourceId.orEmpty()).putString("query", filters.query).putString("category", filters.category.name).putString("sort", filters.sort.name)
+        service?.saveBrowse(mapOf("query" to filters.query, "category" to filters.category.name, "sort" to filters.sort.name, "downloaded" to filters.downloadedOnly.toString(), "favorites" to filters.favoritesOnly.toString(), "source" to filters.sourceId.orEmpty(), "deviceModel" to filters.model?.name.orEmpty()))
+        prefs.edit().putString("deviceModel", filters.model?.name).putString("source", filters.sourceId.orEmpty()).putString("query", filters.query).putString("category", filters.category.name).putString("sort", filters.sort.name)
             .putBoolean("downloaded", filters.downloadedOnly).putBoolean("favorites", filters.favoritesOnly).apply()
     }
     override fun document(name: String): String = runCatching { assets.open("docs/$name").bufferedReader().use { it.readText() } }.getOrElse { getString(R.string.about_document_unavailable) }

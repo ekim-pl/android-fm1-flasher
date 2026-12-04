@@ -63,6 +63,7 @@ fun FlasherApp(backend: AppBackend) {
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     var filtersExpanded by rememberSaveable { mutableStateOf(false) }
     var sourceFilter by rememberSaveable { mutableStateOf(state.browse.sourceId.orEmpty()) }
+    var modelFilter by rememberSaveable { mutableStateOf(state.browse.model?.name.orEmpty()) }
     var query by rememberSaveable { mutableStateOf(state.browse.query) }
     var categoryName by rememberSaveable { mutableStateOf(state.browse.category.name) }
     var sortName by rememberSaveable { mutableStateOf(state.browse.sort.name) }
@@ -83,7 +84,8 @@ fun FlasherApp(backend: AppBackend) {
     LaunchedEffect(state.chipDetection) {
         state.chipDetection?.let { dialog = text("chip_result_title") to it }
     }
-    val filters = BrowseFilters(query, FirmwareCategory.valueOf(categoryName), FirmwareSort.valueOf(sortName), downloadedOnly, favoritesOnly, sourceFilter.ifEmpty { null })
+    val filters = BrowseFilters(query, FirmwareCategory.valueOf(categoryName), FirmwareSort.valueOf(sortName), downloadedOnly, favoritesOnly, sourceFilter.ifEmpty { null },
+        InstrumentModel.entries.firstOrNull { it.name == modelFilter })
     LaunchedEffect(filters) { backend.saveBrowse(filters) }
     LaunchedEffect(state.experimental) { if (!state.experimental && tab == LibraryTab.LOGGER) tabName = LibraryTab.CATALOG.name }
     val dark = state.appearance == "DARK" || (state.appearance == "SYSTEM" && isSystemInDarkTheme())
@@ -180,6 +182,9 @@ fun FlasherApp(backend: AppBackend) {
                                                             } else null,
                                                         )
                                                         if (filtersExpanded) {
+                                                            Choice(text("filter_device_model"), filters.model?.productName ?: text("filter_all_models"),
+                                                                listOf("" to text("filter_all_models")) + InstrumentModel.entries.map { it.name to it.productName },
+                                                                { modelFilter = it })
                                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                                 Choice(text("filter_category"), text(filters.category.labelKey), FirmwareCategory.entries.map { it.name to text(it.labelKey) }, { categoryName = it }, Modifier.weight(1f))
                                                                 Choice(text("filter_sort"), text(filters.sort.labelKey), FirmwareSort.entries.map { it.name to text(it.labelKey) }, { sortName = it }, Modifier.weight(1f))
@@ -191,7 +196,7 @@ fun FlasherApp(backend: AppBackend) {
                                                             FilterChip(favoritesOnly, { favoritesOnly = !favoritesOnly }, label = { Text(text("favorites_only")) })
                                                         }
                                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                            TextButton({ filtersExpanded = !filtersExpanded }) { Text(text("fleet_filters", (if (categoryName != "ALL") 1 else 0) + (if (sourceFilter.isNotEmpty()) 1 else 0))) }
+                                                            TextButton({ filtersExpanded = !filtersExpanded }) { Text(text("fleet_filters", (if (categoryName != "ALL") 1 else 0) + (if (sourceFilter.isNotEmpty()) 1 else 0) + (if (filters.model != null) 1 else 0))) }
                                                             TextButton({ send(AppActionKind.REFRESH) }, enabled = !state.busy && !state.offline) { Text(text("refresh_button")) }
                                                             if (tab == LibraryTab.DOWNLOADS || downloadedOnly) TextButton({ send(AppActionKind.UPDATE_ALL) }, enabled = !state.busy && !state.offline) { Text(text("updates_count", CatalogBrowser.updates(state.catalog, state.downloads).size)) }
                                                         }

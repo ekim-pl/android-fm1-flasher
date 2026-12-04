@@ -21,4 +21,6 @@
     <string name="smk_restore_open">正在恢复 OPEN 工作区、音色和采样</string>
     <string name="smk_open_restored">OPEN 文件已恢复并回读验证。请将工作区保存到项目槽，以便重启后保留。</string>
     <string name="smk_samples_restore_capacity">此采样库超过 OPEN V01 的写入上限。请先在 M-VAVE 工作台缩小采样库，再恢复。</string>
+    <string name="filter_device_model">设备型号</string>
+    <string name="filter_all_models">所有型号</string>
 </resources>

@@ -21,4 +21,6 @@
     <string name="smk_restore_open">Restoring the OPEN workspace, voices and samples</string>
     <string name="smk_open_restored">OPEN files restored and read back. Save the workspace to a project slot to keep it after restart.</string>
     <string name="smk_samples_restore_capacity">This sample bank exceeds the OPEN V01 write limit. Reduce the bank in the M-VAVE workbench before restoring.</string>
+    <string name="filter_device_model">Device model</string>
+    <string name="filter_all_models">All models</string>
 </resources>

@@ -78,8 +78,9 @@ import androidx.compose.ui.semantics.semantics
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     DeviceDot(device.color)
                     Column(Modifier.weight(1f)) {
-                        Text(device.alias, style = MaterialTheme.typography.titleLarge)
-                        Text(device.identity?.let { "${it.model} · ${it.version}" } ?: t("fleet_unidentified"), style = MaterialTheme.typography.bodySmall)
+                        Text(device.displayAlias, style = MaterialTheme.typography.titleLarge)
+                        DeviceModelLabel(device, language)
+                        device.identity?.let { Text(it.toString(), style = MaterialTheme.typography.bodySmall) }
                     }
                     TextButton({ expanded = !expanded }) { Text(t("fleet_details")) }
                 }
@@ -125,7 +126,10 @@ import androidx.compose.ui.semantics.semantics
             OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     DeviceDot(old.color)
-                    Text(old.alias, style = MaterialTheme.typography.titleMedium)
+                    Column {
+                        Text(old.displayAlias, style = MaterialTheme.typography.titleMedium)
+                        DeviceModelLabel(old, language)
+                    }
                 }
                 var expanded by rememberSaveable(old.id) { mutableStateOf(false) }
                 TextButton({ expanded = !expanded }) { Text(t("fleet_details")) }
@@ -133,10 +137,18 @@ import androidx.compose.ui.semantics.semantics
                     it.deviceId == old.id && it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING)
                 }, send)
                 Text(t("fleet_disconnected"), style = MaterialTheme.typography.bodySmall)
-                val available = online.filter { it.identity != null && state.jobs.none { j -> j.deviceId in listOf(it.id, old.id) && j.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) } }
-                if (available.isNotEmpty()) Choice(t("fleet_pair"), t("fleet_choose_physical"), available.map { it.id to it.alias }, { send(AppAction(AppActionKind.DEVICE_PAIR, old.id, it)) }, enabled = !state.busy)
+                val available = online.filter { old.canPairWith(it) && state.jobs.none { j -> j.deviceId in listOf(it.id, old.id) && j.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) } }
+                if (available.isNotEmpty()) Choice(t("fleet_pair"), t("fleet_choose_physical"), available.map { it.id to listOfNotNull(it.displayAlias, it.model?.productName).joinToString(" · ") }, { send(AppAction(AppActionKind.DEVICE_PAIR, old.id, it)) }, enabled = !state.busy)
             } }
         }
+    }
+}
+
+@Composable private fun DeviceModelLabel(device: FleetDevice, language: String) {
+    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
+        Text(device.model?.productName ?: resolveCoreText(msg("fleet_unidentified"), language),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
     }
 }
 

@@ -59,9 +59,12 @@ class FleetStore(private val file: File, private val write: (File, ByteArray) ->
             confirmedJobId = root.optString("confirmedJobId").takeIf(String::isNotBlank)
             val rows = root.getJSONArray("devices")
             devices = (0 until rows.length()).map { i -> rows.getJSONObject(i).let {
+                val identity = it.optJSONObject("identity")?.identity()
                 FleetDevice(it.getString("id"), it.getString("alias"), DeviceColor.fromIndex(it.optInt("color")).ordinal,
-                    identity = it.optJSONObject("identity")?.identity(), chip = FlashChip.valueOf(it.getString("chip")),
-                    serial = it.optString("serial").takeIf(String::isNotBlank), remembered = it.optBoolean("remembered", false))
+                    identity = identity, chip = FlashChip.valueOf(it.getString("chip")),
+                    serial = it.optString("serial").takeIf(String::isNotBlank), remembered = it.optBoolean("remembered", false),
+                    model = InstrumentModel.entries.firstOrNull { model -> model.name == it.optString("model") }
+                        ?: identity?.takeUnless { it.isLoader }?.instrumentModel)
             } }
             val queue = root.getJSONArray("jobs")
             val loadedJobs = (0 until queue.length()).map { i -> queue.getJSONObject(i).let {
@@ -96,7 +99,9 @@ class FleetStore(private val file: File, private val write: (File, ByteArray) ->
         if (next != devices) { devices = next; persist() }
     }
     @Synchronized fun identify(endpoint: Endpoint, identity: FirmwareIdentity, serial: String?) {
-        devices = devices.map { if (it.endpoint == endpoint) it.copy(identity = identity, serial = serial) else it }; persist()
+        val model = identity.takeUnless { it.isLoader }?.instrumentModel
+        devices = devices.map { if (it.endpoint == endpoint) it.copy(identity = identity, serial = serial, model = model ?: it.model) else it }
+        persist()
     }
     @Synchronized fun configure(id: String, alias: String? = null, chip: FlashChip? = null, color: Int? = null) {
         require(color == null || color in DeviceColor.entries.indices)
@@ -106,14 +111,15 @@ class FleetStore(private val file: File, private val write: (File, ByteArray) ->
     }
     @Synchronized fun pair(oldId: String, liveId: String) {
         val old = devices.single { it.id == oldId }; val live = devices.single { it.id == liveId }
-        check(old.endpoint == null && live.endpoint != null && live.identity != null)
+        check(old.canPairWith(live)) { failed(msg("install_model_mismatch")) }
         check(jobs.none { it.deviceId in listOf(oldId, liveId) && it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) })
         // Pairing never restores chip evidence from an earlier physical connection.
         devices = devices.filter { it.id != liveId }.map { if (it.id == oldId) live.copy(id = old.id, alias = old.alias, color = old.color, remembered = old.remembered, chip = FlashChip.UNKNOWN) else it }; persist()
     }
     @Synchronized fun rebind(id: String, endpoint: Endpoint, identity: FirmwareIdentity? = null, durable: Boolean = true) {
         devices = devices.filter { it.id == id || it.endpoint != endpoint }.map {
-            if (it.id == id) it.copy(endpoint = endpoint, identity = identity ?: it.identity) else it
+            if (it.id == id) it.copy(endpoint = endpoint, identity = identity ?: it.identity,
+                model = identity?.takeUnless { reply -> reply.isLoader }?.instrumentModel ?: it.model) else it
         }; if (durable) persist()
     }
     @Synchronized fun enqueue(deviceId: String, entry: CatalogEntry, forceUnknown: Boolean = false) {
@@ -141,7 +147,7 @@ class FleetStore(private val file: File, private val write: (File, ByteArray) ->
         try {
             check(!loadFailed) { failed(msg("fleet_storage_error")) }
             val ds = JSONArray(); devices.forEach { ds.put(JSONObject().put("id", it.id).put("alias", it.alias).put("color", it.color).put("remembered", it.remembered)
-                .put("identity", it.identity?.json()).put("chip", it.chip.name).put("serial", it.serial.orEmpty())) }
+                .put("identity", it.identity?.json()).put("model", it.model?.name).put("chip", it.chip.name).put("serial", it.serial.orEmpty())) }
             val js = JSONArray(); jobs.forEach { js.put(JSONObject().put("id", it.id).put("device", it.deviceId).put("alias", it.alias).put("color", it.color)
                 .put("midi", it.endpoint.id).put("path", it.endpoint.usbPath).put("generation", it.endpoint.generation)
                 .put("package", it.packageKey).put("hash", it.hash).put("title", it.title).put("version", it.version)

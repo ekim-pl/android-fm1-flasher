@@ -15,7 +15,7 @@ enum class LibraryTab(val labelKey: String, val icon: String) {
 }
 data class BrowseFilters(val query: String = "", val category: FirmwareCategory = FirmwareCategory.ALL,
     val sort: FirmwareSort = FirmwareSort.NAME, val downloadedOnly: Boolean = false, val favoritesOnly: Boolean = false,
-    val sourceId: String? = null)
+    val sourceId: String? = null, val model: InstrumentModel? = null)
 
 object CatalogBrowser {
     private val whitespace = Regex("\\s+")
@@ -39,6 +39,7 @@ object CatalogBrowser {
         val sourceNames = catalog?.sources.orEmpty().associate { it.id to it.name }
         val visible = combined.values.filter { entry ->
             (filters.sourceId == null || filters.sourceId == entry.sourceId) &&
+            (filters.model == null || FirmwareIdentity.fromProduct(entry.product)?.instrumentModel == filters.model) &&
             (terms.isEmpty() || listOf(entry.name, entry.author, entry.description, entry.version, entry.repo,
                 entry.kinds.joinToString(" "), sourceNames[entry.sourceId].orEmpty()).joinToString(" ").searchText()
                 .let { searchable -> terms.all { it in searchable } }) &&

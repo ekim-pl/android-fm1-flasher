@@ -219,6 +219,8 @@ internal val androidResourceKeys = mapOf(
     R.string.smk_restore_open to "smk_restore_open",
     R.string.smk_open_restored to "smk_open_restored",
     R.string.smk_samples_restore_capacity to "smk_samples_restore_capacity",
+    R.string.filter_device_model to "filter_device_model",
+    R.string.filter_all_models to "filter_all_models",
     R.string.catalog_sources to "catalog_sources",
     R.string.sources_help to "sources_help",
     R.string.source_invalid_url to "source_invalid_url",

@@ -6,7 +6,17 @@ data class FleetDevice(
     val endpoint: Endpoint? = null, val identity: FirmwareIdentity? = null,
     val chip: FlashChip = FlashChip.UNKNOWN, val serial: String? = null,
     val remembered: Boolean = false,
-)
+    val model: InstrumentModel? = identity?.takeUnless { it.isLoader }?.instrumentModel,
+) {
+    val displayAlias get() = defaultAlias.matchEntire(alias)?.let { "#${it.groupValues[1]}" } ?: alias
+
+    fun canPairWith(live: FleetDevice) = endpoint == null && live.endpoint != null &&
+        live.identity != null && (model == null || live.model == model)
+
+    private companion object {
+        val defaultAlias = Regex("FM-1 ([0-9]+)")
+    }
+}
 enum class JobOutcome { QUEUED, RUNNING, CONFIRMED, UNCONFIRMED, CANCELLED }
 data class JobEvent(val phase: String, val time: Long)
 data class FlashJob(

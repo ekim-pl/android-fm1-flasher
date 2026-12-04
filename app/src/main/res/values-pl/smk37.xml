@@ -21,4 +21,6 @@
     <string name="smk_restore_open">Przywracanie projektu roboczego, głosów i próbek OPEN</string>
     <string name="smk_open_restored">Dane OPEN przywrócono i zweryfikowano odczytem. Zapisz projekt w slocie, aby zachować go po restarcie.</string>
     <string name="smk_samples_restore_capacity">Ten bank próbek przekracza limit zapisu OPEN V01. Przed przywróceniem zmniejsz bank w narzędziu M-VAVE.</string>
+    <string name="filter_device_model">Model urządzenia</string>
+    <string name="filter_all_models">Wszystkie modele</string>
 </resources>
