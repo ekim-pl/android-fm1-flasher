@@ -8,7 +8,9 @@
     <string name="smk_restore_usr">正在恢复官方 V016 USR 资源</string>
     <string name="smk_usr_verification">V016 USR 资源验证失败。请重新连接同一台键盘，在 M-VAVE 工作台重试官方 V016 恢复。</string>
     <string name="smk_samples_unverified">OPEN 已安装。采样库尚未验证，请在 M-VAVE 工作台检查。</string>
-    <string name="import_official_smk">导入官方 SMK-37 固件</string>
+    <string name="fwsc_read_failed">无法读取所选文件。请重新选择文件。</string>
+    <string name="import_fwsc">导入 FWSC 文件…</string>
+    <string name="user_file">用户文件</string>
     <string name="smk_export_open">导出 OPEN 工作区、音色和采样</string>
     <string name="smk_export_open_scope">备份包括当前工作区、DX7 A–D 音色库和独立采样库。其他项目需逐个载入并备份。这些文件可在 M-VAVE 工作台恢复。</string>
     <string name="smk_file_unavailable">OPEN 返回的文件数据不完整或格式不受支持。</string>

@@ -47,9 +47,15 @@ data class Catalog(val entries: List<CatalogEntry>, val updated: String, val fet
         else -> null
     }
     fun canDownload(entry: CatalogEntry, now: Long = epochMillis()) = downloadBlock(entry, now) == null
-    fun removed(entry: CatalogEntry) = entry.key in removedKeys ||
-        (if (sources.isEmpty()) knownEntries.none { it.key == entry.key }
-         else source(entry)?.snapshot == true && knownEntries.none { it.key == entry.key })
+    fun removed(entry: CatalogEntry): Boolean {
+        if (entry.key in removedKeys) return true
+        if (entry.sourceId == CatalogSource.LOCAL || knownEntries.any { it.key == entry.key }) return false
+        if (sources.isNotEmpty()) return source(entry)?.snapshot == true
+        // Pinned SMK releases are known offline even before the first catalog snapshot.
+        return entry.sourceId != CatalogSource.MVAVE_OPEN || officialSmkCatalogEntries().none {
+            it.key == entry.key && it.product == entry.product && it.sha256 == entry.sha256
+        }
+    }
     fun conflicting(entry: CatalogEntry) = knownEntries.any { it.sha256 == entry.sha256 &&
         it.key !in removedKeys && (it.product != entry.product || it.chip in listOf("old", "new") && entry.chip in listOf("old", "new") && it.chip != entry.chip) }
 }

@@ -32,9 +32,13 @@ Preserve power and USB connections until verification finishes. Use firmware-spe
 
 ## Local files and offline use
 
+On Android, open **Library → Import FWSC file… → Downloads** and select the file saved by your browser. The app verifies the contents, shows the detected product and keeps a private copy. You can delete the browser download and use the copy offline after restarting the app.
+
+In **Devices**, select the package for the matching instrument. A custom FM-1 package marked **User file** can have unknown flash-memory compatibility. Check memory compatibility with the firmware author before confirming. The confirmation applies to that instrument and package hash. For SMK-37 Pro and Elite, import supports official V016 and OPEN V01 for each model. Open **Tasks**, review the instruments and versions, and start installation when ready.
+
 Downloaded firmware packages are stored as local `.fwsc` files in the application's private storage. The local library database keeps catalog entries, source settings, favorites and download records. Device names and task history are also stored locally. These records survive app restarts; they do not require an app account or cloud storage.
 
-Download a package in **Library** before going offline. Merely viewing a catalog entry or checking a source does not make its firmware available offline. Saved packages are checked again when loaded for installation.
+To use a package directly from the online catalog, download it in **Library** before going offline. Merely viewing a catalog entry or checking a source does not make its firmware available offline. Saved packages are checked again when loaded for installation.
 
 Enable **Settings → Offline mode** to stop catalog, artwork and firmware-download requests and pause background checking. You can browse cached catalog information, use favorites and install already downloaded packages. Offline mode cannot discover new releases or newly withdrawn packages. Previously known withdrawal and conflict information still applies.
 
@@ -75,7 +79,7 @@ Android has adapters behind the shared `CatalogProvider` interface:
 
 The `catalog-json` adapter preserves existing custom JSON subscriptions. Adding providers does not discard old source IDs, favorites, local packages or history. Save a manual source, use **Check now**, and enable it to make its offers available. Checks are bounded; a failed/incomplete import preserves the previous snapshot. GitHub pagination and asset responses respect retry delays. Large repositories may need authentication to fit GitHub rate limits.
 
-For repository assets, GitHub SHA-256 digests are used when available; the app reads a package prefix for its product identity. Older assets without a digest require fetching and validating the package to compute its hash. A direct package check also fetches and validates the package. These checks may transfer binary bytes without marking a package as downloaded for offline use. **Download** remains the action that stores it in the firmware library; no installation is automatic.
+For repository assets, GitHub SHA-256 digests are used when available; the app reads a package prefix for its product identity. Older assets without a digest require fetching and validating the package to compute its hash. A direct package check also fetches and validates the package. These checks may transfer binary bytes without marking a package as downloaded for offline use. Choose **Download** to save a catalog package, or **Import FWSC file…** to save a file you already have.
 
 Manual providers do not infer supported flash chips from filenames. After checking a source, open **Edit → Package compatibility**, confirm the publisher information for each SHA-256, return and save. The declaration updates metadata for matching bytes, including a matching local copy; it does not apply to another binary at the same URL or another release. Unknown compatibility blocks normal installation; forcing requires a separate warning and risk confirmation. An unknown declaration does not contradict known metadata; contradictory explicit identities/chip declarations still block use.
 

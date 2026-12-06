@@ -8,7 +8,9 @@
     <string name="smk_restore_usr">Przywracanie oficjalnego zasobu USR z V016</string>
     <string name="smk_usr_verification">Weryfikacja zasobu USR z V016 nie powiodła się. Podłącz tę samą klawiaturę i ponów oficjalne odzyskiwanie V016 w aplikacji M-VAVE.</string>
     <string name="smk_samples_unverified">OPEN został zainstalowany. Weryfikacja banku próbek jest niepełna. Sprawdź bank w aplikacji M-VAVE.</string>
-    <string name="import_official_smk">Importuj oficjalne firmware SMK-37</string>
+    <string name="fwsc_read_failed">Nie można odczytać wybranego pliku. Wybierz go ponownie.</string>
+    <string name="import_fwsc">Importuj plik FWSC…</string>
+    <string name="user_file">Plik użytkownika</string>
     <string name="smk_export_open">Eksportuj projekt roboczy, głosy i próbki OPEN</string>
     <string name="smk_export_open_scope">Kopia zawiera bieżący projekt, banki DX7 A–D i osobny bank audio. Aby zachować inny zapisany projekt, wczytaj go i wyeksportuj oddzielnie. Pliki można odtworzyć w aplikacji M-VAVE.</string>
     <string name="smk_file_unavailable">OPEN zwrócił niepełne dane lub nieobsługiwany format pliku.</string>

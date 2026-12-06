@@ -8,7 +8,9 @@
     <string name="smk_restore_usr">Restoring the official V016 USR resource</string>
     <string name="smk_usr_verification">V016 USR verification failed. Reconnect the same keyboard and retry official V016 recovery in the M-VAVE workbench.</string>
     <string name="smk_samples_unverified">OPEN is installed. Sample bank verification is incomplete. Check the bank in the M-VAVE workbench.</string>
-    <string name="import_official_smk">Import official SMK-37 firmware</string>
+    <string name="fwsc_read_failed">Cannot read the selected file. Select it again in the document picker.</string>
+    <string name="import_fwsc">Import FWSC file…</string>
+    <string name="user_file">User file</string>
     <string name="smk_export_open">Export OPEN workspace, voices and samples</string>
     <string name="smk_export_open_scope">Includes the current workspace, DX7 banks A–D and a separate audio sample bank. Load another saved project to back it up separately. Restore the files in the M-VAVE workbench.</string>
     <string name="smk_file_unavailable">OPEN returned incomplete or unsupported file data.</string>

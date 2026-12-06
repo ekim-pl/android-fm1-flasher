@@ -34,6 +34,27 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         assertTrue("Expected a rejected operation", failed)
     }
 
+    fun testImportsSurviveDocumentDeletionAndDatabaseReopen() {
+        val library = LocalLibrary(directory, database)
+        val file = File(directory, "download.fwsc")
+        file.writeBytes(testPackage())
+        val first = library.importFirmware(file.readBytes(), database.catalog()).entry
+        val renamed = File(directory, "renamed.bin")
+        assertTrue(file.renameTo(renamed))
+        assertEquals(first.key, library.importFirmware(renamed.readBytes(), database.catalog()).entry.key)
+        file.writeBytes(testPackage(flash = ByteArray(0x4000)))
+        val second = library.importFirmware(file.readBytes(), database.catalog()).entry
+        library.saveSettings(LibrarySettings(offline = true, selectedId = second.key))
+        assertTrue(file.delete())
+        assertTrue(renamed.delete())
+        database.close()
+        database = CatalogDatabase(instrumentation.targetContext, databaseName)
+        val reopened = LocalLibrary(directory, database)
+        assertEquals(second.key, reopened.settings().selectedId)
+        assertEquals(2, reopened.list().size)
+        for (entry in listOf(first, second)) assertEquals(entry.sha256, reopened.load(entry.key, database.catalog()).second.sha256)
+    }
+
     fun testCompatibilityDeclarationsAreBoundToBytesAndDoNotAffectAnotherVersion() {
         val source = database.configure(null, "Package", "https://publisher.example/file.fwsc", 24, emptySet(), emptySet(), CatalogProviderType.PKG_URL)
         val raw = testPackage(); val oldHash = FirmwarePackage.sha256(raw)
@@ -375,7 +396,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         assertEquals(custom, database.source(custom.id))
         assertEquals(LibrarySettings(setOf(entry.key), true, entry.key), database.settings())
         assertEquals(entry.sha256, LocalLibrary(File(directory, "library"), database).load(entry.key, null).second.sha256)
-        assertEquals(4, database.readableDatabase.version)
+        assertEquals(5, database.readableDatabase.version)
     }
 
 }

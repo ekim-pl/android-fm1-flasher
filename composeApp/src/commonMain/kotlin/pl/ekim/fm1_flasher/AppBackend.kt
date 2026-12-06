@@ -49,6 +49,7 @@ data class AppSnapshot(
     val monitorRows: List<LogRow> = emptyList(), val monitorStatus: AppText = msg("logger_stopped"),
     val backups: List<BackupRow> = emptyList(), val recovery: RecoveryView? = null,
     val usbRecovery: Boolean = false,
+    val firmwareImportAvailable: Boolean = false,
     val language: String = "en", val appearance: String = "SYSTEM", val browse: BrowseFilters = BrowseFilters(),
     val appBuild: AppBuildInfo? = null, val appUpdate: AppUpdate? = null,
 )

@@ -32,7 +32,8 @@ import androidx.compose.ui.unit.dp
 }
 
 @Composable internal fun SourceBadge(entry: CatalogEntry, state: AppSnapshot) {
-    val name = state.catalog?.source(entry)?.name ?: if (entry.sourceId == CatalogSource.HUB) CatalogSource.hub.name else entry.sourceId
+    val name = if (entry.sourceId == CatalogSource.LOCAL) resolveCoreText(msg("user_file"), state.language.substringBefore('-'))
+    else state.catalog?.source(entry)?.name ?: if (entry.sourceId == CatalogSource.HUB) CatalogSource.hub.name else entry.sourceId
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         SourceColorDot(state.sourceColors[entry.sourceId] ?: SourceColor.defaultFor(entry.sourceId))
         Text(name, style = MaterialTheme.typography.labelMedium)

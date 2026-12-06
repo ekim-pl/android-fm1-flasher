@@ -54,6 +54,41 @@ class FlashSessionTest {
         assertEquals(100, progress.last())
     }
 
+    @Test fun offlineImportedJobChecksPinnedBytesAndCompatibilityBeforeTransport() {
+        val directory = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val library = LocalLibrary(directory)
+            val raw = testPackage()
+            val entry = library.importFirmware(raw, null).entry
+            val store = FleetStore(java.io.File(directory, "fleet.json"))
+            val target = Link(Endpoint(2, "usb/3"), "FM-1_015", Protocol.VERIFIED)
+            store.attach(listOf(target.endpoint))
+            store.identify(target.endpoint, FirmwareIdentity("FM-1", "015"), null)
+            val device = store.devices.single()
+            store.configure(device.id, chip = FlashChip.NEW)
+            assertThrows(IllegalStateException::class.java) { store.enqueue(device.id, entry) }
+            store.enqueue(device.id, entry, forceUnknown = true)
+            val job = store.jobs.single()
+            val loader = Link(Endpoint(4, "usb/5"), "ota-FM-1_015", Protocol.FINISHED)
+            val installed = Link(Endpoint(5, "usb/6"), entry.product, null)
+            fun run(catalog: Catalog?, pinned: FlashJob = job): FirmwareIdentity {
+                val image = library.loadForJob(pinned, catalog, null)
+                return session({ _, isLoader -> if (isLoader) loader else installed }).flash(image, target, job.expected)
+            }
+            val file = java.io.File(directory, "packages/${entry.sha256}.fwsc")
+            file.writeBytes(updatedPackage())
+            assertThrows(IllegalArgumentException::class.java) { run(null) }
+            file.writeBytes(raw)
+            val old = localEntry().copy(chip = "old")
+            assertThrows(IllegalStateException::class.java) { run(Catalog(listOf(old), "", 0, false)) }
+            assertThrows(IllegalStateException::class.java) { run(Catalog(listOf(old, old.copy(id = "other", chip = "new")), "", 0, false)) }
+            assertThrows(IllegalStateException::class.java) { run(null, job.copy(hash = "0".repeat(64))) }
+            assertTrue(target.sent.isEmpty())
+            assertEquals(entry.product, run(null).toString())
+            assertTrue(loader.sent.any { it.contentEquals(Protocol.upgrade) })
+        } finally { directory.deleteRecursively() }
+    }
+
     @Test fun wrongCurrentModelSendsNoUpgrade() {
         val target = Link(Endpoint(2, "usb/3"), "OTHER_015", Protocol.VERIFIED)
         assertThrows(IllegalStateException::class.java) {

@@ -39,6 +39,10 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
 
     fun save(entry: CatalogEntry, raw: ByteArray, now: Long = System.currentTimeMillis()): LocalPackage {
         FirmwarePackage.parse(raw, entry.sha256, entry.product)
+        return persist(entry, raw, now)
+    }
+
+    private fun persist(entry: CatalogEntry, raw: ByteArray, now: Long): LocalPackage {
         require(entry.id.length in 1..256) { invalid(msg(R.string.local_invalid_id)) }
         val saved = LocalPackage(entry, now, raw.size.toLong())
         val json = JSONObject().put("entry", entryToJson(entry)).put("downloadedAt", now).put("bytes", raw.size)
@@ -50,23 +54,52 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
         return saved
     }
 
-    fun importOfficialSmk(raw: ByteArray): LocalPackage {
-        val product = FirmwarePackage.productPrefix(raw)
-        val hash = FirmwarePackage.sha256(raw)
-        val entry = officialSmkCatalogEntries().singleOrNull { it.product == product && it.sha256 == hash }
-            ?: failed(msg("install_transition_unsupported"))
-        return save(entry, raw)
+    fun importFirmware(raw: ByteArray, catalog: Catalog?): LocalPackage {
+        val image = FirmwarePackage.inspect(raw)
+        val product = image.identity.toString()
+        val local = CatalogEntry(id = image.sha256, name = product, author = "", description = "",
+            version = image.identity.version, repo = "", tag = null, assetId = null, sha256 = image.sha256,
+            product = product, chip = "unknown", beta = false, sourceId = CatalogSource.LOCAL)
+        val official = if (image.identity.instrumentModel == InstrumentModel.FM1) null else
+            officialSmkCatalogEntries().singleOrNull { it.product == product && it.sha256 == image.sha256 }
+                ?: failed(msg("install_transition_unsupported"))
+        val saved = (database?.downloaded() ?: list()).map { it.entry }
+        val known = catalog?.knownEntries.orEmpty().filter { it.sha256 == image.sha256 }
+        val declarations = known + saved.filter { prior ->
+            prior.sha256 == image.sha256 && known.none { it.key == prior.key }
+        }
+        check(declarations.all { it.product == product }) { failed(msg(R.string.source_conflict)) }
+        val candidates = known.ifEmpty { declarations }
+        val preferred = official ?: candidates.minWithOrNull(compareByDescending<CatalogEntry> { it.stock }
+            .thenByDescending { it.chip in setOf("old", "new") }.thenBy { it.key }) ?: local
+        val effective = resolveDeclarations(preferred, declarations, catalog)
+        // A catalog key may already point at a different binary saved for an instrument.
+        val occupied = saved.any { it.key == effective.key && it.sha256 != image.sha256 }
+        val entry = if (occupied) effective.copy(sourceId = CatalogSource.LOCAL, id = image.sha256,
+            directUrl = null, repo = "", tag = null, assetId = null) else effective
+        return persist(entry, raw, System.currentTimeMillis())
     }
 
     fun load(id: String, catalog: Catalog?): Pair<LocalPackage, FirmwarePackage> {
-        val saved = if (database != null) database.downloaded().singleOrNull { it.entry.key == id }
-            ?: failed(msg(R.string.local_file_invalid)) else readRecord(recordFile(id))
-        check((if (database != null) saved.entry.key else saved.entry.id) == id) { failed(msg(R.string.local_record_mismatch)) }
+        val saved = if (database != null) {
+            database.downloaded().singleOrNull { it.entry.key == id } ?: failed(msg(R.string.local_file_invalid))
+        } else {
+            // Legacy JSON records use the bare entry ID. Queue jobs use the source-qualified key.
+            readRecord(recordFile(id).takeIf { it.isFile } ?: recordFile(id.substringAfter('/')))
+        }
+        check(saved.entry.key == id || (database == null && saved.entry.id == id)) { failed(msg(R.string.local_record_mismatch)) }
         val effective = localFlashEntry(saved.entry, catalog)
         val file = packageFile(saved.entry)
         check(file.isFile && file.length() == saved.bytes && file.length() <= FirmwarePackage.MAX_SIZE) { failed(msg(R.string.local_file_invalid)) }
         val firmware = FirmwarePackage.parse(file.readBytes(), effective.sha256, effective.product)
         return saved.copy(entry = effective) to firmware
+    }
+
+    fun loadForJob(job: FlashJob, catalog: Catalog?, serial: String?): FirmwarePackage {
+        val (saved, image) = load(job.packageKey, catalog)
+        check(saved.entry.sha256 == job.hash) { failed(msg("local_package_changed")) }
+        InstallPolicy.block(job.expected, saved.entry, job.chip, serial, job.forceUnknown)?.let { failed(it) }
+        return image
     }
 
     fun removalBackup(id: String): Pair<CatalogEntry, ByteArray> {
@@ -141,9 +174,17 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
             check(!catalog.removed(local)) { failed(msg(R.string.firmware_removed)) }
             val latest = catalog.knownEntries.singleOrNull { it.key == local.key }
             val effective = if (latest?.sha256 == local.sha256) latest else local
-            check(!catalog.conflicting(effective)) { failed(msg(R.string.source_conflict)) }
-            // Compatibility changes for a newer binary must not be applied to an older local version.
-            return effective
+            return resolveDeclarations(effective, catalog.knownEntries.filter { it.sha256 == local.sha256 }, catalog)
+        }
+
+        private fun resolveDeclarations(entry: CatalogEntry, declarations: List<CatalogEntry>, catalog: Catalog?): CatalogEntry {
+            val claims = declarations + entry
+            check(claims.none { catalog?.removed(it) == true }) { failed(msg(R.string.firmware_removed)) }
+            check(claims.none { it.chip == "unsupported" }) { failed(msg("chip_not_supported")) }
+            val chips = (claims.map { it.chip } + catalog?.sources.orEmpty().mapNotNull { it.packageChips[entry.sha256] })
+                .filter { it == "old" || it == "new" }.distinct()
+            check(chips.size <= 1 && claims.all { it.product == entry.product }) { failed(msg(R.string.source_conflict)) }
+            return chips.singleOrNull()?.let { entry.copy(chip = it) } ?: entry
         }
 
         internal fun atomicWrite(file: File, data: ByteArray) {

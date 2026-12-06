@@ -28,44 +28,20 @@ class FleetUiTest : InstrumentationTestCase() {
             override fun document(name: String) = ""
             override suspend fun artwork(entry: CatalogEntry): androidx.compose.ui.graphics.ImageBitmap? = null
         }
-        val roots = mutableListOf<ViewRootForTest>()
-        val previous = ViewRootForTest.onViewCreatedCallback
-        instrumentation.runOnMainSync { ViewRootForTest.onViewCreatedCallback = { roots += it } }
-        val activity = instrumentation.startActivitySync(Intent(instrumentation.targetContext, ComposeActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as ComposeActivity
-        fun find(label: String) = roots.filter { it.view.isAttachedToWindow }
-            .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
-            .firstOrNull { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true &&
-                it.config.getOrNull(SemanticsActions.OnClick) != null }
-        fun click(label: String) {
-            repeat(20) {
-                instrumentation.waitForIdleSync(); Thread.sleep(80)
-                var clicked = false
-                instrumentation.runOnMainSync {
-                    val node = find(label)
-                    if (node != null) {
-                        assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke()); clicked = true
-                    } else {
-                        roots.filter { it.view.isAttachedToWindow }
-                            .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
-                            .firstOrNull { it.config.getOrNull(SemanticsActions.ScrollBy) != null }
-                            ?.config?.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 400f)
+        withFleetScreen(backend) { roots, click ->
+            fun assertModelBadge() {
+                repeat(30) {
+                    var visible = false
+                    instrumentation.runOnMainSync {
+                        visible = roots.filter { it.view.isAttachedToWindow }
+                            .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false) }
+                            .any { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "SMK-37 Elite" } == true }
                     }
+                    if (visible) return
+                    Thread.sleep(50)
                 }
-                if (clicked) return
+                fail("Missing SMK-37 Elite model badge")
             }
-            error("Missing $label")
-        }
-        fun assertModelBadge() {
-            instrumentation.waitForIdleSync()
-            instrumentation.runOnMainSync {
-                assertTrue(roots.filter { it.view.isAttachedToWindow }
-                    .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
-                    .any { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "SMK-37 Elite" } == true })
-            }
-        }
-        try {
-            instrumentation.runOnMainSync { activity.setContent { FlasherApp(backend) } }
             click("Devices")
             assertModelBadge()
             click("Details")
@@ -73,7 +49,7 @@ class FleetUiTest : InstrumentationTestCase() {
             assertEquals(AppAction(AppActionKind.DEVICE_COLOR, device.id, "3"), actions.last())
             instrumentation.waitForIdleSync(); Thread.sleep(100)
             instrumentation.runOnMainSync {
-                assertEquals(true, find("✓ Pink")!!.config[SemanticsProperties.Selected])
+                assertEquals(true, button(roots, "✓ Pink")!!.config[SemanticsProperties.Selected])
             }
             click("Details")
             instrumentation.runOnMainSync {
@@ -87,11 +63,96 @@ class FleetUiTest : InstrumentationTestCase() {
             instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(busy = true) }
             instrumentation.waitForIdleSync(); Thread.sleep(100)
             instrumentation.runOnMainSync {
-                assertTrue(find("✓ Green")!!.config.contains(SemanticsProperties.Disabled))
+                assertTrue(button(roots, "✓ Green")!!.config.contains(SemanticsProperties.Disabled))
             }
+        }
+    }
+
+    private fun button(roots: List<ViewRootForTest>, label: String) = roots.filter { it.view.isAttachedToWindow }
+            .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+            .firstOrNull { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true &&
+                it.config.getOrNull(SemanticsActions.OnClick) != null }
+
+    private fun withFleetScreen(backend: AppBackend, test: (List<ViewRootForTest>, (String) -> Unit) -> Unit) {
+        val roots = mutableListOf<ViewRootForTest>()
+        val previous = ViewRootForTest.onViewCreatedCallback
+        instrumentation.runOnMainSync { ViewRootForTest.onViewCreatedCallback = { roots += it } }
+        val activity = instrumentation.startActivitySync(Intent(instrumentation.targetContext, ComposeActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as ComposeActivity
+        fun click(label: String) {
+            repeat(20) {
+                instrumentation.waitForIdleSync(); Thread.sleep(80)
+                var clicked = false
+                instrumentation.runOnMainSync {
+                    val node = button(roots, label)
+                    if (node != null) {
+                        assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke()); clicked = true
+                    } else {
+                        roots.filter { it.view.isAttachedToWindow }
+                            .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+                            .firstOrNull { it.config.getOrNull(SemanticsActions.ScrollBy) != null }
+                            ?.config?.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 400f)
+                    }
+                }
+                if (clicked) return
+            }
+            error("Missing $label")
+        }
+        try {
+            instrumentation.runOnMainSync { activity.setContent { FlasherApp(backend) } }
+            test(roots, ::click)
         } finally {
             instrumentation.runOnMainSync { activity.finish(); ViewRootForTest.onViewCreatedCallback = previous }
         }
+    }
+
+    fun testOfflineImportFromEmptyLibraryThenAssignToInstrument() {
+        val dir = java.io.File(instrumentation.targetContext.cacheDir, java.util.UUID.randomUUID().toString())
+        dir.mkdirs()
+        try {
+            val store = FleetStore(java.io.File(dir, "fleet.json"))
+            val endpoint = Endpoint(7, "test/fm1", 1)
+            store.attach(listOf(endpoint))
+            store.identify(endpoint, FirmwareIdentity("FM-1", "015"), null)
+            val device = store.devices.single()
+            val actions = mutableListOf<AppAction>()
+            val raw = testPackage()
+            val catalog = Catalog(listOf(localEntry(raw)), "", 0, false)
+            val backend = object : AppBackend {
+                override val state = MutableStateFlow(AppSnapshot(initialized = true, busy = false, language = "en",
+                    firmwareImportAvailable = true, offline = true, fleetAvailable = true, fleet = store.devices))
+                override fun perform(action: AppAction) {
+                    actions += action
+                    when (action.kind) {
+                        AppActionKind.IMPORT_FIRMWARE -> {
+                            val saved = LocalLibrary(dir).importFirmware(raw, catalog)
+                            state.value = state.value.copy(downloads = listOf(saved), ready = saved.entry)
+                        }
+                        AppActionKind.QUEUE_ADD -> {
+                            val entry = state.value.downloads.single { it.entry.key == action.value }.entry
+                            store.enqueue(action.id, entry)
+                            state.value = state.value.copy(jobs = store.jobs)
+                        }
+                        else -> Unit
+                    }
+                }
+                override fun saveBrowse(filters: BrowseFilters) = Unit
+                override fun document(name: String) = ""
+                override suspend fun artwork(entry: CatalogEntry): androidx.compose.ui.graphics.ImageBitmap? = null
+            }
+            withFleetScreen(backend) { _, click ->
+                click("Import FWSC file…")
+                assertEquals(listOf(AppAction(AppActionKind.IMPORT_FIRMWARE)), actions)
+                assertTrue(store.jobs.isEmpty())
+                click("Devices")
+                click("Add to plan")
+                click("Tasks")
+                val job = store.jobs.single()
+                assertEquals(device.id, job.deviceId)
+                assertEquals(FirmwarePackage.sha256(raw), job.hash)
+                assertEquals(JobOutcome.QUEUED, job.outcome)
+            }
+        } finally { dir.deleteRecursively() }
     }
 
     fun testOnePlanApprovalInAllLanguagesAndChangedAttachmentBlocksStart() {

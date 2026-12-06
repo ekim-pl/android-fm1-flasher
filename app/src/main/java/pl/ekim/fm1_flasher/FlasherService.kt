@@ -233,9 +233,12 @@ class FlasherService : Service() {
     }
     fun enqueue(id: String, packageKey: String, forceUnknown: Boolean = false, confirmedHash: String = "") {
         if (state.busy) return
-        val entry = state.downloads.singleOrNull { it.entry.key == packageKey }?.entry ?: return
-        check(!forceUnknown || entry.sha256 == confirmedHash) { failed(msg("local_package_changed")) }
-        libraryTask { fleet.enqueue(id, entry, forceUnknown); publishFleet() }
+        libraryTask {
+            val entry = library.load(packageKey, repository.cached()).first.entry
+            check(!forceUnknown || entry.sha256 == confirmedHash) { failed(msg("local_package_changed")) }
+            fleet.enqueue(id, entry, forceUnknown)
+            publishFleet()
+        }
     }
     fun cancelJob(id: String) { if (!state.queueRunning) libraryTask { fleet.cancel(id); publishFleet() } }
     val historyRetentionMillis: Long?
@@ -538,14 +541,22 @@ class FlasherService : Service() {
     }
 
     fun importFirmware(uri: android.net.Uri) = libraryTask(msg(R.string.checking_local_package)) {
-        val raw = checkNotNull(contentResolver.openInputStream(uri)).use {
-            BackupImport.bounded(it, FirmwarePackage.MAX_SIZE)
+        val raw = try {
+            contentResolver.openInputStream(uri)?.use { BackupImport.bounded(it, FirmwarePackage.MAX_SIZE) }
+                ?: failed(msg("fwsc_read_failed"))
+        } catch (_: java.io.IOException) {
+            failed(msg("fwsc_read_failed"))
+        } catch (_: SecurityException) {
+            failed(msg("fwsc_read_failed"))
+        } catch (_: IllegalArgumentException) {
+            invalid(msg("package_invalid_size"))
         }
-        val saved = library.importOfficialSmk(raw)
+        val saved = library.importFirmware(raw, repository.cached())
         library.saveSettings(library.settings().copy(selectedId = saved.entry.key))
         toolPlan = null
         update { it.copy(ready = saved.entry, tools = it.tools?.copy(token = null)) }
-        status(msg(R.string.package_selected, saved.entry.name, saved.entry.version))
+        val origin = if (saved.entry.sourceId == CatalogSource.LOCAL) msg("user_file") else entryTitleText(saved.entry)
+        status(msg(R.string.package_selected, saved.entry.product, origin))
     }
 
     fun useLocal(id: String) = libraryTask(msg(R.string.checking_local_package)) {
@@ -608,7 +619,7 @@ class FlasherService : Service() {
         val updates = CatalogBrowser.updates(catalog, library.list())
         val errors = mutableListOf<AppText>()
         val unavailable = library.list().filter { saved ->
-            catalog.source(saved.entry)?.let { !it.active || !it.fresh() } != false
+            saved.entry.sourceId != CatalogSource.LOCAL && catalog.source(saved.entry)?.let { !it.active || !it.fresh() } != false
         }.map { entryTitleText(it.entry) }
         var completed = 0
         updates.forEachIndexed { index, entry ->
@@ -649,10 +660,8 @@ class FlasherService : Service() {
                 try {
                     // Validate every pinned package before the first device receives any command.
                     FleetPolicy.runPlan(plan, { stopQueue }, prepare = { job ->
-                        val (saved, _) = library.load(job.packageKey, repository.cached())
-                        check(saved.entry.sha256 == job.hash) { failed(msg("local_package_changed")) }
                         val device = fleet.devices.single { it.id == job.deviceId }
-                        InstallPolicy.block(job.expected, saved.entry, job.chip, device.serial, job.forceUnknown)?.let { failed(it) }
+                        library.loadForJob(job, repository.cached(), device.serial)
                     }, run = { job ->
                         check(FleetPolicy.ready(job, fleet.devices.singleOrNull { it.id == job.deviceId })) { failed(msg("fleet_plan_changed")) }
                         runJob(job)
@@ -691,12 +700,10 @@ class FlasherService : Service() {
             val target = midi.devices().singleOrNull { it.endpoint == job.endpoint } ?: failed(msg("fleet_plan_changed"))
             check(getSystemService(UsbManager::class.java).hasPermission(target.usb)) { failed(msg("reconnect_permission")) }
             MidiSessionGuard.acquire(); ownsMidi = true; wake.acquire(16 * 60_000L)
-            val (saved, firmware) = library.load(job.packageKey, repository.cached())
-            check(saved.entry.sha256 == job.hash) { failed(msg("local_package_changed")) }
             val liveSerial = midi.unitSerial(target)
             val originalSerial = fleet.devices.single { it.id == job.deviceId }.serial
             check(originalSerial == null || liveSerial == originalSerial) { failed(msg("fleet_serial_changed")) }
-            InstallPolicy.block(job.expected, saved.entry, job.chip, liveSerial, job.forceUnknown)?.let { failed(it) }
+            val firmware = library.loadForJob(job, repository.cached(), liveSerial)
             persistence.begin(); activeJob = job.id; publishFleet()
             update { it.copy(target = target, identity = job.expected, chip = job.chip, progress = -1) }
             val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(FlashSession.MAX_SESSION_MS)

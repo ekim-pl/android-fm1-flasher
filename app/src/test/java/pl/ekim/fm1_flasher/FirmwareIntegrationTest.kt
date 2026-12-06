@@ -83,8 +83,14 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
         try {
             val library = LocalLibrary(root)
             val fixtures = File(checkNotNull(System.getProperty("fm1.fixtureDir")))
+            val empty = Catalog(emptyList(), "", 0, false)
+            for (file in fixtures.listFiles().orEmpty().filter { it.name.startsWith("smk37-") && it.extension == "fwsc" }) {
+                val imported = library.importFirmware(file.readBytes(), empty)
+                assertEquals(imported.entry.product, library.load(imported.entry.id, empty).second.identity.toString())
+            }
+            assertEquals(officialSmkCatalogEntries().toSet(), library.list().map { it.entry }.toSet())
             val misleading = File(root, "Elite.fwsc").apply { writeBytes(File(fixtures, "smk37-pro-open-v01.fwsc").readBytes()) }
-            val saved = library.importOfficialSmk(misleading.readBytes())
+            val saved = library.importFirmware(misleading.readBytes(), null)
             assertEquals("SMK-37 Pro_8000001", saved.entry.product)
             val loaded = library.load(saved.entry.id, null).second
             assertEquals(saved.entry.product, loaded.identity.toString())

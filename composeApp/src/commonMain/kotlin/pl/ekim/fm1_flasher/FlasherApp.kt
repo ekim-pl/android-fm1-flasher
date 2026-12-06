@@ -162,6 +162,9 @@ fun FlasherApp(backend: AppBackend) {
                                                 ElevatedCard(Modifier.fillMaxWidth()) {
                                                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                                         Text(text(when(tab) { LibraryTab.FAVORITES -> "favorites_title"; LibraryTab.DOWNLOADS -> "downloads_title"; else -> "discover_title" }), style = MaterialTheme.typography.titleLarge)
+                                                        if (state.firmwareImportAvailable) OutlinedButton(
+                                                            { send(AppActionKind.IMPORT_FIRMWARE) }, enabled = !state.busy
+                                                        ) { Text(text("import_fwsc")) }
                                                         Text(text("results_count", entries.size), style = MaterialTheme.typography.bodySmall,
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                         OutlinedTextField(
@@ -300,12 +303,12 @@ fun FlasherApp(backend: AppBackend) {
                 if (retired) Text(text("package_retired"), color = MaterialTheme.colorScheme.error)
                 if (saved != null) Text(text("local_version", saved.entry.version, "${saved.bytes / 1024} KiB"))
                 TextButton({ send(AppActionKind.FAVORITE, entry.key) }, enabled = !state.busy) { Text(text(if (entry.key in state.favorites) "favorite_remove" else "favorite_add")) }
-                Button({ send(AppActionKind.DOWNLOAD, latest!!.key) }, enabled = !state.busy && !state.offline && latest != null && state.catalog?.canDownload(latest) == true) { Text(text(if (saved != null) "download_again_version" else "download_version", latest?.version ?: entry.version)) }
+                if (entry.sourceId != CatalogSource.LOCAL) Button({ send(AppActionKind.DOWNLOAD, latest!!.key) }, enabled = !state.busy && !state.offline && latest != null && state.catalog?.canDownload(latest) == true) { Text(text(if (saved != null) "download_again_version" else "download_version", latest?.version ?: entry.version)) }
                 if (saved != null) {
                     Button({ send(AppActionKind.USE, entry.key); detailId = null; tabName = if (state.fleetAvailable) LibraryTab.DEVICES.name else LibraryTab.FLASHER.name }, enabled = !state.busy && !retired) { Text(text("use_to_flash")) }
                     TextButton({ send(AppActionKind.REMOVE, entry.key); detailId = null }, enabled = !state.busy && !FleetPolicy.pinned(state.jobs, entry.key)) { Text(text("remove_local")) }
                 }
-                TextButton({ send(AppActionKind.OPEN_LINK, entry.sourceUrl) }) { Text(text("author_repository")) }
+                if (entry.sourceUrl.isNotEmpty()) TextButton({ send(AppActionKind.OPEN_LINK, entry.sourceUrl) }) { Text(text("author_repository")) }
                 Text(text("package_technical", entry.version, entry.product, text(when(entry.chip) { "new" -> "chip_both"; "old" -> "chip_older_only"; else -> "chip_unconfirmed" }), entry.sha256), style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -375,8 +378,8 @@ private fun title(entry: CatalogEntry, language: String) = if (entry.stock) reso
         }
         item {
             Text(text("local_package_heading"), style = MaterialTheme.typography.titleMedium)
-            if (state.usbRecovery) TextButton({ send(AppAction(AppActionKind.IMPORT_FIRMWARE)) }, enabled = !state.busy) {
-                Text(text("import_official_smk"))
+            if (state.firmwareImportAvailable) TextButton({ send(AppAction(AppActionKind.IMPORT_FIRMWARE)) }, enabled = !state.busy) {
+                Text(text("import_fwsc"))
             }
             Choice(text("select_downloaded_firmware"), state.ready?.let { "${title(it, language)} · ${it.version}" } ?: text("no_package_selected"), state.downloads.map { it.entry.key to "${title(it.entry, language)} · ${it.entry.version}" }, { send(AppAction(AppActionKind.USE, it)) }, enabled = !state.busy)
             val ready = state.ready; val target = state.target

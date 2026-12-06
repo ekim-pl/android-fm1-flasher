@@ -10,6 +10,79 @@ class LocalLibraryTest {
         try { test(directory, LocalLibrary(directory)) } finally { directory.deleteRecursively() }
     }
 
+    @Test fun importsUseContentIdentityAndSurviveRestartOffline() = withLibrary { dir, library ->
+        val raw = testPackage()
+        val entry = library.importFirmware(raw, null).entry
+        assertEquals(FirmwarePackage.sha256(raw), entry.id)
+        assertEquals(entry.id, entry.sha256)
+        assertEquals("FM-1_900", entry.product)
+        assertEquals("unknown", entry.chip)
+        assertNull(entry.directUrl)
+        val empty = Catalog(emptyList(), "", 0, false)
+        assertEquals(entry.key, library.importFirmware(raw.copyOf(), empty).entry.key)
+        val second = library.importFirmware(testPackage(flash = ByteArray(0x4000)), empty).entry
+        assertNotEquals(entry.key, second.key)
+        val restarted = LocalLibrary(dir)
+        assertEquals(2, restarted.list().size)
+        for (saved in listOf(entry, second)) assertEquals(saved.sha256, restarted.load(saved.id, empty).second.sha256)
+    }
+
+    @Test fun resolvesAllKnownClaimsBeforeSavingOrLoading() = withLibrary { _, library ->
+        val raw = testPackage()
+        val local = library.importFirmware(raw, null).entry
+        val old = localEntry(raw).copy(id = "b", chip = "old")
+        val other = old.copy(id = "a")
+        fun catalog(vararg entries: CatalogEntry) = Catalog(entries.toList(), "", 0, false)
+        val unsupported = old.copy(chip = "unsupported")
+        val withdrawn = catalog(old).copy(removedKeys = setOf(old.key))
+        for (blocked in listOf(catalog(old, other.copy(chip = "new")), catalog(unsupported), catalog(old.copy(product = "FM-1_901")), withdrawn)) {
+            assertThrows(IllegalStateException::class.java) { library.importFirmware(raw, blocked) }
+            assertThrows(IllegalStateException::class.java) { library.load(local.id, blocked) }
+        }
+        assertEquals("old", library.load(local.id, catalog(old)).first.entry.chip)
+        assertEquals(other, library.importFirmware(raw, catalog(old, other)).entry)
+        assertEquals(other, library.importFirmware(raw, catalog(other, old)).entry)
+    }
+
+    @Test fun independentSourcesCanDeclareChipsForHistoricalBytes() = withLibrary { _, library ->
+        val raw = testPackage()
+        val hash = FirmwarePackage.sha256(raw)
+        val unrelated = localEntry(updatedPackage()).copy(product = "FM-1_901")
+        val unrelatedCatalog = Catalog(listOf(unrelated), "", 0, false)
+        val entry = library.importFirmware(raw, unrelatedCatalog).entry
+        assertEquals(CatalogSource.LOCAL, entry.sourceId)
+        assertEquals("unknown", library.load(entry.key, unrelatedCatalog).first.entry.chip)
+        val source = CatalogSource("first", "First", "https://example.org",
+            packageChips = mapOf(hash to "old"))
+        val historical = unrelatedCatalog.copy(sources = listOf(source))
+        assertEquals("old", library.importFirmware(raw, historical).entry.chip)
+        val conflicting = historical.copy(sources = listOf(source, source.copy(id = "second", packageChips = mapOf(hash to "new"))))
+        assertThrows(IllegalStateException::class.java) { library.load(entry.key, conflicting) }
+        assertThrows(IllegalStateException::class.java) { library.importFirmware(raw, conflicting) }
+    }
+
+    @Test fun historicalImportKeepsNewerSavedCatalogVersion() = withLibrary { _, library ->
+        val old = localEntry().copy(chip = "old")
+        val next = localEntry(updatedPackage()).copy(product = "FM-1_901")
+        library.save(next, updatedPackage())
+        val imported = library.importFirmware(testPackage(), Catalog(listOf(old), "", 0, false)).entry
+        assertNotEquals(next.key, imported.key)
+        assertEquals("old", imported.chip)
+        assertEquals(next.sha256, library.load(next.id, null).second.sha256)
+    }
+
+    @Test fun invalidPackagesLeaveSelectionAndBytesAlone() = withLibrary { _, library ->
+        val raw = testPackage()
+        val good = library.importFirmware(raw, null).entry
+        val prefs = LibrarySettings(selectedId = good.id)
+        library.saveSettings(prefs)
+        for (bad in listOf(raw.clone().apply { this[1100]++ }, testPackage("OTHER_001"), testPackage("SMK-37 Pro_016"))) {
+            assertThrows(RuntimeException::class.java) { library.importFirmware(bad, null) }
+            assertEquals(good, library.list().single().entry)
+            assertEquals(prefs, library.settings())
+        }
+    }
+
     @Test fun bulkClearRemovesDamagedAndOrphanFilesButKeepsPreferencesAndBackups() = withLibrary { dir, library ->
         val raw = testPackage(); val entry = localEntry(raw)
         library.save(entry, raw)

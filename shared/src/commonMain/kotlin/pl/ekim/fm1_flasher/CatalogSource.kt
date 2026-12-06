@@ -35,6 +35,7 @@ data class CatalogSource(
     fun permitsArtwork(url: String) = artworkScopes.any { UrlScope.contains(it, url) }
 
     companion object {
+        const val LOCAL = "user-file"
         const val HUB = "firmwarehub"
         const val MVAVE_OPEN = "mvave-open"
         val mvaveOpen get() = CatalogSource(MVAVE_OPEN, "M-VAVE OPEN", "https://open.m-vave.com/",
