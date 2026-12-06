@@ -19,6 +19,19 @@ class CatalogSourcesTest {
         assertFalse(source.permitsPackage(entry.directUrl!!))
     }
 
+    @Test fun awesomeFm1OnlyFiltersDownloadsWhenPackageScopesAreConfigured() {
+        val source = CatalogSource.awesome.copy(enabled = true, snapshot = true, checkedAt = 1000)
+        val url = "https://raw.githubusercontent.com/theprinterlightstudio-lab/MPE-Firmware/main/site/firmware/ARBI-MPE-1-V1.0.fwsc"
+        val entry = localEntry().copy(sourceId = source.id, directUrl = url, chip = "unknown")
+        fun canDownload(source: CatalogSource) = Catalog(listOf(entry), "", 1000, true, listOf(source)).canDownload(entry, 1000)
+
+        assertTrue(source.packageScopes.isEmpty())
+        assertTrue(canDownload(source))
+        assertTrue(canDownload(source.copy(packageScopes = setOf(url))))
+        assertFalse(canDownload(source.copy(packageScopes = setOf("https://shrub.audio/editor/firmware/"))))
+        assertFalse(CatalogProviders.permits(source, url))
+    }
+
     @Test fun hubNeverUsesPkgAsMirror() {
         val json = """{"firmwares":[{"id":"demo","name":"Demo","pkg":"fw/demo.fwsc","product":"FM-1_901","sha256":"${"a".repeat(64)}"}]}"""
         assertFalse(CatalogParser.parse(json).first.single().downloadable)

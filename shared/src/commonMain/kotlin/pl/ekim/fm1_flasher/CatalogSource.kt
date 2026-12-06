@@ -29,6 +29,9 @@ data class CatalogSource(
         return if (manualExperimental && !isFirmwareHub) true else now >= nextAttemptAt && now >= scheduledAt
     }
     fun permitsPackage(url: String) = (provider == CatalogProviderType.PKG_URL && url == this.url) || packageScopes.any { UrlScope.contains(it, url) }
+    fun permitsPackageDownload(url: String) =
+        (builtin && provider == CatalogProviderType.AWESOME_FM1 && packageScopes.isEmpty()) || permitsPackage(url)
+
     fun permitsArtwork(url: String) = artworkScopes.any { UrlScope.contains(it, url) }
 
     companion object {
@@ -42,9 +45,7 @@ data class CatalogSource(
         val hub get() = CatalogSource(HUB, "The Firmware Hub", "https://thefirmwarehub.com/catalog.json",
             enabled = true, builtin = true, intervalHours = 24, artworkScopes = setOf("https://thefirmwarehub.com/"))
         val awesome get() = CatalogSource("awesome-fm1", "Awesome FM-1",
-            "https://raw.githubusercontent.com/ekim-pl/awesome-fm1/main/catalog.json", builtin = true,
-            packageScopes = setOf("https://shrub.audio/editor/firmware/",
-                "https://raw.githubusercontent.com/m-vave/smk37_open/b2d6bcbcd724adb13bcf85e44cfa16bb2c8153a8/sdk/firmware/"))
+            "https://raw.githubusercontent.com/ekim-pl/awesome-fm1/main/catalog.json", builtin = true)
         fun key(source: String, id: String) = "$source/$id"
     }
 }

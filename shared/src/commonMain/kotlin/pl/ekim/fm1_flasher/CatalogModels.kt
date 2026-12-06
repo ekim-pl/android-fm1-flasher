@@ -43,7 +43,7 @@ data class Catalog(val entries: List<CatalogEntry>, val updated: String, val fet
         !(if (sources.isEmpty()) fresh else source(entry)?.fresh(now) == true) -> msg("download_stale")
         entry.directUrl != null && sources.isNotEmpty() &&
             !(entry.sourceId == CatalogSource.HUB && StockFirmware.eligible(entry)) &&
-            source(entry)?.permitsPackage(entry.directUrl) != true -> msg("network_url_blocked")
+            source(entry)?.permitsPackageDownload(entry.directUrl) != true -> msg("network_url_blocked")
         else -> null
     }
     fun canDownload(entry: CatalogEntry, now: Long = epochMillis()) = downloadBlock(entry, now) == null

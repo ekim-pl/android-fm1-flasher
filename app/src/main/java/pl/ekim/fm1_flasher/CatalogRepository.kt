@@ -89,8 +89,8 @@ class CatalogRepository(private val database: CatalogDatabase,
         } else if (current.directUrl != null) {
             url = checkNotNull(current.directUrl)
             val pinnedStock = source.id == CatalogSource.HUB && Recovery.eligible(current)
-            check(pinnedStock || source.id != CatalogSource.HUB && (source.permitsPackage(url) || source.provider == CatalogProviderType.PKG_URL && url == source.url)) { failed(msg(R.string.network_url_blocked)) }
-            permitted = if (pinnedStock) { address -> address == url } else { address -> source.permitsPackage(address) || source.provider == CatalogProviderType.PKG_URL && address == source.url }
+            check(pinnedStock || source.id != CatalogSource.HUB && source.permitsPackageDownload(url)) { failed(msg(R.string.network_url_blocked)) }
+            permitted = if (pinnedStock) { address -> address == url } else source::permitsPackageDownload
         } else {
             check(current.tag != null && current.assetId != null) { failed(msg(R.string.release_not_identified)) }
             val tag = java.net.URLEncoder.encode(current.tag, "UTF-8").replace("+", "%20")

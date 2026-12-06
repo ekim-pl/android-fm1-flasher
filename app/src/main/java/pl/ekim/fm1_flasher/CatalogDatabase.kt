@@ -13,7 +13,7 @@ import java.util.concurrent.locks.ReentrantLock
 /** Shared by foreground tasks and WorkManager. No background import during a flash. */
 object CatalogOperations { val lock = ReentrantLock() }
 
-class CatalogDatabase(internal val context: Context, name: String = "firmware-library.db") : SQLiteOpenHelper(context, name, null, 4) {
+class CatalogDatabase(internal val context: Context, name: String = "firmware-library.db") : SQLiteOpenHelper(context, name, null, 5) {
     override fun onConfigure(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE sources (id TEXT PRIMARY KEY, url TEXT NOT NULL UNIQUE, json TEXT NOT NULL)")
@@ -26,18 +26,24 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
         addOpenSource(db)
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        check(oldVersion in 1..3 && newVersion == 4) { "Unsupported database migration $oldVersion → $newVersion" }
-        addOpenSource(db)
-        if (oldVersion >= 3) return
+        check(oldVersion in 1..4 && newVersion == 5) { "Unsupported database migration $oldVersion → $newVersion" }
+        if (oldVersion < 4) addOpenSource(db)
         val preset = CatalogSource.awesome
         val source = db.rawQuery("SELECT json FROM sources WHERE id=?", arrayOf(preset.id)).use { cursor ->
             if (cursor.moveToFirst()) sourceFromJson(JSONObject(cursor.getString(0))) else null
         }
         if (source?.builtin == true) {
-            val previousScopes = setOf("https://shrub.audio/editor/firmware/")
-            putSource(db, source.copy(
+            val originalScopes = setOf("https://shrub.audio/editor/firmware/")
+            val latestScopes = originalScopes +
+                "https://raw.githubusercontent.com/m-vave/smk37_open/b2d6bcbcd724adb13bcf85e44cfa16bb2c8153a8/sdk/firmware/"
+            val updated = source.copy(
                 name = if (oldVersion == 1 && source.name == "awesome-fm1") preset.name else source.name,
-                packageScopes = if (source.packageScopes == previousScopes) preset.packageScopes else source.packageScopes))
+                packageScopes = if (source.packageScopes in listOf(originalScopes, latestScopes)) {
+                    preset.packageScopes
+                } else {
+                    source.packageScopes
+                })
+            if (updated != source) putSource(db, updated)
         }
     }
 

@@ -58,7 +58,8 @@ class CatalogSyncTest {
 
     @Test fun foreignStockCannotGrantTheHubChipExceptionOrUseAnUnapprovedDownload() {
         val json = """{"firmwares":[],"stock":{"product":"FM-1_015","sha256":"${Recovery.V15_PACKAGE}","pkg":"file.fwsc"}}"""
-        val source = CatalogSource.awesome.copy(enabled = true, snapshot = true, checkedAt = 100)
+        val source = CatalogSource.awesome.copy(enabled = true, snapshot = true, checkedAt = 100,
+            packageScopes = setOf("https://shrub.audio/editor/firmware/"))
         val entry = CatalogParser.parse(json, source).first.single()
         assertFalse(entry.stock)
         assertFalse(FlashChip.OLD.allows(entry))
