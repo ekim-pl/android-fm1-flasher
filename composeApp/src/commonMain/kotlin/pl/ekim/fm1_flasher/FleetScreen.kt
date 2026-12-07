@@ -1,11 +1,8 @@
 package pl.ekim.fm1_flasher
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -16,22 +13,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
 @Composable private fun DeviceDot(index: Int) {
-    Box(Modifier.size(12.dp).background(Color(DeviceColor.fromIndex(index).argb), CircleShape)
-        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
+    ColorDot(DeviceColor.fromIndex(index).argb)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable private fun DeviceColorPicker(device: FleetDevice, language: String, enabled: Boolean, send: (AppAction) -> Unit) {
-    Text(resolveCoreText(msg("device_color"), language), style = MaterialTheme.typography.titleSmall)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        DeviceColor.entries.forEach { color ->
-            val selected = device.color == color.ordinal
-            FilterChip(selected = selected, onClick = { send(AppAction(AppActionKind.DEVICE_COLOR, device.id, color.ordinal.toString())) },
-                enabled = enabled, modifier = Modifier.heightIn(min = 48.dp),
-                label = { Text((if (selected) "✓ " else "") + resolveCoreText(msg(color.labelKey), language)) },
-                leadingIcon = { DeviceDot(color.ordinal) })
-        }
-    }
+    ColorDropdown(
+        label = resolveCoreText(msg("device_color"), language),
+        selected = DeviceColor.fromIndex(device.color),
+        options = DeviceColor.entries,
+        name = { resolveCoreText(msg(it.labelKey), language) },
+        argb = { it.argb },
+        enabled = enabled
+    ) { color -> send(AppAction(AppActionKind.DEVICE_COLOR, device.id, color.ordinal.toString())) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
