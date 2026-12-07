@@ -212,9 +212,6 @@ class MainActivity : Activity() {
         credits.addView(ui.text(s(R.string.catalog_credit), 12, Ui.ACCENT).apply {
             minHeight = ui.dp(40); gravity = Gravity.CENTER_VERTICAL; setOnClickListener { openUrl("https://thefirmwarehub.com") }
         })
-        credits.addView(ui.text(s(R.string.catalog_license), 11, Ui.MUTED).apply {
-            minHeight = ui.dp(40); setOnClickListener { openUrl("https://creativecommons.org/licenses/by/4.0/") }
-        })
         credits.addView(ui.text(s(R.string.catalog_language_note), 11, Ui.MUTED))
         list.addFooterView(credits, null, false)
         adapter = FirmwareAdapter(); list.adapter = adapter

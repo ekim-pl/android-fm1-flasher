@@ -71,7 +71,7 @@ class SourceManagerDialog(private val activity: Activity, private val service: (
             s(R.string.source_updated, source.updated.ifBlank { s(R.string.source_never) }),
             s(R.string.source_next, date(source.nextAttemptAt)), s(R.string.source_unsigned),
             s(R.string.source_domains, scopes), s(R.string.source_hours_value, source.intervalHours),
-            s(R.string.source_policy, source.packageScopes.joinToString("\n"), source.artworkScopes.joinToString("\n")), source.license, source.error.orEmpty()).filter { it.isNotBlank() }.joinToString("\n\n")
+            s(R.string.source_policy, source.packageScopes.joinToString("\n"), source.artworkScopes.joinToString("\n")), source.error.orEmpty()).filter { it.isNotBlank() }.joinToString("\n\n")
         val view = ui.column().apply {
             setPadding(ui.dp(20), ui.dp(8), ui.dp(20), ui.dp(12))
             addView(ui.text(text, 13, Ui.TEXT))

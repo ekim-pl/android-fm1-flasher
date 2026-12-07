@@ -259,12 +259,8 @@ fun FlasherApp(backend: AppBackend) {
                                             }
                                             item {
                                                 val shownSources = state.catalog?.sources.orEmpty().filter { it.active && (sourceFilter.isEmpty() || it.id == sourceFilter) }
-                                                if (shownSources.isEmpty() || shownSources.any { it.id == CatalogSource.HUB }) {
-                                                    TextButton({ send(AppActionKind.OPEN_LINK, "https://creativecommons.org/licenses/by/4.0/") }) { Text(text("catalog_license")) }
-                                                }
-                                                shownSources.filter { it.id != CatalogSource.HUB }.forEach { source ->
+                                                shownSources.forEach { source ->
                                                     TextButton({ send(AppActionKind.OPEN_LINK, if (source.id == "awesome-fm1") "https://github.com/ekim-pl/awesome-fm1" else source.url) }) { Text("${source.name} ↗") }
-                                                    if (source.license.isNotBlank()) Text(source.license, style = MaterialTheme.typography.bodySmall)
                                                 }
                                             }
                                         }

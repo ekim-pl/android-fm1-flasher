@@ -1,9 +1,9 @@
-FM-1 Flasher 0.12.1 — versionCode 46
+FM-1 Flasher 0.12.2 — versionCode 47
 Application ID: pl.ekim.fm1_flasher. Android 14+; target/compile SDK 36.
 Languages: English, Polish, Simplified Chinese. Publisher: Ekim (ekim-pl).
 
 RELEASE CONTENT
-Android 0.12.1 adds compact color menus for instruments and firmware sources.
+Android 0.12.2 removes catalog license text from the firmware list and source details.
 Flash diagnostics and maps, full-flash backup/import, m-bootloader 2.4 installation,
 stock V15 boot restoration, compatible ROM firmware installation and same-device
 backup restoration. Experimental tools remain opt-in. Writes require a validated
@@ -31,8 +31,8 @@ Use JDK 17, Android SDK 36, Build Tools 35.0.0 and the checked-in Gradle wrapper
   ./gradlew :shared:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
 Production builds also run the pinned V15/V16 integration tests. See MIGRATION.md.
 Merge the reviewed source, wait for trusted API34/36 CI, and create immutable tag
-v0.12.1 on that commit. Then dispatch from main:
-  gh workflow run android-release.yml --ref main -f tag=v0.12.1
+v0.12.2 on that commit. Then dispatch from main:
+  gh workflow run android-release.yml --ref main -f tag=v0.12.2
 The combined workflow builds all three variants and publishes the debug/F-Droid
 APKs with manifests and SHA256SUMS. The Play AAB remains in the Actions artifact.
 Upload/promote that same verified AAB with google-play-upload.yml and
