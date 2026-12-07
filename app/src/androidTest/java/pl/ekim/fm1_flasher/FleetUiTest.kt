@@ -45,11 +45,13 @@ class FleetUiTest : InstrumentationTestCase() {
             click("Devices")
             assertModelBadge()
             click("Details")
+            click("Instrument color: Teal")
             click("Pink")
             assertEquals(AppAction(AppActionKind.DEVICE_COLOR, device.id, "3"), actions.last())
             instrumentation.waitForIdleSync(); Thread.sleep(100)
             instrumentation.runOnMainSync {
-                assertEquals(true, button(roots, "✓ Pink")!!.config[SemanticsProperties.Selected])
+                assertNotNull(button(roots, "Instrument color: Pink"))
+                assertNull(button(roots, "Green"))
             }
             click("Details")
             instrumentation.runOnMainSync {
@@ -58,12 +60,13 @@ class FleetUiTest : InstrumentationTestCase() {
             instrumentation.waitForIdleSync(); Thread.sleep(100)
             click("Details")
             assertModelBadge()
+            click("Instrument color: Pink")
             click("Green")
             assertEquals("4", actions.last().value)
             instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(busy = true) }
             instrumentation.waitForIdleSync(); Thread.sleep(100)
             instrumentation.runOnMainSync {
-                assertTrue(button(roots, "✓ Green")!!.config.contains(SemanticsProperties.Disabled))
+                assertTrue(button(roots, "Instrument color: Green")!!.config.contains(SemanticsProperties.Disabled))
             }
         }
     }
