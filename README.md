@@ -10,54 +10,46 @@
 ![Android 14+](https://img.shields.io/badge/Android-14%2B-3DDC84?logo=android&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.md)
 
-Browse, save and install firmware for **M-VAVE FM-1** from an Android phone. Android 0.12.0 adds experimental support for **SMK-37 Pro and Elite**. Keep an offline library and update instruments in sequence over USB OTG.
+FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. Save packages on the phone, assign one to each connected instrument and install them one at a time over USB OTG. Android 0.12.0 (version code 45) also includes experimental support for **SMK-37 Pro and Elite**.
 
-[GitHub releases and APKs](https://github.com/ekim-pl/android-fm1-flasher/releases) · [SMK-37 installation and recovery instructions](docs/user-guide.md#experimental-smk-37-pro-and-elite)
+[Download an APK](https://github.com/ekim-pl/android-fm1-flasher/releases) · [User guide](docs/user-guide.md) · [Polski](website/pl/documentation.md) · [简体中文](website/zh-CN/documentation.md)
+
+## Install firmware
+
+1. **Library** — Download a package from its details or choose **Import FWSC file…** to open a local file. Android checks its contents and keeps a private copy for offline use.
+2. **Devices** — Connect the instrument with a USB data cable and OTG adapter. Read the instrument, grant USB access and select the saved package. For FM-1, check the flash-memory type. For SMK-37, match the Pro or Elite marking on the case to the official package.
+3. **Tasks** — Add each instrument to the plan, review names, versions and hashes, then start installation. Use a powered hub for several instruments. Keep power and USB connected through verification. If prompted after a restart, confirm the returning instrument on its task card.
+
+Back up instrument data before updating. An ordinary firmware update can change settings and does not create a backup. [Backup and recovery procedures](docs/user-guide.md#full-flash-backups)
+
+## Supported instruments
+
+| Instrument | Android support |
+| --- | --- |
+| FM-1 | Catalog and imported FWSC packages, memory compatibility checks and sequential installation. Experimental ROM tools support full-flash backups and same-unit recovery. FM-1 m-bootloader 2.4 is the default, with 3.0 available as an experimental option. |
+| SMK-37 Pro and Elite | Official V016 ↔ OPEN V01 packages for each model, including local import. V016 recovery uses a dedicated SMK loader. OPEN user data uses a MIDI archive. The transitions have been exercised with simulated transport. Hardware acceptance is pending for both keyboards. |
+
+Android provides the USB ROM and MBOOT tools. The iOS app is under development. Its catalog includes SMK-37 packages, but SMK installation requires cross-mode device identity that the CoreMIDI backend cannot yet establish. [SMK-37 installation and recovery](docs/user-guide.md#experimental-smk-37-pro-and-elite)
+
+## Choose a firmware source
+
+Android enables **Awesome FM-1**, **Awesome M-VAVE** and **Awesome The Firmware Hub** by default. **Awesome Unstable**, **M-VAVE Open** and **The Firmware Hub** start disabled. In **Settings → Firmware sources**, you can add an HTTPS catalog, GitHub releases repository or direct FWSC URL. Use **Library → Filters & sort** to select a device model or source.
+
+Treat packages as third-party firmware. Check the publisher and hardware compatibility before installation. SHA-256 identifies the package bytes. Offline mode lets you use saved packages, but cannot discover a new withdrawal. The Firmware Hub catalog is credited under CC BY 4.0. [Firmware safety](docs/firmware-safety.md) · [Source setup and authentication](docs/user-guide.md#catalog-providers-and-authentication)
+
+## Build from source
+
+Use JDK 17, Android SDK 36 and Build Tools 35.0.0. From the repository root run:
+
+```sh
+./gradlew :app:assembleDebug
+```
+
+The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. [Build and test commands](docs/user-guide.md#building-and-testing) · [Architecture](MIGRATION.md)
 
 ## Project manifesto
 
-FM-1 Flasher is an independent initiative and will always remain independent, open source, transparent and free of charge. Its source code and development decisions will remain open to public review, and the application will remain free to use.
-
-## Your firmware, available offline
-
-- **Local firmware files:** download packages to your phone for later installation. Downloading never starts flashing.
-- **Local library database:** saved catalog information, favorites and download records remain available between sessions. Previously downloaded packages can be installed without internet access.
-- **Offline mode:** pause catalog checks and downloads while continuing to use your saved library. New releases and newly withdrawn firmware cannot be discovered offline.
-- **Several instruments, one queue:** connect through an OTG hub, name each instrument and assign its own firmware. Installation runs **one instrument at a time**, with individual results. After an SMK-37 restart, confirm the returning instrument in Tasks. Android also checks the observed USB serial.
-- **Model filters and labels:** open **Library → Filters & sort** and select the device model, then narrow the results by source or category. The model filter also applies to downloaded and favorite entries. Device cards retain the detected model after disconnection.
-- **Instrument colors:** choose one of six accents in device Details, including for disconnected saved instruments. Colors persist across restarts and manual pairing, and identify devices in lists, tasks and progress bars.
-- **Your interface:** English, Polish and Simplified Chinese, with light, dark or system appearance.
-
-## Getting started
-
-1. Install an APK on **Android 14 or newer**, with USB Host/OTG support. Use a data cable; for several instruments, a powered hub is recommended.
-2. In **Library**, choose firmware and download it.
-3. Connect the instrument, open **Devices** and read it. For FM-1, select its memory type. For SMK-37, check the Pro or Elite label on the case and select the matching official package.
-4. Add it to **Tasks**, review the plan and start installation. Repeat for additional instruments before starting the queue.
-
-Keep power and USB connections stable throughout installation. A normal firmware update does not create a device backup and may change instrument settings.
-
-## Firmware sources — third-party, untrusted content
-
-- Awesome FM-1, Awesome M-VAVE and Awesome The Firmware Hub are enabled by default. The latter two mirror M-VAVE Open and The Firmware Hub.
-- Awesome Unstable contains unverified firmware. It starts disabled, along with M-VAVE Open and The Firmware Hub.
-- **Your own sources:** add supported HTTPS catalogs, GitHub repositories with firmware releases or direct `.fwsc` links in **Settings → Firmware sources**. Private sources can use authentication.
-
-Treat every source and firmware package as **untrusted third-party content**, including built-in catalogs. Inclusion is not an endorsement or a guarantee of safety. File-integrity checks do not prove an author's identity or firmware quality; check the publisher and hardware compatibility before installing. Unsafe or incompatible firmware can erase data or leave the instrument unable to boot. Read the [third-party firmware risk notice](docs/firmware-safety.md). Firmware retains its authors' licenses; The Firmware Hub catalog is credited under CC BY 4.0.
-
-## Experimental SMK-37 support
-
-Android 0.12.0 supports the four official transitions between V016 and OPEN V01, two for Pro and two for Elite. Start these updates from the regular Devices and Tasks screens. Tests exercised real pinned packages with a simulated transport. Hardware acceptance remains pending for both keyboards. A shared loader can report FM-1 or Pro. The app requires continuity with the original instrument before sending firmware to that loader.
-
-The iOS catalog includes the official SMK-37 packages. SMK installation requires cross-mode device identity evidence that the current CoreMIDI backend does not supply. USB ROM and MBOOT backup tools are available on Android.
-
-## Backups and experimental tools
-
-On Android, open **Devices → MIDI and backups** for m-bootloader MIDI diagnostics and backup, or to import, inspect and export saved backups. Enable **Settings → Experimental features** to access USB download-mode tools under **Modes and flash chip**, as well as MIDI logging and operation-log export.
-
-The experimental backup tool reads the **entire 1 MiB flash memory** of supported chips in USB ROM/download mode, compares two complete reads and stores the copy locally. You can export it as a ZIP archive. This is separate from downloading a firmware package.
-
-**Flash inspection and recovery** offers the existing FM-1 operations and SMK-37 V016 recovery. The SMK path selects its own m-bootloader 3.0 and requires a recognized stock image and device UID. It can restore a verified same-unit V016 backup with or without its bootloader, or restore user data only. OPEN stores its workspace, DX7 banks and sample bank through a separate MIDI archive. Prepare the ROM plan, export its pre-write backup and confirm the reviewed write. Readback verifies the written bytes. Hardware boot acceptance remains pending. [Backup and recovery procedures](docs/user-guide.md#experimental-flash-inspection-and-writing)
+FM-1 Flasher is independent, open source and free of charge. Its source code and development decisions will remain open to public review.
 
 ## Acknowledgements
 
@@ -85,5 +77,3 @@ Questions, feedback or beta testing: [ekim.pl@gmail.com](mailto:ekim.pl@gmail.co
 Screenshots are included in the [user guide](docs/user-guide.md#screenshots). Captured from version 0.10.0 on Android 16.
 
 [<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01.png" width="270" alt="FM-1 Flasher firmware library">](fastlane/metadata/android/en-US/images/phoneScreenshots/01.png)
-
-Source refresh defaults are set at build time: release builds use 8 hours and debug builds use 1 hour. Override them with `-Pfm1RefreshHours=<hours>` and `-Pfm1DebugRefreshHours=<hours>` (1–168). Existing source intervals are preserved. In experimental mode, an explicit manual refresh can check a source again before its interval; server retry delays still apply. The Firmware Hub catalog retains its required 24-hour minimum in every mode.

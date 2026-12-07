@@ -1,6 +1,6 @@
-# Wiele FM-1. Jeden plan instalacji.
+# FM-1 Flasher na Androida
 
-FM-1 Flasher oferuje lokalną bibliotekę firmware i sekwencyjną kolejkę instalacji. W sekcji **Urządzenia → MIDI i kopie zapasowe** możesz zapisywać i przywracać banki, ustawienia, sekwencje i presety. Narzędzia eksperymentalne umożliwiają zarządzanie bootloaderem, instalację firmware przez ROM i przywracanie pamięci tego samego urządzenia.
+W **Bibliotece** pobierz firmware lub wybierz **Importuj plik FWSC…**. Android sprawdza zawartość pliku i zapisuje prywatną kopię do instalacji offline. Dla SMK-37 Pro i Elite można importować oficjalne paczki V016 i OPEN V01 zgodne z modelem.
 
 Android 0.12.0 dodaje eksperymentalną obsługę **SMK-37 Pro i Elite**. Zobacz [instrukcję instalacji i odzyskiwania](documentation.md#eksperymentalna-obsuga-smk-37-pro-i-elite).
 
@@ -23,7 +23,7 @@ Android 0.12.0 dodaje eksperymentalną obsługę **SMK-37 Pro i Elite**. Zobacz 
 
 Przy wielu instrumentach trzeba powiązać jedynego dopuszczalnego kandydata na karcie zadania. Utrata sąsiada, niejednoznaczny powrót lub reset huba blokuje dalszy zapis. Adresy USB nie oznaczają fizycznych gniazd; automatyczne parowanie wielu urządzeń jest wyłączone do testów sprzętowych. Przerwany zapis nie wznawia się automatycznie.
 
-Używaj przewodów danych i stabilnego zasilania; zalecany jest zasilany hub. Aplikacja nie certyfikuje jakości zasilania. Port na iOS jest planowany w przyszłości. Nie ma jeszcze wydania na iOS ani ogłoszonego terminu.
+Używaj przewodów danych i stabilnego zasilania; zalecany jest zasilany hub. Aplikacja nie certyfikuje jakości zasilania. Repozytorium zawiera rozwijaną wersję aplikacji na iOS. Nie ma jeszcze wydania na iOS ani ogłoszonego terminu.
 
 ## Dla deweloperów
 

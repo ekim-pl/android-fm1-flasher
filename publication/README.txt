@@ -1,4 +1,4 @@
-FM-1 Flasher 0.10.2 — versionCode 42
+FM-1 Flasher 0.12.0 — versionCode 45
 Application ID: pl.ekim.fm1_flasher. Android 14+; target/compile SDK 36.
 Languages: English, Polish, Simplified Chinese. Publisher: Ekim (ekim-pl).
 
@@ -7,9 +7,9 @@ Flash diagnostics and maps, full-flash backup/import, m-bootloader 2.4 installat
 stock V15 boot restoration, compatible ROM firmware installation and same-device
 backup restoration. Experimental tools remain opt-in. Writes require a validated
 plan, exported pre-write backup and confirmation; factory key/MAC are protected.
-0.10.2 adds user-data backups for banks, settings, sequences and presets,
-and restores them to the same instrument with matching firmware.
-Release notes, APKs, manifests and checksums: https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.10.2
+Android 0.12.0 adds experimental SMK-37 Pro and Elite support. The current source
+also supports importing local FWSC packages. Published artifacts and checksums:
+https://github.com/ekim-pl/android-fm1-flasher/releases
 Previous release validation: qa/0.10.1.txt.
 Historical reports describe only the artifacts and checks recorded at their time.
 
@@ -30,8 +30,8 @@ Use JDK 17, Android SDK 36, Build Tools 35.0.0 and the checked-in Gradle wrapper
   ./gradlew :shared:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
 Production builds also run the pinned V15/V16 integration tests. See MIGRATION.md.
 Merge the reviewed source, wait for trusted API34/36 CI, and create immutable tag
-v0.10.2 on that commit. Then dispatch from main:
-  gh workflow run android-release.yml --ref main -f tag=v0.10.2
+v0.12.0 on that commit. Then dispatch from main:
+  gh workflow run android-release.yml --ref main -f tag=v0.12.0
 The combined workflow builds all three variants and publishes the debug/F-Droid
 APKs with manifests and SHA256SUMS. The Play AAB remains in the Actions artifact.
 Upload/promote that same verified AAB with google-play-upload.yml and
@@ -39,7 +39,7 @@ promote-production.yml. Detailed inputs/recovery: github-actions.txt.
 Publication status is established by GitHub/Play results, not by this source file.
 
 DOCUMENTATION AND STORE MATERIALS
-README.md, docs/user-guide.md and the translated website guides describe 0.10.2.
+README.md, docs/user-guide.md and the translated website guides describe 0.12.0.
 about/app*.md are bundled offline About documents; about/README*.md serve the website.
 Privacy text is synchronized across Markdown, Android resources and static HTML.
 fastlane/metadata/android/{en-US,pl-PL,zh-CN}/ contains store listings and historical changelogs.

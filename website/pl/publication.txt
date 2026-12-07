@@ -1,8 +1,8 @@
-FM-1 Flasher 0.10.2 / 42 — materiały wydania
+FM-1 Flasher 0.12.0 / 45 — materiały wydania
 
-Wersja 0.10.2 zapisuje banki, ustawienia, sekwencje i presety w kopii danych
-użytkownika. Kopię można przywrócić na tym samym instrumencie z tym samym firmware.
-https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.10.2
+Android 0.12.0 obejmuje eksperymentalną obsługę SMK-37 Pro i Elite. Obecny kod
+obsługuje też import lokalnych plików FWSC. Opublikowane pliki i sumy kontrolne:
+https://github.com/ekim-pl/android-fm1-flasher/releases
 
 Diagnostyka i mapa pamięci, pełne kopie i import, m-bootloader 2.4, przywracanie
 fabrycznego bootloadera V15, instalacja firmware przez ROM oraz kopie tego samego

@@ -21,7 +21,7 @@ The Android application ID is `pl.ekim.fm1_flasher`. English, Polish and Simplif
 Add the [project repository](https://ekim-pl.github.io/android-fm1-flasher/fdroid/repo/) to an F-Droid client to install and update the app, or download an APK from [GitHub releases](https://github.com/ekim-pl/android-fm1-flasher/releases). The project repository is separate from the official F-Droid catalog. Switching distributions requires compatible signing certificates.
 
 1. Install the APK on Android 14 or newer. Updating requires the same signing certificate; a Google Play build may use a different certificate from local test builds.
-2. Open **Library**, find firmware and download it from its detail screen. Downloading verifies the package; it does not start an installation.
+2. Open **Library**, download firmware from its detail screen or choose **Import FWSC file…** to select a local package.
 3. Connect instruments with data-capable cables and an OTG hub. A separately powered hub is recommended. The app cannot measure or certify hub power quality.
 4. In **Devices**, use **Read instrument** on each card and grant Android USB access when requested. Android 0.12.0 offers experimental installation for recognized SMK-37 Pro and Elite models with a matching official package.
 5. Open **Details** to set a useful instrument name. Choose a local package for that instrument. For FM-1, select the memory type based on known hardware information. A package compatible with both supported memory types can be allowed even when memory type is unknown; explicitly incompatible packages remain blocked; unknown compatibility requires the separate force confirmation described below.
@@ -32,7 +32,7 @@ Preserve power and USB connections until verification finishes. Use firmware-spe
 
 ## Local files and offline use
 
-On Android, open **Library → Import FWSC file… → Downloads** and select the file saved by your browser. The app verifies the contents, shows the detected product and keeps a private copy. You can delete the browser download and use the copy offline after restarting the app.
+On Android, open **Library → Import FWSC file… → Downloads** and select the file saved by your browser. The app reads the product and version from the file, computes its SHA-256 and checks for matching catalog records. It keeps a private copy identified by that hash. You can delete the browser download and use the copy offline after restarting the app.
 
 In **Devices**, select the package for the matching instrument. A custom FM-1 package marked **User file** can have unknown flash-memory compatibility. Check memory compatibility with the firmware author before confirming. The confirmation applies to that instrument and package hash. For SMK-37 Pro and Elite, import supports official V016 and OPEN V01 for each model. Open **Tasks**, review the instruments and versions, and start installation when ready.
 
@@ -170,7 +170,7 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`. Test APK: `app/build/outputs/a
 
 Android XML under `app/src/main/res/values*` is authoritative for UI translations. Run `python3 tools/sync-resources.py` after changing it. App About documents are `about/app*.md`; Android bundles them with license/third-party documents through `:app:bundleProjectDocs`. The root README is not the in-app About document.
 
-See [implementation and reproducible test commands](../MIGRATION.md), [acceptance checklist](../tests/android14-acceptance.txt) and [website build instructions](../website/pages.md). Publishing is a separate step; [the inherited Google Play workflows do not currently target this fork's application ID](../publication/github-actions.txt).
+See [implementation and reproducible test commands](../MIGRATION.md), [acceptance checklist](../tests/android14-acceptance.txt) and [website build instructions](../website/pages.md). The [publication guide](../publication/github-actions.txt) covers signing, upload to internal testing and promotion.
 
 ## iOS development
 

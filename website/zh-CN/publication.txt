@@ -1,7 +1,7 @@
-FM-1 Flasher 0.10.2 / 42 — 发布材料
+FM-1 Flasher 0.12.0 / 45 — 发布材料
 
-0.10.2 支持备份音色组、设置、序列和预设，并在固件匹配的同一台乐器上恢复。
-https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.10.2
+Android 0.12.0 实验性支持 SMK-37 Pro 和 Elite。当前代码支持导入本地 FWSC 文件。已发布的文件与校验和：
+https://github.com/ekim-pl/android-fm1-flasher/releases
 
 新增闪存诊断与映射、完整备份和导入、m-bootloader 2.4 安装、原厂 V15 引导程序
 恢复、ROM 固件安装及保留或同时恢复引导程序的同设备备份恢复。写入要求准备计划、

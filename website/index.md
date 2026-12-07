@@ -1,6 +1,6 @@
-# Several FM-1 instruments. One installation plan.
+# FM-1 Flasher for Android
 
-FM-1 Flasher includes a local firmware library and sequential installation tasks. Back up and restore banks, settings, sequences and presets under **Devices → MIDI and backups**. Experimental tools support bootloader management, ROM firmware installation and same-device flash restoration.
+Download firmware in **Library** or choose **Import FWSC file…** to save a local package. Android checks the package contents and keeps a private copy for offline installation. SMK-37 Pro and Elite imports must match an official V016 or OPEN V01 package for that model.
 
 Android 0.12.0 adds experimental support for **SMK-37 Pro and Elite**. See the [installation and recovery guide](../docs/user-guide.md#experimental-smk-37-pro-and-elite).
 
@@ -23,7 +23,7 @@ Android 0.12.0 adds experimental support for **SMK-37 Pro and Elite**. See the [
 
 Multiple instruments require inline pairing of the unique returning unit. A lost neighbor, ambiguous return or hub reset blocks further writing. USB addresses are not physical socket numbers, and automatic multi-device matching is disabled pending hardware tests. Interrupted writes never resume automatically.
 
-Use data cables and stable power; a powered hub is recommended. The app cannot certify power quality. A port to iOS is planned for the future. There is no iOS release or announced release date.
+Use data cables and stable power; a powered hub is recommended. The app cannot certify power quality. The repository includes an iOS app under development. There is no iOS release or announced release date.
 
 ## For developers
 

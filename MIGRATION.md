@@ -1,6 +1,6 @@
-# Implementation and verification — 0.10.2 / 42
+# Implementation and verification
 
-Current architecture of the Android 0.10.2 source tree. Apple sources are development groundwork, not a released application. For operation instructions see the [user guide](docs/user-guide.md). Build results describe a particular commit/artifact, not every later change with the same version number: see the [publication audit](docs/reviews/2026-11-16-publication-audit.txt) and [repair plan](docs/reviews/2026-11-16-publication-repair-plan.txt). Historical reports under `publication/qa` remain unchanged.
+Current architecture of the Android 0.12.0 source tree (version code 45). Apple sources are development groundwork, not a released application. For operation instructions see the [user guide](docs/user-guide.md). Build results describe a particular commit/artifact, not every later change with the same version number: see the [publication audit](docs/reviews/2026-11-16-publication-audit.txt) and [repair plan](docs/reviews/2026-11-16-publication-repair-plan.txt). Historical reports under `publication/qa` remain unchanged.
 
 ## Modules and entry points
 
@@ -39,17 +39,17 @@ A CONFIRMED job records the expected firmware identity after return. It does not
 
 ## Catalog, packages and documents
 
-Android uses `CatalogDatabase`/`CatalogRepository`, immutable local blobs and migration from older library records. Sources use scoped identities, approved URL ranges, conditional requests and persisted 1–168 hour attempt intervals (Hub: at least 24 hours). The built-in Hub source starts enabled; Awesome FM-1 and background checking start disabled. Source configuration is saved separately from Check now. A failed source retains its previous snapshot. The worker checks catalogs only; installation always requires a user-approved plan.
+Android uses `CatalogDatabase`/`CatalogRepository`, immutable local blobs and migration from older library records. Sources use scoped identities, approved URL ranges, conditional requests and persisted 1–168 hour attempt intervals (Hub: at least 24 hours). Fresh Android installations enable Awesome FM-1, Awesome M-VAVE and Awesome The Firmware Hub. Awesome Unstable, M-VAVE Open, The Firmware Hub and background checking start disabled. Source configuration is saved separately from Check now. A failed source retains its previous snapshot. The worker checks catalogs only; installation always requires a user-approved plan.
 
-Package pinning is enforced in the service for removal and replacement. Undo retains the most recently removed valid package in the current service session; it is not a durable recycle bin. Known withdrawals/conflicts and compatibility are rechecked when loading packages. Offline state prevents network work but cannot reveal later withdrawals.
+Android imports local FWSC files through the system picker. LocalLibrary inspects the product and hash, reconciles matching catalog records and requires an official package match for SMK-37 imports. Package pinning is enforced in the service for removal and replacement. Undo retains the most recently removed valid package in the current service session; it is not a durable recycle bin. Known withdrawals/conflicts and compatibility are rechecked when loading packages. Offline state prevents network work but cannot reveal later withdrawals.
 
-Android XML resources are authoritative for EN/PL/zh-Hans UI text. `tools/sync-resources.py` generates `ResourceKeys.kt` and `CoreStrings.kt`. `:app:bundleProjectDocs` copies `about/*.md`, `LICENSE.md`, `PRIVACY_POLICY.md` and third-party notices into generated assets. About version text is currently a literal in shared Compose; it must be kept aligned with `app/build.gradle` and `iosApp/project.yml` when changing versions.
+Android XML resources are authoritative for EN/PL/zh-Hans UI text. `tools/sync-resources.py` generates `ResourceKeys.kt` and `CoreStrings.kt`. `:app:bundleProjectDocs` copies `about/*.md`, `LICENSE.md`, `PRIVACY_POLICY.md` and third-party notices into generated assets. Android displays the installed version, build type and UTC build date in About.
 
 The refresh crash regression keeps busy state visible while recycling catalog nodes. Favorite accessibility text is computed during composition, rather than observing the whole app state from a detached semantics node. Instrumentation also covers multilingual queue approval and invalidated targets.
 
 ## Experimental transports
 
-The logger is bounded and stops before connection/flash work. ROM diagnostics do not bind a JEDEC result to a selected MIDI unit. The original hash-pinned V15 application recovery remains separate. The five experimental `FlashWritePlan` operations now execute on supported Puya/UCUN devices after fresh backup/export and confirmation. The service binds plans to device/session tokens; the planner checks hardware, FM-1 evidence, input integrity and operation-specific boundaries. Restore additionally requires matching UID and factory bytes. `DeviceToolsWriter` rechecks the full source, writes only changed sectors, verifies each sector and checks the full target. No automatic OTA-to-ROM fallback, reboot or retry is added. Physical acceptance of the newly enabled writes remains outstanding.
+The logger is bounded and stops before connection/flash work. ROM diagnostics do not bind a JEDEC result to a selected MIDI unit. The original hash-pinned V15 application recovery remains separate. The experimental `FlashWritePlan` operations now execute on supported Puya/UCUN devices after fresh backup/export and confirmation. The service binds plans to device/session tokens; the planner checks hardware, FM-1 evidence, input integrity and operation-specific boundaries. Restore additionally requires matching UID and factory bytes. `DeviceToolsWriter` rechecks the full source, writes only changed sectors, verifies each sector and checks the full target. No automatic OTA-to-ROM fallback, reboot or retry is added. Physical acceptance of the newly enabled writes remains outstanding.
 
 ## Android build and test commands
 
@@ -106,7 +106,7 @@ Linux metadata compilation does not compile Swift, link/sign an iOS application 
 
 ## Release boundaries
 
-All current Android workflows target `pl.ekim.fm1_flasher`. Building an artifact is separate from publishing it:
+Distribution builds use `pl.ekim.fm1_flasher`. Pull request previews use the separate `.preview` application ID. Building an artifact is separate from publishing it:
 
 - `android-debug.yml` builds a signed debug APK.
 - `fdroid.yml` validates an unsigned SDK-free release APK; `fdroid-release.yml` builds the signed distribution APK.

@@ -12,7 +12,6 @@ Wymagany jest Android 14+, USB Host/OTG i MIDI.
 
 Identyfikator Androida to `pl.ekim.fm1_flasher`. Interfejs obsługuje polski, angielski i chiński uproszczony oraz motyw jasny, ciemny i systemowy.
 
-<a id="getting-started"></a>
 ## Kolory instrumentów
 
 W **Urządzenia → Szczegóły → Kolor instrumentu** wybierz jeden z sześciu nazwanych kolorów. Wybór zapisuje się od razu; można też zmienić kolor zapamiętanego, odłączonego FM1. Nazwy i znacznik zaznaczenia pozwalają korzystać z wyboru bez rozpoznawania samych barw.
@@ -21,6 +20,8 @@ Akcent pojawia się przy nazwie urządzenia na listach, w kolejce i historii ora
 
 Ręczny wybór koloru zapamiętuje wpis także z domyślną nazwą. Kolor przetrwa restart aplikacji i ręczne przypisanie powracającego FM1. Nie identyfikuje sprzętu i nie włącza automatycznego parowania. Zadanie zachowuje kolor z chwili dodania do kolejki; późniejsza zmiana nie przemalowuje historii.
 
+
+<a id="getting-started"></a>
 
 ## Pierwsza instalacja i plan aktualizacji
 
@@ -35,6 +36,8 @@ Ręczny wybór koloru zapamiętuje wpis także z domyślną nazwą. Kolor przetr
 Zachowaj połączenie USB i zasilanie do zakończenia weryfikacji. Jeżeli firmware udostępnia własny eksport danych, wykonaj kopię. Aktualizacja OTA nie robi automatycznej kopii; firmware może zmienić ustawienia instrumentu.
 
 ## Biblioteka i źródła
+
+W **Bibliotece** pobierz firmware lub wybierz **Importuj plik FWSC…**. Android sprawdza zawartość pliku i zapisuje prywatną kopię do instalacji offline. Dla SMK-37 Pro i Elite można importować oficjalne paczki V016 i OPEN V01 zgodne z modelem.
 
 **Biblioteka** łączy wyszukiwanie, ulubione i pobrane paczki. **Tylko pobrane** i **Ulubione** są filtrami, a nie osobnymi zakładkami Androida. W sekcji **Filtry i sortowanie** najpierw wybierzesz model urządzenia, a następnie źródło, jeśli katalog zawiera źródła. Poniżej są kategoria i sortowanie. Przy aktywnym filtrze pobranych dostępna jest akcja aktualizacji paczek.
 
@@ -87,9 +90,8 @@ Pasywny logger MIDI ma ograniczone bufory i wybrane wejścia. Zatrzymuje się au
 
 Włącz **Ustawienia → Funkcje eksperymentalne**, aby korzystać z diagnostyki, mapy sektorów, pełnych kopii, importu kopii i Loggera MIDI. Operacje ROM wymagają dokładnie jednego obsługiwanego instrumentu w trybie pobierania. Diagnostyka i kopie MBOOT wymagają wybranego urządzenia MIDI z obsługiwanym bootloaderem.
 
-Na FM-1 pięć operacji zapisu pozwala instalować m-bootloader 2.4, przywracać fabryczny bootloader V15, instalować zgodne pobrane firmware przez ROM oraz przywracać kopię tego samego urządzenia z bootloaderem lub bez niego. Wybierz operację, **Przygotuj plan zapisu**, **Eksportuj kopię sprzed zapisu**, następnie **Zapisz sprawdzony plan** i potwierdź. Samo przygotowanie niczego nie zapisuje. Klucz fabryczny i MAC są chronione; kopia musi odpowiadać tożsamości urządzenia. Aplikacja weryfikuje sektory i całą pamięć, ale nie sprawdza uruchomienia. Nowo włączone operacje wymagają jeszcze prób sprzętowych; błąd zapisu bootloadera może wymagać sprzętowego odzyskiwania.
+Na FM-1 można instalować m-bootloader 2.4 (domyślny) lub 3.0 (eksperymentalny), przywracać fabryczny bootloader V15, instalować zgodne pobrane firmware przez ROM oraz przywracać kopię tego samego urządzenia z bootloaderem lub bez niego. Wybierz operację, **Przygotuj plan zapisu**, **Eksportuj kopię sprzed zapisu**, następnie **Zapisz sprawdzony plan** i potwierdź. Samo przygotowanie niczego nie zapisuje. Klucz fabryczny i MAC są chronione; kopia musi odpowiadać tożsamości urządzenia. Aplikacja weryfikuje sektory i całą pamięć, ale nie sprawdza uruchomienia. Nowo włączone operacje wymagają jeszcze prób sprzętowych; błąd zapisu bootloadera może wymagać sprzętowego odzyskiwania.
 
-<a id="building-and-testing"></a>
 ## Eksperymentalna obsługa SMK-37 Pro i Elite
 
 W Androidzie wybierz **Biblioteka → Filtry i sortowanie → Model urządzenia** i porównaj plakietkę w **Urządzeniach** z oznaczeniem na obudowie. Android 0.12.0 eksperymentalnie obsługuje oficjalne przejścia V016 ↔ OPEN V01. Przed startem kolejki wyeksportuj kopię, a po restarcie potwierdź powrót tej samej klawiatury w **Zadaniach**. Aplikacja sprawdza ciągłość połączenia, zanim wyśle bloki do wspólnego loadera.
@@ -97,6 +99,8 @@ W Androidzie wybierz **Biblioteka → Filtry i sortowanie → Model urządzenia*
 Narzędzia ROM dla V016 używają osobnego m-bootloadera 3.0 dla SMK i przywracają zgodną kopię tego samego instrumentu lub same dane użytkownika. Kopia OPEN przez MIDI obejmuje bieżący projekt roboczy, banki DX7 A–D i osobny bank próbek. Po odtworzeniu zapisz projekt w slocie. Oba warianty sprawdzono w symulacji. Odbiór fizycznych klawiatur pozostaje otwarty.
 
 [Szczegółowa instrukcja instalacji i odzyskiwania](../../docs/user-guide.md#experimental-smk-37-pro-and-elite)
+
+<a id="building-and-testing"></a>
 
 ## Budowanie i testy
 
@@ -111,7 +115,7 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`. Testy: `app/build/outputs/apk/
 
 Źródłem tłumaczeń interfejsu są XML w `app/src/main/res/values*`; po ich zmianie uruchom `python3 tools/sync-resources.py`. Dokumenty O aplikacji to `about/app*.md`, pakowane z licencjami przez `:app:bundleProjectDocs`. Główny README nie jest dokumentem O aplikacji.
 
-Zobacz [architekturę i komendy testów](../../MIGRATION.md), [listę odbiorową](../../tests/android14-acceptance.txt) i [budowanie witryny](pages.md). [Odziedziczone workflow Google Play wskazują inny identyfikator aplikacji](github-actions.txt); publikacja jest osobnym działaniem.
+Zobacz [architekturę i komendy testów](../../MIGRATION.md), [listę odbiorową](../../tests/android14-acceptance.txt) i [budowanie witryny](pages.md). Budowanie AAB, wysyłkę do testów i promocję opisuje [instrukcja publikacji](github-actions.txt).
 
 ## iOS
 

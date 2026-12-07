@@ -1,6 +1,6 @@
 # Strona projektu na GitHub Pages
 
-Witryna opisuje przygotowania Android **0.10.2** do Google Play.
+Witryna udostępnia instrukcję aplikacji na Androida, opis źródeł firmware i zasady projektu.
 
 Witryna, dokumentacja oraz polityka prywatności powstają ze źródeł w tym repozytorium. Każda podstrona jest dostępna po angielsku, polsku i chińsku uproszczonym, wraz z nawigacją, instrukcjami publikacji oraz tłumaczeniami licencji. Odnośniki **Polski**, **English** i **简体中文** przełączają tę samą podstronę na inny język.
 
