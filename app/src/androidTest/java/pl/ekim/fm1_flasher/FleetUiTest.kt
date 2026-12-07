@@ -48,11 +48,15 @@ class FleetUiTest : InstrumentationTestCase() {
             click("Instrument color: Teal")
             click("Pink")
             assertEquals(AppAction(AppActionKind.DEVICE_COLOR, device.id, "3"), actions.last())
-            instrumentation.waitForIdleSync(); Thread.sleep(100)
-            instrumentation.runOnMainSync {
-                assertNotNull(button(roots, "Instrument color: Pink"))
-                assertNull(button(roots, "Green"))
+            val menuClosed = (1..40).any {
+                var closed = false
+                instrumentation.runOnMainSync {
+                    closed = button(roots, "Instrument color: Pink") != null && button(roots, "Green") == null
+                }
+                if (!closed) Thread.sleep(50)
+                closed
             }
+            assertTrue("Color menu should close after selecting Pink", menuClosed)
             click("Details")
             instrumentation.runOnMainSync {
                 backend.state.value = backend.state.value.copy(fleet = listOf(device.copy(endpoint = null, color = 3)))
