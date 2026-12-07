@@ -127,21 +127,24 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         }
     }
 
-    fun testOpenSourceEnabledByDefaultWithoutFetchingCatalogOrPackages() {
+    fun testDefaultsAndBundledSourceOptIn() {
         database.migrate(directory)
+        val ids = listOf("awesome-fm1", "awesome-mvave", "awesome-tfh", "awesome-unstable", CatalogSource.MVAVE_OPEN, CatalogSource.HUB)
+        assertEquals(ids, database.sources().map { it.id })
+        assertEquals(ids.take(3), database.sources().filter { it.active }.map { it.id })
         val calls = mutableListOf<String>()
         val repository = CatalogRepository(database) { source, _ -> calls += source.id; response() }
         repository.load(now)
-        assertEquals(listOf(CatalogSource.HUB), calls)
-        val open = database.source(CatalogSource.MVAVE_OPEN)
-        assertTrue(open.enabled && open.builtin)
-        val offers = repository.cached(now).entries.filter { it.sourceId == open.id }
+        assertEquals(ids.take(3), calls)
+        database.setEnabled(CatalogSource.MVAVE_OPEN, true)
+        val offers = repository.load(now + 1).entries.filter { it.sourceId == CatalogSource.MVAVE_OPEN }
         assertEquals(setOf("FM-1_8000014", "SMK-37 Pro_8000001", "SMK-37 Elite_8000001", "SMK-37 Pro_016", "SMK-37 Elite_016"), offers.map { it.product }.toSet())
-        assertTrue(offers.all { repository.cached(now).canDownload(it, now) && it.directUrl!!.endsWith(it.sha256 + ".bin") })
-        assertFalse(database.source("awesome-fm1").enabled)
-        assertEquals("Awesome FM-1", database.source("awesome-fm1").name)
-        repository.load(now + 1)
-        assertEquals(1, calls.size)
+        assertTrue(offers.all { repository.cached(now + 1).canDownload(it, now + 1) && it.directUrl!!.endsWith(it.sha256 + ".bin") })
+        assertEquals(ids.take(3), calls)
+    }
+
+    private fun useHubOnly() {
+        database.sources().forEach { database.setEnabled(it.id, it.id == CatalogSource.HUB) }
     }
 
     fun testVersionThreeAddsOpenAlongsideAnExistingPublisherSubscription() {
@@ -152,13 +155,13 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         database.close()
         database = CatalogDatabase(instrumentation.targetContext, databaseName)
         assertEquals(prior, database.source(prior.id))
-        assertTrue(database.source(CatalogSource.MVAVE_OPEN).active)
+        assertFalse(database.source(CatalogSource.MVAVE_OPEN).active)
         database.setEnabled(CatalogSource.MVAVE_OPEN, false)
         database.close()
         database = CatalogDatabase(instrumentation.targetContext, databaseName)
         assertFalse(database.source(CatalogSource.MVAVE_OPEN).enabled)
         database.restoreDefaults()
-        assertTrue(database.source(CatalogSource.MVAVE_OPEN).enabled)
+        assertFalse(database.source(CatalogSource.MVAVE_OPEN).enabled)
         assertEquals(prior, database.source(prior.id))
     }
 
@@ -183,7 +186,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     }
 
     fun testCorruptCatalogMigrationCannotBypassDailyBudget() {
-        database.setEnabled(CatalogSource.MVAVE_OPEN, false)
+        useHubOnly()
         File(directory, "catalog.json").writeText("{")
         File(directory, "catalog-fetched.txt").writeText(now.toString())
         database.migrate(directory)
@@ -203,7 +206,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     }
 
     fun testInvalidSnapshotKeepsExistingEntriesAndEmptySnapshotWithdraws() {
-        database.setEnabled(CatalogSource.MVAVE_OPEN, false)
+        useHubOnly()
         var text = json()
         val repository = CatalogRepository(database) { _, _ -> response(text) }
         val catalog = repository.load(now)
@@ -223,6 +226,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     }
 
     fun testConditionalResponseRefreshesSnapshotAndNeverInventsMissingOne() {
+        useHubOnly()
         var count = 0
         val repository = CatalogRepository(database) { _, headers ->
             count++
@@ -240,7 +244,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     }
 
     fun testSeparateSourcesKeepSameIdsAndPartialFailureIndependent() {
-        database.setEnabled(CatalogSource.MVAVE_OPEN, false)
+        useHubOnly()
         database.setEnabled("awesome-fm1", true)
         val repository = CatalogRepository(database) { source, _ ->
             if (source.id == CatalogSource.HUB) throw java.io.IOException("unavailable") else response()
@@ -255,6 +259,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     }
 
     fun testDisableDuringFetchDiscardsLateSnapshot() {
+        useHubOnly()
         CatalogRepository(database) { source, _ ->
             database.setEnabled(source.id, false); response()
         }.load(now)
@@ -280,7 +285,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     }
 
     fun testDisablingSourceHidesOffersButRetainsUsableLocalPackageAndFavorites() {
-        database.setEnabled(CatalogSource.MVAVE_OPEN, false)
+        useHubOnly()
         val entry = CatalogRepository(database) { _, _ -> response() }.load(now).entries.single()
         val library = LocalLibrary(File(directory, "library"), database)
         library.save(entry, testPackage())
@@ -293,20 +298,21 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     }
 
     fun testPresetsAreNotResetOnReopenAndDuplicateUrlsAreRejected() {
-        database.setEnabled(CatalogSource.HUB, false)
-        database.setEnabled("awesome-fm1", true)
+        database.setEnabled(CatalogSource.HUB, true)
+        database.setEnabled("awesome-fm1", false)
         database.close(); database = CatalogDatabase(instrumentation.targetContext, databaseName)
-        assertFalse(database.source(CatalogSource.HUB).enabled)
-        assertTrue(database.source("awesome-fm1").enabled)
+        assertTrue(database.source(CatalogSource.HUB).enabled)
+        assertFalse(database.source("awesome-fm1").enabled)
         val s = database.configure(null, "A", "https://example.org/catalog.json", 24, emptySet(), emptySet())
         expectFailure { database.configure(null, "B", "https://EXAMPLE.ORG:443/catalog.json", 24, emptySet(), emptySet()) }
         expectFailure { database.configure(null, "Hub alias", "https://thefirmwarehub.com/catalog.json", 24, emptySet(), emptySet()) }
         database.restoreDefaults()
-        assertTrue(database.source(CatalogSource.HUB).enabled)
-        assertFalse(database.source("awesome-fm1").enabled)
+        assertFalse(database.source(CatalogSource.HUB).enabled)
+        assertTrue(database.source("awesome-fm1").enabled)
         assertFalse(database.source(s.id).deleted)
     }
     fun testRealSQLiteFailureRollsBackTheEntireSnapshot() {
+        useHubOnly()
         val repository = CatalogRepository(database) { _, _ -> response() }
         val before = repository.load(now)
         database.writableDatabase.execSQL("CREATE TRIGGER reject_catalog BEFORE INSERT ON catalog_entries BEGIN SELECT RAISE(ABORT, 'test interruption'); END")
@@ -368,6 +374,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     }
 
     fun testRetryAfterAndReenableCannotResetSourceRequestBudget() {
+        useHubOnly()
         var calls = 0
         val repository = CatalogRepository(database) { _, _ -> calls++; CatalogResponse(429, retryAfter = "172800") }
         repository.load(now)
@@ -396,7 +403,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         assertEquals(custom, database.source(custom.id))
         assertEquals(LibrarySettings(setOf(entry.key), true, entry.key), database.settings())
         assertEquals(entry.sha256, LocalLibrary(File(directory, "library"), database).load(entry.key, null).second.sha256)
-        assertEquals(5, database.readableDatabase.version)
+        assertEquals(6, database.readableDatabase.version)
     }
 
 }

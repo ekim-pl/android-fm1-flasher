@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="catalog_sources">Źródła firmware</string>
-    <string name="sources_help">Firmware Hub jest domyślnie włączony. Pozostałe źródła wymagają włączenia. Wyłączone źródła nie wykonują automatycznych żądań; pobrane paczki pozostają dostępne.</string>
+    <string name="sources_help">Domyślnie włączone są Awesome FM-1, Awesome M-VAVE i Awesome The Firmware Hub. Awesome Unstable zawiera niezweryfikowane oprogramowanie. To źródło oraz M-VAVE Open i The Firmware Hub są domyślnie wyłączone. Wyłączone źródła nie wykonują automatycznych żądań; pobrane paczki pozostają dostępne.</string>
     <string name="source_invalid_url">Podaj publiczny adres HTTPS bez danych logowania, zapytania i fragmentu.</string>
     <string name="source_invalid_config">Podaj nazwę, poprawne adresy HTTPS i odstęp od 1 do 168 godzin.</string>
     <string name="source_builtin_locked">Nie można podmienić adresu wbudowanego źródła.</string>

@@ -13,10 +13,10 @@ data class CatalogSource(
     val oauth: OAuthConfiguration = OAuthConfiguration(), val packageChips: Map<String, String> = emptyMap(), val authRevision: Long = 0,
     val serverRetryAt: Long = 0,
 ) {
-    val baseUrl: String get() = catalogBaseUrl(url)
+    val baseUrl: String get() = catalogBaseUrl(if (id == AWESOME_TFH) hub.url else url)
     val active get() = enabled && !deleted
     // The Firmware Hub permits catalog requests at most once per day.
-    val isFirmwareHub: Boolean get() = provider == CatalogProviderType.THE_FIRMWARE_HUB ||
+    val isFirmwareHub: Boolean get() = id == AWESOME_TFH || provider == CatalogProviderType.THE_FIRMWARE_HUB ||
         url.substringBefore('?').trimEnd('/').equals("https://thefirmwarehub.com/catalog.json", true)
     val effectiveIntervalHours: Int get() = if (isFirmwareHub) maxOf(intervalHours, 24) else intervalHours
     fun fresh(now: Long = epochMillis()) = snapshot && checkedAt > 0 && now >= checkedAt &&
@@ -47,6 +47,24 @@ data class CatalogSource(
             enabled = true, builtin = true, intervalHours = 24, artworkScopes = setOf("https://thefirmwarehub.com/"))
         val awesome get() = CatalogSource("awesome-fm1", "Awesome FM-1",
             "https://raw.githubusercontent.com/ekim-pl/awesome-fm1/main/catalog.json", builtin = true)
+        const val AWESOME_TFH = "awesome-tfh"
+        const val AWESOME_UNSTABLE = "awesome-unstable"
+
+        fun androidDefaults(refreshHours: Int): List<CatalogSource> {
+            val main = awesome.copy(enabled = true, intervalHours = refreshHours)
+            fun mirror(id: String, name: String, path: String) =
+                main.copy(id = id, name = name, url = main.baseUrl + path)
+            return listOf(
+                main,
+                mirror("awesome-mvave", "Awesome M-VAVE", "official/mvave-open.json").copy(packageScopes = mvaveOpen.packageScopes),
+                mirror(AWESOME_TFH, "Awesome The Firmware Hub", "tfh/catalog.json").copy(
+                    intervalHours = 24, packageScopes = setOf("https://thefirmwarehub.com/fw/"), artworkScopes = hub.artworkScopes),
+                mirror(AWESOME_UNSTABLE, "Awesome Unstable", "third-party/catalog.json").copy(enabled = false),
+                mvaveOpen.copy(name = "M-VAVE Open", enabled = false),
+                hub.copy(enabled = false),
+            )
+        }
+
         fun key(source: String, id: String) = "$source/$id"
     }
 }

@@ -18,7 +18,7 @@ Po planowanym restarcie sparuj powracający instrument na jego karcie zadania. P
 
 ## Źródła i narzędzia
 
-Na Androidzie M-VAVE OPEN i Firmware Hub są domyślnie włączone. Inne źródła skonfigurujesz w [Ustawieniach → Źródła firmware](app://settings/sources). Tryb offline używa zapisanych pakietów i nie wykryje nowych wycofań. Same skróty nie potwierdzają autentyczności wydawcy. Opcjonalne dane uwierzytelniające są szyfrowane na urządzeniu.
+Domyślnie włączone są Awesome FM-1, Awesome M-VAVE i Awesome The Firmware Hub. Inne źródła skonfigurujesz w [Ustawieniach → Źródła firmware](app://settings/sources). Tryb offline używa zapisanych pakietów i nie wykryje nowych wycofań. Same skróty nie potwierdzają autentyczności wydawcy. Opcjonalne dane uwierzytelniające są szyfrowane na urządzeniu.
 
 Włącz **Ustawienia → Funkcje eksperymentalne**, aby korzystać z diagnostyki, mapy sektorów, pełnych kopii, importu kopii i Loggera MIDI. Operacje ROM wymagają dokładnie jednego obsługiwanego instrumentu w trybie pobierania. Diagnostyka i kopie MBOOT wymagają wybranego urządzenia MIDI z obsługiwanym bootloaderem.
 

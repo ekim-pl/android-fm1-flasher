@@ -39,9 +39,8 @@ Keep power and USB connections stable throughout installation. A normal firmware
 
 ## Firmware sources — third-party, untrusted content
 
-- **[M-VAVE OPEN](https://open.m-vave.com/)** is enabled by default on Android. Its reviewed catalog ships with the app and lists FM-1 OPEN V14 and the matched SMK-37 Pro / Elite V016 and OPEN V01 packages. Package downloads come directly from the official workbenches. Catalog revisions are delivered with app updates.
-- **[The Firmware Hub](https://thefirmwarehub.com):** the built-in catalog, enabled by default.
-- **[Awesome FM-1](https://github.com/ekim-pl/awesome-fm1):** a community directory of firmware projects, available as an optional source.
+- Awesome FM-1, Awesome M-VAVE and Awesome The Firmware Hub are enabled by default. The latter two mirror M-VAVE Open and The Firmware Hub.
+- Awesome Unstable contains unverified firmware. It starts disabled, along with M-VAVE Open and The Firmware Hub.
 - **Your own sources:** add supported HTTPS catalogs, GitHub repositories with firmware releases or direct `.fwsc` links in **Settings → Firmware sources**. Private sources can use authentication.
 
 Treat every source and firmware package as **untrusted third-party content**, including built-in catalogs. Inclusion is not an endorsement or a guarantee of safety. File-integrity checks do not prove an author's identity or firmware quality; check the publisher and hardware compatibility before installing. Unsafe or incompatible firmware can erase data or leave the instrument unable to boot. Read the [third-party firmware risk notice](docs/firmware-safety.md). Firmware retains its authors' licenses; The Firmware Hub catalog is credited under CC BY 4.0.

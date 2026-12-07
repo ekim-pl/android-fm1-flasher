@@ -24,13 +24,13 @@ Saved names require explicit pairing after a lost connection or app-process rest
 
 **Library** combines search, favorites and downloads. **Filters & sort** shows the device model first, then the source filter when catalog sources are available. Category and sorting appear below. Saved firmware can be used offline. A task pins its package against deletion/replacement. Removing an ordinary valid package offers Undo during the current app session.
 
-In **Settings → Firmware sources**, Firmware Hub starts enabled and Awesome FM-1 disabled. Custom HTTPS catalogs use the supported JSON format, approved package/image URL scopes and a 1–168 hour interval. Save configuration first; **Check now** is separate. Checks respect the interval even after failure (release default: 8 hours; debug: 1 hour). Experimental manual checks may bypass it except for Firmware Hub, which retains a 24-hour minimum; server retry delays still apply; a failed source retains its previous cache. An explicit check is possible on a disabled source, while automatic requests are not.
+In **Settings → Firmware sources**, Awesome FM-1, Awesome M-VAVE and Awesome The Firmware Hub are enabled by default. Custom HTTPS catalogs use the supported JSON format, approved package/image URL scopes and a 1–168 hour interval. Save configuration first; **Check now** is separate. Checks respect the interval even after failure (release default: 8 hours; debug: 1 hour). Experimental manual checks may bypass it except for Firmware Hub, which retains a 24-hour minimum; server retry delays still apply; a failed source retains its previous cache. An explicit check is possible on a disabled source, while automatic requests are not.
 
 Background catalog checks are optional and initially off. Some providers fetch firmware bytes for identification; saving an offline library copy and installing it remain explicit actions. Offline mode stops network fetching and background checks; it cannot discover withdrawals that have not reached the local catalog. Catalog hashes do not independently authenticate publishers.
 
 ## Awesome FM-1
 
-[Awesome FM-1](https://github.com/ekim-pl/awesome-fm1) is a community directory of FM-1 firmware projects, descriptions and links to their publishers. Firmware files remain with their authors. Enable its preconfigured source in Settings; no URL needs to be entered. Report outdated entries or contribute projects in the repository.
+[Awesome FM-1](https://github.com/ekim-pl/awesome-fm1) is a community directory of FM-1 firmware projects, descriptions and links to their publishers. Firmware files remain with their authors. Report outdated entries or contribute projects in the repository.
 
 ## Tools and platforms
 

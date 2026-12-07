@@ -42,12 +42,12 @@ Szczegóły paczki pokazują wersję, autora/źródło, zgodność i SHA-256. Wy
 
 Otwórz **Ustawienia → Źródła katalogu firmware**:
 
-- **M-VAVE OPEN** jest domyślnie włączony na Androidzie. Katalog zawiera oficjalne paczki FM-1 OPEN oraz SMK-37 Pro i Elite. Katalog aktualizuje się wraz z aplikacją.
-- **The Firmware Hub** jest domyślnie włączony, a **Awesome FM-1** wyłączony. [Awesome FM-1](https://github.com/ekim-pl/awesome-fm1) jest społecznościowym katalogiem projektów i odnośników do ich wydawców.
+- Domyślnie włączone są Awesome FM-1, Awesome M-VAVE i Awesome The Firmware Hub.
+- Awesome Unstable zawiera niezweryfikowane oprogramowanie. To źródło oraz M-VAVE Open i The Firmware Hub są domyślnie wyłączone.
 - Własne źródło może korzystać z katalogu HTTPS, wydań repozytorium GitHub lub adresu FWSC; wymaga nazwy, interwału 1–168 godzin i odpowiednich zakresów adresów paczek/grafik. **Zapisz** zapisuje konfigurację, a **Sprawdź teraz** jest osobnym działaniem. Nowe źródło jest początkowo wyłączone.
 - Zaplanowane odświeżanie uwzględnia interwał także po błędzie. Buildy release domyślnie sprawdzają źródła co 8 godzin, a debug co godzinę; każde źródło zachowuje własne ustawienie. W trybie eksperymentalnym jawne sprawdzenie może pominąć interwał dla źródeł innych niż Firmware Hub, z zachowaniem opóźnień ponawiania narzuconych przez serwer. Firmware Hub zawsze zachowuje minimum 24 godzin. Ekran źródeł pokazuje błędy i termin kolejnego sprawdzenia.
 - Wyłączone źródło nie wysyła automatycznych żądań. Można świadomie użyć Sprawdź teraz również dla wyłączonego źródła. Błąd zachowuje jego poprzednią kopię katalogu i nie blokuje pozostałych źródeł.
-- Usunięcie własnej subskrypcji zachowuje paczki, ulubione, pochodzenie i poznane wycofania. Przywrócenie ustawień domyślnych włącza Hub i wyłącza Awesome FM-1 bez usuwania własnych subskrypcji.
+- Usunięcie własnej subskrypcji zachowuje paczki, ulubione, pochodzenie i poznane wycofania. Przywrócenie ustawień domyślnych odtwarza konfigurację wbudowanych źródeł bez usuwania własnych subskrypcji.
 - Sprawdzanie katalogów w tle jest opcjonalne i początkowo wyłączone. Sprawdza włączone katalogi przy odpowiednich warunkach sieciowych; nie zapisuje automatycznie paczek do biblioteki ani nie instaluje firmware; niektóre źródła pobierają bajty firmware w celu identyfikacji.
 
 Tryb offline wyłącza sieciowe pobieranie katalogów, paczek i grafik oraz wstrzymuje sprawdzanie w tle. Zapisane firmware można instalować bez żądania sieciowego. Offline nie wykryje wycofania, którego lokalny katalog jeszcze nie zna. Deklaracje katalogu i sumy kontrolne same w sobie nie potwierdzają autentyczności wydawcy.

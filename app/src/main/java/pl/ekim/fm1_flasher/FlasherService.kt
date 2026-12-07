@@ -473,7 +473,7 @@ class FlasherService : Service() {
     }
 
     fun removeSource(id: String) = libraryTask { database.removeSource(id); credentials.remove(id); publishLibrary(); restoreSelection() }
-    fun restoreSources() = libraryTask { database.restoreDefaults(); listOf(CatalogSource.HUB, "awesome-fm1", CatalogSource.MVAVE_OPEN).forEach { credentials.remove(it); sourceColors.set(it, null) }; refreshWhenIdle = true }
+    fun restoreSources() = libraryTask { database.restoreDefaults(); database.sources().filter { it.builtin }.map { it.id }.forEach { credentials.remove(it); sourceColors.set(it, null) }; refreshWhenIdle = true }
     fun configureSource(id: String?, name: String, url: String, hours: Int, packages: Set<String>, artwork: Set<String>,
                         checkNow: Boolean, provider: CatalogProviderType? = null, authentication: HttpCredentials? = null, packageChips: Map<String, String>? = null,
                         finished: (String?, AppText?) -> Unit) {

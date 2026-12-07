@@ -24,6 +24,9 @@ object CatalogParser {
         require(array.length() <= 5000) { invalid(msg(R.string.catalog_too_large)) }
         for (i in 0 until array.length()) {
             val item = array.getJSONObject(i)
+            // The discovery feed also lists named projects without a firmware package.
+            if (source.id == CatalogSource.AWESOME_UNSTABLE && item.isNull("sha256") && item.isNull("product") &&
+                !item.optional("id").isNullOrBlank() && !item.optional("name").isNullOrBlank()) continue
             val repo = item.optional("repo").orEmpty()
             val hash = item.optString("sha256")
             val product = item.optString("product")
@@ -37,7 +40,9 @@ object CatalogParser {
                 item.optString("version"), repo, item.optional("tag"),
                 item.optional("asset")?.substringBefore(' ')?.takeIf { it.matches(Regex("[0-9]+")) },
                 hash, product, if (supported) item.optString("chip", "unknown") else "unsupported", item.optBoolean("beta"),
-                directUrl = if (source.id == CatalogSource.HUB || !supported) null else item.optional("pkg")?.let { resolve(source, it) },
+                directUrl = if (source.id == CatalogSource.HUB || !supported) null else item.optional("pkg")
+                    ?.takeUnless { source.id == CatalogSource.AWESOME_TFH && isReleaseDownload(it, repo) }
+                    ?.let { resolve(source, it) },
                 sourceId = source.id, site = item.optional("site")?.let { resolve(source, it) }, originalJson = item.toString(),
                 kinds = (when (val kind = item.opt("kind")) {
                     is org.json.JSONArray -> (0 until kind.length()).map { kind.optString(it) }.toSet()

@@ -18,7 +18,7 @@ After a planned restart, pair the returning instrument on its task card. Other c
 
 ## Sources and tools
 
-M-VAVE OPEN and Firmware Hub are enabled by default on Android. Other sources can be configured in [Settings → Firmware sources](app://settings/sources). Offline mode uses saved packages and cannot discover new withdrawals. Hashes alone do not establish publisher authenticity. Optional source credentials are stored encrypted on the device.
+Awesome FM-1, Awesome M-VAVE and Awesome The Firmware Hub are enabled by default. Other sources can be configured in [Settings → Firmware sources](app://settings/sources). Offline mode uses saved packages and cannot discover new withdrawals. Hashes alone do not establish publisher authenticity. Optional source credentials are stored encrypted on the device.
 
 Enable **Settings → Experimental features** for flash diagnostics, a sector map, full backups, backup import and MIDI logging. ROM operations require exactly one supported instrument in download mode. MBOOT diagnostics and backups require a selected MIDI device with a supported bootloader.
 

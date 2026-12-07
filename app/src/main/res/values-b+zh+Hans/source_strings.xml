@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="catalog_sources">固件来源</string>
-    <string name="sources_help">默认启用 Firmware Hub。其他来源需手动启用。禁用的来源不会自动请求，已下载的软件包仍可使用。</string>
+    <string name="sources_help">默认启用 Awesome FM-1、Awesome M-VAVE 和 Awesome The Firmware Hub。 Awesome Unstable 含未经验证的固件。该来源、M-VAVE Open 和 The Firmware Hub 默认关闭。 禁用的来源不会自动请求，已下载的软件包仍可使用。</string>
     <string name="source_invalid_url">请输入公共 HTTPS 地址，不含凭据、查询参数或片段。</string>
     <string name="source_invalid_config">请输入名称、有效的 HTTPS 地址及 1 至 168 小时的间隔。</string>
     <string name="source_builtin_locked">无法更改内置来源的地址。</string>

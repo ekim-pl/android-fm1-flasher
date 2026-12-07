@@ -24,13 +24,13 @@ Po utracie połączenia lub restarcie procesu zapisane nazwy wymagają jawnego p
 
 **Biblioteka** łączy wyszukiwanie, ulubione i pobrania. W sekcji **Filtry i sortowanie** najpierw wybierzesz model urządzenia, a następnie źródło, jeśli katalog zawiera źródła. Poniżej są kategoria i sortowanie. Zapisane firmware działa offline. Zadanie chroni swoją paczkę przed usunięciem lub zastąpieniem. Zwykłe usunięcie poprawnej paczki można cofnąć w bieżącej sesji aplikacji.
 
-W **Ustawieniach → Źródłach katalogu firmware** Hub jest domyślnie włączony, a Awesome FM-1 wyłączony. Własny katalog HTTPS używa obsługiwanego JSON, zatwierdzonych zakresów adresów paczek/grafik i interwału 1–168 godzin. Najpierw zapisz konfigurację; **Sprawdź teraz** to osobna akcja. Interwał obowiązuje także po błędzie (domyślnie 8 godzin w release i 1 w debug). Jawne sprawdzenie eksperymentalne może go pominąć poza Hub, który zachowuje minimum 24 godzin; opóźnienia serwera nadal obowiązują. Błąd zachowuje wcześniejszy katalog. Jawne sprawdzenie wyłączonego źródła jest możliwe, automatyczne żądania nie.
+W **Ustawieniach → Źródłach katalogu firmware** domyślnie włączone są Awesome FM-1, Awesome M-VAVE i Awesome The Firmware Hub. Własny katalog HTTPS używa obsługiwanego JSON, zatwierdzonych zakresów adresów paczek/grafik i interwału 1–168 godzin. Najpierw zapisz konfigurację; **Sprawdź teraz** to osobna akcja. Interwał obowiązuje także po błędzie (domyślnie 8 godzin w release i 1 w debug). Jawne sprawdzenie eksperymentalne może go pominąć poza Hub, który zachowuje minimum 24 godzin; opóźnienia serwera nadal obowiązują. Błąd zachowuje wcześniejszy katalog. Jawne sprawdzenie wyłączonego źródła jest możliwe, automatyczne żądania nie.
 
 Sprawdzanie katalogów w tle jest opcjonalne i początkowo wyłączone; nie zapisuje automatycznie paczek do biblioteki ani nie instaluje firmware; niektóre źródła pobierają bajty firmware w celu identyfikacji. Offline zatrzymuje pobieranie sieciowe i sprawdzanie w tle, ale nie wykryje wycofań nieznanych lokalnemu katalogowi. Sumy z katalogu same nie uwierzytelniają wydawców.
 
 ## Awesome FM-1
 
-[Awesome FM-1](https://github.com/ekim-pl/awesome-fm1) to społecznościowy katalog projektów firmware dla FM-1, opisów i linków do wydawców. Pliki firmware pozostają u autorów. Włącz gotowe źródło w Ustawieniach — nie trzeba wpisywać adresu. W repozytorium można zgłaszać nieaktualne wpisy i dodawać projekty.
+[Awesome FM-1](https://github.com/ekim-pl/awesome-fm1) to społecznościowy katalog projektów firmware dla FM-1, opisów i linków do wydawców. Pliki firmware pozostają u autorów. W repozytorium można zgłaszać nieaktualne wpisy i dodawać projekty.
 
 ## Narzędzia i platformy
 

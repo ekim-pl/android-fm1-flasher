@@ -95,7 +95,7 @@ internal object CatalogProviders {
         return "https://${endpoint.host}/"
     }
     fun permits(source: CatalogSource, address: String): Boolean {
-        if (source.provider != CatalogProviderType.REPO_URL) return UrlScope.contains(source.url, address) || source.permitsPackage(address)
+        if (source.provider != CatalogProviderType.REPO_URL) return address == source.url || UrlScope.contains(source.url, address) || source.permitsPackage(address)
         val repo = RepositoryUrlProvider.repository(source.url)
         return UrlScope.contains("https://api.github.com/repos/$repo/releases", address) ||
             UrlScope.contains("https://api.github.com/repos/$repo/releases/", address) ||

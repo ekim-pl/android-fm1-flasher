@@ -6,6 +6,20 @@ import org.junit.Test
 class CatalogSyncTest {
     private val json = """{"updated":"2026-11-14 18:01 UTC","license":{"license":"CC0"},"firmwares":[]}"""
 
+    @Test fun awesomeMirrorsUseTheirPublisherPathsAndSkipDiscoveryOnlyProjects() {
+        val sources = CatalogSource.androidDefaults(8)
+        val mirror = sources.single { it.id == CatalogSource.AWESOME_TFH }
+        val unstable = sources.single { it.id == CatalogSource.AWESOME_UNSTABLE }
+        val entry = """{"id":"demo","name":"Demo","sha256":"${"a".repeat(64)}","product":"FM-1_900","pkg":"fw/demo.fwsc"}"""
+        val catalog = """{"firmwares":[$entry]}"""
+        val url = CatalogParser.parse(catalog, mirror).first.single().directUrl!!
+        assertEquals("https://thefirmwarehub.com/fw/demo.fwsc", url)
+        assertTrue(mirror.permitsPackageDownload(url))
+        val discovery = """{"firmwares":[{"id":"project","name":"Project"},$entry]}"""
+        assertEquals("demo", CatalogParser.parse(discovery, unstable).first.single().id)
+        assertThrows(Exception::class.java) { CatalogParser.parse(discovery, mirror) }
+    }
+
     @Test fun successfulSnapshotAndConditionalValidationKeepPublisherDateSeparate() {
         val source = CatalogSource.awesome.copy(snapshot = true, updated = "older", etag = "old", modified = "yesterday")
         assertEquals(mapOf("If-None-Match" to "old", "If-Modified-Since" to "yesterday"), CatalogSync.headers(source))
