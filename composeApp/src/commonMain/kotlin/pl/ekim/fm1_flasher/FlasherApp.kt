@@ -39,6 +39,8 @@ fun FlasherApp(backend: AppBackend) {
     val language = state.language.substringBefore('-').let { if (it == "zh") "zh" else it }
     fun text(key: String, vararg arguments: Any) = resolveCoreText(msg(key, *arguments), language)
     fun send(kind: AppActionKind, id: String = "", value: String = "") = backend.perform(AppAction(kind, id, value))
+    var bankPort by remember { mutableStateOf<String?>(null) }
+    var bankMode by rememberSaveable { mutableStateOf(false) }
     var tabName by rememberSaveable { mutableStateOf(LibraryTab.CATALOG.name) }
     val midiTools = tabName == MIDI_TOOLS_ROUTE
     val tab = if (midiTools) LibraryTab.DEVICES else runCatching { LibraryTab.valueOf(tabName) }.getOrDefault(LibraryTab.CATALOG)
@@ -80,9 +82,6 @@ fun FlasherApp(backend: AppBackend) {
             name == "LICENSE.md" || name.startsWith("third_party/") -> licenseDocument = name
             url.startsWith("https://") || url.startsWith("http://") || url.startsWith("mailto:") -> send(AppActionKind.OPEN_LINK, url)
         }
-    }
-    LaunchedEffect(state.chipDetection) {
-        state.chipDetection?.let { dialog = text("chip_result_title") to it }
     }
     val filters = BrowseFilters(query, FirmwareCategory.valueOf(categoryName), FirmwareSort.valueOf(sortName), downloadedOnly, favoritesOnly, sourceFilter.ifEmpty { null },
         InstrumentModel.entries.firstOrNull { it.name == modelFilter })
@@ -146,7 +145,8 @@ fun FlasherApp(backend: AppBackend) {
                                 LibraryTab.DEVICES -> if (midiTools) {
                                     MidiDeviceToolsScreen(state, language, backend::perform, { tabName = LibraryTab.DEVICES.name },
                                         { dialog = text("app_log") to AppText.Joined(state.logs, "\n\n") },
-                                        { tabName = LibraryTab.FLASHER.name })
+                                        { tabName = LibraryTab.FLASHER.name },
+                                        { bankPort = it; bankMode = true; tabName = LibraryTab.CATALOG.name })
                                 } else {
                                     FleetScreen(state, language, backend::perform,
                                         { tabName = LibraryTab.CATALOG.name }, { tabName = LibraryTab.TASKS.name },
@@ -154,6 +154,12 @@ fun FlasherApp(backend: AppBackend) {
                                 }
                                 LibraryTab.TASKS -> TaskScreen(state, language, backend::perform, { tabName = LibraryTab.DEVICES.name })
                                 LibraryTab.CATALOG, LibraryTab.FAVORITES, LibraryTab.DOWNLOADS -> {
+                                    if (state.banks != null) Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FilterChip(!bankMode, { bankMode = false }, { Text("Firmware") })
+                                        FilterChip(bankMode, { bankPort = null; bankMode = true }, { Text(text("dx_banks")) })
+                                    }
+                                    if (bankMode && state.banks != null) BankLibraryScreen(state, language, backend, bankPort)
+                                    else {
                                     val entries = remember(state.catalog, state.downloads, state.favorites, filters, tab) { CatalogBrowser.entries(state.catalog, state.downloads, state.favorites, filters, tab) }
                                     PullToRefreshBox(isRefreshing = state.busy && !state.flashing, onRefresh = { if (!state.busy) send(AppActionKind.REFRESH) }, modifier = Modifier.weight(1f)) {
                                         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -265,6 +271,7 @@ fun FlasherApp(backend: AppBackend) {
                                             }
                                         }
                                     }
+                                    }
                                 }
                                 LibraryTab.FLASHER -> FlasherScreen(state, language, backend::perform, { action, message -> confirmation = action to message },
                                     { recovery = true }, { dialog = text("app_log") to AppText.Joined(state.logs, "\n\n") },
@@ -343,7 +350,7 @@ private fun title(entry: CatalogEntry, language: String) = if (entry.stock) reso
 @Composable private fun FlasherScreen(state: AppSnapshot, language: String, send: (AppAction) -> Unit, confirm: (AppAction, AppText) -> Unit, recovery: () -> Unit, logs: () -> Unit, midiTools: () -> Unit) {
     fun text(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     if (state.fleetAvailable) {
-        DeviceToolsScreen(state, language, send, confirm, recovery, midiTools)
+        DeviceToolsScreen(state, language, send, recovery, midiTools, logs)
         return
     }
     var forceDialog by remember(state.ready, state.target, state.chip, state.identity) { mutableStateOf(false) }
@@ -368,7 +375,6 @@ private fun title(entry: CatalogEntry, language: String) = if (entry.stock) reso
             Choice(text("flash_chip_label"), text(state.chip.labelKey), FlashChip.entries.map { it.name to text(it.labelKey) }, { send(AppAction(AppActionKind.CHIP, it)) }, enabled = !state.busy && state.identity?.supportsFirmwareInstall == true)
             Text(text("flash_chip_help"), style = MaterialTheme.typography.bodySmall)
             if (state.experimental && state.usbRecovery) {
-                TextButton({ send(AppAction(AppActionKind.DETECT)) }, enabled = !state.busy) { Text(text("detect_chip")) }
                 TextButton(recovery, enabled = !state.busy) { Text(text("recovery_title")) }
             }
         }

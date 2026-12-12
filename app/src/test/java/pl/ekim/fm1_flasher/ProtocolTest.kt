@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ProtocolTest {
+    @Test fun androidQueuePreservesBankFragments() {
+        val input = MidiFrames(dx7 = true)
+        val frame = Dx7Bank.fromPacked(ByteArray(4096)).syx(12)
+        for (i in frame.indices step 1000) input.accept(frame, i, minOf(1000, frame.size - i))
+        assertArrayEquals(frame, input.poll(10))
+        assertNull(input.poll(1))
+    }
+
     @Test fun knownPartialResponseMatchesCapturedWireFormat() {
         val actual = Protocol.response(Protocol.ReadRequest(0, 0x1234, 4), Protocol.hex("00 7f 80 ff"))
         assertArrayEquals(Protocol.hex("f0 00 32 41 61 00 00 00 00 34 24 00 00 40 00 00 00 00 7e 01 7c 7f 16 f7"), actual)

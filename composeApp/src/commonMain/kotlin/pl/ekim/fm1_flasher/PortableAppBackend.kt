@@ -211,7 +211,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
             AppActionKind.LOGGER_EXPORT -> { check(state.value.experimental); host.exportText("midi-log-${epochMillis()}.txt", monitor.midiLog.snapshot().export()) }
             AppActionKind.IMPORT_FIRMWARE, AppActionKind.TOOLS_INSPECT, AppActionKind.TOOLS_IMPORT, AppActionKind.TOOLS_READ, AppActionKind.TOOLS_PREPARE,
             AppActionKind.TOOLS_WRITE, AppActionKind.TOOLS_MIDI_INFO, AppActionKind.TOOLS_MIDI_BACKUP, AppActionKind.TOOLS_OPEN_EXPORT, AppActionKind.TOOLS_OPEN_IMPORT,
-            AppActionKind.DETECT, AppActionKind.RECOVERY_ENTER, AppActionKind.RECOVERY_BACKUP, AppActionKind.RECOVERY_PREPARE, AppActionKind.RECOVERY_WRITE, AppActionKind.RECOVERY_EXPORT -> failed(msg("not_applicable"))
+            AppActionKind.ROM_FILE, AppActionKind.EXPORT_LINUX, AppActionKind.RECOVERY_ENTER, AppActionKind.RECOVERY_BACKUP, AppActionKind.RECOVERY_PREPARE, AppActionKind.RECOVERY_WRITE, AppActionKind.RECOVERY_EXPORT -> failed(msg("not_applicable"))
             else -> Unit // Handled synchronously so reconnect selection can reach a blocked flash worker.
         }
     }

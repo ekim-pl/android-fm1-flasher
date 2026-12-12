@@ -97,8 +97,7 @@ class SmkOpenFiles(
         for (bank in 0..3) {
             val patch = download(4, bank, setOf(4096))
             check(patch.all { it >= 0 }) { failed(msg("smk_file_unavailable")) }
-            files["DX7-${'A' + bank}.syx"] = Protocol.hex("f0 43 00 09 20 00") + patch +
-                (-patch.sum()).and(127).toByte() + 0xf7.toByte()
+            files["DX7-${'A' + bank}.syx"] = Dx7Bank.fromPacked(patch).syx()
         }
         files["samples.fm1s"] = readSamples()
         validate()
@@ -157,10 +156,9 @@ class SmkOpenFiles(
         }
         val banks = ('A'..'D').map { bank ->
             val file = files.getValue("DX7-$bank.syx")
-            check(file.size == 4104 && file.copyOfRange(0, 6).contentEquals(Protocol.hex("f0 43 00 09 20 00")) &&
-                file.last() == 0xf7.toByte() && file.copyOfRange(6, 4103).all { it >= 0 } &&
-                file.copyOfRange(6, 4103).sum() % 128 == 0) { failed(msg("smk_file_unavailable")) }
-            file.copyOfRange(6, 4102)
+            val decoded = runCatching { Dx7Bank.parseSyx(file) }.getOrNull()
+            check(decoded != null && decoded.channel == 0) { failed(msg("smk_file_unavailable")) }
+            decoded.packed()
         }
         val samples = files.getValue("samples.fm1s")
         val voices = query(22)

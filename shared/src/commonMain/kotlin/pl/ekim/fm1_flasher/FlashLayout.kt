@@ -125,18 +125,32 @@ object FlashLayout {
 
     internal fun installBoot(image: ByteArray, boot: ByteArray, expectedIdentity: Pair<String, String>): ByteArray {
         require(bootIdentity(boot) == expectedIdentity) { "Unsupported bootloader" }
-        require(boot.size <= 0x3FA0 - 0xA0)
+        return buildBoot(image, boot)
+    }
+
+    internal fun buildBoot(image: ByteArray, boot: ByteArray): ByteArray {
+        val version = bootIdentity(boot)?.second?.substringBefore('-')?.split('.')
+        val major = version?.getOrNull(0)?.toIntOrNull()
+        val minor = version?.getOrNull(1)?.toIntOrNull()
+        val short = version?.size == 2 && major != null && minor != null && (major > 1 || major == 1 && minor >= 4)
+        require(boot.size in 16..(0x3FA0 - 0xA0)) { "Bootloader • invalid file size" }
         val table = bootTable(image)
         require(table.size >= 3 && table[0].name == "uboot.boot" && table[0].address == 0xA0)
         val config = table[1]
-        require(config.name == "isd_config.ini" && config.address >= 0x38D0 && config.length >= 34 && config.address + config.length <= BOOT_END)
+        require(config.name == "isd_config.ini" && config.address >= (if (short) 0x38D0 else 0xA0 + table[0].length) && config.length >= 34 && config.address + config.length <= BOOT_END)
         require(table.drop(2).all { it.address >= BOOT_END })
         val key = image.copyOfRange(config.address, config.address + 34)
         require(FirmwarePackage.crc16(key, 0, 32) == number(key, 32, 2).toInt()) { "Damaged chip-key record" }
         val settings = Protocol.hex("04 4f 53 43 00 4f 53 43 30 04 4f 53 43 5f 46 52 45 51 00 00 36 6e 01 04 53 59 53 5f 43 4c 4b 00 00 2a 75 15 04 48 53 42 5f 44 49 56 00 01 00 00 00 04 4c 53 42 5f 44 49 56 00 02 00 00 00")
-        val blob = key + settings
-        check(blob.size == 96)
-        val area = ByteArray(BOOT_END) { -1 }
+        val blob = if (short) key + settings else image.copyOfRange(config.address, config.address + config.length)
+        require(short || FirmwarePackage.crc16(blob) == config.crc) { "Bootloader • configuration CRC mismatch" }
+        val at = if (short) 0x3FA0 else maxOf(config.address, (0xA0 + boot.size + 3) and -4)
+        require(at + blob.size <= BOOT_END) { "Bootloader • no room for configuration" }
+        require(short || (config.address + blob.size until at + blob.size).all { image[it] == (-1).toByte() }) {
+            "Bootloader • moving configuration would overwrite data"
+        }
+        val area = if (short) ByteArray(BOOT_END) { -1 } else image.copyOf(BOOT_END)
+        area.fill(-1, 0xA0, at)
         image.copyInto(area, 0, 0, 0xA0)
         fun update(record: Entry, at: Int, address: Int, bytes: ByteArray) {
             val raw = record.raw.copyOf()
@@ -146,10 +160,10 @@ object FlashLayout {
             Protocol.little(FirmwarePackage.crc16(raw, 2).toLong(), 2).copyInto(raw, 0)
             cipher(raw, 65535).copyInto(area, at)
         }
-        update(table[0], 32, 0xA0, boot); update(config, 64, 0x3FA0, blob)
+        update(table[0], 32, 0xA0, boot); update(config, 64, at, blob)
         cipher(boot.copyOfRange(0, 16), 65535).copyInto(area, 0xA0)
         cipher(boot.copyOfRange(16, boot.size), 65535).copyInto(area, 0xB0)
-        blob.copyInto(area, 0x3FA0)
+        blob.copyInto(area, at)
         checkBoot(area)
         return area
     }

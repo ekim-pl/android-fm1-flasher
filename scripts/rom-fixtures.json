@@ -1,0 +1,50 @@
+{
+  "open14": {
+    "sha256": "7e7b6d260163cdf9d716f7fab44f19be600edeffcd390de74370b83c917fd0c6",
+    "url": "https://open.m-vave.com/assets/fm1/7e7b6d260163cdf9d716f7fab44f19be600edeffcd390de74370b83c917fd0c6.bin"
+  },
+  "mini16": {
+    "sha256": "f10b297b3f0e1789110ba1832b12865b7fc39d5d6e0e7c9a375461339268ca77",
+    "url": "https://images.musicstore.de/assets/downloads/fame/Fame-Mini-FM/MiniFM.zip"
+  },
+  "sloop": {
+    "sha256": "b0446effb840740a3aa5c386ce004e79334e4f833d48d82a9eb5edbfde92ae67",
+    "url": "https://api.github.com/repos/isod89/sloop-fm1/releases/assets/707958195"
+  },
+  "shrub217": {
+    "sha256": "640103ba9c023d90fb52a765263f73f0aeaa510bde6f242c2685c99913b7c5f3",
+    "url": "https://shrub.audio/editor/firmware/SHRUB.fwsc"
+  },
+  "proShrub": {
+    "sha256": "82ecf1bf890271f50fdfb0794a57cb52eb8b7f81c4533d1ba570cccb9d933838",
+    "url": "https://shrub.audio/editor/firmware/SHRUB-SMK-Pro.fwsc"
+  },
+  "proSnoop": {
+    "sha256": "f88556a77d5998180b7e88a72f08fff7c835fdc5731ff43fd4283a55b54fffc8",
+    "url": "https://api.github.com/repos/genkigenki/sloop-fm1/releases/assets/745283783"
+  },
+  "eliteShrub": {
+    "sha256": "2a85330c15c172eb5a6efb164ad0c1a86c84412ab481cf27de74e8a96528e9ea",
+    "url": "https://shrub.audio/editor/firmware/SHRUB-SMK-Elite.fwsc"
+  },
+  "eliteSnoop": {
+    "sha256": "1676b4460d825a9553d3ac9ae10ffd97483da755ff8ef29cfcad4cb702b0570d",
+    "url": "https://api.github.com/repos/genkigenki/sloop-fm1/releases/assets/745283787"
+  },
+  "loom-0.31": {
+    "sha256": "d86e45a67ccd206e5c9543b33b7a47ee59df37070e96b319b9d6e6a377acc0a0",
+    "url": "https://github.com/charlesvestal/fm1-loom/releases/download/v0.31/loom-0.31.fwsc"
+  },
+  "loom-card-0.31": {
+    "sha256": "e44938512925b292ac1a44faddd5a84ade56a7f682a3685a65a452bd23d77cc8",
+    "url": "https://github.com/charlesvestal/fm1-loom/releases/download/v0.31/loom-card-0.31.fwsc"
+  },
+  "melodee-1.6.1": {
+    "sha256": "8555dc54670a9e39b352e228cf5fb5ecc877fc2b702f19631f155dd85e58ba66",
+    "url": "https://github.com/keremimo/melodee/releases/download/v1.6.1/melodee-1.6.1.fwsc"
+  },
+  "polly-0.6.5": {
+    "sha256": "10bdeb9fdb7800397167fd55d068b3e1b2ddbef6c6f4378628c1ea42b039a15b",
+    "url": "https://github.com/charlesvestal/fm1-polly/releases/download/v0.6.5/polly-0.6.5.fwsc"
+  }
+}

@@ -58,13 +58,13 @@
     <string name="fleet_continuity_lost">Another instrument disconnected. The hub session is no longer trustworthy; no further write will start. Check the devices and rebuild the plan.</string>
     <string name="fleet_serial_changed">The returning USB serial contradicts the selected instrument. Operation stopped.</string>
     <string name="fleet_ports_ambiguous">This USB device exposes multiple MIDI port pairs. Writing is blocked until the correct pair can be identified.</string>
-    <string name="device_tools">Modes and flash chip</string>
+    <string name="device_tools">Instrument tools</string>
     <string name="device_tools_help">Read your FM-1 over MIDI or use USB download mode to detect its flash chip.</string>
     <string name="mode_midi">MIDI connection</string>
     <string name="mode_download">USB download mode</string>
     <string name="mode_download_help">Switch a connected instrument from MIDI to USB download mode. This disconnects MIDI.</string>
     <string name="chip_result_title">Flash chip detected</string>
-    <string name="tools_open">Modes / chip</string>
+    <string name="tools_open">Instrument tools</string>
     <string name="mode_current">Current MIDI device: %1$s</string>
     <string name="operation_log_title">Operation log</string>
     <string name="operation_log_help">The app keeps a local operation and error log (daily files, seven days by default; up to 256 KiB per day and 10 MiB total). Export it when reporting a problem. No log is uploaded automatically.</string>

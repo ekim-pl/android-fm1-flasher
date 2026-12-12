@@ -24,7 +24,9 @@ Domyślnie włączone są Awesome FM-1, Awesome M-VAVE i Awesome The Firmware Hu
 
 Włącz **Ustawienia → Funkcje eksperymentalne**, aby korzystać z diagnostyki, mapy sektorów, pełnych kopii, importu kopii i Loggera MIDI. Operacje ROM wymagają dokładnie jednego obsługiwanego instrumentu w trybie pobierania. Diagnostyka i kopie MBOOT wymagają wybranego urządzenia MIDI z obsługiwanym bootloaderem.
 
-Na FM-1 można instalować m-bootloader 2.4 (domyślny) lub 3.0 (eksperymentalny), przywracać fabryczny bootloader V15, instalować zgodne pobrane firmware przez ROM oraz przywracać kopię tego samego urządzenia z bootloaderem lub bez niego. Wybierz operację, **Przygotuj plan zapisu**, **Eksportuj kopię sprzed zapisu**, następnie **Zapisz sprawdzony plan** i potwierdź. Samo przygotowanie niczego nie zapisuje. Klucz fabryczny i MAC są chronione; kopia musi odpowiadać tożsamości urządzenia. Aplikacja weryfikuje sektory i całą pamięć, ale nie sprawdza uruchomienia. Nowo włączone operacje wymagają jeszcze prób sprzętowych; błąd zapisu bootloadera może wymagać sprzętowego odzyskiwania.
+Otwórz **Urządzenia → Narzędzia instrumentu**. Wybierz **Wgraj firmware**, **Zrób kopię**, **Przywróć kopię** lub **Bootloader**. Wskaż FWSC z telefonu lub biblioteki. Sprawdź płytę, hash, zmieniane sektory i ostrzeżenia o zasobach. Aplikacja weryfikuje pełną kopię w pamięci prywatnej przed zapisem. Zatwierdź raz i zostaw zasilanie podłączone. Wyeksportuj ZIP lub Linux BIN + JSON, aby zachować kopię poza aplikacją. Sprawdź osobno wynik odczytu pamięci i powrót portu MIDI, potem dźwięk.
+
+Zwykła podmiana zachowuje bootloader. Pełne odtworzenie domyślnie obejmuje bootloader z kopii. Aby go pominąć, zaznacz **Zachowaj bieżący bootloader**. Sprawdź UID oraz zmiany danych fabrycznych. Akcja Bootloader przyjmuje wariant 3.1 dla danej płyty, własny plik .boot lub fabryczny boot ze zgodnej paczki. Błąd zapisu może wymagać naprawy sprzętowej. Próby na instrumentach pozostają otwarte.
 
 W **Ustawienia → Źródła firmware → Kolor źródła** wybierz jeden z ośmiu kolorów lub Automatyczny dla każdego źródła. Kropka przy nazwie źródła oznacza jego firmware w bibliotece, pobranych paczkach i szczegółach. Kolory są zapisywane na tym urządzeniu i można je zmieniać offline.
 
@@ -46,6 +48,6 @@ Dziękujemy **Juliusowi Vitkauskasowi** za [M-Flasher](https://github.com/jvitka
 
 W Androidzie wybierz **Biblioteka → Filtry i sortowanie → Model urządzenia** i porównaj plakietkę w **Urządzeniach** z oznaczeniem na obudowie. Android 0.12.0 eksperymentalnie obsługuje oficjalne przejścia V016 ↔ OPEN V01. Przed startem kolejki wyeksportuj kopię, a po restarcie potwierdź powrót tej samej klawiatury w **Zadaniach**. Aplikacja sprawdza ciągłość połączenia, zanim wyśle bloki do wspólnego loadera.
 
-Narzędzia ROM dla V016 używają osobnego m-bootloadera 3.0 dla SMK i przywracają zgodną kopię tego samego instrumentu lub same dane użytkownika. Kopia OPEN przez MIDI obejmuje bieżący projekt roboczy, banki DX7 A–D i osobny bank próbek. Po odtworzeniu zapisz projekt w slocie. Oba warianty sprawdzono w symulacji. Odbiór fizycznych klawiatur pozostaje otwarty.
+Kopia OPEN przez MIDI obejmuje bieżący projekt roboczy, banki DX7 A–D i osobny bank próbek. Po odtworzeniu zapisz projekt w slocie. Oba warianty sprawdzono w symulacji. Odbiór fizycznych klawiatur pozostaje otwarty.
 
 [Szczegółowa instrukcja instalacji i odzyskiwania](https://github.com/ekim-pl/android-fm1-flasher/blob/main/docs/user-guide.md#experimental-smk-37-pro-and-elite)

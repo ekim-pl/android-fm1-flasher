@@ -5,6 +5,7 @@ import android.net.Uri
 import android.test.InstrumentationTestCase
 import java.security.KeyStore
 import java.util.UUID
+import kotlin.concurrent.withLock
 
 @Suppress("DEPRECATION")
 class PendingOAuthCallbackTest : InstrumentationTestCase() {
@@ -154,6 +155,7 @@ class PendingOAuthCallbackTest : InstrumentationTestCase() {
         val store = SourceCredentialStore(context)
         val source = source()
         val database = CatalogDatabase.get(context)
+        val originalOffline = database.setting("offline")
         val calls = java.util.concurrent.atomic.AtomicInteger()
         val manager = OAuthManager(store, { _, _, _ -> calls.incrementAndGet(); response() })
         database.putSource(source)
@@ -161,7 +163,6 @@ class PendingOAuthCallbackTest : InstrumentationTestCase() {
         val monitor = instrumentation.addMonitor(ComposeActivity::class.java.name, null, false)
         var activity = instrumentation.startActivitySync(Intent(context, ComposeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as ComposeActivity
         val serviceField = ComposeActivity::class.java.getDeclaredField("service").apply { isAccessible = true }
-        val stateField = FlasherService::class.java.getDeclaredField("state").apply { isAccessible = true }
         val oauthField = FlasherService::class.java.getDeclaredField("oauth").apply { isAccessible = true }
         // Retain Service as a real running library task would while Activity unbinds on rotation.
         val connection = object : android.content.ServiceConnection {
@@ -182,32 +183,38 @@ class PendingOAuthCallbackTest : InstrumentationTestCase() {
             original = oauthField.get(service)
             oauthField.set(service, manager)
             val uri = callback(manager.begin(source))
-            instrumentation.runOnMainSync {
-                stateField.set(service, service.state.copy(busy = true, offline = false))
-                instrumentation.callActivityOnNewIntent(activity, Intent(Intent.ACTION_VIEW, uri))
+            // Hold the worker on the test thread. Drain any posted startup completion
+            // before queuing a real library operation that cannot finish during rotation.
+            CatalogOperations.lock.withLock {
+                database.setting("offline", "false")
+                instrumentation.waitForIdleSync()
+                instrumentation.runOnMainSync {
+                    service.setSourceColor(source.id, null)
+                    assertTrue(service.state.busy)
+                    instrumentation.callActivityOnNewIntent(activity, Intent(Intent.ACTION_VIEW, uri))
+                }
+                assertEquals(0, calls.get())
+                assertNotNull(store.readOpaque("_oauth_callback"))
+                instrumentation.runOnMainSync {
+                    val saved = android.os.Bundle()
+                    instrumentation.callActivityOnSaveInstanceState(activity, saved)
+                    val parcel = android.os.Parcel.obtain()
+                    try {
+                        parcel.writeBundle(saved)
+                        assertFalse(parcel.marshall().toString(Charsets.UTF_16LE).contains("private-callback-code"))
+                    } finally { parcel.recycle() }
+                }
+                val previous = activity
+                instrumentation.runOnMainSync { activity.recreate() }
+                waitUntil { monitor.lastActivity != null && monitor.lastActivity !== previous }
+                activity = monitor.lastActivity as ComposeActivity
+                waitUntil { serviceField.get(activity) === service }
+                instrumentation.waitForIdleSync()
+                assertTrue(service.state.busy)
+                assertEquals(0, calls.get())
+                assertNotNull(store.readOpaque("_oauth_callback"))
             }
-            assertEquals(0, calls.get())
-            assertNotNull(store.readOpaque("_oauth_callback"))
-            instrumentation.runOnMainSync {
-                val saved = android.os.Bundle()
-                instrumentation.callActivityOnSaveInstanceState(activity, saved)
-                val parcel = android.os.Parcel.obtain()
-                try {
-                    parcel.writeBundle(saved)
-                    assertFalse(parcel.marshall().toString(Charsets.UTF_16LE).contains("private-callback-code"))
-                } finally { parcel.recycle() }
-            }
-            val previous = activity
-            instrumentation.runOnMainSync { activity.recreate() }
-            waitUntil { monitor.lastActivity != null && monitor.lastActivity !== previous }
-            activity = monitor.lastActivity as ComposeActivity
-            waitUntil { serviceField.get(activity) != null }
-            assertEquals(0, calls.get())
-            instrumentation.runOnMainSync {
-                stateField.set(service, service.state.copy(busy = false))
-                // Exercise Activity's production dispatch -> Service.libraryTask -> OAuthManager.finish.
-                ComposeActivity::class.java.getDeclaredMethod("dispatchOAuthCallback").apply { isAccessible = true }.invoke(activity)
-            }
+            // Normal completion notifies the recreated Activity, which must dispatch exactly once.
             waitUntil { !service.state.busy && calls.get() == 1 }
             instrumentation.runOnMainSync { instrumentation.callActivityOnNewIntent(activity, Intent(Intent.ACTION_VIEW, uri)) }
             assertEquals(1, calls.get())
@@ -216,14 +223,12 @@ class PendingOAuthCallbackTest : InstrumentationTestCase() {
             assertFalse(service.state.logs.toString().contains("private-token"))
         } finally {
             instrumentation.runOnMainSync {
-                if (service != null) {
-                    stateField.set(service, service.state.copy(busy = false))
-                    if (original != null) oauthField.set(service, original)
-                }
+                if (service != null && original != null) oauthField.set(service, original)
                 activity.finish()
             }
             context.unbindService(connection)
             instrumentation.removeMonitor(monitor)
+            database.setting("offline", originalOffline)
             store.remove(source.id); store.remove("_oauth_pending"); store.remove("_oauth_callback")
             database.writableDatabase.delete("sources", "id=?", arrayOf(source.id))
         }

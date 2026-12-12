@@ -117,6 +117,10 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
             OpenBackupArchive.read(archive.inputStream(), FirmwareIdentity("SMK-37 Pro", "8000001"), "pinned-test-build")
         }
         val empty = SimulatedLink(link.endpoint, image.identity.toString(), null, "test-unit", "empty-bank")
+        assertThrows(IllegalStateException::class.java) {
+            val changed = Dx7Bank.parseSyx(imported.getValue("DX7-A.syx")).syx(1)
+            SmkOpenFiles(empty).restoreFiles(imported + ("DX7-A.syx" to changed))
+        }
         SmkOpenFiles(empty).restoreFiles(imported)
         val readback = SmkOpenFiles(empty).backupFiles()
         for ((name, bytes) in files) assertArrayEquals(bytes, readback.getValue(name))

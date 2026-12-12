@@ -1,0 +1,45 @@
+{
+  "felucca": {
+    "filename": "felucca-1.8.5.fwsc",
+    "url": "https://api.github.com/repos/hugelton/Felucca/releases/assets/865881207",
+    "sha256": "c4d82ec1a7f9fc2bfac3becaae0c871144d9143a7b79659bfce7fd8e7e95688f",
+    "product": "FM-1_918"
+  },
+  "sloop": {
+    "filename": "sloop-2.8.5.fwsc",
+    "url": "https://api.github.com/repos/isod89/sloop-fm1/releases/assets/707958195",
+    "sha256": "b0446effb840740a3aa5c386ce004e79334e4f833d48d82a9eb5edbfde92ae67",
+    "product": "FM-1_900"
+  },
+  "obervave": {
+    "filename": "obervave-3.9.fwsc",
+    "url": "https://thefirmwarehub.com/fw/obervave-3.9.fwsc",
+    "sha256": "d07834a07f5c225b4ce804d11d8d5ab69ecdfe795fabbbcee74297b417243b3d",
+    "product": "FM-1_9539"
+  },
+  "sillage": {
+    "filename": "sillage-3.9.1.fwsc",
+    "url": "https://api.github.com/repos/lelacnoir-lab/Sillage/releases/assets/851320913",
+    "sha256": "c79d4af9488776caedbfe8baee9fae48deafab9de9e4b00d123bc3aa175dc840",
+    "product": "FM-1_946391"
+  },
+  "infekt": {
+    "filename": "infekt-1.26.0.fwsc",
+    "url": "https://thefirmwarehub.com/fw/infekt-1.26.0-multi-ble.fwsc",
+    "sha256": "ddd534c3d1420aff93e3b83cc39561b5495b89df0118d5171698117986e1e4ed",
+    "product": "FM-1_49012600"
+  },
+  "baudgirl-fm1-va": {
+    "filename": "baudgirl-fm1-va-102.fwsc",
+    "url": "https://baudgirl.com/fm1/firmware/FM-1+VA-102.fwsc",
+    "sha256": "7b169a69b30570581d0ebc7b44851e3e08898d2956ade155363bcf18fac5c348",
+    "product": "FM-1_102",
+    "refusal": "PRCT outside flash.bin"
+  },
+  "v16": {
+    "filename": "FM-1-016.fwsc",
+    "product": "FM-1_016",
+    "url": "https://yms-file-store.oss-cn-hongkong.aliyuncs.com/software/firmware/FM-1.fwsc",
+    "sha256": "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5"
+  }
+}

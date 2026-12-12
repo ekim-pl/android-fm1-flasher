@@ -68,6 +68,10 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     private var restoreOpenBackup = false
     private var openBackupTarget: String? = null
     private var openBackupUri: Uri? = null
+    private var romFile: AppAction? = null
+    private var romFileUri: Uri? = null
+    private var linuxExportUri: Uri? = null
+    private var linuxExport: String? = null
     private var importFirmwareUri: Uri? = null
     private var importBackupUris: List<Uri> = emptyList()
     private var logRevision = -1L
@@ -89,10 +93,10 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     private fun port(device: UsbMidi) = AppPort("${device.info.id}:${device.usb.deviceName}:${device.generation}", device.label)
     override fun attachBaseContext(base: Context) { super.attachBaseContext(AppLanguage.wrap(base)) }
     private val observer: (UiState) -> Unit = { next ->
-        state.value = state.value.copy(sourceColors = next.sourceColors, analyticsAvailable = AndroidAnalytics.get(this).available, analyticsPreference = AndroidAnalytics.get(this).preference, undoAvailable = next.undoAvailable, fleetAvailable = true, fleet = next.fleet, jobs = next.jobs,
+        state.value = state.value.copy(bankProgress = next.bankProgress, banks = next.banks, sourceColors = next.sourceColors, analyticsAvailable = AndroidAnalytics.get(this).available, analyticsPreference = AndroidAnalytics.get(this).preference, undoAvailable = next.undoAvailable, fleetAvailable = true, fleet = next.fleet, jobs = next.jobs,
             historyRetentionMillis = service?.historyRetentionMillis, queueRunning = next.queueRunning, queueStopping = next.queueStopping, catalog = next.catalog, downloads = next.downloads, favorites = next.favorites,
             defaultSourceRefreshHours = BuildConfig.DEFAULT_SOURCE_REFRESH_HOURS, offline = next.offline, backgroundSync = next.backgroundSync, backgroundAvailable = true, busy = next.busy, flashing = next.flashing, experimental = next.experimental,
-            ports = next.devices.map(::port), target = next.target?.let(::port), identity = next.identity, chip = next.chip, chipDetection = next.chipDetection, diagnostics = next.diagnostics, tools = next.tools,
+            ports = next.devices.map(::port), target = next.target?.let(::port), identity = next.identity, chip = next.chip, diagnostics = next.diagnostics, tools = next.tools,
             ready = next.ready, awaitingPort = next.awaitingPort, candidates = next.reconnectCandidates.map(::port),
             progress = next.progress, status = next.status, logs = next.logs, usbRecovery = true, firmwareImportAvailable = true,
             backups = next.recoveryBackups.map { BackupRow(it.id, listOfNotNull(it.id, it.firmware?.toString(),
@@ -106,6 +110,8 @@ class ComposeActivity : ComponentActivity(), AppBackend {
                 automaticPermission = target.endpoint; withPermission(target.usb) {}
             }
         }
+        dispatchBankDocument()
+        dispatchRomDocuments()
         dispatchBackupExport()
         dispatchBackupImport()
         dispatchFirmwareImport()
@@ -142,6 +148,9 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        bankId = savedInstanceState?.getString("dxId").orEmpty()
+        bankCode = savedInstanceState?.getInt("dxCode") ?: 0
+        bankUri = savedInstanceState?.getString("dxUri")?.let(Uri::parse)
         captureOAuthCallback(intent)
         AndroidOperationLogger.get(this).execute { log ->
             val days = log.retentionDays()
@@ -151,6 +160,13 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         restoreOpenBackup = savedInstanceState?.getBoolean("restoreOpenBackup") ?: false
         openBackupTarget = savedInstanceState?.getString("openBackupTarget")
         openBackupUri = savedInstanceState?.getString("openBackupUri")?.let(Uri::parse)
+        romFileUri = savedInstanceState?.getString("romFileUri")?.let(Uri::parse)
+        linuxExportUri = savedInstanceState?.getString("linuxExportUri")?.let(Uri::parse)
+        linuxExport = savedInstanceState?.getString("linuxExport")
+        romFile = savedInstanceState?.getString("romOp")?.let { op ->
+            AppAction(AppActionKind.ROM_FILE, value = op, romPort = savedInstanceState.getString("romPort"),
+                board = savedInstanceState.getString("romBoard")?.let(RomBoard::valueOf))
+        }
         importFirmwareUri = savedInstanceState?.getString("importFirmwareUri")?.let(Uri::parse)
         importBackupUris = savedInstanceState?.getStringArrayList("importBackupUris")?.map(Uri::parse).orEmpty()
         exportBackupId = savedInstanceState?.getString("exportBackupId")
@@ -215,9 +231,18 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         outState.putBoolean("restoreOpenBackup", restoreOpenBackup)
         outState.putString("openBackupTarget", openBackupTarget)
         outState.putString("openBackupUri", openBackupUri?.toString())
+        outState.putString("romFileUri", romFileUri?.toString())
+        outState.putString("linuxExportUri", linuxExportUri?.toString())
+        outState.putString("linuxExport", linuxExport)
+        outState.putString("romOp", romFile?.value)
+        outState.putString("romPort", romFile?.romPort)
+        outState.putString("romBoard", romFile?.board?.name)
         outState.putString("importFirmwareUri", importFirmwareUri?.toString())
         outState.putStringArrayList("importBackupUris", ArrayList(importBackupUris.map(Uri::toString)))
         outState.putString("exportBackupId", exportBackupId); outState.putString("exportBackupUri", exportBackupUri?.toString())
+        outState.putString("dxId", bankId)
+        outState.putInt("dxCode", bankCode)
+        outState.putString("dxUri", bankUri?.toString())
         super.onSaveInstanceState(outState)
     }
     override fun saveBrowse(filters: BrowseFilters) {
@@ -394,6 +419,15 @@ class ComposeActivity : ComponentActivity(), AppBackend {
                 else withPermission(target.usb) { if (!active.state.busy && active.state.experimental && !active.monitor.running) { active.monitor.selected.add(target.key); refreshLogger() } }
             }
             AppActionKind.LOGGER_EXPORT -> if (next.experimental) startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain").putExtra(Intent.EXTRA_TITLE, "midi-log-${System.currentTimeMillis()}.txt"), 41)
+            AppActionKind.EXPORT_LINUX -> if (!next.busy) {
+                linuxExport = action.id
+                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 67)
+            }
+            AppActionKind.ROM_FILE -> if (!next.busy && next.experimental) {
+                service?.invalidateToolPlan()
+                romFile = action
+                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 66)
+            }
             AppActionKind.IMPORT_FIRMWARE -> if (!next.busy) startActivityForResult(
                 Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 64)
             AppActionKind.TOOLS_OPEN_EXPORT, AppActionKind.TOOLS_OPEN_IMPORT -> if (!next.busy && next.identity?.isSmkOpen == true &&
@@ -410,10 +444,6 @@ class ComposeActivity : ComponentActivity(), AppBackend {
                 Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 63)
             AppActionKind.TOOLS_READ, AppActionKind.TOOLS_PREPARE, AppActionKind.TOOLS_WRITE,
             AppActionKind.TOOLS_MIDI_INFO, AppActionKind.TOOLS_MIDI_BACKUP -> startTools(action)
-            AppActionKind.DETECT -> if (next.experimental && !next.busy) {
-                val devices = getSystemService(UsbManager::class.java).deviceList.values.filter(ChipDetector::supports)
-                if (devices.size != 1) showFailure(msg(R.string.detect_chip_help)) else withPermission(devices.single()) { active.detectChip(devices.single()) }
-            }
             AppActionKind.RECOVERY_ENTER -> next.target?.takeIf { port(it).id == action.id && !next.busy && next.experimental }?.let { target -> withPermission(target.usb) { if (active.state.target?.endpoint == target.endpoint) active.enterDownloadMode() } }
             AppActionKind.RECOVERY_BACKUP, AppActionKind.RECOVERY_PREPARE, AppActionKind.RECOVERY_WRITE -> startRecovery(action)
             AppActionKind.RECOVERY_EXPORT -> if (!next.busy && next.recoveryBackups.any { it.id == action.id }) {
@@ -481,17 +511,32 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         val active = service ?: return
         val midiMode = action.kind in listOf(AppActionKind.TOOLS_MIDI_INFO, AppActionKind.TOOLS_MIDI_BACKUP)
         if (active.state.busy || (!midiMode && !active.state.experimental)) return
-        val device = if (midiMode) active.state.target?.usb else
-            getSystemService(UsbManager::class.java).deviceList.values.filter(ChipDetector::supports).singleOrNull()
-        if (device == null) { showFailure(msg("tools_connect")); return }
-        val sourceBackup = action.id.takeIf { action.kind == AppActionKind.TOOLS_PREPARE && it.isNotEmpty() }
-            ?: active.state.tools?.backupId
-        withPermission(device) {
-            if (!active.state.busy && (midiMode || active.state.experimental)) foreground(Intent(this, FlasherService::class.java).setAction(action.kind.name)
-                .putExtra("deviceName", device.deviceName).putExtra("deviceId", device.deviceId)
-                .putExtra("operation", action.value).putExtra("token", action.id).putExtra("sourceBackup", sourceBackup))
+        val rom = getSystemService(UsbManager::class.java).deviceList.values.filter(ChipDetector::supports)
+        fun begin(device: UsbDevice) {
+            withPermission(device) {
+                if (!active.state.busy && (midiMode || active.state.experimental)) {
+                    foreground(Intent(this, FlasherService::class.java).setAction(action.kind.name)
+                        .putExtra("deviceName", device.deviceName).putExtra("deviceId", device.deviceId)
+                        .putExtra("operation", action.value).putExtra("token", action.id).putExtra("sourceBackup", action.id)
+                        .putExtra("packageKey", action.id).putExtra("packageHash", action.confirmedHash)
+                        .putExtra("board", action.board?.name).putExtra("bootUri", action.bootUri))
+                }
+            }
+        }
+        when {
+            midiMode -> active.state.target?.usb?.let(::begin) ?: showFailure(msg("tools_connect"))
+            rom.size == 1 && action.romPort == null -> begin(rom.single())
+            rom.isNotEmpty() || action.kind == AppActionKind.TOOLS_WRITE -> showFailure(msg("tools_connect"))
+            else -> {
+                val target = active.state.devices.singleOrNull { port(it).id == action.romPort }
+                if (target == null) { showFailure(msg("tools_connect")); return }
+                withPermission(target.usb) {
+                    active.switchToRom(target) { if (!isDestroyed && service === active) begin(it) }
+                }
+            }
         }
     }
+
     private fun dispatchOpenBackup() {
         val active = service ?: return
         val uri = openBackupUri ?: return
@@ -503,6 +548,28 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         val target = active.state.target?.takeIf { port(it).id == targetId }
         if (target == null) showFailure(msg("usb_port_gone"))
         else withPermission(target.usb) { active.transferOpenBackup(target.endpoint, uri, restore) }
+    }
+
+    private fun dispatchRomDocuments() {
+        val active = service ?: return
+        if (active.state.busy) return
+        val tree = linuxExportUri
+        val id = linuxExport
+        if (tree != null && id != null) {
+            linuxExport = null
+            linuxExportUri = null
+            active.exportLinux(id, tree)
+            return
+        }
+        val uri = romFileUri ?: return
+        val action = romFile ?: return
+        romFile = null
+        romFileUri = null
+        val prepare = action.copy(kind = AppActionKind.TOOLS_PREPARE)
+        if (action.value == FlashOperation.MBOOT_3.name) startTools(prepare.copy(bootUri = uri.toString()))
+        else active.importFirmware(uri) { entry ->
+            if (!isDestroyed && service === active) startTools(prepare.copy(id = entry.key, confirmedHash = entry.sha256))
+        }
     }
 
     private fun dispatchFirmwareImport() {
@@ -547,8 +614,66 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         exportBackupId = null; exportBackupUri = null; active.exportRecovery(id, uri)
     }
     @Deprecated("Platform document picker API")
+    private var bankId = ""
+    private var bankCode = 0
+    private var bankUri: Uri? = null
+    private val documents = listOf(BankOp.SYX, BankOp.PACKED, BankOp.ZIP, BankOp.EXPORT, BankOp.EXPORT_SET)
+
+    override fun bank(action: BankAction) {
+        if (action.op == BankOp.RECEIVE || action.op == BankOp.PLAN) {
+            val owner = service ?: return
+            val target = owner.state.devices.singleOrNull() ?: return
+            if (!action.targets(target.endpoint)) {
+                showFailure(msg(R.string.dx_port))
+                return
+            }
+            withPermission(target.usb) {
+                if (owner.state.devices.singleOrNull()?.endpoint == target.endpoint) owner.bank(action)
+            }
+            return
+        }
+        if (action.op !in documents) {
+            service?.bank(action)
+            return
+        }
+        bankId = action.id
+        bankCode = documents.indexOf(action.op) + 71
+        val export = bankCode >= 74
+        val intent = Intent(if (export) Intent.ACTION_CREATE_DOCUMENT else Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+        intent.type = if (!export) "*/*" else if (bankCode == 74) "application/octet-stream" else "application/zip"
+        if (export) intent.putExtra(Intent.EXTRA_TITLE, if (bankCode == 74) "DX7.syx" else "DX7-ABCD.zip")
+        try { startActivityForResult(intent, bankCode) }
+        catch (_: ActivityNotFoundException) { showFailure(msg(R.string.dx_error)) }
+    }
+
+    private fun dispatchBankDocument() {
+        val uri = bankUri ?: return
+        val owner = service ?: return
+        if (!state.value.initialized || owner.state.busy) return
+        val op = documents.getOrNull(bankCode - 71) ?: return
+        bankUri = null
+        owner.bank(BankAction(op, bankId, uri.lastPathSegment.orEmpty().substringAfterLast('/')), uri)
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode in 71..75) {
+            bankCode = requestCode
+            bankUri = if (resultCode == RESULT_OK) data?.data else null
+            dispatchBankDocument()
+            return
+        }
+        if (requestCode == 67) {
+            linuxExportUri = if (resultCode == RESULT_OK) data?.data else null
+            if (linuxExportUri == null) linuxExport = null
+            dispatchRomDocuments()
+        }
+        if (requestCode == 66) {
+            romFileUri = if (resultCode == RESULT_OK) data?.data else null
+            if (romFileUri == null) romFile = null
+            dispatchRomDocuments()
+        }
         if (requestCode == 65) {
             openBackupUri = if (resultCode == RESULT_OK) data?.data else null
             if (openBackupUri == null) openBackupTarget = null

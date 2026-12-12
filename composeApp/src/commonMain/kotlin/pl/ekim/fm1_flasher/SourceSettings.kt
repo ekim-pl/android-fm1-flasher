@@ -28,6 +28,25 @@ internal fun SourceSettings(state: AppSnapshot, language: String, backend: AppBa
             SourceEditor(state, language, backend, editor, { id -> adding = false; editorId = id }) { adding = false; editorId = null }
         }
     } else SettingsPage(text("catalog_sources"), text("back"), close, listScroll, state.busy, resolveCoreText(state.status, language)) {
+        state.banks?.let { banks ->
+            SettingsCard(text("dx_banks")) {
+                var url by remember { mutableStateOf("") }
+                Text(text("dx_help"))
+                OutlinedTextField(url, { url = it.trim().take(2048) }, label = { Text("HTTPS · JSON") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
+                OutlinedButton({ backend.bank(BankAction(BankOp.REFRESH_SOURCE, url)) },
+                    enabled = !state.busy && !state.offline && url.startsWith("https://")) { Text(text("dx_add")) }
+                banks.sources.forEach { address ->
+                    Text(address)
+                    FlowRow {
+                        TextButton({ backend.bank(BankAction(BankOp.REFRESH_SOURCE, address)) },
+                            enabled = !state.busy && !state.offline) { Text(text("dx_sync")) }
+                        TextButton({ backend.bank(BankAction(BankOp.REMOVE_SOURCE, address)) },
+                            enabled = !state.busy) { Text(text("dx_remove")) }
+                    }
+                }
+            }
+        }
         Text(text(if (state.sourceManagementAvailable) "sources_help" else "source_color_help"))
         if (state.backgroundAvailable) SettingsCard(text("sources_background")) {
             SettingSwitch(text("sources_background"), state.backgroundSync, !state.busy) { send(AppActionKind.BACKGROUND_SYNC, it.toString()) }

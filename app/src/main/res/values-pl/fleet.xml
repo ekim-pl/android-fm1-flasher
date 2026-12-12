@@ -58,13 +58,13 @@
     <string name="fleet_continuity_lost">Odłączył się inny instrument. Utracono ciągłość sesji huba; kolejny zapis nie rozpocznie się. Sprawdź urządzenia i utwórz plan ponownie.</string>
     <string name="fleet_serial_changed">Numer seryjny powracającego urządzenia jest sprzeczny z wybranym instrumentem. Operację zatrzymano.</string>
     <string name="fleet_ports_ambiguous">To urządzenie USB udostępnia wiele par portów MIDI. Zapis jest zablokowany do czasu rozpoznania właściwej pary.</string>
-    <string name="device_tools">Tryby i kość pamięci</string>
+    <string name="device_tools">Narzędzia instrumentu</string>
     <string name="device_tools_help">Odczytaj FM-1 przez MIDI lub wykryj kość pamięci w trybie USB download.</string>
     <string name="mode_midi">Połączenie MIDI</string>
     <string name="mode_download">Tryb USB download</string>
     <string name="mode_download_help">Przełącz podłączony instrument z MIDI w tryb USB download. Spowoduje to rozłączenie MIDI.</string>
     <string name="chip_result_title">Wykryto kość pamięci</string>
-    <string name="tools_open">Tryby / kość</string>
+    <string name="tools_open">Narzędzia instrumentu</string>
     <string name="mode_current">Bieżące urządzenie MIDI: %1$s</string>
     <string name="operation_log_title">Log operacji</string>
     <string name="operation_log_help">Aplikacja zapisuje lokalnie operacje i błędy (pliki dzienne, domyślnie siedem dni; do 256 KiB dziennie i 10 MiB łącznie). Wyeksportuj log przy zgłaszaniu problemu. Log nie jest automatycznie wysyłany.</string>

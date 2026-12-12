@@ -143,7 +143,7 @@ object Protocol {
 }
 
 /** Android may deliver half a SysEx, several messages, or MIDI clock inside a SysEx. */
-class SysExAssembler(private val emit: (ByteArray) -> Unit) {
+class SysExAssembler(private val dx7: Boolean = false, private val emit: (ByteArray) -> Unit) {
     private val frame = ByteAccumulator()
     private var collecting = false
 
@@ -162,7 +162,11 @@ class SysExAssembler(private val emit: (ByteArray) -> Unit) {
                 }
                 value >= 0x80 -> { collecting = false; frame.reset() }
                 collecting -> {
-                    check(frame.size() < 1024) { failed(msg("sysex_too_long")) }
+                    if (frame.size() >= (if (dx7) Dx7Bank.SIZE - 1 else 1024)) {
+                        collecting = false
+                        frame.reset()
+                        failed(msg("sysex_too_long"))
+                    }
                     frame.write(value)
                 }
             }

@@ -12,69 +12,35 @@ import androidx.compose.ui.unit.dp
 
 @Composable internal fun DeviceToolsScreen(
     state: AppSnapshot, language: String, send: (AppAction) -> Unit,
-    confirm: (AppAction, AppText) -> Unit, recovery: () -> Unit, midiTools: () -> Unit,
+    recovery: () -> Unit, midiTools: () -> Unit, logs: () -> Unit,
 ) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
-    val target = state.target
-    val identity = state.identity
-    val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(t("device_tools"), Modifier.semantics { heading() }, style = typography.headlineMedium)
-                Text(t("tools_rom_help"), style = typography.bodyMedium, color = colors.onSurfaceVariant)
+                Text(t("tools_rom_help"), style = typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (state.usbRecovery) item {
-            OutlinedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(t("mode_download"), Modifier.semantics { heading() }, style = typography.titleLarge)
-                    if (state.experimental) {
-                        Text(t("mode_download_help"), style = typography.bodyMedium, color = colors.onSurfaceVariant)
-                        val canEnter = target != null && identity?.instrumentModel != null && identity.isLoader == false
-                        if (!canEnter) {
-                            Text(t("mode_enter_requirement"), style = typography.bodySmall, color = colors.onSurfaceVariant)
-                        } else {
-                            Text(t("mode_current", target?.label.orEmpty()), style = typography.bodyMedium)
-                        }
-                        OutlinedButton(
-                            { confirm(AppAction(AppActionKind.RECOVERY_ENTER, target?.id.orEmpty()), msg("recovery_enter_confirm", target?.label.orEmpty())) },
-                            enabled = !state.busy && canEnter,
-                        ) { Text(t("recovery_enter")) }
-                        HorizontalDivider()
-                        Text(t("detect_chip_help"), style = typography.bodyMedium, color = colors.onSurfaceVariant)
-                        FilledTonalButton({ send(AppAction(AppActionKind.DETECT)) }, enabled = !state.busy) {
-                            Text(t("detect_chip"))
-                        }
-                        state.chipDetection?.let {
-                            Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-                                color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
-                                Text(resolveCoreText(it, language), Modifier.padding(12.dp), style = typography.bodyMedium)
-                            }
-                        }
-                    } else {
-                        Text(t("experimental_disabled"), style = typography.bodyMedium, color = colors.onSurfaceVariant)
-                    }
-                }
-            }
-        }
+        if (state.usbRecovery && !state.experimental) item { Text(t("experimental_disabled")) }
         if (state.experimental && state.usbRecovery) item {
             OutlinedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp)) { MflasherTools(state, language, send, confirm) }
+                Column(Modifier.padding(18.dp)) { MflasherTools(state, language, send) }
             }
         }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(recovery, enabled = !state.busy) { Text(t("recovery_title")) }
                 TextButton(midiTools) { Text(t("device_midi_tools")) }
+                TextButton(logs) { Text(t("connection_log")) }
             }
         }
     }
 }
 
 @Composable internal fun MidiDeviceToolsScreen(
-    state: AppSnapshot, language: String, send: (AppAction) -> Unit, back: () -> Unit, logs: () -> Unit, romTools: () -> Unit,
+    state: AppSnapshot, language: String, send: (AppAction) -> Unit, back: () -> Unit, logs: () -> Unit, romTools: () -> Unit, banks: (String?) -> Unit = {},
 ) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     var selected by rememberSaveable { mutableStateOf("") }
@@ -86,6 +52,7 @@ import androidx.compose.ui.unit.dp
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             TextButton(back) { Text(t("back")) }
+            if (state.banks != null) TextButton({ banks(port?.id) }) { Text(t("dx_banks")) }
             Text(t("device_midi_tools"), Modifier.semantics { heading() }, style = typography.headlineMedium)
         }
         item {

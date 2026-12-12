@@ -54,19 +54,26 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
         return saved
     }
 
-    fun importFirmware(raw: ByteArray, catalog: Catalog?): LocalPackage {
-        val image = FirmwarePackage.inspect(raw)
+    fun importFirmware(raw: ByteArray, catalog: Catalog?, rom: Boolean = false, filename: String? = null): LocalPackage {
+        val image = if (rom) FirmwarePackage.parseRom(raw) else FirmwarePackage.inspect(raw)
         val product = image.identity.toString()
-        val local = CatalogEntry(id = image.sha256, name = product, author = "", description = "",
+        val local = CatalogEntry(id = image.sha256, name = filename?.take(120)?.takeIf { it.isNotBlank() } ?: product, author = "", description = "",
             version = image.identity.version, repo = "", tag = null, assetId = null, sha256 = image.sha256,
             product = product, chip = "unknown", beta = false, sourceId = CatalogSource.LOCAL)
         val official = if (image.identity.instrumentModel == InstrumentModel.FM1) null else
             officialSmkCatalogEntries().singleOrNull { it.product == product && it.sha256 == image.sha256 }
-                ?: failed(msg("install_transition_unsupported"))
+                ?: if (rom) null else failed(msg("install_transition_unsupported"))
         val saved = (database?.downloaded() ?: list()).map { it.entry }
         val known = catalog?.knownEntries.orEmpty().filter { it.sha256 == image.sha256 }
         val declarations = known + saved.filter { prior ->
             prior.sha256 == image.sha256 && known.none { it.key == prior.key }
+        }
+        val chips = declarations.map { it.chip } + catalog?.sources.orEmpty().mapNotNull { it.packageChips[image.sha256] }
+        val conflict = declarations.any { it.product != product || it.chip == "unsupported" } ||
+            chips.filter { it in setOf("old", "new") }.distinct().size > 1
+        if (rom && conflict) {
+            check(declarations.none { catalog?.removed(it) == true }) { failed(msg(R.string.firmware_removed)) }
+            return persist(local, raw, System.currentTimeMillis())
         }
         check(declarations.all { it.product == product }) { failed(msg(R.string.source_conflict)) }
         val candidates = known.ifEmpty { declarations }
@@ -80,7 +87,7 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
         return persist(entry, raw, System.currentTimeMillis())
     }
 
-    fun load(id: String, catalog: Catalog?): Pair<LocalPackage, FirmwarePackage> {
+    private fun record(id: String): LocalPackage {
         val saved = if (database != null) {
             database.downloaded().singleOrNull { it.entry.key == id } ?: failed(msg(R.string.local_file_invalid))
         } else {
@@ -88,6 +95,11 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
             readRecord(recordFile(id).takeIf { it.isFile } ?: recordFile(id.substringAfter('/')))
         }
         check(saved.entry.key == id || (database == null && saved.entry.id == id)) { failed(msg(R.string.local_record_mismatch)) }
+        return saved
+    }
+
+    fun load(id: String, catalog: Catalog?): Pair<LocalPackage, FirmwarePackage> {
+        val saved = record(id)
         val effective = localFlashEntry(saved.entry, catalog)
         val file = packageFile(saved.entry)
         check(file.isFile && file.length() == saved.bytes && file.length() <= FirmwarePackage.MAX_SIZE) { failed(msg(R.string.local_file_invalid)) }
@@ -102,9 +114,40 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
         return image
     }
 
-    fun removalBackup(id: String): Pair<CatalogEntry, ByteArray> {
-        val entry = load(id, null).first.entry
-        return entry to packageFile(entry).readBytes()
+    fun restoreRemoved(entry: CatalogEntry, raw: ByteArray) {
+        FirmwarePackage.parseRom(raw, entry.sha256, entry.product)
+        persist(entry, raw, System.currentTimeMillis())
+    }
+
+    fun romEntry(id: String, catalog: Catalog?): CatalogEntry {
+        val (entry, _) = readRom(id)
+        checkWithdrawal(entry, catalog)
+        return entry
+    }
+
+    fun romInput(selected: CatalogEntry, catalog: Catalog?): ByteArray {
+        val (entry, raw) = readRom(selected.key)
+        check(entry.sha256 == selected.sha256 && entry.product == selected.product) { "ROM • selected package changed" }
+        checkWithdrawal(entry, catalog)
+        return raw
+    }
+
+    private fun checkWithdrawal(entry: CatalogEntry, catalog: Catalog?) {
+        check(catalog?.removed(entry) != true && catalog?.knownEntries.orEmpty().none {
+            it.sha256 == entry.sha256 && catalog?.removed(it) == true
+        }) { failed(msg(R.string.firmware_removed)) }
+    }
+
+    fun removalBackup(id: String) = readRom(id)
+
+    private fun readRom(id: String): Pair<CatalogEntry, ByteArray> {
+        val saved = record(id)
+        val entry = saved.entry
+        val file = packageFile(entry)
+        check(file.length() == saved.bytes && saved.bytes in 960..FirmwarePackage.MAX_SIZE.toLong()) { failed(msg(R.string.local_file_invalid)) }
+        val raw = file.readBytes()
+        FirmwarePackage.parseRom(raw, entry.sha256, entry.product)
+        return entry to raw
     }
 
     fun remove(id: String) {
@@ -215,7 +258,7 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
                 (0 until kinds.length()).map { kinds.getString(it) }.toSet(), json.optString("date"), optional("cardUrl"),
                 json.optString("sourceId", CatalogSource.HUB), optional("site"), json.optString("originalJson"))
             require(entry.id.length in 1..256 && (entry.repo.isEmpty() || CatalogParser.validRepo(entry.repo)) &&
-                Regex("[0-9a-f]{64}").matches(entry.sha256) && (allowUnsupported || FirmwareIdentity.fromProduct(entry.product) != null)) { invalid(msg(R.string.package_metadata_invalid)) }
+                Regex("[0-9a-f]{64}").matches(entry.sha256) && (allowUnsupported || FirmwarePackage.romIdentity(entry.product) != null)) { invalid(msg(R.string.package_metadata_invalid)) }
             return entry
         }
     }

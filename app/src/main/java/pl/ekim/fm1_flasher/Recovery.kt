@@ -151,7 +151,7 @@ internal class RecoveryOperations(
 }
 
 /** Backups survive process death; verified bytes and metadata are synced before a plan can be used. */
-class RecoveryStore(private val root: File) {
+class RecoveryStore(private val root: File, private val available: (File) -> Long = { it.usableSpace }) {
     private fun directory(id: String): File {
         require(Regex("[0-9a-f-]{36}").matches(id))
         return File(root, id)
@@ -167,7 +167,9 @@ class RecoveryStore(private val root: File) {
             if (dataOnly) "" else FirmwarePackage.sha256(bytes.copyOfRange(0, Recovery.START)),
             diagnostics ?: DeviceDiagnostics(flashId, chipKey, Recovery.FLASH_SIZE), verified, dataOnly, firmware)
         val dir = directory(backup.id)
-        check(dir.mkdirs())
+        check(root.isDirectory || root.mkdirs()) { "Backup • cannot create storage" }
+        check(available(root) >= bytes.size + 65536L) { "Backup • insufficient free space" }
+        check(dir.mkdir()) { "Backup • cannot create directory" }
         durable(File(dir, backup.imageName), bytes)
         val metadata = JSONObject().put("id", backup.id).put("sha256", backup.sha256)
             .put("flashId", flashId).put("chipKey", chipKey).put("bootHash", backup.bootHash)
@@ -175,8 +177,10 @@ class RecoveryStore(private val root: File) {
             .put("uid", backup.diagnostics.uid).put("loader", backup.diagnostics.loader)
             .put("transport", backup.diagnostics.transport).put("verified", verified)
             .put("reportedFirmware", firmware?.toString())
+            .put("mbootKind", diagnostics?.mbootKind?.name).put("mbootFlags", diagnostics?.mbootFlags ?: 0)
         durable(File(dir, "backup.json.pending"), metadata.toString(2).toByteArray())
         check(File(dir, "backup.json.pending").renameTo(File(dir, "backup.json")))
+        check(list().singleOrNull { it.id == backup.id } == backup) { "Backup • manifest read-back failed" }
         load(backup)
         // Persist directory entries too, before any destructive plan can use the backup.
         for (directory in listOf(dir, root)) {
@@ -197,7 +201,9 @@ class RecoveryStore(private val root: File) {
             RecoveryBackup(dir.name, meta.getString("sha256"), meta.getLong("flashId"), meta.getInt("chipKey"), meta.getString("bootHash"),
                 DeviceDiagnostics(meta.getLong("flashId"), meta.getInt("chipKey"), Recovery.FLASH_SIZE,
                     meta.optString("uid").takeIf { it.matches(Regex("[0-9a-f]{16}")) && it != "0000000000000000" && it != "ffffffffffffffff" },
-                    meta.optString("loader").takeIf { it.isNotBlank() }, meta.optString("transport", "ROM")), meta.optBoolean("verified", true), schema == 3,
+                    meta.optString("loader").takeIf { it.isNotBlank() }, meta.optString("transport", "ROM"),
+                    meta.optString("mbootKind").takeIf { it.isNotBlank() }?.let(MbootKind::valueOf),
+                    meta.optInt("mbootFlags")), meta.optBoolean("verified", true), schema == 3,
                 FirmwareIdentity.fromProduct(meta.optString("reportedFirmware"))).also {
                 require(File(dir, it.imageName).length() == size.toLong())
             }
@@ -216,6 +222,17 @@ class RecoveryStore(private val root: File) {
         val json = JSONObject().put("status", status).put("packageSha256", packageHash).put("updatedAt", System.currentTimeMillis())
         LocalLibrary.atomicWrite(File(directory(backup.id), "result.json"), json.toString(2).toByteArray())
     }
+    fun linuxPair(backup: RecoveryBackup): Pair<ByteArray, ByteArray> {
+        require(!backup.dataOnly && backup.verified && backup.flashId > 0 && backup.chipKey >= 0) {
+            "Linux export • a verified full image with JEDEC and chip key is required"
+        }
+        val json = JSONObject().put("flash", FlashLayout.hex(backup.flashId))
+            .put("chip key", FlashLayout.hex(backup.chipKey.toLong(), 4))
+            .put("unit id", backup.diagnostics.uid ?: "–").put("sha256", backup.sha256)
+            .put("tool", "Android FM-1 Flasher")
+        return load(backup) to json.toString(2).toByteArray()
+    }
+
     fun export(backup: RecoveryBackup, output: OutputStream) {
         load(backup)
         ZipOutputStream(output).use { zip ->

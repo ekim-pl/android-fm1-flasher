@@ -4,6 +4,24 @@ import kotlin.test.*
 
 
 class ProtocolTest {
+    @Test fun dx7ProfileAndLegacyLimit() {
+        val frame = Dx7Bank.fromPacked(ByteArray(4096)).syx()
+        val legacy = SysExAssembler { fail() }
+        legacy.accept(frame, 0, 1024)
+        assertFails { legacy.accept(frame, 1024, 1) }
+        val received = mutableListOf<ByteArray>()
+        val dx = SysExAssembler(dx7 = true) { received += it }
+        frame.indices.forEach { dx.accept(frame, it, 1) }
+        val clock = byteArrayOf(3) + frame.take(50).toByteArray() + 0xf8.toByte() + frame.drop(50).toByteArray() + frame
+        dx.accept(clock, 1, clock.size - 1)
+        dx.accept(frame, 0, 4103)
+        assertEquals(3, received.size)
+        assertFails { dx.accept(byteArrayOf(0, -9), 0, 2) }
+        dx.accept(frame, 0, 4104)
+        assertEquals(4, received.size)
+        received.forEach { assertContentEquals(frame, it) }
+    }
+
     @Test fun knownPartialResponseMatchesCapturedWireFormat() {
         val actual = Protocol.response(Protocol.ReadRequest(0, 0x1234, 4), Protocol.hex("00 7f 80 ff"))
         assertContentEquals(Protocol.hex("f0 00 32 41 61 00 00 00 00 34 24 00 00 40 00 00 00 00 7e 01 7c 7f 16 f7"), actual)

@@ -14,74 +14,169 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-@Composable internal fun MflasherTools(state: AppSnapshot, language: String, send: (AppAction) -> Unit,
-                                      confirm: (AppAction, AppText) -> Unit) {
+@Composable internal fun MflasherTools(state: AppSnapshot, language: String, send: (AppAction) -> Unit) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
-    var operation by rememberSaveable { mutableStateOf(FlashOperation.MBOOT) }
-    val typography = MaterialTheme.typography
-    val colors = MaterialTheme.colorScheme
     val idle = !state.busy
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(t("tools_title"), Modifier.semantics { heading() }, style = typography.titleLarge)
-            Text(t("tools_rom_help"), style = typography.bodyMedium, color = colors.onSurfaceVariant)
+    val view = state.tools
+    var section by rememberSaveable { mutableStateOf("") }
+    var selected by rememberSaveable(state.ports.map { it.id }) { mutableStateOf("") }
+    var keepBoot by rememberSaveable { mutableStateOf(false) }
+    var board by remember(view?.backupId, view?.romSession) { mutableStateOf<RomBoard?>(null) }
+    val port = if (selected.isEmpty()) state.target else state.ports.find { it.id == selected }
+    fun run(action: AppAction) {
+        section = ""
+        send(action.copy(romPort = selected.takeIf { it.isNotEmpty() } ?: port?.id, board = board))
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (state.ports.isNotEmpty() && view?.token == null) {
+            Choice(t("select_port"), port?.label ?: t("select_port"), state.ports.map { it.id to it.label },
+                { selected = it }, enabled = idle)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button({ send(AppAction(AppActionKind.TOOLS_READ, value = "USER_DATA")) }, enabled = idle, modifier = Modifier.fillMaxWidth()) {
-                Text(t("tools_backup_data"))
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton({ send(AppAction(AppActionKind.TOOLS_READ)) }, enabled = idle) { Text(t("tools_read")) }
-            }
+        state.identity?.takeIf { state.target == port }?.let { Text(it.toString(), style = MaterialTheme.typography.titleMedium) }
+        if (view?.board?.certain == false && view.romSession != null && view.manual == null) {
+            Text(t("rom_uncertain"), color = MaterialTheme.colorScheme.error)
+            Text(view.board.evidence.joinToString(" · "))
+            Choice(t("rom_board"), board?.tag ?: t("rom_choose"), RomBoard.entries.map { it.name to it.models.joinToString(" / ") },
+                { board = RomBoard.valueOf(it) }, enabled = idle)
         }
-        state.tools?.let { view ->
-            val analysis = view.analysis
-            HorizontalDivider()
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(t("tools_snapshot", view.backupId.take(8)), Modifier.semantics { heading() }, style = typography.titleMedium)
-                if (analysis == null) {
-                    Text(t("tools_restore_data_help"), style = typography.bodyMedium)
-                    if (view.operation == null) {
-                        FilledTonalButton({ send(AppAction(AppActionKind.TOOLS_PREPARE, view.backupId, FlashOperation.RESTORE_DATA.name)) },
-                            enabled = idle) { Text(t("tools_op_restore_data")) }
-                    }
-                } else {
-                    BackupHealth(analysis, language)
-                }
-                view.operation?.let { op ->
-                    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-                        color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(t("tools_preview", t("tools_op_${op.name.lowercase()}"), view.changed.size), style = typography.titleSmall)
-                            if (view.layoutChanges) Text(t("tools_layout_warning"), style = typography.bodyMedium)
-                            Text(t(if (view.token == null) "tools_write_unavailable" else if (!view.exported) "tools_export_required" else "tools_write_ready"),
-                                style = typography.bodyMedium)
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton({ send(AppAction(AppActionKind.RECOVERY_EXPORT, view.backupId)) }, enabled = idle) {
-                                    Text(t("tools_export_before"))
+        listOf("rom_install", "rom_backup", "rom_restore", "rom_boot").forEach { key ->
+            val toggle = { section = if (section == key) "" else key }
+            if (key == "rom_install") Button(toggle, Modifier.fillMaxWidth(), enabled = idle) { Text(t(key)) }
+            else OutlinedButton(toggle, Modifier.fillMaxWidth(), enabled = idle) { Text(t(key)) }
+            if (section == key) {
+                when (key) {
+                    "rom_install", "rom_boot" -> {
+                        val op = if (key == "rom_install") FlashOperation.FIRMWARE else FlashOperation.STOCK_BOOT
+                        if (key == "rom_boot") {
+                            FilledTonalButton({ run(AppAction(AppActionKind.TOOLS_PREPARE, value = FlashOperation.MBOOT_3.name)) },
+                                enabled = idle) { Text("m-bootloader 3.1") }
+                            TextButton({ run(AppAction(AppActionKind.ROM_FILE, value = FlashOperation.MBOOT_3.name)) },
+                                enabled = idle) { Text(t("rom_custom")) }
+                        }
+                        FilledTonalButton({ run(AppAction(AppActionKind.ROM_FILE, value = op.name)) }, enabled = idle) {
+                            Text(t(if (key == "rom_install") "import_fwsc" else "tools_op_stock_boot"))
+                        }
+                        if (state.downloads.isNotEmpty()) {
+                            Text(t("select_downloaded_firmware"), style = MaterialTheme.typography.labelLarge)
+                            state.downloads.forEach { saved ->
+                                val entry = saved.entry
+                                TextButton({ run(AppAction(AppActionKind.TOOLS_PREPARE, entry.key, op.name,
+                                    confirmedHash = entry.sha256)) }, enabled = idle) {
+                                    Text("${entry.name} · ${entry.version} · ${entry.sha256.take(10)}")
                                 }
-                                Button({ confirm(AppAction(AppActionKind.TOOLS_WRITE, view.token.orEmpty()), msg(if (op == FlashOperation.RESTORE_DATA) "tools_confirm_data" else "tools_confirm")) },
-                                    enabled = idle && view.exported && view.token != null) { Text(t("tools_write")) }
                             }
                         }
                     }
+                    "rom_backup" -> {
+                        FilledTonalButton({ run(AppAction(AppActionKind.TOOLS_READ)) }, enabled = idle) { Text(t("tools_read")) }
+                        TextButton({ run(AppAction(AppActionKind.TOOLS_READ, value = "USER_DATA")) }, enabled = idle) {
+                            Text(t("tools_backup_data"))
+                        }
+                        if (state.target != null) TextButton({ run(AppAction(AppActionKind.TOOLS_MIDI_BACKUP)) }, enabled = idle) {
+                            Text(t("tools_midi_backup"))
+                        }
+                        if (state.identity?.isSmkOpen == true && state.target != null)
+                            TextButton({ run(AppAction(AppActionKind.TOOLS_OPEN_EXPORT, state.target.id)) }, enabled = idle) {
+                                Text(t("smk_export_open"))
+                            }
+                    }
+                    "rom_restore" -> {
+                        TextButton({ send(AppAction(AppActionKind.TOOLS_IMPORT)) }, enabled = idle) { Text(t("tools_import")) }
+                        Text(t("tools_import_help"), style = MaterialTheme.typography.bodySmall)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(keepBoot, { keepBoot = it }, enabled = idle)
+                            Text(t("rom_keep"))
+                        }
+                        state.backups.forEach { backup ->
+                            val op = when {
+                                backup.dataOnly -> FlashOperation.RESTORE_DATA
+                                keepBoot -> FlashOperation.RESTORE
+                                else -> FlashOperation.RESTORE_BOOT
+                            }
+                            TextButton({ run(AppAction(AppActionKind.TOOLS_PREPARE, backup.id, op.name)) }, enabled = idle) {
+                                Text(t(if (backup.dataOnly) "tools_user_data" else "tools_full_backup") +
+                                    " · " + backup.label.replace(backup.id, backup.id.take(8)))
+                            }
+                        }
+                        if (state.identity?.isSmkOpen == true && state.target != null) OpenRestore(state.target.id, language, send, idle)
+                    }
                 }
-                BackupDetails(view, language)
             }
         }
-        HorizontalDivider()
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(t("tools_write_options"), Modifier.semantics { heading() }, style = typography.titleMedium)
-            Choice(t("tools_operation"), t("tools_op_${operation.name.lowercase()}"),
-                FlashOperation.entries.filter { it != FlashOperation.RESTORE_DATA }.map { it.name to t("tools_op_${it.name.lowercase()}") },
-                { operation = FlashOperation.valueOf(it) }, enabled = idle)
-            Text(t("tools_preview_help"), style = typography.bodySmall, color = colors.onSurfaceVariant)
-            FilledTonalButton({ send(AppAction(AppActionKind.TOOLS_PREPARE, value = operation.name)) },
-                enabled = idle && (operation !in listOf(FlashOperation.RESTORE, FlashOperation.RESTORE_BOOT) || state.tools?.analysis != null)) {
-                Text(t("tools_prepare"))
+        if (view != null) {
+            HorizontalDivider()
+            Text(t("tools_snapshot", view.backupId.take(8)), style = MaterialTheme.typography.titleMedium)
+            view.analysis?.let { BackupHealth(it, language) }
+            view.operation?.let { op ->
+                val summary = buildList {
+                    add(t("tools_preview", t("tools_op_${op.name.lowercase()}"), view.changed.size))
+                    add(listOfNotNull(view.manual?.tag ?: view.board?.board?.tag, view.board?.firmware, view.source).joinToString(" → "))
+                    add("JEDEC " + FlashLayout.hex(view.info.flashId) + " · UID " + (view.info.uid ?: "—"))
+                    if (view.ranges.isNotEmpty()) add(addresses(view.ranges))
+                    if (op in listOf(FlashOperation.FIRMWARE, FlashOperation.RESTORE, FlashOperation.RESTORE_DATA)) {
+                        add(t("rom_keep") + " · " + (view.analysis?.bootloader ?: if (view.analysis?.bootValid == true) "stock" else "?"))
+                        if (view.analysis?.bootValid == false) add(t("rom_boot_bad"))
+                    }
+                    if (view.declarations.isNotEmpty()) add(t("rom_catalog") + " · " + view.declarations.joinToString(" / "))
+                    if (view.catalogWarning) add(t("rom_catalog_warning"))
+                    view.modelChange?.let { add(t("rom_model", it.first, it.second)) }
+                    if (view.layoutChanges) add(t("tools_layout_warning"))
+                    for (impact in view.impacts) {
+                        add(impact.name + " · " + t("rom_res_${impact.state.name.lowercase()}") +
+                            (impact.range?.let { " · " + addresses(listOf(it)) } ?: ""))
+                        if (impact.replaced.isNotEmpty()) add(t("rom_replaced") + " " + addresses(impact.replaced) + " " + impact.regions.joinToString())
+                    }
+                    view.restoreImpact?.let {
+                        if (!it.knownUid) add(t("rom_missing_uid"))
+                        add(t(if (it.sameUnit) "rom_own" else "rom_foreign"))
+                        if (it.factoryChanges.isNotEmpty()) add(t("rom_factory") + " " + addresses(it.factoryChanges))
+                    }
+                    add(t("rom_location", view.backupId))
+                    view.inputHash?.let { add("SHA-256 $it") }
+                }
+                Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        summary.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                        if (view.changed.isEmpty()) Text(t("tools_no_changes"))
+                        else if (view.memory == null) {
+                            if (view.token == null && idle) Text(t("tools_write_unavailable"))
+                            Text(t(if (op == FlashOperation.RESTORE_DATA) "tools_confirm_data" else "tools_confirm"))
+                            Button({ view.token?.let { send(AppAction(AppActionKind.TOOLS_WRITE, it)) } },
+                                enabled = idle && view.token != null && section.isEmpty()) { Text(t("tools_write")) }
+                        }
+                        view.memory?.let { Text(resolveCoreText(it, language)) }
+                        view.restart?.let { Text(resolveCoreText(it, language)) }
+                    }
+                }
             }
+            FlowRow {
+                TextButton({ send(AppAction(AppActionKind.RECOVERY_EXPORT, view.backupId)) }, enabled = idle) { Text("ZIP") }
+                if (view.analysis != null) TextButton({ send(AppAction(AppActionKind.EXPORT_LINUX, view.backupId)) },
+                    enabled = idle) { Text("Linux BIN + JSON") }
+            }
+            BackupDetails(view, language)
         }
     }
+}
+
+private fun addresses(ranges: List<IntRange>) = ranges.joinToString { range ->
+    "${FlashLayout.hex(range.first.toLong(), 5)}–${FlashLayout.hex(range.last.toLong(), 5)}"
+}
+
+@Composable private fun OpenRestore(id: String, language: String, send: (AppAction) -> Unit, idle: Boolean) {
+    fun t(key: String) = resolveCoreText(msg(key), language)
+    var restore by rememberSaveable { mutableStateOf(false) }
+    OutlinedButton({ restore = true }, enabled = idle) { Text(t("smk_import_open")) }
+    if (restore) AlertDialog(
+        onDismissRequest = { restore = false },
+        title = { Text(t("smk_import_open")) },
+        text = { Text(t("smk_import_open_confirm")) },
+        confirmButton = { TextButton({
+            restore = false
+            send(AppAction(AppActionKind.TOOLS_OPEN_IMPORT, id))
+        }) { Text(t("smk_import_open")) } },
+        dismissButton = { TextButton({ restore = false }) { Text(t("cancel")) } },
+    )
 }
 
 @Composable internal fun MidiBackupTools(state: AppSnapshot, language: String, send: (AppAction) -> Unit) {
@@ -104,18 +199,7 @@ import androidx.compose.ui.unit.dp
             OutlinedButton({ send(AppAction(AppActionKind.TOOLS_OPEN_EXPORT, state.target.id)) }, enabled = idle) {
                 Text(t("smk_export_open"))
             }
-            var restore by rememberSaveable { mutableStateOf(false) }
-            OutlinedButton({ restore = true }, enabled = idle) { Text(t("smk_import_open")) }
-            if (restore) AlertDialog(
-                onDismissRequest = { restore = false },
-                title = { Text(t("smk_import_open")) },
-                text = { Text(t("smk_import_open_confirm")) },
-                confirmButton = { TextButton({
-                    restore = false
-                    send(AppAction(AppActionKind.TOOLS_OPEN_IMPORT, state.target.id))
-                }) { Text(t("smk_import_open")) } },
-                dismissButton = { TextButton({ restore = false }) { Text(t("cancel")) } },
-            )
+            OpenRestore(state.target.id, language, send, idle)
             Text(t("smk_export_open_scope"), style = typography.bodySmall, color = colors.onSurfaceVariant)
         }
         HorizontalDivider()
@@ -175,6 +259,7 @@ import androidx.compose.ui.unit.dp
     }
     if (details) {
         SelectionContainer { Text(diagnosticsText(view.info, language) + "\nSHA-256: ${view.hash}", style = typography.bodySmall) }
+        view.board?.let { Text(it.evidence.joinToString(" · ")) }
         if (analysis != null) FlashMap(view, analysis, language)
         if (view.operation != null) {
             SelectionContainer { Text(view.changed.joinToString { FlashLayout.hex(it.toLong()) }.ifEmpty { t("tools_no_changes") },

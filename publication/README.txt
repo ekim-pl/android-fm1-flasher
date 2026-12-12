@@ -1,15 +1,21 @@
-FM-1 Flasher 0.12.2 — versionCode 47
+FM-1 Flasher 0.13.0 — base versionCode 48
 Application ID: pl.ekim.fm1_flasher. Android 14+; target/compile SDK 36.
 Languages: English, Polish, Simplified Chinese. Publisher: Ekim (ekim-pl).
 
-RELEASE CONTENT
-Android 0.12.2 removes catalog license text from the firmware list and source details.
-Flash diagnostics and maps, full-flash backup/import, m-bootloader 2.4 installation,
-stock V15 boot restoration, compatible ROM firmware installation and same-device
-backup restoration. Experimental tools remain opt-in. Writes require a validated
-plan, exported pre-write backup and confirmation; factory key/MAC are protected.
-Android 0.12.0 adds experimental SMK-37 Pro and Elite support. The current source
-also supports importing local FWSC packages. Published artifacts and checksums:
+EXPERIMENTAL NIGHTLY
+Android 0.13.0 adds offline DX7 bank management, voice editing, A–D sets and
+community catalogs. USB MIDI bank transfers on FM-1 V016 remain experimental
+pending hardware acceptance. See docs/dx7-verification.md.
+ROM tools include firmware previews, Linux backup exchange, m-bootloader 3.1
+and separate results for memory verification and instrument restart.
+
+After merging the tested source, dispatch from main with
+  gh workflow run android-nightly.yml --ref main
+The workflow publishes 0.13.0-nightly.N with versionCode 1000000 + N and
+triggers GitHub Pages to update the signed F-Droid Nightly repository.
+Nightly includes test Firebase and shares the stable application ID. Back up
+local data before switching channels. Returning to stable may require uninstalling.
+Published artifacts and checksums are available at
 https://github.com/ekim-pl/android-fm1-flasher/releases
 Previous release validation: qa/0.10.1.txt.
 Historical reports describe only the artifacts and checks recorded at their time.
@@ -30,9 +36,10 @@ Use JDK 17, Android SDK 36, Build Tools 35.0.0 and the checked-in Gradle wrapper
   python3 tools/sync-resources.py --check
   ./gradlew :shared:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
 Production builds also run the pinned V15/V16 integration tests. See MIGRATION.md.
-Merge the reviewed source, wait for trusted API34/36 CI, and create immutable tag
-v0.12.2 on that commit. Then dispatch from main:
-  gh workflow run android-release.yml --ref main -f tag=v0.12.2
+For a separately authorized stable release, wait for trusted API34/36 CI.
+Set VERSION_NAME to the Gradle versionName, create the immutable v$VERSION_NAME
+tag on the tested commit and dispatch from main with
+  gh workflow run android-release.yml --ref main -f tag="v${VERSION_NAME:?}"
 The combined workflow builds all three variants and publishes the debug/F-Droid
 APKs with manifests and SHA256SUMS. The Play AAB remains in the Actions artifact.
 Upload/promote that same verified AAB with google-play-upload.yml and
@@ -40,7 +47,7 @@ promote-production.yml. Detailed inputs/recovery: github-actions.txt.
 Publication status is established by GitHub/Play results, not by this source file.
 
 DOCUMENTATION AND STORE MATERIALS
-README.md, docs/user-guide.md and the translated website guides describe 0.12.0.
+See docs/dx7-banks.md and docs/rom-parity.md for the experimental features.
 about/app*.md are bundled offline About documents; about/README*.md serve the website.
 Privacy text is synchronized across Markdown, Android resources and static HTML.
 fastlane/metadata/android/{en-US,pl-PL,zh-CN}/ contains store listings and historical changelogs.
