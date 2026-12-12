@@ -18,7 +18,7 @@ data class BankLibraryView(
     val catalog: List<BankEntry> = emptyList(), val local: List<BankRef> = emptyList(),
     val sets: List<BankSetRef> = emptyList(), val favorites: Set<String> = emptySet(),
     val voices: Map<String, List<String>> = emptyMap(), val query: String = "", val filter: Int = 0,
-    val sources: List<String> = emptyList(),
+    val sources: List<String> = emptyList(), val catalogError: Boolean = false,
 )
 
 enum class BankOp {
@@ -29,7 +29,10 @@ enum class BankOp {
 data class BankAction(
     val op: BankOp, val id: String = "", val name: String = "",
     val slots: Map<BankSlot, String> = emptyMap(), val edits: List<VoiceEdit> = emptyList(),
-)
+    val portId: String = "",
+) {
+    fun targets(endpoint: Endpoint) = portId == "${endpoint.id}:${endpoint.usbPath}:${endpoint.generation}"
+}
 
 fun BankLibraryView.matches(ref: BankRef, text: String): List<Int> =
     voices[ref.id].orEmpty().mapIndexedNotNull { i, name -> i.takeIf { name.contains(text, true) } }

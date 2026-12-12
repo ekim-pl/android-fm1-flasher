@@ -21,6 +21,7 @@ data class BankProgress(
     val slot: BankSlot? = null,
     val token: String = "",
     val backup: String = "",
+    val possibleEcho: Boolean = false,
     val preview: List<BankChange> = emptyList(),
     val results: List<BankResult> = emptyList(),
     val captured: List<BankSlot> = emptyList(),

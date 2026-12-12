@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 internal fun number(i: Int) = (i + 1).toString().padStart(2, '0')
 
 @Composable
-internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: AppBackend) {
+internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: AppBackend, bankPort: String?) {
     val view = state.banks ?: return
     fun t(key: String) = resolveCoreText(msg("dx_$key"), language)
     val enabled = !state.busy
@@ -65,6 +65,7 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
+            if (view.catalogError) Text(t("catalog_error"), color = MaterialTheme.colorScheme.error)
             OutlinedTextField(query, { select(filter, it) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(t("search")) })
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("catalog", "stars", "local", "copies").forEachIndexed { index, key ->
@@ -95,7 +96,7 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
             }
             if (filter == 2) TextButton({ action(BankOp.CLEAR) }, enabled = enabled) { Text(t("clear")) }
         }
-        if (state.experimental) item { BankTransferPanel(state, language, backend, slots) }
+        if (state.experimental) item { BankTransferPanel(state, language, backend, slots, bankPort) }
         if (choices.isNotEmpty()) item {
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
@@ -172,15 +173,17 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
 }
 
 @Composable
-private fun BankTransferPanel(state: AppSnapshot, language: String, backend: AppBackend, slots: Map<BankSlot, String>) {
+private fun BankTransferPanel(state: AppSnapshot, language: String, backend: AppBackend, slots: Map<BankSlot, String>, bankPort: String?) {
     fun t(key: String) = resolveCoreText(msg("dx_$key"), language)
     val progress = state.bankProgress
-    val enabled = state.ports.size == 1 && !state.busy && !state.queueRunning && !state.flashing
+    val target = state.ports.singleOrNull()?.takeIf { bankPort == null || bankPort == it.id }
+    val enabled = target != null && !state.busy && !state.queueRunning && !state.flashing
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(t("midi"), style = MaterialTheme.typography.titleMedium)
             Text(t("scope"))
-            if (state.ports.size != 1) Text(t("device"))
+            if (target != null) Text(target.label)
+            else Text(t(if (bankPort != null) "port" else "device"))
             if (progress != null) {
                 Text(progress.captured.joinToString(" · ") { "$it ✓" })
                 if (progress.backup.isNotBlank()) Text(progress.backup)
@@ -226,7 +229,7 @@ private fun BankTransferPanel(state: AppSnapshot, language: String, backend: App
                     BankStage.LISTEN -> Text("$letter · " + t("listen"))
                     BankStage.SAVED -> Text(t("saved"))
                     BankStage.STOPPED -> {
-                        Text(t("stopped"))
+                        Text(t(if (progress.possibleEcho) "echo" else "stopped"))
                         if (progress.backup.isNotBlank()) Text(t("recover_hint"))
                     }
                 }
@@ -235,12 +238,12 @@ private fun BankTransferPanel(state: AppSnapshot, language: String, backend: App
             if (!state.busy) {
                 if (slots.isNotEmpty()) {
                     Text(slots.keys.sorted().joinToString(" · ") { "$it → " + state.banks?.local?.find { ref -> ref.id == slots[it] }?.name })
-                    Button({ backend.bank(BankAction(BankOp.PLAN, slots = slots)) }, enabled = enabled) { Text(t("plan")) }
+                    Button({ backend.bank(BankAction(BankOp.PLAN, slots = slots, portId = target!!.id)) }, enabled = enabled) { Text(t("plan")) }
                 }
                 Text(t("receive"))
                 FlowRow {
                     (BankSlot.entries.map { it.name } + "").forEach { slot ->
-                        TextButton({ backend.bank(BankAction(BankOp.RECEIVE, slot)) }, enabled = enabled) { Text(slot.ifEmpty { "A–D" }) }
+                        TextButton({ backend.bank(BankAction(BankOp.RECEIVE, slot, portId = target!!.id)) }, enabled = enabled) { Text(slot.ifEmpty { "A–D" }) }
                     }
                 }
             }

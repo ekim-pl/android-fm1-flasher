@@ -49,7 +49,11 @@ class BankTransferUiTest : InstrumentationTestCase() {
                 latest = p
                 if (p.stage == BankStage.LISTEN) {
                     val control = p.results.lastOrNull()?.evidence == BankEvidence.DECLARED
-                    pending.add(if (control && mode != "mismatch") requested.getValue(p.slot!!).syx(8) else original.syx())
+                    pending.add(when {
+                        control && mode == "lateEcho" -> sent.last()
+                        control && mode != "mismatch" -> requested.getValue(p.slot!!).syx(8)
+                        else -> original.syx()
+                    })
                 }
                 if (p.token.isNotEmpty()) when (p.stage) {
                     BankStage.ARM -> flow.reply(BankAction(BankOp.ARM, p.token))
@@ -69,9 +73,51 @@ class BankTransferUiTest : InstrumentationTestCase() {
         }
     }
 
+    // The restart probe uses two instrumentation invocations. The regular suite exercises
+    // the same store and rejection in one process, without depending on test ordering.
+    fun testRestartDuringPreview() {
+        val ctx = instrumentation.targetContext
+        val mode = (instrumentation as android.test.InstrumentationTestRunner).arguments?.getString("dx7Phase")
+        val marker = File(ctx.cacheDir, "dx7-process-probe")
+        val pid = android.os.Process.myPid().toString()
+        if (mode != "check") {
+            val f = Fixture("process-probe")
+            val prepared = CountDownLatch(1)
+            val worker = kotlin.concurrent.thread(isDaemon = true) {
+                f.run { p ->
+                    marker.writeText(listOf(pid, f.dir.name, p.token).joinToString("\n"))
+                    prepared.countDown()
+                }
+            }
+            assertTrue(prepared.await(10, TimeUnit.SECONDS))
+            assertTrue(f.sent.isEmpty())
+            if (mode == "prepare") return // the process ends with a live unapproved preview
+            f.flow.cancel()
+            worker.join(3000)
+            assertFalse(worker.isAlive)
+        }
+        val (previous, folder, token) = marker.readLines()
+        if (mode == "check") assertFalse(previous == pid)
+        require(folder.matches(Regex("dx[0-9]+")))
+        val dir = File(ctx.cacheDir, folder)
+        val library = BankLibrary(dir)
+        try {
+            val copy = library.sets().single()
+            copy.slots.values.forEach { assertTrue(original.syx().contentEquals(library.load(it).syx())) }
+            val session = BankSession(endpoint, Dx7Transfer.profile, java.util.UUID.randomUUID().toString(),
+                { endpoint }, { copy }, library::load)
+            val plan = BankWritePlan.create(session, copy, copy.slots)
+            assertTrue(runCatching { plan.confirm(token) }.isFailure)
+            assertTrue(plan.results.isEmpty())
+        } finally {
+            dir.deleteRecursively()
+            marker.delete()
+        }
+    }
+
     fun testSimulatedSeriesAndPortableCopy() {
         for ((mode, count) in mapOf("all" to 4, "zero" to 0, "wrong" to 1, "mismatch" to 1, "process" to 0,
-            "space" to 0, "echo" to 1, "disconnect" to 2)) {
+            "space" to 0, "echo" to 1, "lateEcho" to 1, "disconnect" to 2)) {
             val f = Fixture(mode)
             try {
                 f.run()
@@ -85,9 +131,10 @@ class BankTransferUiTest : InstrumentationTestCase() {
                     assertTrue(fresh.list().isEmpty())
                     assertEquals(4, BankArchive(fresh).importSet(zip.inputStream()).slots.size)
                 }
+                assertEquals(mode == "lateEcho", f.latest.possibleEcho)
                 if (mode == "process") assertEquals(1, BankLibrary(f.dir).sets().size)
                 if (mode == "mismatch") assertEquals(BankEvidence.MISMATCH, f.latest.results.last().evidence)
-                if (mode == "disconnect") assertEquals(BankEvidence.UNVERIFIED, f.latest.results.last().evidence)
+                if (mode == "disconnect" || mode == "lateEcho") assertEquals(BankEvidence.UNVERIFIED, f.latest.results.last().evidence)
             } finally { f.dir.deleteRecursively() }
         }
     }

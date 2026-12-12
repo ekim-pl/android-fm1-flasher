@@ -66,4 +66,7 @@
     <string name="dx_sync">Odśwież</string>
     <string name="dx_remove">Usuń źródło</string>
     <string name="dx_hash">DX7 · Oczekiwano SHA-256 %1$s · Otrzymano %2$s</string>
+    <string name="dx_port">Port MIDI się zmienił. Wybierz instrument ponownie.</string>
+    <string name="dx_catalog_error">Nie można odczytać zewnętrznych katalogów. Kopie lokalne są dostępne.</string>
+    <string name="dx_echo">Brak weryfikacji. Odebrana ramka jest identyczna z wysłaną i może być echem. Seria została zatrzymana.</string>
 </resources>

@@ -563,6 +563,10 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         if (action.op == BankOp.RECEIVE || action.op == BankOp.PLAN) {
             val owner = service ?: return
             val target = owner.state.devices.singleOrNull() ?: return
+            if (!action.targets(target.endpoint)) {
+                showFailure(msg(R.string.dx_port))
+                return
+            }
             withPermission(target.usb) {
                 if (owner.state.devices.singleOrNull()?.endpoint == target.endpoint) owner.bank(action)
             }

@@ -47,8 +47,8 @@ class BankLibraryUiTest : InstrumentationTestCase() {
             Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Intent::class.java).apply { isAccessible = true }
         val file = File.createTempFile("dx7", ".syx", context.cacheDir)
         val bank = Dx7Bank.fromPacked(ByteArray(4096)).syx(5)
-        fun result() {
-            instrumentation.runOnMainSync { callback.invoke(activity, 71, Activity.RESULT_OK, Intent().setData(Uri.fromFile(file))) }
+        fun result(code: Int = 71, uri: Uri = Uri.fromFile(file)) {
+            instrumentation.runOnMainSync { callback.invoke(activity, code, Activity.RESULT_OK, Intent().setData(uri)) }
             idle()
         }
         try {
@@ -72,6 +72,24 @@ class BankLibraryUiTest : InstrumentationTestCase() {
             instrumentation.runOnMainSync { callback.invoke(activity, 74, Activity.RESULT_OK, Intent().setData(Uri.fromFile(file))) }
             idle()
             assertTrue(file.readBytes().contentEquals(bank))
+            result(uri = Uri.parse("content://com.android.externalstorage.documents/document/primary%3Adenied.syx"))
+            assertEquals(n+1, activity.state.value.banks!!.local.size)
+            val count = activity.state.value.banks!!.sets.size
+            file.writeBytes(ByteArray(16384))
+            result(72)
+            val set = activity.state.value.banks!!.sets.first()
+            assertEquals(count + 1, activity.state.value.banks!!.sets.size)
+            assertEquals(4, set.slots.values.distinctBy { it.id }.size)
+            ComposeActivity::class.java.getDeclaredField("bankId").apply { isAccessible = true }.set(activity, set.id)
+            result(75)
+            val exported = file.readBytes()
+            assertTrue(exported.take(2) == listOf<Byte>(80, 75))
+            file.writeBytes(exported.dropLast(2).toByteArray())
+            result(73)
+            assertEquals(count + 1, activity.state.value.banks!!.sets.size)
+            file.writeBytes(exported)
+            result(73)
+            assertEquals(count + 2, activity.state.value.banks!!.sets.size)
         } finally {
             instrumentation.runOnMainSync { activity.finish() }
             instrumentation.runOnMainSync { ViewRootForTest.onViewCreatedCallback = oldCallback }

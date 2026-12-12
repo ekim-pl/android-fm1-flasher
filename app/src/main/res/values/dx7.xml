@@ -66,4 +66,7 @@
     <string name="dx_sync">Refresh</string>
     <string name="dx_remove">Remove source</string>
     <string name="dx_hash">DX7 · Expected SHA-256 %1$s · Received %2$s</string>
+    <string name="dx_port">MIDI port changed. Select the instrument again.</string>
+    <string name="dx_catalog_error">Cannot read community catalogs. Local copies remain available.</string>
+    <string name="dx_echo">Unverified. The frame is identical to the transmission and may be an echo. The series has stopped.</string>
 </resources>

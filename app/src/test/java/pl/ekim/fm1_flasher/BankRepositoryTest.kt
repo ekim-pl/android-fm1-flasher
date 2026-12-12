@@ -52,6 +52,16 @@ class BankRepositoryTest {
         assertThrows(IllegalArgumentException::class.java) { repo.refresh(url) }
     }
 
+    @Test fun corruptRemoteCacheLeavesCopiesAvailable() {
+        val lib = BankLibrary(temp.root)
+        val set = lib.importSet(List(4) { Dx7Bank.parseSyx(raw) }, "Offline")
+        File(temp.root, "sources.json").writeText("broken")
+        val view = BankRepository(lib, manifest).view()
+        assertTrue(view.catalogError)
+        assertEquals(set, view.sets.single())
+        assertEquals(32, view.voices.getValue(set.slots.getValue(BankSlot.B).id).size)
+    }
+
     @Test fun noCredentialsOrEscapingScope() {
         var requests = 0
         var doc = external()

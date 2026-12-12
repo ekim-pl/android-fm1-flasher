@@ -17,6 +17,14 @@ class BankWritePlanTest {
     private fun plan(slots: Map<BankSlot, BankRef> = selected, token: String = "fresh") =
         BankWritePlan.create(BankSession(endpoint, Dx7Transfer.profile, token, { current }, { backup }, { data.getValue(it.id) }), before, slots)
 
+    @Test fun shortcutCannotFollowReplacementOrNewGeneration() {
+        val request = BankAction(BankOp.PLAN, portId = "1:fake:3")
+        assertTrue(request.targets(endpoint))
+        assertFalse(request.targets(endpoint.copy(generation = 4)))
+        assertFalse(request.targets(endpoint.copy(usbPath = "changed")))
+        assertFalse(BankAction(BankOp.PLAN).targets(endpoint))
+    }
+
     @Test fun noOpIncludesChannelDifferences() {
         assertTrue(plan(mapOf(BankSlot.B to ref("same", 0, 3))).changes.isEmpty())
         backup = null
@@ -63,7 +71,7 @@ class BankWritePlanTest {
             override fun receive(timeoutMs: Long): ByteArray? = null
             override fun close() {}
         }
-        for (test in 0..3) {
+        for (test in 0..4) {
             val p = plan()
             p.confirm("fresh")
             if (test == 3) assertFails { p.send(link, data.getValue("newC")) }
@@ -72,7 +80,9 @@ class BankWritePlanTest {
                 if (test == 0) assertFails { p.declare(BankSlot.D) }
                 else {
                     p.declare(BankSlot.A)
-                    assertFails { p.verify(data.getValue(if (test == 1) "newA" else "newC"), test != 1) }
+                    val received = if (test == 4) Dx7Bank.parseSyx(data.getValue("newA").syx(0))
+                        else data.getValue(if (test == 1) "newA" else "newC")
+                    assertFails { p.verify(received, test != 1) }
                 }
             }
             assertFails { p.send(link, data.getValue("B")) }

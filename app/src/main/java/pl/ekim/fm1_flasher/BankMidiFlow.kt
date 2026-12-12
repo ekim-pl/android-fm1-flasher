@@ -138,7 +138,7 @@ internal class BankMidiFlow(
             show(progress.copy(stage = BankStage.SAVED, backup = name, slot = null))
             if (selected.isNotEmpty()) transfer(checkNotNull(copy), selected)
         } catch (failure: Exception) {
-            show(progress.copy(stage = BankStage.STOPPED, token = ""))
+            show(progress.copy(stage = BankStage.STOPPED, token = "", possibleEcho = failure is AmbiguousBankEcho))
             throw failure
         }
     }

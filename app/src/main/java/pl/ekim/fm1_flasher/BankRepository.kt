@@ -43,6 +43,12 @@ class BankRepository(
         return parse(source, text).also { entries -> require(entries.all { it.url.startsWith(scope) }) }
     }
 
+    fun view(): BankLibraryView {
+        val remote = runCatching { catalog() to sources() }.getOrNull()
+        return library.view(remote?.first ?: parse("factory", builtin)).copy(
+            sources = remote?.second.orEmpty(), catalogError = remote == null)
+    }
+
     fun sources() = library.sources().getJSONObject("active").keys().asSequence().sorted().toList()
 
     fun catalog(): List<BankEntry> {

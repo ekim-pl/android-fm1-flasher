@@ -437,7 +437,7 @@ class FlasherService : Service() {
 
     private fun startBankFlow(action: BankAction) {
         val target = state.devices.singleOrNull()
-        if (target == null || !state.experimental || state.busy || state.queueRunning || state.flashing ||
+        if (target == null || !action.targets(target.endpoint) || !state.experimental || state.busy || state.queueRunning || state.flashing ||
             !getSystemService(UsbManager::class.java).hasPermission(target.usb)) {
             status(msg(R.string.dx_device))
             return

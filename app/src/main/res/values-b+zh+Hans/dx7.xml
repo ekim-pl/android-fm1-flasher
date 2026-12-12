@@ -66,4 +66,7 @@
     <string name="dx_sync">刷新</string>
     <string name="dx_remove">移除来源</string>
     <string name="dx_hash">DX7 · 预期 SHA-256 %1$s · 实际 %2$s</string>
+    <string name="dx_port">MIDI 端口已更改。请重新选择设备。</string>
+    <string name="dx_catalog_error">无法读取社区目录。仍可使用本地副本。</string>
+    <string name="dx_echo">未验证。收到的消息与发送的完全相同，可能为回声。已停止。</string>
 </resources>

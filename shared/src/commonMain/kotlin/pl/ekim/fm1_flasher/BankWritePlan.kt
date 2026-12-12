@@ -1,5 +1,7 @@
 package pl.ekim.fm1_flasher
 
+class AmbiguousBankEcho : IllegalStateException("DX7 • echo")
+
 class BankSession(
     val endpoint: Endpoint,
     val profile: FirmwareIdentity,
@@ -76,7 +78,11 @@ class BankWritePlan private constructor(
         check(manualExport)
         validate()
         val step = changes[index]
-        val positions = load(step.ref).differences(export)
+        val expected = load(step.ref)
+        // Even a delayed loopback can arrive after opening a fresh input. Human timing
+        // alone cannot authenticate a byte-for-byte copy of the transmitted envelope.
+        if (expected.syx(0).contentEquals(export.syx())) throw AmbiguousBankEcho()
+        val positions = expected.differences(export)
         history += BankResult(step.slot, if (positions.isEmpty()) BankEvidence.MATCH else BankEvidence.MISMATCH, positions)
         check(positions.isEmpty())
         index++

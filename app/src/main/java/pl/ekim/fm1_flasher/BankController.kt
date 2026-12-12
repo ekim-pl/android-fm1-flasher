@@ -8,7 +8,7 @@ internal class BankController(context: Context) {
     val library = BankLibrary(File(context.filesDir, "banks"))
     private val repository = BankRepository(library, context.assets.open("dx7-catalog.json").bufferedReader().use { it.readText() })
     private val resolver = context.contentResolver
-    fun view() = library.view(repository.catalog()).copy(sources = repository.sources())
+    fun view() = repository.view()
 
     fun run(action: BankAction, uri: Uri?, offline: Boolean) {
         val local = library.list().associateBy { it.id }
