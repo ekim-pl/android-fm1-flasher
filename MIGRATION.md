@@ -84,7 +84,9 @@ The last command includes real locally signed AAB fixtures and needs Java 17 and
 
 ## iOS build boundary
 
-The portable controller supports the prior Hub repository, single selected MIDI instrument, shared transfer engine, explicit reconnect, local journal, preferences and logger. It does not implement Android's fleet queue, multi-source SQLite scheduler or raw USB ROM transport. It requests finite background time and disables automatic screen sleep during a session; keep the app foregrounded.
+The manual `FM-1 iOS` workflow uses the base XcodeGen project without Firebase. It validates Debug for a physical device and tests on an ARM64 simulator before exposing an unsigned IPA. See [Linux installation](docs/ios/iphone.md), [acceptance evidence](docs/ios/acceptance.md) and [private release gates](docs/ios/release.md).
+
+The portable controller supports the prior Hub repository, one selected FM-1, shared transfer engine, explicit reconnect, local journal, preferences and logger. It does not implement Android's fleet queue, multi-source SQLite scheduler or raw USB ROM transport. It requests finite background time and disables automatic screen sleep during a session; keep the app foregrounded.
 
 On a suitable macOS/Xcode development host with JDK 17, Android SDK and XcodeGen installed:
 
@@ -98,6 +100,8 @@ Choose scheme `FM1Flasher`; configure a signing team for a physical device. The 
 
 ```sh
 ./gradlew :composeApp:compileIosMainKotlinMetadata
+# Linux KLIB compilation catches native signature errors missed by metadata
+./gradlew -Pkotlin.native.enableKlibsCrossCompilation=true :composeApp:compileKotlinIosArm64 :composeApp:compileKotlinIosSimulatorArm64 :shared:compileTestKotlinIosSimulatorArm64
 # On a compatible macOS host, separately validate native tests/builds:
 ./gradlew :shared:iosSimulatorArm64Test
 ```

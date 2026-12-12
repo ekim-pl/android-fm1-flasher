@@ -32,7 +32,7 @@ For one connected instrument, enable **Experimental features** and open **Device
 | MiniFM | Experimental ROM plans in the FM-1 family. Check the physical model before changing the reported model. |
 | SMK-37 Pro and Elite | Official V016 ↔ OPEN V01 MIDI packages for each model, OPEN MIDI archives and experimental ROM plans in the SMK family. Physical acceptance is pending. |
 
-Android provides the USB ROM and MBOOT tools. The iOS app is under development. Its catalog includes SMK-37 packages, but SMK installation requires cross-mode device identity that the CoreMIDI backend cannot yet establish. [SMK-37 installation and recovery](docs/user-guide.md#experimental-smk-37-pro-and-elite)
+Android provides the USB ROM and MBOOT tools. The [experimental iPhone build](docs/ios/iphone.md) targets one FM-1 and The Firmware Hub. [Device and instrument acceptance](docs/ios/acceptance.md) is pending. [SMK-37 installation and recovery](docs/user-guide.md#experimental-smk-37-pro-and-elite)
 
 ## Choose a firmware source
 
