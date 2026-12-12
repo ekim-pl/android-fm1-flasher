@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "banks": [
+    {
+      "id": "A",
+      "name": "FM-1 A",
+      "author": "KingParamount",
+      "tags": "Piano, Organ, Syn Lead, Syn Pad",
+      "revision": "04b34cabd69745cf3a549af588619108e2866c0d",
+      "format": "syx",
+      "size": 4104,
+      "sha256": "6a46c1eed389a775a1747f4488261c848e9ad43fdec6250ce2c8e004020428f9",
+      "url": "https://raw.githubusercontent.com/KingParamount/fm1-factory-presets/04b34cabd69745cf3a549af588619108e2866c0d/banks/FM-1_factory_bank1.syx",
+      "origin": "https://github.com/KingParamount/fm1-factory-presets/tree/04b34cabd69745cf3a549af588619108e2866c0d",
+      "license": "https://github.com/KingParamount/fm1-factory-presets/blob/04b34cabd69745cf3a549af588619108e2866c0d/LICENCE.md"
+    },
+    {
+      "id": "B",
+      "name": "FM-1 B",
+      "author": "KingParamount",
+      "tags": "Guitar, DS Guitar, Bass, Syn Bass",
+      "revision": "04b34cabd69745cf3a549af588619108e2866c0d",
+      "format": "syx",
+      "size": 4104,
+      "sha256": "0f076624f75451ff5f1bbe92e44a8643c74ea9c56ccaaf190bf730d8ab730264",
+      "url": "https://raw.githubusercontent.com/KingParamount/fm1-factory-presets/04b34cabd69745cf3a549af588619108e2866c0d/banks/FM-1_factory_bank2.syx",
+      "origin": "https://github.com/KingParamount/fm1-factory-presets/tree/04b34cabd69745cf3a549af588619108e2866c0d",
+      "license": "https://github.com/KingParamount/fm1-factory-presets/blob/04b34cabd69745cf3a549af588619108e2866c0d/LICENCE.md"
+    },
+    {
+      "id": "C",
+      "name": "FM-1 C",
+      "author": "KingParamount",
+      "tags": "Brass, Woodwind, String, Voice",
+      "revision": "04b34cabd69745cf3a549af588619108e2866c0d",
+      "format": "syx",
+      "size": 4104,
+      "sha256": "5eab4699b4c50c82986d17726ea9997230efc1c5a7745ed7d251d31313e8b99d",
+      "url": "https://raw.githubusercontent.com/KingParamount/fm1-factory-presets/04b34cabd69745cf3a549af588619108e2866c0d/banks/FM-1_factory_bank3.syx",
+      "origin": "https://github.com/KingParamount/fm1-factory-presets/tree/04b34cabd69745cf3a549af588619108e2866c0d",
+      "license": "https://github.com/KingParamount/fm1-factory-presets/blob/04b34cabd69745cf3a549af588619108e2866c0d/LICENCE.md"
+    },
+    {
+      "id": "D",
+      "name": "FM-1 D",
+      "author": "KingParamount",
+      "tags": "Perkusja i efekty",
+      "revision": "04b34cabd69745cf3a549af588619108e2866c0d",
+      "format": "syx",
+      "size": 4104,
+      "sha256": "8142fb69249ad1d78a4665ebb2eb33f4e1b9689d2dfabce97077cc9da5d30308",
+      "url": "https://raw.githubusercontent.com/KingParamount/fm1-factory-presets/04b34cabd69745cf3a549af588619108e2866c0d/banks/FM-1_factory_bank4.syx",
+      "origin": "https://github.com/KingParamount/fm1-factory-presets/tree/04b34cabd69745cf3a549af588619108e2866c0d",
+      "license": "https://github.com/KingParamount/fm1-factory-presets/blob/04b34cabd69745cf3a549af588619108e2866c0d/LICENCE.md"
+    },
+    {
+      "id": "packed",
+      "name": "FM-1 A–D",
+      "author": "KingParamount",
+      "tags": "DX7 packed 128",
+      "revision": "04b34cabd69745cf3a549af588619108e2866c0d",
+      "format": "bin",
+      "size": 16384,
+      "sha256": "590cb9a7c3447af3fb6932e182ef61e70e618ee308dc7a519d291a687e869b58",
+      "url": "https://raw.githubusercontent.com/KingParamount/fm1-factory-presets/04b34cabd69745cf3a549af588619108e2866c0d/banks/FM-1_factory_128voices_packed.bin",
+      "origin": "https://github.com/KingParamount/fm1-factory-presets/tree/04b34cabd69745cf3a549af588619108e2866c0d",
+      "license": "https://github.com/KingParamount/fm1-factory-presets/blob/04b34cabd69745cf3a549af588619108e2866c0d/LICENCE.md"
+    }
+  ]
+}
