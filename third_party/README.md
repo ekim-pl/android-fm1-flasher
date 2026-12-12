@@ -8,3 +8,10 @@ This directory contains attribution notices and license texts for third-party co
 - [CommonMark](commonmark-LICENSE.txt): BSD-2-Clause license and copyright notice.
 
 Firmware downloaded from external sources retains its authors' licenses. The Firmware Hub catalog is credited under CC BY 4.0; inclusion in the app does not endorse third-party firmware.
+
+## Interface assets
+
+Inter Variable is bundled offline from the ekiM video template (Inter-Variable.ttf).
+See [SIL Open Font License 1.1](Inter-OFL.txt). The ekiM mark is the PNG rendition
+of the project website's `website/icons/ekim.webp`. The app draws the waveform
+from `assets/icon.svg` and an original instrument illustration in Compose.
