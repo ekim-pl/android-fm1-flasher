@@ -149,11 +149,24 @@ class FleetUiTest : InstrumentationTestCase() {
         }
         withFleetScreen(backend) { _, click ->
             click("Flasher")
+            click("More")
             click("Favorites")
+            click("More")
             click("Downloads")
-            instrumentation.runOnMainSync {
-                assertTrue(backend.screens.contains(AnalyticsScreen.FAVORITES))
+            click("More")
+            click("About")
+            backend.state.value = backend.state.value.copy(experimental = true)
+            click("More")
+            click("MIDI Logger")
+            val expected = listOf(AnalyticsScreen.FAVORITES, AnalyticsScreen.DOWNLOADS,
+                AnalyticsScreen.ABOUT, AnalyticsScreen.LOGGER)
+            var seen = emptyList<AnalyticsScreen>()
+            for (attempt in 1..50) {
+                instrumentation.runOnMainSync { seen = backend.screens.toList() }
+                if (seen.containsAll(expected)) break
+                Thread.sleep(50)
             }
+            assertTrue("Reported screens: $seen", seen.containsAll(expected))
         }
     }
 

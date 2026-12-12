@@ -90,8 +90,8 @@ fun FlasherApp(backend: AppBackend) {
     val tabs = if (state.fleetAvailable) listOf(LibraryTab.CATALOG, LibraryTab.DEVICES, LibraryTab.TASKS)
         else LibraryTab.entries.filter { it !in listOf(LibraryTab.DEVICES, LibraryTab.TASKS) && (it != LibraryTab.LOGGER || state.experimental) }
     EkimTheme(state.appearance) {
-        Surface(Modifier.fillMaxSize()) {
-            BoxWithConstraints(Modifier.safeDrawingPadding()) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            BoxWithConstraints(Modifier.ekimBackdrop(LocalEkim.current.dark).safeDrawingPadding()) {
                 val wide = maxWidth >= 600.dp
                 when {
                     licenseDocument != null -> SettingsPage(text("license_title"), text("back"), { licenseDocument = null }) {
@@ -106,11 +106,10 @@ fun FlasherApp(backend: AppBackend) {
                         { action, message -> confirmation = action to message },
                         { destination -> settings = false; tabName = destination.name })
                     else -> Column {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
-                        if (tab == LibraryTab.CATALOG) {
-                            Text(text("app_name"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                        }
-                        TextButton(onClick = { settings = true }) { Text(text("settings")) }
+                    EkimHeader(text(if (tab == LibraryTab.ABOUT) "tab_about" else "app_name"), text("settings")) { settings = true }
+                    val selectTab: (LibraryTab) -> Unit = {
+                        focus.clearFocus()
+                        tabName = it.name
                     }
                     state.appUpdate?.takeIf {
                         it.status == AppUpdateStatus.AVAILABLE && !state.busy && !state.queueRunning && !state.flashing && !state.offline
@@ -127,10 +126,7 @@ fun FlasherApp(backend: AppBackend) {
                         }
                     }
                     Row(Modifier.weight(1f)) {
-                        if (wide) NavigationRail {
-                            tabs.forEach { item -> NavigationRailItem(selected = tab == item, onClick = { focus.clearFocus(); tabName = item.name },
-                                icon = { Text(item.icon) }, label = { Text(text(if (state.fleetAvailable && item == LibraryTab.CATALOG) "fleet_library" else item.labelKey)) }) }
-                        }
+                        if (wide) EkimNavigation(tabs, tab, true, language, selectTab)
                         Column(Modifier.weight(1f)) {
                             if (state.busy || state.progress >= 0) {
                                 if (state.progress < 0) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -296,10 +292,7 @@ fun FlasherApp(backend: AppBackend) {
                             }
                         }
                     }
-                    if (!wide) NavigationBar {
-                        tabs.forEach { item -> NavigationBarItem(selected = tab == item, onClick = { focus.clearFocus(); tabName = item.name },
-                            icon = { Text(item.icon) }, label = { Text(text(if (state.fleetAvailable && item == LibraryTab.CATALOG) "fleet_library" else item.labelKey), fontSize = 10.sp, maxLines = 1) }) }
-                    }
+                    if (!wide) EkimNavigation(tabs, tab, false, language, selectTab)
                 }
                 }
             }
