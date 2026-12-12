@@ -32,6 +32,7 @@ internal enum class EkimIcon(data: String) {
     Warning("M10.3 4Q12 1 13.7 4L22 18Q23 21 20 21H4Q1 21 2 18ZM12 9V13M12 16.8V17"),
     Sort("M8 20V4M4 8L8 4L12 8M16 4V20M12 16L16 20L20 16"),
     Info("M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 11V16M12 7V7.3"),
+    Refresh("M20 5V11H14M20 11A8 8 0 1 0 19 16"),
     More("M4 12h1m6 0h1m6 0h1"),
     Close("M6 6L18 18M6 18L18 6");
 

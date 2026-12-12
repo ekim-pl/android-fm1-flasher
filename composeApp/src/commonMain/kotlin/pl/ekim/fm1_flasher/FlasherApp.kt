@@ -63,7 +63,7 @@ fun FlasherApp(backend: AppBackend) {
     LaunchedEffect(screen, state.analyticsPreference, state.offline) { backend.screen(screen) }
     val settingsScroll = rememberScrollState()
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
-    var filtersExpanded by rememberSaveable { mutableStateOf(false) }
+    val libraryScroll = rememberLazyListState()
     var sourceFilter by rememberSaveable { mutableStateOf(state.browse.sourceId.orEmpty()) }
     var modelFilter by rememberSaveable { mutableStateOf(state.browse.model?.name.orEmpty()) }
     var query by rememberSaveable { mutableStateOf(state.browse.query) }
@@ -132,7 +132,9 @@ fun FlasherApp(backend: AppBackend) {
                                 if (state.progress < 0) LinearProgressIndicator(Modifier.fillMaxWidth())
                                 else LinearProgressIndicator(progress = { state.progress / 100f }, modifier = Modifier.fillMaxWidth())
                             }
-                            Text(resolveCoreText(state.status, language), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall)
+                            val status = resolveCoreText(state.status, language)
+                            if (status.isNotBlank()) Text(status, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                                style = MaterialTheme.typography.bodySmall)
                             if (state.undoAvailable) Row(Modifier.padding(horizontal = 16.dp)) {
                                 TextButton({ send(AppActionKind.UNDO_REMOVE) }, enabled = !state.busy) { Text(text("fleet_undo_remove")) }
                             }
@@ -149,130 +151,27 @@ fun FlasherApp(backend: AppBackend) {
                                 }
                                 LibraryTab.TASKS -> TaskScreen(state, language, backend::perform, { tabName = LibraryTab.DEVICES.name })
                                 LibraryTab.CATALOG, LibraryTab.FAVORITES, LibraryTab.DOWNLOADS -> {
-                                    val results = remember(state.catalog, state.downloads, state.favorites, filters, tab) {
-                                        CatalogBrowser.results(state.catalog, state.downloads, state.favorites, filters, tab)
-                                    }
-                                    val entries = results.entries
-                                    val countLabel = if (entries.size == results.totalInTab) text("results_count", entries.size)
-                                        else text("filtered_results_count", entries.size, results.totalInTab)
-                                    if (state.banks != null) FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        FilterChip(!bankMode, { bankMode = false }, { Text(if (bankMode) text("tools_region_firmware") else countLabel) })
-                                        FilterChip(bankMode, { bankPort = null; bankMode = true }, { Text(text("dx_banks")) })
-                                    } else {
-                                        Text(countLabel, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                                            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                                    }
-                                    if (bankMode && state.banks != null) BankLibraryScreen(state, language, backend, bankPort)
-                                    else {
-                                    PullToRefreshBox(isRefreshing = state.busy && !state.flashing, onRefresh = { if (!state.busy) send(AppActionKind.REFRESH) }, modifier = Modifier.weight(1f)) {
-                                        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                            item {
-                                                val clearSearchLabel = text("clear_search")
-                                                ElevatedCard(Modifier.fillMaxWidth()) {
-                                                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                        Text(text(when(tab) { LibraryTab.FAVORITES -> "favorites_title"; LibraryTab.DOWNLOADS -> "downloads_title"; else -> "discover_title" }), style = MaterialTheme.typography.titleLarge)
-                                                        if (state.firmwareImportAvailable) OutlinedButton(
-                                                            { send(AppActionKind.IMPORT_FIRMWARE) }, enabled = !state.busy
-                                                        ) { Text(text("import_fwsc")) }
-                                                        OutlinedTextField(
-                                                            value = query,
-                                                            onValueChange = { query = it },
-                                                            label = { Text(text("search_hint")) },
-                                                            modifier = Modifier.fillMaxWidth(),
-                                                            singleLine = true,
-                                                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                                            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-                                                            trailingIcon = if (query.isNotEmpty()) {
-                                                                {
-                                                                    IconButton(
-                                                                        onClick = { query = "" },
-                                                                        modifier = Modifier.semantics { contentDescription = clearSearchLabel },
-                                                                    ) { Text("×", style = MaterialTheme.typography.titleLarge) }
-                                                                }
-                                                            } else null,
-                                                        )
-                                                        if (filtersExpanded) {
-                                                            Choice(text("filter_device_model"), filters.model?.productName ?: text("filter_all_models"),
-                                                                listOf("" to text("filter_all_models")) + InstrumentModel.entries.map { it.name to it.productName },
-                                                                { modelFilter = it })
-                                                            if (state.catalog?.sources?.isNotEmpty() == true) Choice(text("source_filter"), state.catalog?.sources?.firstOrNull { it.id == sourceFilter }?.name ?: text("source_all"), listOf("" to text("source_all")) + state.catalog!!.sources.filter { !it.deleted }.map { it.id to it.name }, { sourceFilter = it })
-                                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                                Choice(text("filter_category"), text(filters.category.labelKey), FirmwareCategory.entries.map { it.name to text(it.labelKey) }, { categoryName = it }, Modifier.weight(1f))
-                                                                Choice(text("filter_sort"), text(filters.sort.labelKey), FirmwareSort.entries.map { it.name to text(it.labelKey) }, { sortName = it }, Modifier.weight(1f))
-                                                            }
-                                                        }
-                                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                            FilterChip(downloadedOnly, { downloadedOnly = !downloadedOnly }, label = { Text(text("downloaded_only")) })
-                                                            FilterChip(favoritesOnly, { favoritesOnly = !favoritesOnly }, label = { Text(text("favorites_only")) })
-                                                        }
-                                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                            TextButton({ filtersExpanded = !filtersExpanded }) { Text(text("fleet_filters", (if (categoryName != "ALL") 1 else 0) + (if (sourceFilter.isNotEmpty()) 1 else 0) + (if (filters.model != null) 1 else 0))) }
-                                                            TextButton({ send(AppActionKind.REFRESH) }, enabled = !state.busy && !state.offline) { Text(text("refresh_button")) }
-                                                            if (tab == LibraryTab.DOWNLOADS || downloadedOnly) TextButton({ send(AppActionKind.UPDATE_ALL) }, enabled = !state.busy && !state.offline) { Text(text("updates_count", CatalogBrowser.updates(state.catalog, state.downloads).size)) }
-                                                        }
-                                                        Text(state.catalog?.let { (if (state.offline) text("catalog_offline_prefix") else if (!it.fresh) text("catalog_cached_prefix") else text("catalog_prefix")) + it.updated } ?: text("catalog_offline"), style = MaterialTheme.typography.bodySmall)
-                                                    }
-                                                }
-                                            }
-                                            if (entries.isEmpty()) item { Text(text("empty_title")); Text(text(when(tab) { LibraryTab.DOWNLOADS -> "empty_downloads"; LibraryTab.FAVORITES -> "empty_favorites"; else -> "empty_filter" })) }
-                                            items(entries, key = { it.key }) { entry ->
-                                                OutlinedCard(
-                                                    onClick = { focus.clearFocus(); detailId = entry.key },
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                                                ) {
-                                                    Box(Modifier.fillMaxWidth().height(4.dp).background(Color(
-                                                        (state.sourceColors[entry.sourceId] ?: SourceColor.defaultFor(entry.sourceId)).argb)))
-                                                    Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 10.dp)) {
-                                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                                            Text(title(entry, language), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                                            val favorite = entry.key in state.favorites
-                                                            // Do not observe the whole app state from semantics on recyclable nodes.
-                                                            val favoriteDescription = text(if (favorite) "remove_favorite_accessibility" else "add_favorite_accessibility", title(entry, language))
-                                                            IconToggleButton(checked = favorite, onCheckedChange = { send(AppActionKind.FAVORITE, entry.key) },
-                                                                enabled = !state.busy, modifier = Modifier.semantics { contentDescription = favoriteDescription }) {
-                                                                Text(if (favorite) "★" else "☆", fontSize = 22.sp)
-                                                            }
-                                                        }
-                                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                            Cover(entry, state.offline, backend, state.catalog?.source(entry), compact = true)
-                                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                                SourceBadge(entry, state)
-                                                                if (entry.author.isNotBlank()) Text(entry.author,
-                                                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                                    (listOf(entry.version).filter { it.isNotBlank() } + entry.kinds.map { kind ->
-                                                                        text(FirmwareCategory.entries.firstOrNull { it.key == kind }?.labelKey ?: "category_other")
-                                                                    }).forEach { label ->
-                                                                        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainer) {
-                                                                            Text(label, Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium)
-                                                                        }
-                                                                    }
-                                                                }
-                                                                val description = if (entry.stock) text("stock_description") else entry.shortDescription
-                                                                if (description.isNotBlank()) Text(description, style = MaterialTheme.typography.bodySmall,
-                                                                    maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                                val saved = state.downloads.singleOrNull { it.entry.key == entry.key }
-                                                                if (saved != null) {
-                                                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                                                    Text(text("saved_version", saved.entry.version) + if (state.catalog?.entries?.any { it.key == entry.key && it.sha256 != saved.entry.sha256 } == true) text("update_badge") else "",
-                                                                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                            item {
-                                                val shownSources = state.catalog?.sources.orEmpty().filter { it.active && (sourceFilter.isEmpty() || it.id == sourceFilter) }
-                                                shownSources.forEach { source ->
-                                                    TextButton({ send(AppActionKind.OPEN_LINK, if (source.id == "awesome-fm1") "https://github.com/ekim-pl/awesome-fm1" else source.url) }) { Text("${source.name} ↗") }
-                                                }
-                                            }
+                                    if (state.banks != null) {
+                                        val count = remember(state.catalog, state.downloads, state.favorites, filters, tab) {
+                                            CatalogBrowser.results(state.catalog, state.downloads, state.favorites, filters, tab)
+                                        }
+                                        val countLabel = if (count.entries.size == count.totalInTab) text("results_count", count.entries.size)
+                                            else text("filtered_results_count", count.entries.size, count.totalInTab)
+                                        FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            FilterChip(!bankMode, { bankMode = false }, { Text(if (bankMode) text("tools_region_firmware") else countLabel) })
+                                            FilterChip(bankMode, { bankPort = null; bankMode = true }, { Text(text("dx_banks")) })
                                         }
                                     }
-                                    }
+                                    if (bankMode && state.banks != null) BankLibraryScreen(state, language, backend, bankPort)
+                                    else FirmwareLibraryScreen(state, language, backend, tab, filters, { next ->
+                                        query = next.query
+                                        categoryName = next.category.name
+                                        sortName = next.sort.name
+                                        downloadedOnly = next.downloadedOnly
+                                        favoritesOnly = next.favoritesOnly
+                                        sourceFilter = next.sourceId.orEmpty()
+                                        modelFilter = next.model?.name.orEmpty()
+                                    }, selectTab, { detailId = it }, libraryScroll)
                                 }
                                 LibraryTab.FLASHER -> if (state.fleetAvailable) {
                                     DeviceToolsScreen(state, language, backend::perform,
@@ -337,7 +236,7 @@ fun FlasherApp(backend: AppBackend) {
     }
 }
 
-private fun title(entry: CatalogEntry, language: String) = if (entry.stock) resolveCoreText(msg("stock_name"), language) else entry.name
+internal fun title(entry: CatalogEntry, language: String) = if (entry.stock) resolveCoreText(msg("stock_name"), language) else entry.name
 
 @Composable internal fun Choice(label: String, current: String, choices: List<Pair<String, String>>, select: (String) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     var expanded by remember { mutableStateOf(false) }
@@ -424,39 +323,19 @@ private fun title(entry: CatalogEntry, language: String) = if (entry.stock) reso
 }
 @Composable private fun SelectionContainerText(text: String) { androidx.compose.foundation.text.selection.SelectionContainer { Text(text, fontSize = 12.sp) } }
 
-@Composable private fun Cover(entry: CatalogEntry, offline: Boolean, backend: AppBackend, source: CatalogSource?, compact: Boolean = false) {
-    val image by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, entry.cardUrl, offline, source) {
+@Composable internal fun Cover(entry: CatalogEntry, offline: Boolean, backend: AppBackend, source: CatalogSource?, compact: Boolean = false) {
+    val image by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, entry.key, entry.sha256, entry.cardUrl, offline, source) {
         value = null
         try { value = backend.artwork(entry) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { value = null }
     }
     val bitmap = image
     if (bitmap != null) Image(
         bitmap, entry.name,
-        modifier = if (compact) Modifier.size(68.dp).clip(MaterialTheme.shapes.small) else Modifier.fillMaxWidth().height(160.dp),
+        modifier = if (compact) Modifier.size(54.dp).clip(MaterialTheme.shapes.small) else Modifier.fillMaxWidth().height(160.dp),
         contentScale = androidx.compose.ui.layout.ContentScale.Fit,
     )
-    else if (compact) AwesomeFm1Thumbnail()
+    else if (compact) BrandMark(54)
     else Surface(Modifier.fillMaxWidth().height(100.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
         Column(Modifier.padding(16.dp)) { Text("FM‑1", style = MaterialTheme.typography.headlineMedium); Text(entry.name, style = MaterialTheme.typography.labelLarge) }
-    }
-}
-
-// Path data from website/icons/awesome-fm1.svg.
-private val awesomeFm1Mark by lazy {
-    PathParser().parsePathString("M66.1 105 101 24h54l34.9 81h-39.6L128 54l-22.3 51zM39.8 166h39.2l-17 39H23zM177 166h39.2l16.8 39h-39z").toPath()
-}
-private val awesomeFm1Wave by lazy {
-    PathParser().parsePathString("M16 140h43v-22h27v22h27v-22h27v22h27v-22h27v22h46").toPath()
-}
-
-@Composable private fun AwesomeFm1Thumbnail() {
-    Surface(Modifier.size(68.dp), shape = MaterialTheme.shapes.small, color = Color(0xFF202B36)) {
-        Canvas(Modifier.fillMaxSize().padding(8.dp)) {
-            scale(size.width / 256f, pivot = Offset.Zero) {
-                val lime = Color(0xFFD1FF32)
-                drawPath(awesomeFm1Mark, lime)
-                drawPath(awesomeFm1Wave, lime, style = Stroke(width = 10f, join = StrokeJoin.Round))
-            }
-        }
     }
 }

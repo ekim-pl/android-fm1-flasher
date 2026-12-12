@@ -1,3 +1,24 @@
 <resources>
     <string name="ekim_more">Więcej</string>
+    <string name="ekim_connected">Połączono</string>
+    <string name="ekim_connect">Podłącz instrument</string>
+    <string name="ekim_detected">Wykryto</string>
+    <string name="ekim_all">Wszystkie</string>
+    <string name="ekim_packages">Pakiety firmware</string>
+    <string name="ekim_filters">Filtry</string>
+    <string name="ekim_saved">Pobrano</string>
+    <string name="ekim_clear">Wyczyść filtry</string>
+    <string name="ekim_midi">Połączenie MIDI</string>
+    <string name="ekim_review">Przed instalacją</string>
+    <string name="ekim_summary">Podsumowanie</string>
+    <string name="ekim_package">Paczka</string>
+    <string name="ekim_device">Urządzenie</string>
+    <string name="ekim_selected">Wybrana paczka</string>
+    <string name="ekim_checks">Kontrola przed zapisem</string>
+    <string name="ekim_local">Paczka zapisana lokalnie</string>
+    <string name="ekim_compatible">Potwierdzono zgodność</string>
+    <string name="ekim_match">Paczka pasuje do wybranego urządzenia.</string>
+    <string name="ekim_warning">Podczas zapisu zostaw kabel USB podłączony i aplikację otwartą.</string>
+    <string name="ekim_technical">Szczegóły techniczne</string>
+    <string name="ekim_continue">Przejdź do potwierdzenia</string>
 </resources>
