@@ -36,15 +36,18 @@ internal fun Modifier.ekimBackdrop(dark: Boolean) = drawWithCache {
 }
 
 @Composable
-internal fun EkimHeader(name: String, settings: String, open: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 10.dp).heightIn(min = 53.dp),
+internal fun EkimHeader(name: String, settings: String, backLabel: String? = null, back: () -> Unit = {}, open: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = if (backLabel == null) 22.dp else 8.dp, end = 10.dp).heightIn(min = 53.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        BrandMark(34)
-        Spacer(Modifier.width(8.dp))
+        if (backLabel != null) EkimIconButton(EkimIcon.Back, backLabel, onClick = back)
+        else BrandMark(34)
+        Spacer(Modifier.width(if (backLabel == null) 8.dp else 0.dp))
         Text(buildAnnotatedString {
-            append(name.substringBefore(' '))
-            withStyle(SpanStyle(color = LocalEkim.current.green)) { append(" " + name.substringAfter(' ', "")) }
-        }, Modifier.weight(1f), fontSize = 19.sp, letterSpacing = (-.8).sp, fontWeight = FontWeight.ExtraBold)
+            if (backLabel != null) append(name) else {
+                append(name.substringBefore(' '))
+                withStyle(SpanStyle(color = LocalEkim.current.green)) { append(" " + name.substringAfter(' ', "")) }
+            }
+        }, Modifier.weight(1f), fontSize = if (backLabel == null) 19.sp else 16.sp, letterSpacing = (-.8).sp, fontWeight = FontWeight.ExtraBold)
         Image(painterResource(Res.drawable.ekim_logo), null, Modifier.width(55.dp))
         VerticalDivider(Modifier.padding(start = 14.dp).height(23.dp))
         EkimIconButton(EkimIcon.Settings, settings, onClick = open)

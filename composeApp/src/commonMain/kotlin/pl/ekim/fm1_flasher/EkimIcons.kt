@@ -2,6 +2,10 @@ package pl.ekim.fm1_flasher
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -52,6 +56,12 @@ internal fun EkimGlyph(icon: EkimIcon, tint: Color = LocalContentColor.current, 
 @Composable
 internal fun EkimIconButton(icon: EkimIcon, label: String, enabled: Boolean = true, onClick: () -> Unit) {
     IconButton(onClick, Modifier.semantics { text = AnnotatedString(label) }, enabled = enabled) {
-        EkimGlyph(icon)
+        if (icon == EkimIcon.Download && enabled) {
+            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant) {
+                Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                    EkimGlyph(icon, LocalEkim.current.cyan, 18)
+                }
+            }
+        } else EkimGlyph(icon)
     }
 }

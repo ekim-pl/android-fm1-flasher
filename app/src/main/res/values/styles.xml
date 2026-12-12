@@ -3,8 +3,8 @@
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">#B9EF80</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:statusBarColor">#101412</item>
-        <item name="android:navigationBarColor">#101412</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowBackground">#101412</item>
         <item name="android:colorControlNormal">#B9C5BA</item>
         <item name="android:windowActionModeOverlay">true</item>

@@ -4,6 +4,10 @@ import android.content.Intent
 import android.test.InstrumentationTestCase
 import android.test.InstrumentationTestRunner
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,20 +32,54 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         downloads = listOf(LocalPackage(entry, 1, 1000), LocalPackage(offers[2], 1, 1000))))
     private val roots = mutableListOf<ViewRootForTest>()
 
+    // Local, synthetic cover art for the reference screenshots. The stock row tests the fallback.
+    private fun previewCover(offer: CatalogEntry): androidx.compose.ui.graphics.ImageBitmap? {
+        if (offer.id == entry.id) return null
+        val bitmap = android.graphics.Bitmap.createBitmap(162, 162, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        canvas.drawColor(0xff080909.toInt())
+        if (offer.id == "choral") {
+            listOf(0xffdb4216, 0xffffb433, 0xfffdfdfd).forEachIndexed { index, color ->
+                ink.color = color.toInt()
+                val y = 99f + index * 14f
+                canvas.drawRect(0f, y, 162f, y + 9f, ink)
+            }
+        } else if (offer.id == "shrub") {
+            ink.shader = android.graphics.RadialGradient(81f, 81f, 106f, 0xff2a6507.toInt(),
+                0xff020803.toInt(), android.graphics.Shader.TileMode.CLAMP)
+            canvas.drawPaint(ink)
+            ink.shader = null
+        }
+        ink.textAlign = android.graphics.Paint.Align.CENTER
+        ink.textSize = if (offer.id == "choral") 20f else 25f
+        ink.color = if (offer.id == "shrub") 0xffceff70.toInt() else android.graphics.Color.WHITE
+        canvas.drawText(offer.name, 81f, 87f, ink)
+        return bitmap.asImageBitmap()
+    }
+
     private fun scenario(block: () -> Unit) {
         val backend = object : AppBackend {
             override val state = snapshot
             override fun perform(action: AppAction) { actions += action }
             override fun saveBrowse(filters: BrowseFilters) = Unit
             override fun document(name: String) = ""
-            override suspend fun artwork(entry: CatalogEntry) = null
+            override suspend fun artwork(entry: CatalogEntry) = previewCover(entry)
         }
         val previous = ViewRootForTest.onViewCreatedCallback
         instrumentation.runOnMainSync { ViewRootForTest.onViewCreatedCallback = { roots += it } }
         val activity = instrumentation.startActivitySync(Intent(instrumentation.targetContext, ComposeActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as ComposeActivity
         try {
-            instrumentation.runOnMainSync { activity.setContent { FlasherApp(backend) } }
+            val preview = (instrumentation as InstrumentationTestRunner).arguments?.getString("ekimPreview")
+            instrumentation.runOnMainSync {
+                activity.setContent {
+                    if (preview == null) activity.AndroidContent(backend)
+                    else CompositionLocalProvider(LocalDensity provides Density(activity.resources.displayMetrics.widthPixels / 440f)) {
+                        activity.AndroidContent(backend)
+                    }
+                }
+            }
             block()
         } finally {
             instrumentation.runOnMainSync {
@@ -51,7 +89,7 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         }
     }
 
-    private fun await(label: String, click: Boolean = false) {
+    private fun await(label: String, click: Boolean = false, double: Boolean = false) {
         repeat(60) {
             instrumentation.waitForIdleSync()
             var found = false
@@ -61,7 +99,10 @@ class InstallReviewUiTest : InstrumentationTestCase() {
                 val matching = nodes.filter { node ->
                     node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true
                 }
-                found = if (click) matching.any { it.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true }
+                found = if (click) matching.any { node ->
+                    val tap = node.config.getOrNull(SemanticsActions.OnClick)?.action ?: return@any false
+                    tap().also { if (double) tap() }
+                }
                     else matching.isNotEmpty()
                 if (!found && it > 5) nodes.firstNotNullOfOrNull {
                     it.config.getOrNull(SemanticsActions.ScrollBy)?.action
@@ -90,11 +131,72 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         }
     }
 
+    private fun review() {
+        await("Urządzenia", true)
+        await("Przed instalacją", true)
+        await("Kontrola przed zapisem")
+    }
+
+    fun testReviewDoesNotWrite() = scenario {
+        review()
+        for (theme in listOf("LIGHT", "DARK")) {
+            snapshot.value = snapshot.value.copy(appearance = theme)
+            await("Dodaj do planu")
+            preview(theme)
+        }
+        assertTrue(actions.isEmpty())
+        await("Dodaj do planu", true, double = true)
+        assertEquals(listOf(AppAction(AppActionKind.QUEUE_ADD, device.id, entry.key)), actions)
+    }
+
+    fun testChangedTargetOrHashInvalidatesReview() = scenario {
+        review()
+        snapshot.value = snapshot.value.copy(fleet = listOf(device.copy(endpoint = Endpoint(1, "test", 2))))
+        await("Szczegóły")
+        await("Przed instalacją", true)
+        await("Kontrola przed zapisem")
+        snapshot.value = snapshot.value.copy(downloads = emptyList())
+        await("Szczegóły")
+        assertTrue(actions.isEmpty())
+    }
+
+    fun testMissingIntegrityEvidenceIsNeutral() = scenario {
+        review()
+        await("Paczka zapisana lokalnie")
+        assertTrue(actions.isEmpty())
+    }
+
+    fun testUnknownChipRequiresExplicitAcknowledgement() {
+        val unknown = entry.copy(chip = "unknown")
+        snapshot.value = snapshot.value.copy(ready = unknown, downloads = listOf(LocalPackage(unknown, 1, 1000)))
+        scenario {
+            await("Urządzenia", true)
+            await("Wymuś instalację (nieznana zgodność)", true)
+            await("Rozumiem ryzyko i chcę wymusić instalację.")
+            assertTrue(actions.isEmpty())
+        }
+    }
+
+    fun testPortableDisconnectDismissesConfirmation() {
+        snapshot.value = snapshot.value.copy(fleetAvailable = false, fleet = emptyList())
+        scenario {
+            await("Flasher", true)
+            await("Przed instalacją", true)
+            await("Przejdź do potwierdzenia", true)
+            await("Zainstaluj na tym urządzeniu")
+            snapshot.value = snapshot.value.copy(target = null, identity = null, ports = emptyList())
+            await("Flasher")
+            assertTrue(actions.isEmpty())
+        }
+    }
+
     private fun preview(theme: String) {
-        if ((instrumentation as InstrumentationTestRunner).arguments?.getString("ekimPreview") == theme) {
+        val run = (instrumentation as InstrumentationTestRunner).arguments?.getString("ekimPreview")
+        if (run != null) {
+            Thread.sleep(800)
             instrumentation.waitForIdleSync()
-            android.util.Log.i("EkimPreview", "Ready $theme")
-            Thread.sleep(20000)
+            android.util.Log.i("EkimPreview", "Ready $run $theme")
+            Thread.sleep(9000)
         }
     }
 }

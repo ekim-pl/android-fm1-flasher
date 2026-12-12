@@ -22,14 +22,11 @@ import androidx.compose.ui.text.style.TextOverflow
 @Composable
 internal fun FirmwareLibraryScreen(
     state: AppSnapshot, language: String, backend: AppBackend, tab: LibraryTab,
-    filters: BrowseFilters, update: (BrowseFilters) -> Unit, selectTab: (LibraryTab) -> Unit,
+    results: CatalogBrowser.Results, filters: BrowseFilters, update: (BrowseFilters) -> Unit, selectTab: (LibraryTab) -> Unit,
     open: (String) -> Unit, listState: LazyListState
 ) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     fun send(kind: AppActionKind, id: String = "") = backend.perform(AppAction(kind, id))
-    val results = remember(state.catalog, state.downloads, state.favorites, filters, tab) {
-        CatalogBrowser.results(state.catalog, state.downloads, state.favorites, filters, tab)
-    }
     val duplicates = remember(results, language) { results.entries.groupingBy { title(it, language) }.eachCount() }
     val saved = remember(state.downloads) { state.downloads.associateBy { it.entry.key } }
     val latestByKey = remember(state.catalog) { state.catalog?.entries.orEmpty().associateBy { it.key } }
@@ -52,7 +49,7 @@ internal fun FirmwareLibraryScreen(
     PullToRefreshBox(isRefreshing = state.busy && !state.flashing,
         onRefresh = { if (!state.busy && !state.offline) send(AppActionKind.REFRESH) }) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(horizontal = 22.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            verticalArrangement = Arrangement.spacedBy(0.dp)) {
             item {
                 Text(t(when (tab) {
                     LibraryTab.DOWNLOADS -> "tab_downloads"
@@ -73,10 +70,11 @@ internal fun FirmwareLibraryScreen(
                         Text(t("ekim_connect"))
                     }
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(18.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(filters.query, { update(filters.copy(query = it)) },
-                        Modifier.weight(1f), singleLine = true, textStyle = type.bodyMedium,
+                        Modifier.weight(1f).then(if (androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1f)
+                            Modifier.height(48.dp) else Modifier), singleLine = true, textStyle = type.bodyMedium,
                         placeholder = { Text(t("search_hint"), style = type.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         shape = MaterialTheme.shapes.medium,
                         colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = colors.outlineVariant,
@@ -96,6 +94,7 @@ internal fun FirmwareLibraryScreen(
                         Text(t("ekim_filters") + if (activeCount == 0) "" else " ($activeCount)", style = type.bodyMedium)
                     }
                 }
+                Spacer(Modifier.height(4.dp))
                 if (expanded) {
                     Choice(t("filter_device_model"), filters.model?.productName ?: t("filter_all_models"),
                         listOf("" to t("filter_all_models")) + InstrumentModel.entries.map { it.name to it.productName },
@@ -130,15 +129,20 @@ internal fun FirmwareLibraryScreen(
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(t("ekim_packages"), Modifier.weight(1f), style = type.titleMedium)
+                    FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(t("ekim_packages"), style = type.titleMedium)
+                        if (state.banks == null) {
+                            val count = if (results.entries.size == results.totalInTab) results.entries.size.toString()
+                                else "${results.entries.size}/${results.totalInTab}"
+                            Text(count, Modifier.padding(top = 3.dp), color = colors.onSurfaceVariant, style = type.bodySmall)
+                        }
+                    }
                     TextButton({ expanded = !expanded }) {
                         EkimGlyph(EkimIcon.Sort, colors.onSurfaceVariant, 16)
                         Text(t(filters.sort.labelKey), style = type.labelMedium, color = colors.onSurfaceVariant)
                     }
                     EkimIconButton(EkimIcon.Refresh, t("refresh_button"), !state.busy && !state.offline) { send(AppActionKind.REFRESH) }
                 }
-                if (state.banks == null) Text(if (results.entries.size == results.totalInTab) t("results_count", results.entries.size)
-                    else t("filtered_results_count", results.entries.size, results.totalInTab), style = type.bodySmall)
             }
             if (results.entries.isEmpty()) item {
                 Text(t("empty_title"), style = type.titleMedium)
@@ -156,7 +160,7 @@ internal fun FirmwareLibraryScreen(
                 val label = t(if (liked) "remove_favorite_accessibility" else "add_favorite_accessibility", name)
                 val palette = LocalEkim.current
                 val latest = latestByKey[entry.key]
-                Surface({ focus.clearFocus(); open(entry.key) }, Modifier.fillMaxWidth(),
+                Surface({ focus.clearFocus(); open(entry.key) }, Modifier.fillMaxWidth().padding(bottom = 9.dp),
                     shape = MaterialTheme.shapes.medium, shadowElevation = 2.dp, border = BorderStroke(1.dp, colors.outlineVariant)) {
                     BoxWithConstraints(Modifier.heightIn(min = 79.dp).padding(horizontal = 12.dp, vertical = 9.dp)) {
                         val compact = maxWidth < 306.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f

@@ -68,10 +68,15 @@ class FleetUiTest : InstrumentationTestCase() {
             click("Green")
             assertEquals("4", actions.last().value)
             instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(busy = true) }
-            instrumentation.waitForIdleSync(); Thread.sleep(100)
-            instrumentation.runOnMainSync {
-                assertTrue(button(roots, "Instrument color: Green")!!.config.contains(SemanticsProperties.Disabled))
-            }
+            // The indeterminate progress animation keeps posting frames while busy.
+            assertTrue((1..50).any {
+                var disabled = false
+                instrumentation.runOnMainSync {
+                    disabled = button(roots, "Instrument color: Green")?.config?.contains(SemanticsProperties.Disabled) == true
+                }
+                if (!disabled) Thread.sleep(60)
+                disabled
+            })
         }
     }
 
@@ -132,6 +137,7 @@ class FleetUiTest : InstrumentationTestCase() {
             click("Devices")
             click("Demo · 1")
             click("Second offer · 1")
+            click("Before installation")
             click("Add to plan")
             assertEquals(AppAction(AppActionKind.QUEUE_ADD, device.id, second.key), actions.last())
         }
@@ -209,6 +215,7 @@ class FleetUiTest : InstrumentationTestCase() {
                 assertEquals(listOf(AppAction(AppActionKind.IMPORT_FIRMWARE)), actions)
                 assertTrue(store.jobs.isEmpty())
                 click("Devices")
+                click("Before installation")
                 click("Add to plan")
                 click("Tasks")
                 val job = store.jobs.single()

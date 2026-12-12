@@ -8,7 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-@Composable internal fun FlasherScreen(state: AppSnapshot, language: String, send: (AppAction) -> Unit, confirm: (AppAction, AppText) -> Unit, logs: () -> Unit) {
+@Composable internal fun FlasherScreen(state: AppSnapshot, language: String, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, logs: () -> Unit) {
     fun text(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     var forceDialog by remember(state.ready, state.target, state.chip, state.identity) { mutableStateOf(false) }
     var port by rememberSaveable { mutableStateOf("") }
@@ -40,15 +40,19 @@ import androidx.compose.ui.unit.dp
             Text(text("local_package_heading"), style = MaterialTheme.typography.titleMedium)
             Choice(text("select_downloaded_firmware"), state.ready?.let { "${title(it, language)} · ${it.version}" } ?: text("no_package_selected"), state.downloads.map { it.entry.key to "${title(it.entry, language)} · ${it.entry.version}" }, { send(AppAction(AppActionKind.USE, it)) }, enabled = !state.busy)
             val ready = state.ready; val target = state.target
-            val block = ready?.let { InstallPolicy.block(state.identity, it, state.chip, null) }
+            val block = ready?.let { state.installBlock(it) ?: InstallPolicy.block(state.identity, it, state.chip, null) }
             Text(block?.let { resolveCoreText(it, language) } ?: text(if (ready == null) "choose_downloaded_help" else "saved_ready"))
-            Button({ if (ready != null && target != null) confirm(AppAction(AppActionKind.FLASH, target.id, ready.sha256), msg("flash_confirmation", target.label, state.identity ?: "", title(ready, language), ready.version, ready.product)) },
-                enabled = !state.busy && ready != null && target != null && state.identity?.supportsFirmwareInstall == true && state.ports.any { it.id == target.id } && block == null && state.downloads.any { it.entry.key == ready.key && it.entry.sha256 == ready.sha256 }) { Text(text("install_selected")) }
-            if (ready != null && target != null && block != null && InstallPolicy.block(state.identity, ready, state.chip, null, true) == null) {
-                OutlinedButton({ forceDialog = true }, enabled = !state.busy && state.identity?.supportsFirmwareInstall == true && state.ports.any { it.id == target.id }) { Text(text("force_unknown")) }
-                if (forceDialog) ForceUnknownDialog(language, "${target.label} · ${title(ready, language)} · ${ready.version}\nSHA-256 ${ready.sha256}", !state.busy, { forceDialog = false }) {
+            val request = if (ready != null && target != null && state.identity != null)
+                ReviewTarget(ready, state.identity, state.chip, port = target) else null
+            PrimaryAction(text("ekim_review"), request?.current(state) == true) { request?.let(review) }
+            val forced = request?.copy(force = true)
+            if (block != null && forced?.current(state) == true) {
+                OutlinedButton({ forceDialog = true }) { Text(text("force_unknown")) }
+                if (forceDialog) ForceUnknownDialog(language,
+                    "${forced.label} · ${title(forced.entry, language)} · ${forced.entry.version}\nSHA-256 ${forced.entry.sha256}",
+                    !state.busy, { forceDialog = false }) {
                     forceDialog = false
-                    confirm(AppAction(AppActionKind.FLASH, target.id, ready.sha256, forceUnknown = true), msg("flash_confirmation", target.label, state.identity ?: "", title(ready, language), ready.version, ready.product))
+                    review(forced)
                 }
             }
             Text(text("experimental_warning"), style = MaterialTheme.typography.bodySmall)

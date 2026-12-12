@@ -1,6 +1,8 @@
 package pl.ekim.fm1_flasher
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -29,7 +31,7 @@ import androidx.compose.ui.semantics.semantics
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun FleetScreen(state: AppSnapshot, language: String, send: (AppAction) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit) {
+@Composable internal fun FleetScreen(state: AppSnapshot, language: String, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val online = state.fleet.filter { it.endpoint != null }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -92,19 +94,20 @@ import androidx.compose.ui.semantics.semantics
                         { send(AppAction(AppActionKind.DEVICE_CHIP, device.id, it)) }, enabled = !state.busy && !pinned)
                     if (expanded) Text(t("fleet_chip_evidence"), style = MaterialTheme.typography.bodySmall)
                     Choice(t("fleet_package"), entry?.let { "${it.name} · ${it.version}" } ?: t("no_package_selected"), state.downloads.map { it.entry.key to "${it.entry.name} · ${it.entry.version}" }, { selected = it }, enabled = !state.busy && !pinned)
-                    val block = entry?.let { InstallPolicy.block(device.identity, it, device.chip, device.serial) }
+                    val block = entry?.let { state.installBlock(it) ?: InstallPolicy.block(device.identity, it, device.chip, device.serial) }
+                    val reviewTarget = entry?.let { ReviewTarget(it, requireNotNull(device.identity), device.chip, device) }
                     if (block != null) Text(resolveCoreText(block, language), color = MaterialTheme.colorScheme.error)
-                    if (entry != null && block != null && InstallPolicy.block(device.identity, entry, device.chip, device.serial, true) == null) {
+                    if (entry != null && block != null && reviewTarget?.copy(force = true)?.current(state) == true) {
                         OutlinedButton({ forceDialog = true }, enabled = !state.busy && !pinned) { Text(t("force_unknown")) }
                         if (forceDialog) ForceUnknownDialog(language, "${device.alias} · ${entry.name} · ${entry.version}\nSHA-256 ${entry.sha256}", !state.busy && !pinned,
                             { forceDialog = false }) {
                             forceDialog = false
-                            send(AppAction(AppActionKind.QUEUE_ADD, device.id, entry.key, forceUnknown = true, confirmedHash = entry.sha256))
+                            review(reviewTarget.copy(force = true))
                         }
                     }
                     if (state.downloads.isEmpty()) TextButton(library) { Text(t("fleet_open_library")) }
-                    FilledTonalButton({ send(AppAction(AppActionKind.QUEUE_ADD, device.id, selected)) }, enabled = !state.busy && !pinned && entry != null && block == null) {
-                        Text(t(if (pinned) "fleet_in_plan" else "fleet_add"))
+                    PrimaryAction(t(if (pinned) "fleet_in_plan" else "ekim_review"), reviewTarget?.current(state) == true) {
+                        reviewTarget?.let(review)
                     }
                 }
             }
@@ -242,7 +245,7 @@ import androidx.compose.ui.semantics.semantics
     fun t(key: String) = resolveCoreText(msg(key), language)
     var acknowledged by remember { mutableStateOf(false) }
     AlertDialog(onDismissRequest = dismiss, title = { Text(t("force_unknown")) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(target)
             Text(t("force_unknown_warning"), color = MaterialTheme.colorScheme.error)
             Row {
