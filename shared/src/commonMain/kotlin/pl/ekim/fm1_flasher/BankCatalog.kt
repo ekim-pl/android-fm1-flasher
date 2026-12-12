@@ -18,11 +18,12 @@ data class BankLibraryView(
     val catalog: List<BankEntry> = emptyList(), val local: List<BankRef> = emptyList(),
     val sets: List<BankSetRef> = emptyList(), val favorites: Set<String> = emptySet(),
     val voices: Map<String, List<String>> = emptyMap(), val query: String = "", val filter: Int = 0,
+    val sources: List<String> = emptyList(),
 )
 
 enum class BankOp {
     SYX, PACKED, ZIP, EXPORT, EXPORT_SET, DOWNLOAD, FAVORITE, FILTER, SAVE_SET, CLEAR, FACTORY,
-    EDIT, RECEIVE, ARM, CANCEL, PLAN, CONFIRM, DECLARE, MANUAL,
+    REFRESH_SOURCE, REMOVE_SOURCE, EDIT, RECEIVE, ARM, CANCEL, PLAN, CONFIRM, DECLARE, MANUAL,
 }
 
 data class BankAction(

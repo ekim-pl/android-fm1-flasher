@@ -61,4 +61,9 @@
     <string name="dx_undo">撤销</string>
     <string name="dx_name">音色库名称</string>
     <string name="dx_new">保存为新音色库</string>
+    <string name="dx_help">仅支持公开 HTTPS JSON，无需凭据。移除来源后保留本地音色库。</string>
+    <string name="dx_add">添加 DX7 来源</string>
+    <string name="dx_sync">刷新</string>
+    <string name="dx_remove">移除来源</string>
+    <string name="dx_hash">DX7 · 预期 SHA-256 %1$s · 实际 %2$s</string>
 </resources>

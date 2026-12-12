@@ -6,6 +6,17 @@ import org.json.JSONObject
 
 /** All calls are serialized by FlasherWorker. A single atomic index publishes complete sets. */
 class BankLibrary(private val dir: File, private val available: (File) -> Long = File::getUsableSpace) {
+    private val catalog = File(dir, "sources.json")
+    internal fun sources() = if (catalog.exists()) JSONObject(catalog.readText())
+        else JSONObject().put("active", JSONObject()).put("pins", JSONObject())
+
+    internal fun saveSources(value: JSONObject) {
+        val bytes = value.toString().toByteArray()
+        require(bytes.size <= 4 * 1024 * 1024)
+        space(bytes.size)
+        LocalLibrary.atomicWrite(catalog, bytes)
+    }
+
     private val index = File(dir, "index.json")
     private fun read() = if (index.exists()) JSONObject(index.readText()).also { check(it.getInt("schema") == 1) }
         else JSONObject().put("schema", 1).put("banks", JSONObject()).put("sets", JSONObject()).put("stars", JSONObject())

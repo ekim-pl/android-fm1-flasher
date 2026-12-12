@@ -8,7 +8,7 @@ internal class BankController(context: Context) {
     val library = BankLibrary(File(context.filesDir, "banks"))
     private val repository = BankRepository(library, context.assets.open("dx7-catalog.json").bufferedReader().use { it.readText() })
     private val resolver = context.contentResolver
-    fun view() = library.view(repository.catalog())
+    fun view() = library.view(repository.catalog()).copy(sources = repository.sources())
 
     fun run(action: BankAction, uri: Uri?, offline: Boolean) {
         val local = library.list().associateBy { it.id }
@@ -23,6 +23,11 @@ internal class BankController(context: Context) {
         with(action) {
             when (op) {
                 BankOp.RECEIVE, BankOp.ARM, BankOp.CANCEL, BankOp.PLAN, BankOp.CONFIRM, BankOp.DECLARE, BankOp.MANUAL -> error("MIDI")
+                BankOp.REFRESH_SOURCE -> {
+                    check(!offline)
+                    repository.refresh(id)
+                }
+                BankOp.REMOVE_SOURCE -> repository.remove(id)
                 BankOp.EDIT -> {
                     require(edits.size in 1..256 && name.isNotBlank())
                     val copy = BankEditor(library.load(local.getValue(id)))
@@ -44,7 +49,7 @@ internal class BankController(context: Context) {
                     val set = library.sets().single { it.id == id }
                     output().use { BankArchive(library).exportSet(set, it) }
                 }
-                BankOp.DOWNLOAD -> acquire(repository.catalog().single { it.key == id })
+                BankOp.DOWNLOAD -> acquire(repository.catalog().single { it.key == id && it.sha256 == name })
                 BankOp.FACTORY -> {
                     val entries = repository.catalog().filter { it.key.startsWith("factory/") }
                     if (id.isEmpty()) library.saveSet(BankSlot.entries.associateWith { acquire(entries[it.ordinal]) }, "FM-1 · KingParamount")

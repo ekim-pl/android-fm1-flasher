@@ -26,3 +26,11 @@ Zastosuj telefon USB Host lub dedykowany emulator z przekazanym MIDI. Filtr ROM 
 3. W osobnej próbie sprawdź kolejność i odsłuch 128 odzyskanych głosów, eksport po restarcie oraz stan innych parametrów. Zbadaj każdą różnicę przed przyjęciem wyjątków normalizacji. Odtwórz i ponownie porównaj komplet operatora.
 
 [Raport weryfikacji](dx7-verification.md) · [Plan i checklista](superpowers/plans/2026-12-12-banki-dx7.md)
+
+## Edycja i źródła społecznościowe
+
+Na karcie lokalnego banku wybierz **Edytuj kopię**. Wskaż bank źródłowy, głos i pozycję docelową. Każde kopiowanie zastępuje cały rekord 128 bajtów. Możesz cofnąć ostatnią zmianę. **Zapisz jako nowy bank** pozostawia oba oryginały w bibliotece. Zamknięcie edytora porzuca niezapisane zmiany.
+
+W ustawieniach źródeł dodaj publiczny adres HTTPS manifestu JSON. Synchronizacja jest ręczna. Format pokazuje [wbudowany katalog](../app/src/main/assets/dx7-catalog.json). W źródle zewnętrznym użyj tylko rekordów SYX, bez rekordu packed. Wymagany jest obiekt z liczbowym `schema` równym 1 i tablicą `banks` od 0 do 256 elementów. Każdy element zawiera unikalne `id`, `name`, `author`, `tags`, `revision`, `format` równy `syx`, liczbowy `size` równy 4104, `url`, `origin`, `license` i małe litery szesnastkowe w `sha256`.
+
+Pliki muszą znajdować się w katalogu manifestu lub niżej na tym samym serwerze. Adresy z poświadczeniami, zapytaniami, fragmentami albo kodowaniem procentowym są odrzucane. Pobrania nie korzystają z logowania do źródeł firmware’u. Limit manifestu wynosi 256 KiB. Nowe bajty wymagają zmiany rewizji. Błędne odświeżenie pozostawia ostatni poprawny katalog. Usunięcie źródła nie usuwa pobranych banków. Synchronizacja i edycja nie otwierają MIDI.

@@ -141,7 +141,7 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
                         FlowRow {
                             TextButton({ action(BankOp.FAVORITE, key) }, enabled = enabled) { Text(if (key in view.favorites) "★" else "☆") }
                             TextButton({ expanded = if (expanded == rowId) "" else rowId }) { Text(t(if (expanded == rowId) "close" else "info")) }
-                            if (ref == null) Button({ action(BankOp.DOWNLOAD, key) }, enabled = enabled && !state.offline) { Text(t("get")) }
+                            if (ref == null) Button({ backend.bank(BankAction(BankOp.DOWNLOAD, key, entry!!.sha256)) }, enabled = enabled && !state.offline) { Text(t("get")) }
                             else TextButton({ action(BankOp.EXPORT, ref.id) }, enabled = enabled) { Text(t("export") + " SYX") }
                         }
                         if (ref != null && view.voices[ref.id]?.size == 32) {
