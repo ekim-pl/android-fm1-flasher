@@ -83,9 +83,6 @@ fun FlasherApp(backend: AppBackend) {
             url.startsWith("https://") || url.startsWith("http://") || url.startsWith("mailto:") -> send(AppActionKind.OPEN_LINK, url)
         }
     }
-    LaunchedEffect(state.chipDetection) {
-        state.chipDetection?.let { dialog = text("chip_result_title") to it }
-    }
     val filters = BrowseFilters(query, FirmwareCategory.valueOf(categoryName), FirmwareSort.valueOf(sortName), downloadedOnly, favoritesOnly, sourceFilter.ifEmpty { null },
         InstrumentModel.entries.firstOrNull { it.name == modelFilter })
     LaunchedEffect(filters) { backend.saveBrowse(filters) }
@@ -353,7 +350,7 @@ private fun title(entry: CatalogEntry, language: String) = if (entry.stock) reso
 @Composable private fun FlasherScreen(state: AppSnapshot, language: String, send: (AppAction) -> Unit, confirm: (AppAction, AppText) -> Unit, recovery: () -> Unit, logs: () -> Unit, midiTools: () -> Unit) {
     fun text(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     if (state.fleetAvailable) {
-        DeviceToolsScreen(state, language, send, confirm, recovery, midiTools)
+        DeviceToolsScreen(state, language, send, recovery, midiTools, logs)
         return
     }
     var forceDialog by remember(state.ready, state.target, state.chip, state.identity) { mutableStateOf(false) }
@@ -378,7 +375,6 @@ private fun title(entry: CatalogEntry, language: String) = if (entry.stock) reso
             Choice(text("flash_chip_label"), text(state.chip.labelKey), FlashChip.entries.map { it.name to text(it.labelKey) }, { send(AppAction(AppActionKind.CHIP, it)) }, enabled = !state.busy && state.identity?.supportsFirmwareInstall == true)
             Text(text("flash_chip_help"), style = MaterialTheme.typography.bodySmall)
             if (state.experimental && state.usbRecovery) {
-                TextButton({ send(AppAction(AppActionKind.DETECT)) }, enabled = !state.busy) { Text(text("detect_chip")) }
                 TextButton(recovery, enabled = !state.busy) { Text(text("recovery_title")) }
             }
         }

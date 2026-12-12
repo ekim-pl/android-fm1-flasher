@@ -40,7 +40,9 @@ Ustawienia udostępniają polski, angielski i chiński uproszczony, motyw jasny/
 
 Włącz **Ustawienia → Funkcje eksperymentalne**, aby korzystać z diagnostyki, mapy sektorów, pełnych kopii, importu kopii i Loggera MIDI. Operacje ROM wymagają dokładnie jednego obsługiwanego instrumentu w trybie pobierania. Diagnostyka i kopie MBOOT wymagają wybranego urządzenia MIDI z obsługiwanym bootloaderem.
 
-Na FM-1 można instalować m-bootloader 2.4 (domyślny) lub 3.0 (eksperymentalny), przywracać fabryczny bootloader V15, instalować zgodne pobrane firmware przez ROM oraz przywracać kopię tego samego urządzenia z bootloaderem lub bez niego. Wybierz operację, **Przygotuj plan zapisu**, **Eksportuj kopię sprzed zapisu**, następnie **Zapisz sprawdzony plan** i potwierdź. Samo przygotowanie niczego nie zapisuje. Klucz fabryczny i MAC są chronione; kopia musi odpowiadać tożsamości urządzenia. Aplikacja weryfikuje sektory i całą pamięć, ale nie sprawdza uruchomienia. Nowo włączone operacje wymagają jeszcze prób sprzętowych; błąd zapisu bootloadera może wymagać sprzętowego odzyskiwania.
+Otwórz **Urządzenia → Narzędzia instrumentu**. Wybierz **Wgraj firmware**, **Zrób kopię**, **Przywróć kopię** lub **Bootloader**. Wskaż FWSC z telefonu lub biblioteki. Sprawdź płytę, hash, zmieniane sektory i ostrzeżenia o zasobach. Aplikacja weryfikuje pełną kopię w pamięci prywatnej przed zapisem. Zatwierdź raz i zostaw zasilanie podłączone. Wyeksportuj ZIP lub Linux BIN + JSON, aby zachować kopię poza aplikacją. Sprawdź osobno wynik odczytu pamięci i powrót portu MIDI, potem dźwięk.
+
+Zwykła podmiana zachowuje bootloader. Pełne odtworzenie domyślnie obejmuje bootloader z kopii. Aby go pominąć, zaznacz **Zachowaj bieżący bootloader**. Sprawdź UID oraz zmiany danych fabrycznych. Akcja Bootloader przyjmuje wariant 3.1 dla danej płyty, własny plik .boot lub fabryczny boot ze zgodnej paczki. Błąd zapisu może wymagać naprawy sprzętowej. Próby na instrumentach pozostają otwarte.
 
 Android wymaga **14+**, USB Host/OTG, MIDI, przewodu danych i stabilnego zasilania. Zalecany jest zasilany hub. Port na iOS jest planowany w przyszłości. Nie ma jeszcze wydania na iOS ani ogłoszonego terminu.
 
@@ -58,11 +60,11 @@ Aplikacja stale zapisuje lokalny log operacji (pliki dzienne, domyślnie siedem 
 
 **Ustawienia → Wyczyść pobrane firmware** usuwa po jednym potwierdzeniu wszystkie pobrane paczki i metadane, w tym uszkodzone i osierocone pliki. Czyści wybór paczki i możliwość cofnięcia pojedynczego usunięcia. Zachowuje ulubione, źródła katalogu, nazwy instrumentów, historię zadań i kopie odzyskiwania. Najpierw usuń oczekujące zadania; czyszczenie jest blokowane podczas pracy oraz przy paczkach przypisanych do oczekujących/trwających zadań. Instalacja offline wymaga ponownego pobrania paczek.
 
-**Urządzenia → Tryby i kość pamięci** rozdziela odczyt MIDI, przejście w tryb download i wykrywanie kości na czytelne karty. Wynik detekcji otwiera popup. Potem wyłącz i włącz instrument, aby wrócić do MIDI. Domyślne odłączone wpisy są tymczasowe; własne nazwy i cele kolejki pozostają. Opóźnione odłączenie poprzedniego portu USB nie przerywa kolejnego etapu tej samej aktualizacji. Utrata innego instrumentu lub huba nadal blokuje zapis.
+**Urządzenia → Narzędzia instrumentu** pokazują JEDEC oraz przesłanki wyboru płyty po odczycie ROM. Odłączenie unieważnia plan.
 
 ## Pełnoekranowe ustawienia
 
-**Ustawienia** są pełnym ekranem z kartami Interfejs, Biblioteka firmware, Funkcje eksperymentalne i Aplikacja. Język oraz motyw wybiera się bezpośrednio przyciskami radiowymi. Źródła, formularze, zgodność poszczególnych paczek i polityka prywatności otwierają się jako pełne strony. Nagłówek i systemowe Wstecz cofają o poziom; poprzednia zakładka Biblioteka/Urządzenia/Zadania i niesekretne dane formularza przetrwają odtworzenie aktywności. Wpisane hasła/tokeny nie są zapisywane w stanie aktywności. Okna pozostają przy potwierdzeniach usuwania i żądanym wyniku wykrywania kości.
+**Ustawienia** są pełnym ekranem z kartami Interfejs, Biblioteka firmware, Funkcje eksperymentalne i Aplikacja. Język oraz motyw wybiera się bezpośrednio przyciskami radiowymi. Źródła, formularze, zgodność poszczególnych paczek i polityka prywatności otwierają się jako pełne strony. Nagłówek i systemowe Wstecz cofają o poziom; poprzednia zakładka Biblioteka/Urządzenia/Zadania i niesekretne dane formularza przetrwają odtworzenie aktywności. Wpisane hasła/tokeny nie są zapisywane w stanie aktywności.
 
 
 Źródła katalogów na Androidzie korzystają z thefirmwarehub, awesome-fm1, wydań GitHub (repo-url) lub pliku FWSC (pkg-url). Edycja źródła obsługuje Basic, Bearer, klucz API w nagłówku oraz OAuth 2.0 (PKCE w przeglądarce lub Client Credentials). Poświadczenia są szyfrowane lokalnie. Ręczna deklaracja zgodności dotyczy wyłącznie konkretnego SHA-256. Nowe adaptery sieciowe i autoryzacja dotyczą Androida; backend Apple zachowuje dotychczasową obsługę Hub.
@@ -78,7 +80,7 @@ Dziękujemy **Juliusowi Vitkauskasowi** za [M-Flasher](https://github.com/jvitka
 
 W Androidzie wybierz **Biblioteka → Filtry i sortowanie → Model urządzenia** i porównaj plakietkę w **Urządzeniach** z oznaczeniem na obudowie. Android 0.12.0 eksperymentalnie obsługuje oficjalne przejścia V016 ↔ OPEN V01. Przed startem kolejki wyeksportuj kopię, a po restarcie potwierdź powrót tej samej klawiatury w **Zadaniach**. Aplikacja sprawdza ciągłość połączenia, zanim wyśle bloki do wspólnego loadera.
 
-Narzędzia ROM dla V016 używają osobnego m-bootloadera 3.0 dla SMK i przywracają zgodną kopię tego samego instrumentu lub same dane użytkownika. Kopia OPEN przez MIDI obejmuje bieżący projekt roboczy, banki DX7 A–D i osobny bank próbek. Po odtworzeniu zapisz projekt w slocie. Oba warianty sprawdzono w symulacji. Odbiór fizycznych klawiatur pozostaje otwarty.
+Kopia OPEN przez MIDI obejmuje bieżący projekt roboczy, banki DX7 A–D i osobny bank próbek. Po odtworzeniu zapisz projekt w slocie. Oba warianty sprawdzono w symulacji. Odbiór fizycznych klawiatur pozostaje otwarty.
 
 [Szczegółowa instrukcja instalacji i odzyskiwania](../docs/user-guide.md#experimental-smk-37-pro-and-elite)
 

@@ -1,6 +1,5 @@
 package pl.ekim.fm1_flasher
 
-
 class FirmwarePackage private constructor(
     val identity: FirmwareIdentity,
     val logical: ByteArray,
@@ -8,17 +7,30 @@ class FirmwarePackage private constructor(
     val rawSize: Int,
     val flashImage: ByteArray,
     internal val factoryResource: ByteArray?,
+    internal val resources: List<Resource>,
 ) {
+    internal data class Resource(val name: String, val address: Long, val data: ByteArray)
+
     companion object {
+        fun romIdentity(product: String): FirmwareIdentity? = FirmwareIdentity.fromProduct(product)
+            ?: product.takeIf { it.matches(Regex("MiniFM_[0-9]{1,16}")) }
+                ?.let { FirmwareIdentity("MiniFM", it.substringAfter('_')) }
+
+        fun parseRom(raw: ByteArray, hash: String = sha256(raw), product: String = productPrefix(raw)) =
+            decode(raw, hash, product, rom = true)
+
         const val MAX_SIZE = 4 * 1024 * 1024
 
-        fun parse(raw: ByteArray, expectedHash: String, expectedProduct: String): FirmwarePackage {
+        fun parse(raw: ByteArray, expectedHash: String, expectedProduct: String): FirmwarePackage =
+            decode(raw, expectedHash, expectedProduct, rom = false)
+
+        private fun decode(raw: ByteArray, expectedHash: String, expectedProduct: String, rom: Boolean): FirmwarePackage {
             require(raw.size in 960..MAX_SIZE) { invalid(msg("package_invalid_size")) }
             require(expectedHash.matches(Regex("[0-9a-fA-F]{64}")) && sha256(raw).equals(expectedHash, true)) {
                 invalid(msg("package_hash_mismatch"))
             }
             val product = productPrefix(raw)
-            val identity = FirmwareIdentity.fromProduct(product)
+            val identity = if (rom) romIdentity(product) else FirmwareIdentity.fromProduct(product)
             require(product == expectedProduct && identity != null) {
                 invalid(msg("package_identity_invalid"))
             }
@@ -44,7 +56,8 @@ class FirmwarePackage private constructor(
             require(listEnd <= 940 && listEnd <= logical.size &&
                 crc16(logical, 64, listEnd) == Protocol.uint(header, 2, 2).toInt()) { invalid(msg("ufw_list_crc")) }
             var flashImage: ByteArray? = null
-            val smk = SmkRelease.find(product, expectedHash)
+            val resources = mutableListOf<Resource>()
+            val smk = if (rom) null else SmkRelease.find(product, expectedHash)
             require(smk == null || (smk.bytes == raw.size && smk.markers == markers)) { invalid(msg("ufw_invalid_list")) }
             var hasLoader = false
             var factoryResource: ByteArray? = null
@@ -62,10 +75,16 @@ class FirmwarePackage private constructor(
                 val type = Protocol.uint(entry, 0, 2).toInt()
                 // Auxiliary vendor entries may be encrypted and carry a plaintext CRC.
                 // The flash image and OTA loader have CRCs over their stored bytes; SHA-256 covers the whole package.
-                if (type == 0 || type == 100) {
+                if (type == 0 || (!rom && type == 100) || (rom && type == 101)) {
                     require(crc16(logical, offset.toInt(), (offset + size).toInt()) == Protocol.uint(entry, 4, 2).toInt()) {
                         invalid(msg("ufw_file_crc", name))
                     }
+                }
+                if (rom && type == 101) {
+                    val label = name.substringBefore('\u0000').map { if (it.code in 33..126) it else '?' }
+                        .joinToString("").ifEmpty { "resource" }
+                    resources += Resource(label, Protocol.uint(entry, 0x14, 4),
+                        logical.copyOfRange(offset.toInt(), (offset + size).toInt()))
                 }
                 if (name == "flash.bin" && type == 0 && size >= 0x4000) {
                     require(flashImage == null) { invalid(msg("ufw_overlap")) }
@@ -90,8 +109,8 @@ class FirmwarePackage private constructor(
                         sha256(factoryResource) == SmkRelease.FACTORY_HASH) { invalid(msg("ufw_file_crc", name)) }
                 }
             }
-            require(flashImage != null && hasLoader && (smk?.isStock != true || factoryResource != null)) { invalid(msg("ufw_missing_images")) }
-            return FirmwarePackage(identity, logical, expectedHash.lowercase(), raw.size, checkNotNull(flashImage), factoryResource)
+            require(flashImage != null && (rom || hasLoader) && (smk?.isStock != true || factoryResource != null)) { invalid(msg("ufw_missing_images")) }
+            return FirmwarePackage(identity, logical, expectedHash.lowercase(), raw.size, checkNotNull(flashImage), factoryResource, resources)
         }
 
         /** Identifies metadata only. Installation still requires parse() with the pinned hash. */

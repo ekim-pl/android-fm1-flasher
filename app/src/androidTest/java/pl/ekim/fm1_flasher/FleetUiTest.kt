@@ -214,7 +214,7 @@ class FleetUiTest : InstrumentationTestCase() {
             instrumentation.runOnMainSync { activity.finish(); ViewRootForTest.onViewCreatedCallback = previous }
         }
     }
-    fun testModeToolsAreDirectlyAccessibleAndChipResultOpensDialog() {
+    fun testRomFileAndChipDetailsOnInstrumentScreen() {
         val actions = mutableListOf<AppAction>()
         val backend = object : AppBackend {
             override val state = MutableStateFlow(AppSnapshot(initialized = true, busy = false,
@@ -245,7 +245,7 @@ class FleetUiTest : InstrumentationTestCase() {
         try {
             instrumentation.runOnMainSync { activity.setContent { FlasherApp(backend) } }
             for (language in listOf("en", "pl", "zh")) {
-                instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(language = language, chipDetection = null) }
+                instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(language = language) }
                 val config = android.content.res.Configuration(instrumentation.targetContext.resources.configuration).apply {
                     setLocale(java.util.Locale.forLanguageTag(if (language == "zh") "zh-Hans" else language))
                 }
@@ -253,14 +253,21 @@ class FleetUiTest : InstrumentationTestCase() {
                 fun t(key: String) = context.getString(context.resources.getIdentifier(key, "string", context.packageName))
                 click(t("fleet_devices"))
                 click(t("device_tools"))
-                click(t("detect_chip"))
-                assertEquals(AppActionKind.DETECT, actions.last().kind)
-                instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(chipDetection = AppText.Plain("0xB36014")) }
+                click(t("rom_install"))
+                click(t("import_fwsc"))
+                assertEquals(AppActionKind.ROM_FILE, actions.last().kind)
+                assertEquals("FIRMWARE", actions.last().value)
+                instrumentation.runOnMainSync {
+                    val view = ToolsView("source-$language", "0".repeat(64), DeviceDiagnostics(0xB36014, 0x980F, FlashLayout.SIZE),
+                        FlashLayout.analyze(ByteArray(FlashLayout.SIZE) { -1 }, 0x980F))
+                    backend.state.value = backend.state.value.copy(tools = view)
+                }
+                click(t("tools_show_map"))
                 instrumentation.waitForIdleSync(); Thread.sleep(150)
                 instrumentation.runOnMainSync {
-                    assertTrue(nodes().any { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == t("chip_result_title") } == true })
+                    assertTrue(nodes().any { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> "0xB36014" in text.text } == true })
+                    backend.state.value = backend.state.value.copy(tools = null)
                 }
-                click(t("close"))
             }
         } finally {
             instrumentation.runOnMainSync { activity.finish(); ViewRootForTest.onViewCreatedCallback = previous }
@@ -298,7 +305,7 @@ class FleetUiTest : InstrumentationTestCase() {
         try {
             instrumentation.runOnMainSync { activity.setContent { FlasherApp(backend) } }
             for (language in listOf("en", "pl", "zh")) {
-                instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(language = language, chipDetection = null) }
+                instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(language = language) }
                 val config = android.content.res.Configuration(instrumentation.targetContext.resources.configuration).apply {
                     setLocale(java.util.Locale.forLanguageTag(if (language == "zh") "zh-Hans" else language))
                 }

@@ -2,7 +2,7 @@
 
 Detailed instructions for the Android application: local firmware, offline use, firmware sources, sequential updates and experimental tools. Commands in this guide run from the repository root.
 
-FM-1 Flasher includes a local firmware library, source colors, full-screen settings and sequential installation tasks. MIDI and backups provides diagnostics and backup management. Experimental tools add bootloader management, ROM firmware installation and same-device backup restoration.
+Android supports MIDI installation tasks, a local library and experimental USB ROM tools. Check the physical model before choosing a package or a backup.
 
 [Project README](../README.md) · [Polski](../website/pl/documentation.md) · [简体中文](../website/zh-CN/documentation.md) · [Privacy](../PRIVACY_POLICY.md)
 
@@ -34,7 +34,7 @@ Preserve power and USB connections until verification finishes. Use firmware-spe
 
 On Android, open **Library → Import FWSC file… → Downloads** and select the file saved by your browser. The app reads the product and version from the file, computes its SHA-256 and checks for matching catalog records. It keeps a private copy identified by that hash. You can delete the browser download and use the copy offline after restarting the app.
 
-In **Devices**, select the package for the matching instrument. A custom FM-1 package marked **User file** can have unknown flash-memory compatibility. Check memory compatibility with the firmware author before confirming. The confirmation applies to that instrument and package hash. For SMK-37 Pro and Elite, import supports official V016 and OPEN V01 for each model. Open **Tasks**, review the instruments and versions, and start installation when ready.
+In **Devices**, select the package for the matching instrument. A custom FM-1 package marked **User file** can have unknown flash-memory compatibility. Check memory compatibility with the firmware author before confirming. The confirmation applies to that instrument and package hash. For SMK-37 Pro and Elite, the MIDI queue supports official V016 and OPEN V01 for each model. Open **Tasks**, review the instruments and versions, and start installation when ready.
 
 Downloaded firmware packages are stored as local `.fwsc` files in the application's private storage. The local library database keeps catalog entries, source settings, favorites and download records. Device names and task history are also stored locally. These records survive app restarts; they do not require an app account or cloud storage.
 
@@ -129,11 +129,11 @@ The Android foreground service and time-limited wake lock support an active tran
 
 A downloaded firmware package is an installation file. A recovery backup is a copy read from the instrument's flash memory. Normal MIDI firmware installation does not automatically create this backup.
 
-For a USB ROM backup, enable **Settings → Experimental features**, open **Devices → Modes and flash chip** and connect a supported instrument in **USB ROM/download mode**. This is separate from the normal MIDI update workflow. The backup operation accepts only recognized flash chips and the supported device key.
+For a USB ROM backup, enable **Settings → Experimental features**, open **Devices → Instrument tools → Back up** and connect one instrument in USB ROM/download mode or choose its MIDI port.
 
 The tool reads the entire **1 MiB flash memory twice** and saves a backup only if both reads match. It stores the image (`full-flash-before.bin`), a checksum and device metadata locally. Use **Devices → MIDI and backups** to export a ZIP archive through Android's file picker; the archive includes the full image, metadata and any recorded recovery result.
 
-**Import backup** accepts app ZIP exports or a 1 MiB BIN with its JSON sidecar. A verified backup can be restored to the same device when UID, chip identity and factory data match. Missing identity or integrity metadata permits inspection only. See [experimental flash writing](#experimental-flash-inspection-and-writing) for the preparation, export and confirmation steps. The separate stock V15 recovery action retains its limited application-only range.
+**Import backup** accepts current and older Android ZIPs, Linux BIN and JSON files selected together, and raw 1 MiB BIN files for inspection. Select just the original Linux JSON to repair an earlier import with missing JEDEC. The SHA-256 must match. A new record retains the corrected metadata and the original stays intact. [Review the restore rules](#experimental-flash-inspection-and-writing) before writing.
 
 The backup and recovery logic has unit tests with simulated flash memory. Physical recovery remains unverified; a saved backup does not guarantee that the app can restore an instrument to its previous state.
 
@@ -143,11 +143,11 @@ Settings contains language/theme, offline mode, sources, About and privacy. **Ex
 
 The receive-only MIDI logger has bounded buffers and selected inputs. It stops automatically when connecting/flashing; simultaneous logging and flashing are not promised.
 
-JEDEC detection uses a separate USB ROM/download-mode device. Its result is never automatically assigned to a MIDI instrument. The experimental flash tools support bootloader, firmware and same-device backup writes with a prepared plan, exported backup and explicit confirmation. They never start automatically after a failed MIDI update. The older limited V15 application recovery remains a separate action.
+ROM tools read JEDEC automatically. The shared B36014 ID alone cannot distinguish the two board families. Check the evidence in the preview. Limited V15 application recovery remains separate and never starts automatically.
 
 ## Full-screen settings
 
-**Settings** is a full screen with Interface, Firmware library, Experimental features and Application cards. Language and theme use inline radio choices. Sources, source editing, per-package compatibility and privacy open as full pages. The header and system Back return one level; the original Library/Devices/Tasks tab and non-secret source drafts survive activity recreation. Password/token inputs are intentionally not saved in activity state. Destructive confirmations and the requested chip-result popup remain dialogs.
+**Settings** is a full screen with Interface, Firmware library, Experimental features and Application cards. Language and theme use inline radio choices. Sources, source editing, per-package compatibility and privacy open as full pages. The header and system Back return one level; the original Library/Devices/Tasks tab and non-secret source drafts survive activity recreation. Password/token inputs are intentionally not saved in activity state. JEDEC appears in instrument details.
 
 ## Diagnostics and storage cleanup
 
@@ -155,7 +155,7 @@ The app always records a bounded local operation log (daily files, seven days by
 
 In **Settings → Clear downloaded firmware**, confirm once to delete all downloaded package files and metadata, including damaged/orphan files. The selected package and single-package Undo are cleared. Favorites, catalog sources, device names, task history and recovery backups remain. Remove queued tasks first; cleanup is blocked during work and while any queued/running job owns a package. Offline installation requires downloading packages again.
 
-**Devices → Modes and flash chip** provides MIDI selection/readout, download-mode entry and chip detection in separate cards. Successful chip detection opens a result popup. Power-cycle back to MIDI afterwards. Default disconnected device entries are temporary; custom names, manually chosen colors and queued targets are retained. Delayed USB detach events for a retired stage no longer invalidate the next stage of the same update. Unrelated device/hub loss still blocks writes.
+**Devices → Instrument tools** shows the board evidence, bootloader, firmware and sector map after a ROM read. USB changes invalidate the current plan. Device names, colors and queued targets remain available.
 
 ## Building and testing
 
@@ -206,50 +206,17 @@ Completed task history is kept for 30 days by default; Settings lets you change 
 
 ## Experimental flash inspection and writing
 
-Open **Devices → Modes and flash chip → Flash inspection and recovery**.
-Enable Experimental features in Settings first. Connect exactly one supported instrument in ROM
-download mode for ROM tools. **Read and back up ROM flash** reads the entire
-1 MiB twice, saves a verified backup, and displays the actual flash layout.
-Use **Devices → MIDI and backups** to import, inspect or export backups without a connected instrument. Select a backup there before opening the ROM tools to restore it.
+Enable **Settings → Experimental features** and open **Devices → Instrument tools**. Keep the phone powered and connect a single test instrument with a data cable. Allow USB access when prompted. Physical acceptance is pending on all models.
 
-The diagnostics show the measured flash ID, chip key, capacity and loader version,
-and a flash UID when supported. The chip key is not a serial number. Live values
-are cleared on USB detach; a saved snapshot remains explicitly labelled as a backup.
-The map has 256 sectors of 4 KiB, tappable address details and a textual region list.
-Unknown space is not disposable space. Invalid layouts are never used for writing.
+1. Choose its MIDI port, checking the port even for an unrecognized name, or connect it directly in ROM mode. The MIDI route waits for the selected device to leave and one new download endpoint to stabilize. Disconnect other instruments if the selection is ambiguous.
+2. Select **Install firmware** and a phone file or library entry. The app copies local firmware to its private library. ROM can use a valid flash image without a catalog, an OTA payload or a functioning installed application. A catalog conflict is shown for review. Known withdrawals remain blocked. The MIDI task queue still requires the OTA checks, including the correct SMK model.
+3. Review the board, firmware, SHA-256, affected ranges, resource warnings and backup location. An uncertain board requires manual selection and repeating the file choice. FM-1 and MiniFM share a ROM family, as do SMK Pro and Elite. A model change affects subsequent MIDI updates. Layout changes or skipped resources may affect presets and sound. Ordinary ROM firmware installation keeps the bootloader.
+4. The app reads the entire flash twice, saves a private full backup and verifies it from disk. Insufficient space or a mismatch stops the operation. Export a ZIP or Linux BIN + JSON for safekeeping before deleting app data. Export is optional. Identical images finish without erasing.
+5. Press **Write reviewed plan** once. The app rechecks the connection, source and baseline, verifies each changed sector with at most one retry on mismatch, then reads the entire image. Keep USB and power connected. Memory verification and return after restart are reported separately. A new MIDI port alone cannot prove identity or correct sound. Check the instrument and its controls.
 
-A selected m-bootloader MIDI device can answer diagnostics and backup reads without
-entering ROM mode. A valid MBOOT capability handshake is required; stock firmware
-is not probed with raw flash commands. MIDI backups compare two full reads and an
-on-device CRC32. These extensions still require physical validation with the exact
-bootloader release. No RAM-stage updater is installed to enable them.
+**Restore backup** includes the saved bootloader by default. Select **Keep current bootloader** to exclude it. Matching UIDs allow factory bytes to be restored. Different UIDs retain the live calibration and key/MAC. If either UID is missing, every protected range must already match or be blank on the instrument for the app to restore factory bytes. Check factory changes carefully, particularly on SMK. User-data archives have stricter matching rules and never replace the bootloader. OPEN uses the separate MIDI archive described below.
 
-Import accepts this app's ZIP exports or a 1 MiB BIN with its JSON sidecar (select
-both together). Missing identity/checksum metadata permits inspection, not restore.
-New backups retain flash UID and acquisition provenance; older backups still load.
-Importing or inspecting a backup never writes to the instrument.
-
-**Prepare write plan** first creates a pre-write backup. FM-1 plans offer m-bootloader 2.4 by default, an experimental m-bootloader 3.0 option, compatible ROM firmware and backup operations. SMK-37 Pro and Elite V016 plans offer installation of the pinned SMK m-bootloader 3.0, restoration from a verified same-unit backup with or without its bootloader, and restoration of user data only. A boot-inclusive restore checks the stored bootloader and the device's chip-key record. A full SMK restore preserves BTIF, USRTRIM, factory USR, key/MAC and the boot area unless the bootloader was explicitly selected. The user-data operation is limited to VM and USRFLASH.
-
-After preparing, choose **Export the pre-write backup** and finish saving the ZIP.
-Cancellation or export failure leaves writing disabled. Review the operation and
-changed sectors, then choose **Write reviewed plan** and confirm. Preparing alone
-never writes. Reconnection or a changed package invalidates the plan; prepare again.
-
-Before erasing, the app checks that the connected device and its full flash still
-match the plan. It writes only changed sectors, verifies each one and checks the
-entire resulting flash. Factory key/MAC bytes are always protected. Backup restoration
-requires matching device UID, chip identity and factory bytes. Firmware installation
-preserves the installed bootloader; restoring a backup preserves it unless you select
-**Restore backup including bootloader**. Failures stop the operation without automatic
-retry or reboot and retain the backup and result locally. Success reports
-**Write verified; boot not checked**. The separate limited V15 recovery is unchanged.
-
-The newly enabled writes still need physical acceptance testing; automated flash
-simulations do not establish hardware compatibility or successful boot.
-Neither a backup nor m-bootloader guarantees recovery after a failed bootloader write.
-Official firmware updates may reinstall the stock bootloader; a V16-to-V15 downgrade
-does not restore sounds/presets already overwritten by firmware.
+**Bootloader** accepts the board-specific m-bootloader 3.1, a validated custom .boot file or the boot area of a compatible FWSC with a valid bootloader. A failed boot write may require hardware repair. Existing 2.4 and 3.0 installations can be retained. Limited **Recovery V15** only repairs its designated application range and rejects V016.
 
 ## Experimental SMK-37 Pro and Elite
 
@@ -270,13 +237,13 @@ For OPEN, completion requires the corresponding family code (Pro 8, Elite 9), th
 | Task | Android procedure |
 | --- | --- |
 | Full 1 MiB image | Use **Read and back up ROM flash** after entering USB download mode. Use **Back up through MBOOT MIDI** if the current bootloader responds to the MBOOT handshake. Both compare two reads; MIDI also checks the device CRC32. |
-| Restore a V016 backup | Import and inspect the ZIP in **MIDI and backups**, enter ROM mode, and prepare the same-device restore. A recognized V016 layout, matching UID and protected factory data are required. Choose whether the backup's bootloader should also be restored. |
+| Restore a V016 backup | Choose a verified full image under **Restore backup**. Check the UID decision, factory changes and bootloader choice below the preview. |
 | V016 settings and user data | In ROM tools, back up only user data and restore to the same keyboard with matching firmware. This covers the supported stock VM and USRFLASH partitions. |
-| Install m-bootloader | From ROM tools, choose **Install m-bootloader 3.0 (experimental)**, review the plan and export its pre-write backup. A recognized V016 image selects the SMK-37 3.0 binary. The plan preserves the chip-key record and limits writes to the boot area. |
+| Install m-bootloader | Choose **Bootloader → m-bootloader 3.1**. The SMK board selects its dedicated image and retains the chip-key record. Review the boot area carefully. |
 | OPEN workspace, voices and samples | In **MIDI and backups**, export the OPEN archive. It contains the current workspace, DX7 banks A–D and a separate audio sample bank. Load other saved projects one at a time to back them up. |
 | Restore OPEN files | Select **Restore OPEN backup** on the matching OPEN model and build. Confirm replacing the workspace and banks. Save the verified workspace to a project slot to retain it after reboot. Older banks above the 446,464-byte write limit must be reduced in the workbench first. |
 
-To use ROM tools, enable **Experimental features** and open **Devices → Modes and flash chip**. On a recognized SMK application connection Android checks the device identity, then sends the ROM-entry message through an unambiguous first MIDI port. If no ROM device appears, check the supported download-mode procedure for that instrument. JEDEC identifies the flash chip and remains separate from the instrument model and UID. [Upstream download-mode instructions](https://github.com/jvitkauskas/m-bootloader#install)
+To use ROM tools, enable **Experimental features** and open **Devices → Instrument tools**. On a recognized SMK application connection Android checks the device identity, then sends the ROM-entry message through an unambiguous first MIDI port. If no ROM device appears, check the supported download-mode procedure for that instrument. JEDEC identifies the flash chip and remains separate from the instrument model and UID. [Upstream download-mode instructions](https://github.com/jvitkauskas/m-bootloader#install)
 
 ### Verification status
 

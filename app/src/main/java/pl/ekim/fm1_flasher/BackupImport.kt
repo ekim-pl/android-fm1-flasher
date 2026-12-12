@@ -17,6 +17,22 @@ internal object BackupImport {
         }
         return out.toByteArray()
     }
+    // A repaired import is a new record. The original archive is never overwritten.
+    fun repair(sidecar: ByteArray, store: RecoveryStore): RecoveryBackup {
+        require(sidecar.size <= META_LIMIT)
+        val meta = JSONObject(sidecar.toString(Charsets.UTF_8))
+        val hash = meta.getString("sha256")
+        val previous = store.list().firstOrNull { !it.dataOnly && it.flashId == 0L && it.sha256.equals(hash, true) }
+        require(previous != null && meta.has("flash")) { "Linux JSON • no matching BIN with missing JEDEC" }
+        require(previous.chipKey == -1 || meta.optString("chip key").removePrefix("0x").toIntOrNull(16) == previous.chipKey) {
+            "Linux JSON • chip key differs"
+        }
+        require(previous.diagnostics.uid == null || previous.diagnostics.uid.equals(meta.optString("unit id"), true)) {
+            "Linux JSON • UID differs"
+        }
+        return read(store.load(previous), sidecar, store)
+    }
+
     fun read(raw: ByteArray, sidecar: ByteArray?, store: RecoveryStore): RecoveryBackup {
         var image = raw; var metadata = sidecar
         var dataOnly = false
@@ -41,22 +57,37 @@ internal object BackupImport {
         val meta = metadata?.also { require(it.size <= META_LIMIT) }?.let { JSONObject(it.toString(Charsets.UTF_8)) }
         val expected = meta?.optString("sha256").orEmpty()
         if (expected.isNotEmpty()) require(expected.matches(Regex("[0-9a-fA-F]{64}")) && FirmwarePackage.sha256(image).equals(expected, true)) { "Backup checksum mismatch" }
-        fun numeric(key: String, alternate: String, unknown: Long): Long {
+        fun numeric(unknown: Long, vararg names: String): Long {
             if (meta == null) return unknown
-            if (meta.has(key)) return meta.getLong(key)
-            val value = meta.optString(alternate).substringBefore(' ')
-            return if (value.startsWith("0x")) value.drop(2).toLongOrNull(16) ?: error("Invalid metadata number") else unknown
+            val values = names.filter(meta::has).map { field ->
+                val value = meta.get(field).toString()
+                val parsed = when {
+                    value.matches(Regex("0[xX][0-9a-fA-F]+( [(](?:old|new)[)])?")) ->
+                        value.substringBefore(' ').drop(2).toLongOrNull(16)
+                    else -> value.toLongOrNull()
+                }
+                requireNotNull(parsed) { "JSON • invalid $field" }
+            }.distinct()
+            require(values.size <= 1) { "JSON • conflicting ${names.first()}" }
+            return values.firstOrNull() ?: unknown
         }
         if (dataOnly) require(meta?.optInt("schema") == 3 && expected.isNotEmpty())
         else if (meta?.has("schema") == true) require(meta.getInt("schema") in 1..2)
         if (meta?.has("size") == true) require(meta.getInt("size") == image.size)
-        val id = numeric("flashId", "flash chip", 0)
-        val keyValue = numeric("chipKey", "chip key", -1)
+        val id = numeric(0, "flashId", "flash chip", "flash")
+        val keyValue = numeric(-1, "chipKey", "chip key")
         require(id in 0..0xFFFFFF && keyValue in -1..65535)
         val key = keyValue.toInt()
         if (!dataOnly && meta?.has("bootHash") == true) require(meta.getString("bootHash") == FirmwarePackage.sha256(image.copyOfRange(0, Recovery.START))) { "Boot backup checksum mismatch" }
-        val uid = (meta?.optString("uid")?.takeIf { it.isNotBlank() } ?: meta?.optString("unit id"))
-            ?.lowercase()?.takeIf { it.matches(Regex("[0-9a-f]{16}")) && it != "0000000000000000" && it != "ffffffffffffffff" }
+        val uid = listOf("uid", "unit id").mapNotNull { name ->
+            val value = meta?.optString(name)?.lowercase() ?: return@mapNotNull null
+            if (value in listOf("", "–", "—", "0000000000000000", "ffffffffffffffff")) return@mapNotNull null
+            require(value.matches(Regex("[0-9a-f]{16}"))) { "JSON • invalid $name" }
+            value
+        }.distinct().also { require(it.size <= 1) { "JSON • conflicting UID" } }.firstOrNull()
+        if (meta?.has("flash") == true) {
+            require(id > 0 && key >= 0 && expected.isNotEmpty()) { "Linux JSON • flash, chip key and SHA-256 required" }
+        }
         val transport = meta?.optString("transport")?.takeIf { it in setOf("MIDI", "ROM") } ?: "IMPORT"
         val loader = meta?.optString("loader")?.takeIf(String::isNotBlank)
         val firmware = FirmwareIdentity.fromProduct(meta?.optString("reportedFirmware").orEmpty())

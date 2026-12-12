@@ -1,31 +1,39 @@
 package pl.ekim.fm1_flasher
 
 // Synthetic UFW fixture; contains no manufacturer firmware.
-internal fun testPackage(product: String = "FM-1_900", flash: ByteArray = ByteArray(0x4000) { (it * 31).toByte() }): ByteArray {
+internal fun testPackage(product: String = "FM-1_900", flash: ByteArray = ByteArray(0x4000) { (it * 31).toByte() },
+                         ota: Boolean = true, resources: List<Pair<Long, ByteArray>> = emptyList()): ByteArray {
     require(flash.size >= 0x4000)
-    val logical = ByteArray(0x400 + flash.size + 4)
+    val logical = ByteArray(0x400 + flash.size + 4 + resources.sumOf { it.second.size })
     fun put(offset: Int, value: Long, length: Int) = Protocol.little(value, length).copyInto(logical, offset)
-    put(4, logical.size.toLong(), 4); put(8, 3, 2)
+    put(4, logical.size.toLong(), 4); put(8, 3L + resources.size, 2)
     "AC791N".toByteArray().copyInto(logical, 16)
     flash.copyInto(logical, 0x400)
     val loader = byteArrayOf(1, 2, 3, 4)
     loader.copyInto(logical, (0x400 + flash.size))
-    fun entry(index: Int, type: Int, name: String, offset: Int, content: ByteArray) {
+    fun entry(index: Int, type: Int, name: String, offset: Int, content: ByteArray, address: Long = 0) {
         val base = 64 + index * 80
         put(base, type.toLong(), 2); put(base + 2, index.toLong(), 2)
         put(base + 4, FirmwarePackage.crc16(content).toLong(), 2)
         put(base + 8, offset.toLong(), 4); put(base + 12, content.size.toLong(), 4); put(base + 16, content.size.toLong(), 4)
+        put(base + 0x14, address, 4)
         name.toByteArray().copyInto(logical, base + 64)
         scramble(logical, base, 80)
     }
     entry(0, 0, "flash.bin", 0x400, flash)
     entry(1, 2, "info.log", (0x400 + flash.size), byteArrayOf())
-    entry(2, 100, "ota.bin", (0x400 + flash.size), loader)
+    entry(2, if (ota) 100 else 2, if (ota) "ota.bin" else "other", (0x400 + flash.size), loader)
+    var at = 0x400 + flash.size + loader.size
+    resources.forEachIndexed { index, (address, bytes) ->
+        bytes.copyInto(logical, at)
+        entry(index + 3, 101, "res$index.bin", at, bytes, address)
+        at += bytes.size
+    }
     // Community packages can declare alignment padding without including it after the last file.
     scramble(logical, 224, 80)
     put(224 + 16, 32, 4)
     scramble(logical, 224, 80)
-    Protocol.little(FirmwarePackage.crc16(logical, 64, 304).toLong(), 2).copyInto(logical, 2)
+    Protocol.little(FirmwarePackage.crc16(logical, 64, 304 + resources.size * 80).toLong(), 2).copyInto(logical, 2)
     Protocol.little(FirmwarePackage.crc16(logical, 2, 64).toLong(), 2).copyInto(logical, 0)
     scramble(logical, 0, 64)
     val raw = ByteArray(logical.size + 20)

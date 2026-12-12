@@ -14,20 +14,23 @@ FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. S
 
 [Download an APK](https://github.com/ekim-pl/android-fm1-flasher/releases) · [User guide](docs/user-guide.md) · [Polski](website/pl/documentation.md) · [简体中文](website/zh-CN/documentation.md)
 
-## Install firmware
+## Install firmware over MIDI
 
 1. **Library** — Download a package from its details or choose **Import FWSC file…** to open a local file. Android checks its contents and keeps a private copy for offline use.
 2. **Devices** — Connect the instrument with a USB data cable and OTG adapter. Read the instrument, grant USB access and select the saved package. For FM-1, check the flash-memory type. For SMK-37, match the Pro or Elite marking on the case to the official package.
 3. **Tasks** — Add each instrument to the plan, review names, versions and hashes, then start installation. Use a powered hub for several instruments. Keep power and USB connected through verification. If prompted after a restart, confirm the returning instrument on its task card.
 
-Back up instrument data before updating. An ordinary firmware update can change settings and does not create a backup. [Backup and recovery procedures](docs/user-guide.md#full-flash-backups)
+Back up instrument data before updating over MIDI. MIDI updates can change settings and do not automatically create a backup.
+
+For one connected instrument, enable **Experimental features** and open **Devices → Instrument tools → Install firmware**. Choose a local FWSC or a saved package, review the ROM plan and confirm once. Android saves a verified full backup automatically. [ROM instructions](docs/user-guide.md#experimental-flash-inspection-and-writing) · [Verification report in Polish](docs/rom-parity.md)
 
 ## Supported instruments
 
 | Instrument | Android support |
 | --- | --- |
-| FM-1 | Catalog and imported FWSC packages, memory compatibility checks and sequential installation. Experimental ROM tools support full-flash backups and same-unit recovery. FM-1 m-bootloader 2.4 is the default, with 3.0 available as an experimental option. |
-| SMK-37 Pro and Elite | Official V016 ↔ OPEN V01 packages for each model, including local import. V016 recovery uses a dedicated SMK loader. OPEN user data uses a MIDI archive. The transitions have been exercised with simulated transport. Hardware acceptance is pending for both keyboards. |
+| FM-1 | MIDI installation and queue, experimental ROM firmware, backup, restore and bootloader tools. |
+| MiniFM | Experimental ROM plans in the FM-1 family. Check the physical model before changing the reported model. |
+| SMK-37 Pro and Elite | Official V016 ↔ OPEN V01 MIDI packages for each model, OPEN MIDI archives and experimental ROM plans in the SMK family. Physical acceptance is pending. |
 
 Android provides the USB ROM and MBOOT tools. The iOS app is under development. Its catalog includes SMK-37 packages, but SMK installation requires cross-mode device identity that the CoreMIDI backend cannot yet establish. [SMK-37 installation and recovery](docs/user-guide.md#experimental-smk-37-pro-and-elite)
 

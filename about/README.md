@@ -40,7 +40,9 @@ Settings provides English, Polish and Simplified Chinese, light/dark/system them
 
 Enable **Settings → Experimental features** for flash diagnostics, a sector map, full backups, backup import and MIDI logging. ROM operations require exactly one supported instrument in download mode. MBOOT diagnostics and backups require a selected MIDI device with a supported bootloader.
 
-FM-1 write plans can install m-bootloader 2.4 (default) or 3.0 (experimental), restore the stock V15 bootloader, install compatible downloaded firmware over ROM, or restore a same-device backup with or without its bootloader. Choose the operation, **Prepare write plan**, **Export the pre-write backup**, then **Write reviewed plan** and confirm. Preparation alone never writes. Factory key/MAC data stay protected; a restored backup must match the device identity. The app verifies sectors and the complete flash, but does not verify boot. Newly enabled writes still need physical acceptance testing; a failed bootloader write may require hardware recovery.
+Open **Devices → Instrument tools**. Choose **Install firmware**, **Back up**, **Restore backup** or **Bootloader**. Choose an FWSC on your phone or in the library. Review the board, hash, sector changes and resource warnings. Android verifies a private full backup before writing. Confirm once and keep power connected. Export ZIP or Linux BIN + JSON for safekeeping. Check both memory verification and the returning MIDI port, then test the sound.
+
+Normal ROM firmware changes keep the current bootloader. Full restore includes the saved bootloader by default. Choose **Keep current bootloader** to exclude it. Check the UID and factory changes before restoring. Bootloader options include the board-specific 3.1 build, a custom .boot and stock boot from a compatible FWSC. A failed boot write may require hardware repair. Physical testing remains pending.
 
 Android requires **14+**, USB Host/OTG, MIDI, a data cable and stable power. A powered hub is recommended. A port to iOS is planned for the future. There is no iOS release or announced release date.
 
@@ -58,11 +60,11 @@ The app always records a bounded local operation log (daily files, seven days by
 
 In **Settings → Clear downloaded firmware**, confirm once to delete all downloaded package files and metadata, including damaged/orphan files. The selected package and single-package Undo are cleared. Favorites, catalog sources, device names, task history and recovery backups remain. Remove queued tasks first; cleanup is blocked during work and while any queued/running job owns a package. Offline installation requires downloading packages again.
 
-**Devices → Modes and flash chip** provides MIDI selection/readout, download-mode entry and chip detection in separate cards. Successful chip detection opens a result popup. Power-cycle back to MIDI afterwards. Default disconnected device entries are temporary; custom names and queued targets are retained. Delayed USB detach events for a retired stage no longer invalidate the next stage of the same update. Unrelated device/hub loss still blocks writes.
+**Devices → Instrument tools** shows JEDEC and board evidence after reading ROM. Disconnecting invalidates the plan.
 
 ## Full-screen settings
 
-**Settings** is a full screen with Interface, Firmware library, Experimental features and Application cards. Language and theme use inline radio choices. Sources, source editing, per-package compatibility and privacy open as full pages. The header and system Back return one level; the original Library/Devices/Tasks tab and non-secret source drafts survive activity recreation. Password/token inputs are intentionally not saved in activity state. Destructive confirmations and the requested chip-result popup remain dialogs.
+**Settings** is a full screen with Interface, Firmware library, Experimental features and Application cards. Language and theme use inline radio choices. Sources, source editing, per-package compatibility and privacy open as full pages. The header and system Back return one level; the original Library/Devices/Tasks tab and non-secret source drafts survive activity recreation. Password/token inputs are intentionally not saved in activity state.
 
 
 Android catalog sources use thefirmwarehub, awesome-fm1, GitHub releases (repo-url) or a direct FWSC file (pkg-url). Source editing supports Basic, Bearer, API-key headers and OAuth 2.0 (browser PKCE or Client Credentials). Credentials are encrypted locally. Manual package compatibility applies only to its SHA-256. These new network/authentication adapters are Android-specific; the Apple backend retains its prior Hub workflow.
@@ -78,7 +80,7 @@ Thank you to **Julius Vitkauskas** for [M-Flasher](https://github.com/jvitkauska
 
 Use **Library → Filters & sort → Device model** and check the model label under **Devices**. Android 0.12.0 supports the official V016 ↔ OPEN V01 transitions as an experimental feature. Confirm the model on the case, export a backup, start the queue and confirm the same returning keyboard in **Tasks**. The app checks continuity before sending blocks to the shared loader.
 
-The V016 ROM tools use the separate SMK build of m-bootloader 3.0 and can restore verified same-unit backups or user data. OPEN uses separate workspace, DX7 banks A–D and sample data files. Save a restored workspace to a project slot for persistence. The Pro and Elite workflows have passed simulation and still await physical acceptance.
+OPEN uses separate workspace, DX7 banks A–D and sample data files. Save a restored workspace to a project slot for persistence. The Pro and Elite workflows have passed simulation and still await physical acceptance.
 
 [Installation and recovery guide](../docs/user-guide.md#experimental-smk-37-pro-and-elite)
 

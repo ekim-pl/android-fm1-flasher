@@ -15,7 +15,7 @@ The app checks package integrity, product information and available compatibilit
 - Back up important instrument data using tools supported by that firmware. Downloading an installation package is not a backup of your instrument, and a normal update does not create one automatically.
 - Keep power and USB connections stable throughout the update.
 
-The experimental tools save and export full-flash backups and can restore a verified backup to the same instrument. UID, chip identity and factory data must match; arbitrary cross-device restoration is not supported. See [backup and recovery limitations](user-guide.md#full-flash-backups).
+Android ROM tools automatically save a verified full backup in private storage before writing. Export a copy for safekeeping. Full restore includes the bootloader unless you choose to keep it. Matching UIDs can replace factory data, including calibration. Different UIDs protect live factory ranges. When a UID is missing, the decision uses matching or empty live factory ranges. [Backup and recovery limitations](user-guide.md#full-flash-backups)
 
 ## Offline copies
 
@@ -23,22 +23,12 @@ A local copy remains third-party content. Offline mode cannot discover newly rep
 
 [User guide](user-guide.md) · [Project README](../README.md)
 
-### Experimental flash writes in 0.10.1
+### Experimental ROM writes
 
-Bootloader installation/restoration, compatible ROM firmware installation and
-same-device backup restoration are enabled on the supported Puya/UCUN chips.
-Prepare a plan, export its pre-write backup, then explicitly confirm writing.
-Preparation reads and saves a verified backup without erasing or programming.
-Device changes invalidate the plan; unknown hardware or invalid source layouts
-cannot authorize writes. Factory key/MAC bytes remain protected. Each written sector
-and the entire result are read back. A verified write does not prove successful boot.
-Newly enabled operations still require physical acceptance testing. Bootloader write
-failure may require hardware recovery; a backup does not guarantee recoverability.
-Read-only MBOOT commands require a validated capability handshake. Imported hashes
-establish integrity against supplied metadata, not publisher authenticity.
+Review the physical board, file hash, data replacements and skipped resources before confirming once. ROM checks board family, key, integrity and layout. Conflicting catalog declarations appear as warnings. Changing models within a family can change subsequent MIDI compatibility. A bootloader failure may require hardware repair. Each changed sector and the complete result are verified. MIDI return is a separate observation. Test sound and controls on the instrument.
 
 ### SMK-37 Pro and Elite
 
 The Android preview accepts pinned official packages for the V016 ↔ OPEN V01 transitions. A filename, version, chip ID or shared loader reply cannot establish which keyboard returned. The app requires manual confirmation of the return and a matching USB serial before transfer continues. Hardware still needs to confirm cross-mode serial behavior for both models.
 
-SMK ROM writes are limited to individually qualified V016 operations. The bootloader installer chooses the pinned SMK build for a recognized stock image. Same-unit backup operations require matching UID and chip information, and preserve protected factory regions. An explicitly approved boot restore also validates the backup bootloader and chip-key record. OPEN uses its own MIDI workspace, voice-bank and sample archive. [Procedures and remaining hardware validation](user-guide.md#experimental-smk-37-pro-and-elite)
+The ROM bootloader installer chooses the SMK build for an SMK board. Verify calibration and the backup UID before a full restore. OPEN uses its own MIDI workspace, voice-bank and sample archive. [Procedures and remaining hardware validation](user-guide.md#experimental-smk-37-pro-and-elite)

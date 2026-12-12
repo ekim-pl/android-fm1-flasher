@@ -1,0 +1,1272 @@
+[
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "v15",
+    "input": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a",
+    "allowed": "0x04000-0x92FFF",
+    "sectors": "0x04000-0x92FFF",
+    "warnings": [
+      "The installed firmware (FM-1 016 (stock)) keeps its data in other places than FM-1_015; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "beb490cea8a995fc110deb29b5a5e59bc7d63c9898402c01655bc6dfaf8979dc"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "v16",
+    "input": "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5",
+    "allowed": "0x04000-0xA8FFF",
+    "sectors": "",
+    "warnings": [],
+    "target": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "smk37-pro-v16",
+    "input": "2d98ce72530e71d617384963423820536f094501299e2cfec0a8d3c3fb6bcfb0",
+    "refusal": "this package is for the SMK-37 Pro, the connected unit is a FM-1"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "smk37-elite-v16",
+    "input": "b2ee38abfef3ae922e4eecdb8a551e14345300ae6f270265feacd33b6ef99cb6",
+    "refusal": "this package is for the SMK-37 Elite, the connected unit is a FM-1"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "smk37-pro-open-v01",
+    "input": "09fc934630d9a3565966f533abeda6330abc4b6ed6801d746753383946cbb44b",
+    "refusal": "this package is for the SMK-37 Pro, the connected unit is a FM-1"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "smk37-elite-open-v01",
+    "input": "8b8d4b26a171feaaabb98aa345d292b8aa8d626e5ceb6b0b68e790ff61aee4f8",
+    "refusal": "this package is for the SMK-37 Elite, the connected unit is a FM-1"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "open14",
+    "input": "7e7b6d260163cdf9d716f7fab44f19be600edeffcd390de74370b83c917fd0c6",
+    "allowed": "0x04000-0x72FFF",
+    "sectors": "0x04000-0x72FFF",
+    "warnings": [
+      "The installed firmware (FM-1 016 (stock)) keeps its data in other places than FM-1_8000014; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "0b3be41d64cb20d9fc915e37f368e3b0e40612cb11d36d17c7473b9c226bffdf"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "mini16",
+    "input": "f10b297b3f0e1789110ba1832b12865b7fc39d5d6e0e7c9a375461339268ca77",
+    "allowed": "0x04000-0xA8FFF",
+    "sectors": "0x04000-0x9EFFF, 0xA6000-0xA8FFF",
+    "warnings": [
+      "The unit runs FM-1 firmware; this package is for the MiniFM. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages."
+    ],
+    "target": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "sloop",
+    "input": "b0446effb840740a3aa5c386ce004e79334e4f833d48d82a9eb5edbfde92ae67",
+    "allowed": "0x04000-0x92FFF",
+    "sectors": "0x04000-0x92FFF",
+    "warnings": [
+      "The installed firmware (FM-1 016 (stock)) keeps its data in other places than FM-1_900; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "faefc6faca1e565a045f61b679b0c34081d3e1b16817ef63b69953f8bfbfd9ef"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "shrub217",
+    "input": "640103ba9c023d90fb52a765263f73f0aeaa510bde6f242c2685c99913b7c5f3",
+    "allowed": "0x04000-0x92FFF, 0xEA000-0xFBFFF",
+    "sectors": "0x04000-0x92FFF, 0xEA000-0xFBFFF",
+    "warnings": [
+      "The installed firmware (FM-1 016 (stock)) keeps its data in other places than FM-1_901; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "2b6d6d1971f5c560891c5a6b0909cf84367698f7fedd9475bab11b9e6e1eea87"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "proShrub",
+    "input": "82ecf1bf890271f50fdfb0794a57cb52eb8b7f81c4533d1ba570cccb9d933838",
+    "refusal": "this package is for the SMK-37 Pro, the connected unit is a FM-1"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "proSnoop",
+    "input": "f88556a77d5998180b7e88a72f08fff7c835fdc5731ff43fd4283a55b54fffc8",
+    "refusal": "this package is for the SMK-37 Pro, the connected unit is a FM-1"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "eliteShrub",
+    "input": "2a85330c15c172eb5a6efb164ad0c1a86c84412ab481cf27de74e8a96528e9ea",
+    "refusal": "this package is for the SMK-37 Elite, the connected unit is a FM-1"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "eliteSnoop",
+    "input": "1676b4460d825a9553d3ac9ae10ffd97483da755ff8ef29cfcad4cb702b0570d",
+    "refusal": "this package is for the SMK-37 Elite, the connected unit is a FM-1"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "loom-0.31",
+    "input": "d86e45a67ccd206e5c9543b33b7a47ee59df37070e96b319b9d6e6a377acc0a0",
+    "allowed": "0x04000-0x96FFF, 0xAB000-0xC0FFF",
+    "sectors": "0x04000-0x96FFF, 0xAB000-0xC0FFF",
+    "warnings": [
+      "The installed firmware (FM-1 016 (stock)) keeps its data in other places than FM-1_10003100; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "a2fe6398f66dce057f9100ba8eaaf39f00d3cab19cd45ca4e52ec0d1ccf40eff"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "loom-card-0.31",
+    "input": "e44938512925b292ac1a44faddd5a84ade56a7f682a3685a65a452bd23d77cc8",
+    "allowed": "0x04000-0xABFFF, 0xB3000-0xB6FFF",
+    "sectors": "0x04000-0xABFFF, 0xB3000-0xB6FFF",
+    "warnings": [
+      "The installed firmware (FM-1 016 (stock)) keeps its data in other places than FM-1_16003100; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "6c8ae8a2e172fd195bc41f9d87a53094823ab17fb30ab5ca20934509de76d1d2"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "melodee-1.6.1",
+    "input": "8555dc54670a9e39b352e228cf5fb5ecc877fc2b702f19631f155dd85e58ba66",
+    "allowed": "0x04000-0x92FFF",
+    "sectors": "0x04000-0x92FFF",
+    "warnings": [
+      "The installed firmware (FM-1 016 (stock)) keeps its data in other places than FM-1_91061; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed.",
+      "The package's res.bin is not written: it doesn't say where it goes, and only the firmware's own installer knows. If the firmware reports missing data, finish with its installer."
+    ],
+    "target": "fc27def740822ccc00549afa207916383c4c69beea54a0646ac5659100a7dfd2"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "firmware",
+    "name": "polly-0.6.5",
+    "input": "10bdeb9fdb7800397167fd55d068b3e1b2ddbef6c6f4378628c1ea42b039a15b",
+    "allowed": "0x04000-0x92FFF, 0xAB000-0xB5FFF",
+    "sectors": "0x04000-0x92FFF, 0xAB000-0xB5FFF",
+    "warnings": [
+      "The installed firmware (FM-1 016 (stock)) keeps its data in other places than FM-1_3000605; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "3db719afd6c5e39ddac42b7719f89ef9f73d4ff3d3a37af95e9e5348fe89f3f7"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "boot",
+    "name": "v16",
+    "input": "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5",
+    "allowed": "0x00000-0x03FFF",
+    "sectors": "0x00000-0x03FFF",
+    "warnings": [],
+    "target": "ba8fa7218c2809278b2f8d1b76a2431798024e5ac22b3da62040243a7f05896d"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "stockBoot",
+    "name": "v16",
+    "input": "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5",
+    "allowed": "0x00000-0x03FFF",
+    "sectors": "",
+    "warnings": [],
+    "target": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "restore",
+    "name": "0102030405060708",
+    "input": "6100268f34df66e697e52d5a531bebf23af1ba0fe954d57b38969ab4ddd3c4e6",
+    "allowed": "0x00000-0xFFFFF",
+    "sectors": "0x01000-0x01FFF, 0xA0000-0xA0FFF, 0xC1000-0xC1FFF, 0xFF000-0xFFFFF",
+    "warnings": [
+      "This unit's factory data at 0xFF000-0xFFFFF is blank; the backup's is restored. Use only a backup of this unit."
+    ],
+    "target": "6100268f34df66e697e52d5a531bebf23af1ba0fe954d57b38969ab4ddd3c4e6"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "keep",
+    "name": "0102030405060708",
+    "input": "6100268f34df66e697e52d5a531bebf23af1ba0fe954d57b38969ab4ddd3c4e6",
+    "allowed": "0x04000-0xFFFFF",
+    "sectors": "0xA0000-0xA0FFF, 0xC1000-0xC1FFF, 0xFF000-0xFFFFF",
+    "warnings": [
+      "This unit's factory data at 0xFF000-0xFFFFF is blank; the backup's is restored. Use only a backup of this unit."
+    ],
+    "target": "1e9647edfb4acb067a08505cae5edd33755d20279ad21e6ec0bb3a62c68c554a"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "restore",
+    "name": "0807060504030201",
+    "input": "6100268f34df66e697e52d5a531bebf23af1ba0fe954d57b38969ab4ddd3c4e6",
+    "allowed": "0x00000-0xFEFFF",
+    "sectors": "0x01000-0x01FFF, 0xA0000-0xA0FFF, 0xC1000-0xC1FFF",
+    "warnings": [
+      "This backup is from another unit: its factory data (0xFF000-0xFFFFF: calibration, Bluetooth address) is not restored, this unit keeps its own."
+    ],
+    "target": "1362c080d89a396aec1e0a1d33e39c334eeb528d4385ff49bb93906c1c2b4a0a"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "keep",
+    "name": "0807060504030201",
+    "input": "6100268f34df66e697e52d5a531bebf23af1ba0fe954d57b38969ab4ddd3c4e6",
+    "allowed": "0x04000-0xFEFFF",
+    "sectors": "0xA0000-0xA0FFF, 0xC1000-0xC1FFF",
+    "warnings": [
+      "This backup is from another unit: its factory data (0xFF000-0xFFFFF: calibration, Bluetooth address) is not restored, this unit keeps its own."
+    ],
+    "target": "6951f0d67c6c43ebfc8c766d19577575c9dbf22d64fcc81ea0a0b00d1378c45f"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "restore",
+    "name": "–",
+    "input": "6100268f34df66e697e52d5a531bebf23af1ba0fe954d57b38969ab4ddd3c4e6",
+    "allowed": "0x00000-0xFFFFF",
+    "sectors": "0x01000-0x01FFF, 0xA0000-0xA0FFF, 0xC1000-0xC1FFF, 0xFF000-0xFFFFF",
+    "warnings": [
+      "This unit's factory data at 0xFF000-0xFFFFF is blank; the backup's is restored. Use only a backup of this unit."
+    ],
+    "target": "6100268f34df66e697e52d5a531bebf23af1ba0fe954d57b38969ab4ddd3c4e6"
+  },
+  {
+    "base": "v16",
+    "chip": "B36014",
+    "before": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3",
+    "op": "keep",
+    "name": "–",
+    "input": "6100268f34df66e697e52d5a531bebf23af1ba0fe954d57b38969ab4ddd3c4e6",
+    "allowed": "0x04000-0xFFFFF",
+    "sectors": "0xA0000-0xA0FFF, 0xC1000-0xC1FFF, 0xFF000-0xFFFFF",
+    "warnings": [
+      "This unit's factory data at 0xFF000-0xFFFFF is blank; the backup's is restored. Use only a backup of this unit."
+    ],
+    "target": "1e9647edfb4acb067a08505cae5edd33755d20279ad21e6ec0bb3a62c68c554a"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "v15",
+    "input": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a",
+    "allowed": "0x04000-0x92FFF",
+    "sectors": "0x04000-0x92FFF",
+    "warnings": [
+      "The unit runs MiniFM firmware; this package is for the FM-1. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages.",
+      "The installed firmware (MiniFM 016 (stock)) keeps its data in other places than FM-1_015; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "4ad95814f199476bd3a1b8e73f7d0f5c1bf4c58f8168e2624e3cc137e1bdfe4d"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "v16",
+    "input": "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5",
+    "allowed": "0x04000-0xA8FFF",
+    "sectors": "0x04000-0x9EFFF, 0xA6000-0xA8FFF",
+    "warnings": [
+      "The unit runs MiniFM firmware; this package is for the FM-1. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages."
+    ],
+    "target": "e8f6f999122c479b840a746f39fdb9f82ac2f54862895998bdbb4f58415bdcd3"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "smk37-pro-v16",
+    "input": "2d98ce72530e71d617384963423820536f094501299e2cfec0a8d3c3fb6bcfb0",
+    "refusal": "this package is for the SMK-37 Pro, the connected unit is a FM-1"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "smk37-elite-v16",
+    "input": "b2ee38abfef3ae922e4eecdb8a551e14345300ae6f270265feacd33b6ef99cb6",
+    "refusal": "this package is for the SMK-37 Elite, the connected unit is a FM-1"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "smk37-pro-open-v01",
+    "input": "09fc934630d9a3565966f533abeda6330abc4b6ed6801d746753383946cbb44b",
+    "refusal": "this package is for the SMK-37 Pro, the connected unit is a FM-1"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "smk37-elite-open-v01",
+    "input": "8b8d4b26a171feaaabb98aa345d292b8aa8d626e5ceb6b0b68e790ff61aee4f8",
+    "refusal": "this package is for the SMK-37 Elite, the connected unit is a FM-1"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "open14",
+    "input": "7e7b6d260163cdf9d716f7fab44f19be600edeffcd390de74370b83c917fd0c6",
+    "allowed": "0x04000-0x72FFF",
+    "sectors": "0x04000-0x72FFF",
+    "warnings": [
+      "The unit runs MiniFM firmware; this package is for the FM-1. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages.",
+      "The installed firmware (MiniFM 016 (stock)) keeps its data in other places than FM-1_8000014; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "a97daa8ddfb4a476d1734c3dad70642d1b84b6a44decd677e34dac4e3f225af6"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "mini16",
+    "input": "f10b297b3f0e1789110ba1832b12865b7fc39d5d6e0e7c9a375461339268ca77",
+    "allowed": "0x04000-0xA8FFF",
+    "sectors": "",
+    "warnings": [],
+    "target": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "sloop",
+    "input": "b0446effb840740a3aa5c386ce004e79334e4f833d48d82a9eb5edbfde92ae67",
+    "allowed": "0x04000-0x92FFF",
+    "sectors": "0x04000-0x92FFF",
+    "warnings": [
+      "The unit runs MiniFM firmware; this package is for the FM-1. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages.",
+      "The installed firmware (MiniFM 016 (stock)) keeps its data in other places than FM-1_900; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "4ad5224e527ddd03b0087f52962c36e5ca083fcf22350445ba7ef1198b7e84a8"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "shrub217",
+    "input": "640103ba9c023d90fb52a765263f73f0aeaa510bde6f242c2685c99913b7c5f3",
+    "allowed": "0x04000-0x92FFF, 0xEA000-0xFBFFF",
+    "sectors": "0x04000-0x92FFF, 0xEA000-0xFBFFF",
+    "warnings": [
+      "The unit runs MiniFM firmware; this package is for the FM-1. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages.",
+      "The installed firmware (MiniFM 016 (stock)) keeps its data in other places than FM-1_901; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "65baab477b3254da92e0f9281047c3f44acef4a74dd41cfb40d20630c0bda1e0"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "proShrub",
+    "input": "82ecf1bf890271f50fdfb0794a57cb52eb8b7f81c4533d1ba570cccb9d933838",
+    "refusal": "this package is for the SMK-37 Pro, the connected unit is a FM-1"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "proSnoop",
+    "input": "f88556a77d5998180b7e88a72f08fff7c835fdc5731ff43fd4283a55b54fffc8",
+    "refusal": "this package is for the SMK-37 Pro, the connected unit is a FM-1"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "eliteShrub",
+    "input": "2a85330c15c172eb5a6efb164ad0c1a86c84412ab481cf27de74e8a96528e9ea",
+    "refusal": "this package is for the SMK-37 Elite, the connected unit is a FM-1"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "eliteSnoop",
+    "input": "1676b4460d825a9553d3ac9ae10ffd97483da755ff8ef29cfcad4cb702b0570d",
+    "refusal": "this package is for the SMK-37 Elite, the connected unit is a FM-1"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "loom-0.31",
+    "input": "d86e45a67ccd206e5c9543b33b7a47ee59df37070e96b319b9d6e6a377acc0a0",
+    "allowed": "0x04000-0x96FFF, 0xAB000-0xC0FFF",
+    "sectors": "0x04000-0x96FFF, 0xAB000-0xC0FFF",
+    "warnings": [
+      "The unit runs MiniFM firmware; this package is for the FM-1. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages.",
+      "The installed firmware (MiniFM 016 (stock)) keeps its data in other places than FM-1_10003100; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "ef821cab0d205529d15c886bb12245b4c8c92e72c547a7d920bef903e991d869"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "loom-card-0.31",
+    "input": "e44938512925b292ac1a44faddd5a84ade56a7f682a3685a65a452bd23d77cc8",
+    "allowed": "0x04000-0xABFFF, 0xB3000-0xB6FFF",
+    "sectors": "0x04000-0xABFFF, 0xB3000-0xB6FFF",
+    "warnings": [
+      "The unit runs MiniFM firmware; this package is for the FM-1. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages.",
+      "The installed firmware (MiniFM 016 (stock)) keeps its data in other places than FM-1_16003100; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "6c8ae8a2e172fd195bc41f9d87a53094823ab17fb30ab5ca20934509de76d1d2"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "melodee-1.6.1",
+    "input": "8555dc54670a9e39b352e228cf5fb5ecc877fc2b702f19631f155dd85e58ba66",
+    "allowed": "0x04000-0x92FFF",
+    "sectors": "0x04000-0x92FFF",
+    "warnings": [
+      "The unit runs MiniFM firmware; this package is for the FM-1. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages.",
+      "The installed firmware (MiniFM 016 (stock)) keeps its data in other places than FM-1_91061; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed.",
+      "The package's res.bin is not written: it doesn't say where it goes, and only the firmware's own installer knows. If the firmware reports missing data, finish with its installer."
+    ],
+    "target": "581085d58c58ff1728493c592c80f982a0e50f227f5cee8b0720f37149036eec"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "firmware",
+    "name": "polly-0.6.5",
+    "input": "10bdeb9fdb7800397167fd55d068b3e1b2ddbef6c6f4378628c1ea42b039a15b",
+    "allowed": "0x04000-0x92FFF, 0xAB000-0xB5FFF",
+    "sectors": "0x04000-0x92FFF, 0xAB000-0xB5FFF",
+    "warnings": [
+      "The unit runs MiniFM firmware; this package is for the FM-1. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages.",
+      "The installed firmware (MiniFM 016 (stock)) keeps its data in other places than FM-1_3000605; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "00d8bfeae582b332df2b8a109fb85534c7b24892166cead957b48244bde46039"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "boot",
+    "name": "mini16",
+    "input": "f10b297b3f0e1789110ba1832b12865b7fc39d5d6e0e7c9a375461339268ca77",
+    "allowed": "0x00000-0x03FFF",
+    "sectors": "0x00000-0x03FFF",
+    "warnings": [],
+    "target": "97ef9c40e54aa61fafcbae5339bee95be77c1d26a13b57aef879144d7339550a"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "stockBoot",
+    "name": "mini16",
+    "input": "f10b297b3f0e1789110ba1832b12865b7fc39d5d6e0e7c9a375461339268ca77",
+    "allowed": "0x00000-0x03FFF",
+    "sectors": "",
+    "warnings": [],
+    "target": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "restore",
+    "name": "0102030405060708",
+    "input": "cd256c7ee6bc76377f4e3a907349ac88f55b9f97b92d84c72e3fd9d6041412bc",
+    "allowed": "0x00000-0xFFFFF",
+    "sectors": "0x01000-0x01FFF, 0xA0000-0xA0FFF, 0xC1000-0xC1FFF, 0xFF000-0xFFFFF",
+    "warnings": [
+      "This unit's factory data at 0xFF000-0xFFFFF is blank; the backup's is restored. Use only a backup of this unit."
+    ],
+    "target": "cd256c7ee6bc76377f4e3a907349ac88f55b9f97b92d84c72e3fd9d6041412bc"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "keep",
+    "name": "0102030405060708",
+    "input": "cd256c7ee6bc76377f4e3a907349ac88f55b9f97b92d84c72e3fd9d6041412bc",
+    "allowed": "0x04000-0xFFFFF",
+    "sectors": "0xA0000-0xA0FFF, 0xC1000-0xC1FFF, 0xFF000-0xFFFFF",
+    "warnings": [
+      "This unit's factory data at 0xFF000-0xFFFFF is blank; the backup's is restored. Use only a backup of this unit."
+    ],
+    "target": "c8912b9a6cfac883b89fe7934fa79d8dcdbd6c68a5da67aa6f7b1f3554fdc164"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "restore",
+    "name": "0807060504030201",
+    "input": "cd256c7ee6bc76377f4e3a907349ac88f55b9f97b92d84c72e3fd9d6041412bc",
+    "allowed": "0x00000-0xFEFFF",
+    "sectors": "0x01000-0x01FFF, 0xA0000-0xA0FFF, 0xC1000-0xC1FFF",
+    "warnings": [
+      "This backup is from another unit: its factory data (0xFF000-0xFFFFF: calibration, Bluetooth address) is not restored, this unit keeps its own."
+    ],
+    "target": "71c44b192272f68191bdb8c4aee0f308cfd86b3e74946f59b7e74eb62dc8e742"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "keep",
+    "name": "0807060504030201",
+    "input": "cd256c7ee6bc76377f4e3a907349ac88f55b9f97b92d84c72e3fd9d6041412bc",
+    "allowed": "0x04000-0xFEFFF",
+    "sectors": "0xA0000-0xA0FFF, 0xC1000-0xC1FFF",
+    "warnings": [
+      "This backup is from another unit: its factory data (0xFF000-0xFFFFF: calibration, Bluetooth address) is not restored, this unit keeps its own."
+    ],
+    "target": "e796d14307fb642e92dec531fd2120e6bef5890e661a13d9579411902ecc27ce"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "restore",
+    "name": "–",
+    "input": "cd256c7ee6bc76377f4e3a907349ac88f55b9f97b92d84c72e3fd9d6041412bc",
+    "allowed": "0x00000-0xFFFFF",
+    "sectors": "0x01000-0x01FFF, 0xA0000-0xA0FFF, 0xC1000-0xC1FFF, 0xFF000-0xFFFFF",
+    "warnings": [
+      "This unit's factory data at 0xFF000-0xFFFFF is blank; the backup's is restored. Use only a backup of this unit."
+    ],
+    "target": "cd256c7ee6bc76377f4e3a907349ac88f55b9f97b92d84c72e3fd9d6041412bc"
+  },
+  {
+    "base": "mini16",
+    "chip": "B36014",
+    "before": "bb0d92c474f9ad4dc2585e018f6d00f681b3e13aa17064058b2a3d05c70aed98",
+    "op": "keep",
+    "name": "–",
+    "input": "cd256c7ee6bc76377f4e3a907349ac88f55b9f97b92d84c72e3fd9d6041412bc",
+    "allowed": "0x04000-0xFFFFF",
+    "sectors": "0xA0000-0xA0FFF, 0xC1000-0xC1FFF, 0xFF000-0xFFFFF",
+    "warnings": [
+      "This unit's factory data at 0xFF000-0xFFFFF is blank; the backup's is restored. Use only a backup of this unit."
+    ],
+    "target": "c8912b9a6cfac883b89fe7934fa79d8dcdbd6c68a5da67aa6f7b1f3554fdc164"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "v15",
+    "input": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "v16",
+    "input": "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "smk37-pro-v16",
+    "input": "2d98ce72530e71d617384963423820536f094501299e2cfec0a8d3c3fb6bcfb0",
+    "allowed": "0x04000-0x9CFFF",
+    "sectors": "",
+    "warnings": [],
+    "target": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "smk37-elite-v16",
+    "input": "b2ee38abfef3ae922e4eecdb8a551e14345300ae6f270265feacd33b6ef99cb6",
+    "allowed": "0x04000-0x9CFFF",
+    "sectors": "0x04000-0x9CFFF",
+    "warnings": [
+      "The unit runs SMK-37 Pro firmware; this package is for the SMK-37 Elite. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages."
+    ],
+    "target": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "smk37-pro-open-v01",
+    "input": "09fc934630d9a3565966f533abeda6330abc4b6ed6801d746753383946cbb44b",
+    "allowed": "0x04000-0x72FFF",
+    "sectors": "0x04000-0x72FFF",
+    "warnings": [
+      "The installed firmware (SMK-37 Pro 016 (stock)) keeps its data in other places than SMK-37 Pro_8000001; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "80a19d5332693b94c6f1f7c934ca0eca5d28ba2c2c527187d3fc9930bda082c7"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "smk37-elite-open-v01",
+    "input": "8b8d4b26a171feaaabb98aa345d292b8aa8d626e5ceb6b0b68e790ff61aee4f8",
+    "allowed": "0x04000-0x72FFF",
+    "sectors": "0x04000-0x72FFF",
+    "warnings": [
+      "The unit runs SMK-37 Pro firmware; this package is for the SMK-37 Elite. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages.",
+      "The installed firmware (SMK-37 Pro 016 (stock)) keeps its data in other places than SMK-37 Elite_8000001; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "447ca194c2a597d47d5f78b54ffe54998779ff07dd5da1ec0aff060c554f4e81"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "open14",
+    "input": "7e7b6d260163cdf9d716f7fab44f19be600edeffcd390de74370b83c917fd0c6",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "mini16",
+    "input": "f10b297b3f0e1789110ba1832b12865b7fc39d5d6e0e7c9a375461339268ca77",
+    "refusal": "this package is for the MiniFM, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "sloop",
+    "input": "b0446effb840740a3aa5c386ce004e79334e4f833d48d82a9eb5edbfde92ae67",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "shrub217",
+    "input": "640103ba9c023d90fb52a765263f73f0aeaa510bde6f242c2685c99913b7c5f3",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "proShrub",
+    "input": "82ecf1bf890271f50fdfb0794a57cb52eb8b7f81c4533d1ba570cccb9d933838",
+    "allowed": "0x04000-0x9CFFF, 0xEA000-0xFBFFF",
+    "sectors": "0x04000-0x9CFFF, 0xEA000-0xFBFFF",
+    "warnings": [
+      "The installed firmware (SMK-37 Pro 016 (stock)) keeps its data in other places than SMK-37 Pro_901; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "2600d3ac6c2a01237cb10e22f89624341615371f911d4afec3a8e1d056f84328"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "proSnoop",
+    "input": "f88556a77d5998180b7e88a72f08fff7c835fdc5731ff43fd4283a55b54fffc8",
+    "allowed": "0x04000-0x9CFFF",
+    "sectors": "0x04000-0x9CFFF",
+    "warnings": [],
+    "target": "d56ccf744b3ff2670a70367157a5ea4a0b710db75db16bb871d70151671f003e"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "eliteShrub",
+    "input": "2a85330c15c172eb5a6efb164ad0c1a86c84412ab481cf27de74e8a96528e9ea",
+    "allowed": "0x04000-0x9CFFF, 0xEA000-0xFBFFF",
+    "sectors": "0x04000-0x9CFFF, 0xEA000-0xFBFFF",
+    "warnings": [
+      "The unit runs SMK-37 Pro firmware; this package is for the SMK-37 Elite. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages.",
+      "The installed firmware (SMK-37 Pro 016 (stock)) keeps its data in other places than SMK-37 Elite_901; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "05aa8737885bae4399505b8d1c026acfa5d15084cdd59b7498c73a466c602554"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "eliteSnoop",
+    "input": "1676b4460d825a9553d3ac9ae10ffd97483da755ff8ef29cfcad4cb702b0570d",
+    "allowed": "0x04000-0x9CFFF",
+    "sectors": "0x04000-0x9CFFF",
+    "warnings": [
+      "The unit runs SMK-37 Pro firmware; this package is for the SMK-37 Elite. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages."
+    ],
+    "target": "ebc43df3f69d76b58ecc54e69fb3d7f97c31b8f681bd3fb6680a4770d99f7081"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "loom-0.31",
+    "input": "d86e45a67ccd206e5c9543b33b7a47ee59df37070e96b319b9d6e6a377acc0a0",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "loom-card-0.31",
+    "input": "e44938512925b292ac1a44faddd5a84ade56a7f682a3685a65a452bd23d77cc8",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "melodee-1.6.1",
+    "input": "8555dc54670a9e39b352e228cf5fb5ecc877fc2b702f19631f155dd85e58ba66",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "firmware",
+    "name": "polly-0.6.5",
+    "input": "10bdeb9fdb7800397167fd55d068b3e1b2ddbef6c6f4378628c1ea42b039a15b",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "boot",
+    "name": "smk37-pro-v16",
+    "input": "2d98ce72530e71d617384963423820536f094501299e2cfec0a8d3c3fb6bcfb0",
+    "allowed": "0x00000-0x03FFF",
+    "sectors": "0x00000-0x03FFF",
+    "warnings": [],
+    "target": "cdf5665776faf5e832837922004bf624ac32e79c6b60573c0e067cd07a089f01"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "stockBoot",
+    "name": "smk37-pro-v16",
+    "input": "2d98ce72530e71d617384963423820536f094501299e2cfec0a8d3c3fb6bcfb0",
+    "allowed": "0x00000-0x03FFF",
+    "sectors": "",
+    "warnings": [],
+    "target": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "restore",
+    "name": "0102030405060708",
+    "input": "1cd3c0099e179a04e1316d9758610be9bd73db7f1e6b4fb399a97ae19231d725",
+    "allowed": "0x00000-0xFFFFF",
+    "sectors": "0x01000-0x01FFF, 0xA0000-0xA0FFF, 0xC1000-0xC1FFF, 0xFF000-0xFFFFF",
+    "warnings": [
+      "This unit's factory data at 0xC1000-0xC1FFF is blank; the backup's is restored. Use only a backup of this unit.",
+      "This unit's factory data at 0xFF000-0xFFFFF is blank; the backup's is restored. Use only a backup of this unit."
+    ],
+    "target": "1cd3c0099e179a04e1316d9758610be9bd73db7f1e6b4fb399a97ae19231d725"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "keep",
+    "name": "0102030405060708",
+    "input": "1cd3c0099e179a04e1316d9758610be9bd73db7f1e6b4fb399a97ae19231d725",
+    "allowed": "0x04000-0xFFFFF",
+    "sectors": "0xA0000-0xA0FFF, 0xC1000-0xC1FFF, 0xFF000-0xFFFFF",
+    "warnings": [
+      "This unit's factory data at 0xC1000-0xC1FFF is blank; the backup's is restored. Use only a backup of this unit.",
+      "This unit's factory data at 0xFF000-0xFFFFF is blank; the backup's is restored. Use only a backup of this unit."
+    ],
+    "target": "6439c6a310df3aca5a44fa23351797cac1de86a12b0524baaa9d53fcff3fc0d2"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "restore",
+    "name": "0807060504030201",
+    "input": "1cd3c0099e179a04e1316d9758610be9bd73db7f1e6b4fb399a97ae19231d725",
+    "allowed": "0x00000-0xC0FFF, 0xC2000-0xFEFFF",
+    "sectors": "0x01000-0x01FFF, 0xA0000-0xA0FFF",
+    "warnings": [
+      "This backup is from another unit: its factory data (0xC1000-0xC1FFF, 0xFF000-0xFFFFF: calibration, Bluetooth address) is not restored, this unit keeps its own."
+    ],
+    "target": "297f1bf3c121bc40b8e3a46f93de2e6731a0b4dac0a5758d1898e7a54e2547c1"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "keep",
+    "name": "0807060504030201",
+    "input": "1cd3c0099e179a04e1316d9758610be9bd73db7f1e6b4fb399a97ae19231d725",
+    "allowed": "0x04000-0xC0FFF, 0xC2000-0xFEFFF",
+    "sectors": "0xA0000-0xA0FFF",
+    "warnings": [
+      "This backup is from another unit: its factory data (0xC1000-0xC1FFF, 0xFF000-0xFFFFF: calibration, Bluetooth address) is not restored, this unit keeps its own."
+    ],
+    "target": "00e20099db0de9aada54a0fc5f170a64a565d52340bc877cffc8ed856e8c533e"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "restore",
+    "name": "–",
+    "input": "1cd3c0099e179a04e1316d9758610be9bd73db7f1e6b4fb399a97ae19231d725",
+    "allowed": "0x00000-0xFFFFF",
+    "sectors": "0x01000-0x01FFF, 0xA0000-0xA0FFF, 0xC1000-0xC1FFF, 0xFF000-0xFFFFF",
+    "warnings": [
+      "This unit's factory data at 0xC1000-0xC1FFF is blank; the backup's is restored. Use only a backup of this unit.",
+      "This unit's factory data at 0xFF000-0xFFFFF is blank; the backup's is restored. Use only a backup of this unit."
+    ],
+    "target": "1cd3c0099e179a04e1316d9758610be9bd73db7f1e6b4fb399a97ae19231d725"
+  },
+  {
+    "base": "smk37-pro-v16",
+    "chip": "EB6014",
+    "before": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107",
+    "op": "keep",
+    "name": "–",
+    "input": "1cd3c0099e179a04e1316d9758610be9bd73db7f1e6b4fb399a97ae19231d725",
+    "allowed": "0x04000-0xFFFFF",
+    "sectors": "0xA0000-0xA0FFF, 0xC1000-0xC1FFF, 0xFF000-0xFFFFF",
+    "warnings": [
+      "This unit's factory data at 0xC1000-0xC1FFF is blank; the backup's is restored. Use only a backup of this unit.",
+      "This unit's factory data at 0xFF000-0xFFFFF is blank; the backup's is restored. Use only a backup of this unit."
+    ],
+    "target": "6439c6a310df3aca5a44fa23351797cac1de86a12b0524baaa9d53fcff3fc0d2"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "v15",
+    "input": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "v16",
+    "input": "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "smk37-pro-v16",
+    "input": "2d98ce72530e71d617384963423820536f094501299e2cfec0a8d3c3fb6bcfb0",
+    "allowed": "0x04000-0x9CFFF",
+    "sectors": "0x04000-0x9CFFF",
+    "warnings": [
+      "The unit runs SMK-37 Elite firmware; this package is for the SMK-37 Pro. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages."
+    ],
+    "target": "2e8d48ec588632dfe87e840742cb88eca2191c16f2a110bb67838040de05d107"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "smk37-elite-v16",
+    "input": "b2ee38abfef3ae922e4eecdb8a551e14345300ae6f270265feacd33b6ef99cb6",
+    "allowed": "0x04000-0x9CFFF",
+    "sectors": "",
+    "warnings": [],
+    "target": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "smk37-pro-open-v01",
+    "input": "09fc934630d9a3565966f533abeda6330abc4b6ed6801d746753383946cbb44b",
+    "allowed": "0x04000-0x72FFF",
+    "sectors": "0x04000-0x72FFF",
+    "warnings": [
+      "The unit runs SMK-37 Elite firmware; this package is for the SMK-37 Pro. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages.",
+      "The installed firmware (SMK-37 Elite 016 (stock)) keeps its data in other places than SMK-37 Pro_8000001; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "31ffadc95237f2ca603e7c8b7383987d6bc6c89ea108d57efc6018b25a9d49f3"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "smk37-elite-open-v01",
+    "input": "8b8d4b26a171feaaabb98aa345d292b8aa8d626e5ceb6b0b68e790ff61aee4f8",
+    "allowed": "0x04000-0x72FFF",
+    "sectors": "0x04000-0x72FFF",
+    "warnings": [
+      "The installed firmware (SMK-37 Elite 016 (stock)) keeps its data in other places than SMK-37 Elite_8000001; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "8518869052e2202d50adefc592f78447a818ffc5310dd1e2f6122fa1b25397ef"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "open14",
+    "input": "7e7b6d260163cdf9d716f7fab44f19be600edeffcd390de74370b83c917fd0c6",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "mini16",
+    "input": "f10b297b3f0e1789110ba1832b12865b7fc39d5d6e0e7c9a375461339268ca77",
+    "refusal": "this package is for the MiniFM, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "sloop",
+    "input": "b0446effb840740a3aa5c386ce004e79334e4f833d48d82a9eb5edbfde92ae67",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "shrub217",
+    "input": "640103ba9c023d90fb52a765263f73f0aeaa510bde6f242c2685c99913b7c5f3",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "proShrub",
+    "input": "82ecf1bf890271f50fdfb0794a57cb52eb8b7f81c4533d1ba570cccb9d933838",
+    "allowed": "0x04000-0x9CFFF, 0xEA000-0xFBFFF",
+    "sectors": "0x04000-0x9CFFF, 0xEA000-0xFBFFF",
+    "warnings": [
+      "The unit runs SMK-37 Elite firmware; this package is for the SMK-37 Pro. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages.",
+      "The installed firmware (SMK-37 Elite 016 (stock)) keeps its data in other places than SMK-37 Pro_901; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "2600d3ac6c2a01237cb10e22f89624341615371f911d4afec3a8e1d056f84328"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "proSnoop",
+    "input": "f88556a77d5998180b7e88a72f08fff7c835fdc5731ff43fd4283a55b54fffc8",
+    "allowed": "0x04000-0x9CFFF",
+    "sectors": "0x04000-0x9CFFF",
+    "warnings": [
+      "The unit runs SMK-37 Elite firmware; this package is for the SMK-37 Pro. The unit will then report itself as that model, and M-UPGRADE will only take that model's packages."
+    ],
+    "target": "d56ccf744b3ff2670a70367157a5ea4a0b710db75db16bb871d70151671f003e"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "eliteShrub",
+    "input": "2a85330c15c172eb5a6efb164ad0c1a86c84412ab481cf27de74e8a96528e9ea",
+    "allowed": "0x04000-0x9CFFF, 0xEA000-0xFBFFF",
+    "sectors": "0x04000-0x9CFFF, 0xEA000-0xFBFFF",
+    "warnings": [
+      "The installed firmware (SMK-37 Elite 016 (stock)) keeps its data in other places than SMK-37 Elite_901; what it leaves behind can confuse the new firmware (wrong presets, no sound). To go back to a firmware cleanly, restore a backup made while it was installed."
+    ],
+    "target": "05aa8737885bae4399505b8d1c026acfa5d15084cdd59b7498c73a466c602554"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "eliteSnoop",
+    "input": "1676b4460d825a9553d3ac9ae10ffd97483da755ff8ef29cfcad4cb702b0570d",
+    "allowed": "0x04000-0x9CFFF",
+    "sectors": "0x04000-0x9CFFF",
+    "warnings": [],
+    "target": "ebc43df3f69d76b58ecc54e69fb3d7f97c31b8f681bd3fb6680a4770d99f7081"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "loom-0.31",
+    "input": "d86e45a67ccd206e5c9543b33b7a47ee59df37070e96b319b9d6e6a377acc0a0",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "loom-card-0.31",
+    "input": "e44938512925b292ac1a44faddd5a84ade56a7f682a3685a65a452bd23d77cc8",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "melodee-1.6.1",
+    "input": "8555dc54670a9e39b352e228cf5fb5ecc877fc2b702f19631f155dd85e58ba66",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "firmware",
+    "name": "polly-0.6.5",
+    "input": "10bdeb9fdb7800397167fd55d068b3e1b2ddbef6c6f4378628c1ea42b039a15b",
+    "refusal": "this package is for the FM-1, the connected unit is a SMK-37 Pro / Elite"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "boot",
+    "name": "smk37-elite-v16",
+    "input": "b2ee38abfef3ae922e4eecdb8a551e14345300ae6f270265feacd33b6ef99cb6",
+    "allowed": "0x00000-0x03FFF",
+    "sectors": "0x00000-0x03FFF",
+    "warnings": [],
+    "target": "47b2deb1941378f19097166cc6d65e778933d1d7f99f24cd8428fb9e88b08905"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "stockBoot",
+    "name": "smk37-elite-v16",
+    "input": "b2ee38abfef3ae922e4eecdb8a551e14345300ae6f270265feacd33b6ef99cb6",
+    "allowed": "0x00000-0x03FFF",
+    "sectors": "",
+    "warnings": [],
+    "target": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "restore",
+    "name": "0102030405060708",
+    "input": "c5051781002f3c6cb4b06845f292a6b7366d4629c3573f245856e38838495b08",
+    "allowed": "0x00000-0xFFFFF",
+    "sectors": "0x01000-0x01FFF, 0xA0000-0xA0FFF, 0xC1000-0xC1FFF, 0xFF000-0xFFFFF",
+    "warnings": [
+      "This unit's factory data at 0xC1000-0xC1FFF is blank; the backup's is restored. Use only a backup of this unit.",
+      "This unit's factory data at 0xFF000-0xFFFFF is blank; the backup's is restored. Use only a backup of this unit."
+    ],
+    "target": "c5051781002f3c6cb4b06845f292a6b7366d4629c3573f245856e38838495b08"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "keep",
+    "name": "0102030405060708",
+    "input": "c5051781002f3c6cb4b06845f292a6b7366d4629c3573f245856e38838495b08",
+    "allowed": "0x04000-0xFFFFF",
+    "sectors": "0xA0000-0xA0FFF, 0xC1000-0xC1FFF, 0xFF000-0xFFFFF",
+    "warnings": [
+      "This unit's factory data at 0xC1000-0xC1FFF is blank; the backup's is restored. Use only a backup of this unit.",
+      "This unit's factory data at 0xFF000-0xFFFFF is blank; the backup's is restored. Use only a backup of this unit."
+    ],
+    "target": "c8717b99b003433c96630357c5992f11c35b2fb3bfa0dc507d94f4a8add5b7fd"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "restore",
+    "name": "0807060504030201",
+    "input": "c5051781002f3c6cb4b06845f292a6b7366d4629c3573f245856e38838495b08",
+    "allowed": "0x00000-0xC0FFF, 0xC2000-0xFEFFF",
+    "sectors": "0x01000-0x01FFF, 0xA0000-0xA0FFF",
+    "warnings": [
+      "This backup is from another unit: its factory data (0xC1000-0xC1FFF, 0xFF000-0xFFFFF: calibration, Bluetooth address) is not restored, this unit keeps its own."
+    ],
+    "target": "7df691642237f7cdac50d89eb07acd7093502fe84410bd9e98fd61e1b4a5eab3"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "keep",
+    "name": "0807060504030201",
+    "input": "c5051781002f3c6cb4b06845f292a6b7366d4629c3573f245856e38838495b08",
+    "allowed": "0x04000-0xC0FFF, 0xC2000-0xFEFFF",
+    "sectors": "0xA0000-0xA0FFF",
+    "warnings": [
+      "This backup is from another unit: its factory data (0xC1000-0xC1FFF, 0xFF000-0xFFFFF: calibration, Bluetooth address) is not restored, this unit keeps its own."
+    ],
+    "target": "d4dd3b03966da20b145c2b876e82d20499f6462d6723935afa91dc7b6430c526"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "restore",
+    "name": "–",
+    "input": "c5051781002f3c6cb4b06845f292a6b7366d4629c3573f245856e38838495b08",
+    "allowed": "0x00000-0xFFFFF",
+    "sectors": "0x01000-0x01FFF, 0xA0000-0xA0FFF, 0xC1000-0xC1FFF, 0xFF000-0xFFFFF",
+    "warnings": [
+      "This unit's factory data at 0xC1000-0xC1FFF is blank; the backup's is restored. Use only a backup of this unit.",
+      "This unit's factory data at 0xFF000-0xFFFFF is blank; the backup's is restored. Use only a backup of this unit."
+    ],
+    "target": "c5051781002f3c6cb4b06845f292a6b7366d4629c3573f245856e38838495b08"
+  },
+  {
+    "base": "smk37-elite-v16",
+    "chip": "EB6014",
+    "before": "312b21b9a9212c5f31e24eb7626c0f6a4501739066979dfd1c6883aff4e61db3",
+    "op": "keep",
+    "name": "–",
+    "input": "c5051781002f3c6cb4b06845f292a6b7366d4629c3573f245856e38838495b08",
+    "allowed": "0x04000-0xFFFFF",
+    "sectors": "0xA0000-0xA0FFF, 0xC1000-0xC1FFF, 0xFF000-0xFFFFF",
+    "warnings": [
+      "This unit's factory data at 0xC1000-0xC1FFF is blank; the backup's is restored. Use only a backup of this unit.",
+      "This unit's factory data at 0xFF000-0xFFFFF is blank; the backup's is restored. Use only a backup of this unit."
+    ],
+    "target": "c8717b99b003433c96630357c5992f11c35b2fb3bfa0dc507d94f4a8add5b7fd"
+  }
+]

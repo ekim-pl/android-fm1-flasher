@@ -31,7 +31,7 @@ data class UiState(
     val devices: List<UsbMidi> = emptyList(),
     val target: UsbMidi? = null,
     val identity: FirmwareIdentity? = null,
-    val chipDetection: AppText? = null, val diagnostics: DeviceDiagnostics? = null, val tools: ToolsView? = null,
+    val diagnostics: DeviceDiagnostics? = null, val tools: ToolsView? = null,
     val chip: FlashChip = FlashChip.UNKNOWN,
     val catalog: Catalog? = null,
     val downloads: List<LocalPackage> = emptyList(),
@@ -90,9 +90,8 @@ class FlasherService : Service() {
     private lateinit var credentials: SourceCredentialStore
     private lateinit var oauth: OAuthManager
     private data class ToolPlan(val token: String, val backup: RecoveryBackup, val plan: FlashWritePlan,
-        val deviceName: String, val deviceId: Int, val epoch: Long, val before: ByteArray? = null)
+        val deviceName: String, val deviceId: Int, val epoch: Long, val source: RomSource)
     @Volatile private var toolPlan: ToolPlan? = null
-    private val exportedBackups = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private lateinit var recoveryStore: RecoveryStore
     private lateinit var library: LocalLibrary
     private var removedPackage: Pair<CatalogEntry, ByteArray>? = null
@@ -101,18 +100,24 @@ class FlasherService : Service() {
     @Volatile private var activeGate: ReconnectGate? = null
     @Volatile private var activeJob: String? = null
     private val continuityLock = Any()
+    @Volatile private var romGeneration = 0L
     private var usbGeneration = 0L
     private val usbEpochs = mutableMapOf<String, Long>()
     @Synchronized fun usbEpoch(path: String): Long = usbEpochs.getOrPut(path) { ++usbGeneration }
     private val usbEvents = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val device = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java) ?: return
+            if (ChipDetector.supports(device)) {
+                romGeneration++
+                toolPlan = null
+                update { it.copy(tools = it.tools?.copy(token = null, romSession = null)) }
+            }
             if (intent.action == UsbManager.ACTION_USB_DEVICE_DETACHED) {
                 synchronized(this@FlasherService) { usbEpochs[device.deviceName] = ++usbGeneration }
                 synchronized(continuityLock) { activeGate?.removedPath(device.deviceName) }
                 midi.removedPath(device.deviceName)
                 toolPlan = null
-                update { it.copy(diagnostics = null, chipDetection = null, tools = it.tools?.copy(token = null)) }
+                update { it.copy(diagnostics = null, tools = it.tools?.copy(token = null)) }
             }
             recordEvent(intent.action.orEmpty(), device.deviceName)
             refreshDevices()
@@ -344,24 +349,6 @@ class FlasherService : Service() {
         finally { finishLibraryTask() }
     }
 
-    fun detectChip(device: android.hardware.usb.UsbDevice) {
-        if (!state.experimental || state.busy) return
-        monitor.stop()
-        update { it.copy(chipDetection = null) }
-        detectChipStopped(device)
-    }
-
-    private fun detectChipStopped(device: android.hardware.usb.UsbDevice) = libraryTask {
-        val epoch = usbEpoch(device.deviceName)
-        MidiSessionGuard.acquire()
-        try {
-            val info = UsbBootConnection.open(getSystemService(UsbManager::class.java), device, assets).use { checkNotNull(it.diagnostics) }
-            check(usbEpoch(device.deviceName) == epoch)
-            val result = msg(R.string.chip_detected_separate, device.deviceName, ChipDetector.display(info.flashId))
-            update { if (usbEpoch(device.deviceName) == epoch) it.copy(chipDetection = result, diagnostics = info) else it }; status(result)
-        } finally { MidiSessionGuard.release() }
-    }
-
     fun setChip(chip: FlashChip) {
         if (!state.busy && state.target != null && state.identity != null) {
             fleet.devices.singleOrNull { it.endpoint == state.target?.endpoint }?.let { fleet.configure(it.id, chip = chip) }
@@ -393,6 +380,11 @@ class FlasherService : Service() {
         }
     }
 
+    fun invalidateToolPlan() {
+        toolPlan = null
+        update { it.copy(tools = it.tools?.copy(token = null)) }
+    }
+
     private fun publishLibrary() {
         val settings = library.settings()
         analytics.setOffline(settings.offline)
@@ -408,7 +400,7 @@ class FlasherService : Service() {
         val selected = library.settings().selectedId
         if (selected != null) {
             try {
-                val ready = library.load(selected, state.catalog).first.entry
+                val ready = library.romEntry(selected, state.catalog)
                 update { it.copy(ready = ready) }
             }
             catch (failure: Exception) { status(msg(R.string.choose_package_again, failureText(failure, R.string.local_library_error))) }
@@ -607,29 +599,43 @@ class FlasherService : Service() {
         library.saveSettings(settings.copy(favorites = favorites))
     }
 
-    fun importFirmware(uri: android.net.Uri) = libraryTask(msg(R.string.checking_local_package)) {
-        val raw = try {
-            contentResolver.openInputStream(uri)?.use { BackupImport.bounded(it, FirmwarePackage.MAX_SIZE) }
-                ?: failed(msg("fwsc_read_failed"))
-        } catch (_: java.io.IOException) {
-            failed(msg("fwsc_read_failed"))
-        } catch (_: SecurityException) {
-            failed(msg("fwsc_read_failed"))
-        } catch (_: IllegalArgumentException) {
-            invalid(msg("package_invalid_size"))
+    fun importFirmware(uri: android.net.Uri, onRom: ((CatalogEntry) -> Unit)? = null) {
+        var selected: CatalogEntry? = null
+        libraryTask(msg(R.string.checking_local_package), { selected?.let { onRom?.invoke(it) } }) {
+            invalidateToolPlan()
+            val raw = try {
+                contentResolver.openInputStream(uri)?.use { BackupImport.bounded(it, FirmwarePackage.MAX_SIZE) }
+                    ?: failed(msg("fwsc_read_failed"))
+            } catch (_: java.io.IOException) {
+                failed(msg("fwsc_read_failed"))
+            } catch (_: SecurityException) {
+                failed(msg("fwsc_read_failed"))
+            } catch (_: IllegalArgumentException) {
+                invalid(msg("package_invalid_size"))
+            }
+            val name = runCatching {
+                contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                    if (it.moveToFirst()) it.getString(0) else null
+                }
+            }.getOrNull()
+            val saved = try {
+                library.importFirmware(raw, repository.cached(), rom = true, filename = name)
+            } catch (failure: Exception) {
+                failed(AppText.Joined(listOf(AppText.Plain("FWSC"), failure.appMessage("package_identity_invalid")), " • "))
+            }
+            library.saveSettings(library.settings().copy(selectedId = saved.entry.key))
+            update { it.copy(ready = saved.entry, tools = it.tools?.copy(token = null)) }
+            val origin = if (saved.entry.sourceId == CatalogSource.LOCAL) msg("user_file") else entryTitleText(saved.entry)
+            status(msg(R.string.package_selected, saved.entry.product, origin))
+            selected = saved.entry
         }
-        val saved = library.importFirmware(raw, repository.cached())
-        library.saveSettings(library.settings().copy(selectedId = saved.entry.key))
-        toolPlan = null
-        update { it.copy(ready = saved.entry, tools = it.tools?.copy(token = null)) }
-        val origin = if (saved.entry.sourceId == CatalogSource.LOCAL) msg("user_file") else entryTitleText(saved.entry)
-        status(msg(R.string.package_selected, saved.entry.product, origin))
     }
 
     fun useLocal(id: String) = libraryTask(msg(R.string.checking_local_package)) {
         toolPlan = null
         update { it.copy(tools = it.tools?.copy(token = null)) }
-        val saved = library.load(id, state.catalog).first
+        val saved = state.downloads.single { it.entry.key == id }
+        library.romInput(saved.entry, state.catalog)
         library.saveSettings(library.settings().copy(selectedId = id))
         update { it.copy(ready = saved.entry) }
         status(msg(R.string.package_selected, entryTitleText(saved.entry), saved.entry.version))
@@ -638,6 +644,7 @@ class FlasherService : Service() {
     fun removeLocal(id: String) = libraryTask {
         check(!FleetPolicy.pinned(fleet.jobs, id)) { failed(msg("fleet_package_pinned")) }
         val removed = runCatching { library.removalBackup(id) }.getOrNull()
+        invalidateToolPlan()
         library.remove(id)
         removedPackage = removed
         update { it.copy(undoAvailable = removed != null) }
@@ -649,6 +656,7 @@ class FlasherService : Service() {
         check(fleet.jobs.none { it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }) { failed(msg("fleet_package_pinned")) }
         removedPackage = null
         update { it.copy(ready = null, undoAvailable = false) }
+        invalidateToolPlan()
         library.clearDownloads()
         status(msg("downloads_cleared"))
     }
@@ -656,7 +664,7 @@ class FlasherService : Service() {
     fun undoRemove() = libraryTask {
         val removed = removedPackage ?: return@libraryTask
         check(!FleetPolicy.pinned(fleet.jobs, removed.first.key) && library.list().none { it.entry.key == removed.first.key }) { failed(msg("fleet_package_pinned")) }
-        library.save(removed.first, removed.second)
+        library.restoreRemoved(removed.first, removed.second)
         removedPackage = null; update { it.copy(undoAvailable = false) }
         status(msg("fleet_restored"))
     }
@@ -666,6 +674,7 @@ class FlasherService : Service() {
         check(!state.offline) { failed(msg(R.string.download_offline_blocked)) }
         val raw = repository.download(entry)
         val verified = repository.cached().entries.single { it.key == entry.key && it.sha256 == entry.sha256 }
+        invalidateToolPlan()
         library.save(verified, raw)
         if (state.ready?.key == entry.key) {
             library.saveSettings(library.settings().copy(selectedId = null))
@@ -889,9 +898,109 @@ class FlasherService : Service() {
         val backup = recoveryStore.list().single { it.id == id }
         val output = checkNotNull(contentResolver.openOutputStream(uri, "wt"))
         output.use { recoveryStore.export(backup, it) }
-        exportedBackups.add(backup.id)
-        update { it.copy(tools = it.tools?.let { view -> if (view.backupId == backup.id) view.copy(exported = true) else view }) }
         status(msg(R.string.recovery_exported))
+    }
+
+    private fun romSource(intent: Intent, op: FlashOperation, report: BoardReport,
+                          manual: RomBoard?, snapshot: UiState): RomSource = when (op) {
+        FlashOperation.MBOOT -> RomSource(op, "FM-1 2.4", "677ae52a11721b1811b2688b45f6f0cfae51882810e0a4f4b409da08ce5b49e4") {
+            assets.open("fm1-uboot-2.4.boot").use { it.readBytes() }
+        }
+        FlashOperation.MBOOT_3 -> {
+            val board = report.resolve(manual)
+            val uri = intent.getStringExtra("bootUri")?.let(android.net.Uri::parse)
+            if (uri == null) RomSource(op, "m-bootloader 3.1 · ${board.tag}",
+                if (board == RomBoard.FM1) RomSource.FM1 else RomSource.SMK) {
+                assets.open("${board.tag}-uboot-3.1.boot").use { it.readBytes() }
+            } else {
+                fun read() = checkNotNull(contentResolver.openInputStream(uri)).use { BackupImport.bounded(it, FlashLayout.BOOT_END) }
+                val bytes = read()
+                val label = FlashLayout.bootIdentity(bytes)?.let { "${it.first} · ${it.second}" } ?: "BANKCB · ?"
+                RomSource(op, label, FirmwarePackage.sha256(bytes), read = ::read)
+            }
+        }
+        FlashOperation.FIRMWARE, FlashOperation.STOCK_BOOT -> {
+            val entry = snapshot.downloads.singleOrNull { it.entry.key == intent.getStringExtra("packageKey") }?.entry
+            check(entry != null && entry.sha256 == intent.getStringExtra("packageHash")) { "ROM • selected package changed" }
+            RomSource.firmware(op, entry, library) { repository.cached() }
+        }
+        FlashOperation.RESTORE, FlashOperation.RESTORE_BOOT, FlashOperation.RESTORE_DATA -> {
+            val saved = recoveryStore.list().singleOrNull { it.id == intent.getStringExtra("sourceBackup") }
+            RomSource.restore(op, checkNotNull(saved) { "Restore • backup missing" }, recoveryStore)
+        }
+    }
+
+    private fun restartAndObserve(flash: UsbBootConnection, device: UsbDevice): AppText = try {
+        val usb = getSystemService(UsbManager::class.java)
+        val old = midi.devices().map { it.endpoint }.toSet()
+        flash.restart()
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(18)
+        var result = msg("rom_unconfirmed")
+        while (System.nanoTime() < deadline) {
+            Thread.sleep(250)
+            if (usb.deviceList[device.deviceName]?.deviceId == device.deviceId) continue
+            val fresh = midi.devices().map { it.endpoint }
+            if (fresh.all { it in old }) continue
+            Thread.sleep(600)
+            val stable = midi.devices()
+            val returned = RomTransition.returned(old, fresh, stable.map { it.endpoint })
+            if (returned != null && usb.deviceList.values.none(ChipDetector::supports)) {
+                result = msg("rom_return", stable.single { it.endpoint == returned }.label)
+            }
+            break
+        }
+        result
+    } catch (failure: Exception) {
+        recordFailure(failure)
+        msg("rom_unconfirmed")
+    }
+
+    fun switchToRom(target: UsbMidi, ready: (UsbDevice) -> Unit) {
+        if (state.busy || !state.experimental) return
+        monitor.stop()
+        var found: UsbDevice? = null
+        libraryTask(msg("rom_switch"), { found?.let(ready) }) {
+            val usb = getSystemService(UsbManager::class.java)
+            val initial = usb.deviceList.values.filter(ChipDetector::supports)
+            check(initial.isEmpty()) { "ROM • unexpected download endpoint" }
+            val expected = state.identity.takeIf { state.target?.endpoint == target.endpoint }
+            if (expected != null) {
+                check(!expected.isLoader) { failed(msg("recovery_midi_required")) }
+                midi.open(target).use {
+                    val current = FlashSession({ _, _ -> failed(msg("not_applicable")) }, { _, _ -> }).identify(it)
+                    check(current.sameAs(expected)) { failed(msg("flash_identity_changed")) }
+                }
+            }
+            midi.open(target, firstPortForRom = true).use { it.send(Protocol.hex("f0 22 24 35 7d f7")) }
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(18)
+            val transition = RomTransition()
+            while (System.nanoTime() < deadline) {
+                Thread.sleep(300)
+                val attached = usb.deviceList
+                val rom = attached.values.filter(ChipDetector::supports)
+                val present = attached[target.usb.deviceName]?.deviceId == target.usb.deviceId
+                val endpoints = rom.map { Endpoint(it.deviceId, it.deviceName, usbEpoch(it.deviceName)) }
+                if (transition.observe(present, endpoints)) { found = rom.single(); break }
+            }
+            checkNotNull(found) { "ROM • new USB endpoint timeout" }
+        }
+    }
+
+    fun exportLinux(id: String, tree: android.net.Uri) = libraryTask {
+        val backup = recoveryStore.list().single { it.id == id }
+        val (image, json) = recoveryStore.linuxPair(backup)
+        val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree,
+            android.provider.DocumentsContract.getTreeDocumentId(tree))
+        val stem = "fm1-$id-${System.currentTimeMillis()}"
+        for ((extension, data) in listOf("bin" to image, "json" to json)) {
+            val type = if (extension == "bin") "application/octet-stream" else "application/json"
+            val uri = checkNotNull(android.provider.DocumentsContract.createDocument(contentResolver, parent, type, "$stem.$extension"))
+            checkNotNull(contentResolver.openOutputStream(uri, "wt")).use { it.write(data) }
+            checkNotNull(contentResolver.openInputStream(uri)).use {
+                check(BackupImport.bounded(it, data.size).contentEquals(data)) { "Export • $extension read-back failed" }
+            }
+        }
+        status(msg("recovery_exported"))
     }
 
     fun inspectTools(id: String) = libraryTask {
@@ -899,14 +1008,21 @@ class FlasherService : Service() {
         showTools(backup)
     }
     private fun showTools(backup: RecoveryBackup) {
+        val bytes = recoveryStore.load(backup)
         val view = ToolsView(backup.id, backup.sha256, backup.diagnostics,
-            recoveryStore.load(backup).let { if (backup.dataOnly) null else FlashLayout.analyze(it, backup.chipKey) }, exported = backup.id in exportedBackups)
+            if (backup.dataOnly) null else FlashLayout.analyze(bytes, backup.chipKey),
+            board = if (backup.dataOnly) null else RomBoard.detect(bytes, backup.chipKey, backup.flashId))
         toolPlan = null
         update { it.copy(tools = view, recoveryBackups = recoveryStore.list()) }
     }
     fun importTools(uris: List<android.net.Uri>) = libraryTask {
         check(uris.size in 1..2)
         val values = uris.map { uri -> checkNotNull(contentResolver.openInputStream(uri)).use { BackupImport.bounded(it, Recovery.FLASH_SIZE + 65536) } }
+        if (values.size == 1 && values.single().size <= 16384 && values.single().firstOrNull() != 0x50.toByte()) {
+            showTools(BackupImport.repair(values.single(), recoveryStore))
+            status(msg("tools_imported"))
+            return@libraryTask
+        }
         val image = values.single { it.size >= Recovery.FLASH_SIZE || it.take(2) == listOf(0x50.toByte(), 0x4B.toByte()) }
         val sidecar = values.singleOrNull { it !== image }
         showTools(BackupImport.read(image, sidecar, recoveryStore))
@@ -925,18 +1041,25 @@ class FlasherService : Service() {
             status(msg("recovery_changed")); return START_NOT_STICKY
         }
         if (action == "TOOLS_WRITE" && (pending == null || pending.token != intent.getStringExtra("token") ||
-                pending.deviceName != device.deviceName || pending.deviceId != device.deviceId || pending.epoch != usbEpoch(device.deviceName) ||
-                pending.backup.id !in exportedBackups)) {
+                pending.deviceName != device.deviceName || pending.deviceId != device.deviceId || pending.epoch != usbEpoch(device.deviceName))) {
             status(msg("tools_write_unavailable")); return START_NOT_STICKY
         }
         try { monitor.stop(); startForeground(1, notification(msg("tools_reading"))) }
         catch (failure: Exception) { status(failureText(failure, R.string.recovery_failed)); return START_NOT_STICKY }
         val epoch = usbEpoch(device.deviceName)
+        val generation = romGeneration
         toolPlan = null
         update { it.copy(busy = true, flashing = true, tools = it.tools?.copy(token = null)) }
         execute {
             val wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fm1:tools")
             var owns = false
+            var stage = "USB"
+            var finished = false
+            fun checkSession() {
+                val current = usb.deviceList.values.filter(ChipDetector::supports).singleOrNull()
+                check(current?.deviceName == device.deviceName && current.deviceId == device.deviceId &&
+                    romGeneration == generation && usbEpoch(device.deviceName) == epoch && usb.hasPermission(device)) { "ROM • USB session changed" }
+            }
             try {
                 MidiSessionGuard.acquire(); owns = true; wake.acquire(16 * 60_000L)
                 if (midiMode) {
@@ -971,77 +1094,89 @@ class FlasherService : Service() {
                         update { if (usbEpoch(device.deviceName) == epoch) it.copy(diagnostics = info) else it }
                         if (action == "TOOLS_WRITE") {
                             val job = checkNotNull(pending)
-                            check(usbEpoch(device.deviceName) == epoch)
-                            recoveryStore.result(job.backup, "writing", job.plan.inputHash)
+                            checkSession()
+                            stage = "ROM • SHA-256"
+                            val saved = recoveryStore.load(job.backup)
+                            check(recoveryStore.list().singleOrNull { it.id == job.backup.id } == job.backup)
+                            job.source.checkedBytes()
+                            var started = false
+                            stage = "ROM • baseline"
                             try {
-                                val saved = recoveryStore.load(job.backup)
-                                DeviceToolsWriter.apply(flash, info, job.before ?: saved, job.plan,
-                                    report = { status(msg("tools_writing"), it) }, validate = {
-                                        check(usbEpoch(device.deviceName) == epoch && usb.hasPermission(device)) { "Device changed" }
+                                DeviceToolsWriter.apply(flash, info, saved, job.plan,
+                                    report = { percent ->
+                                        status(msg("tools_writing"), percent)
+                                        flash.showProgress(percent)
+                                    }, validate = ::checkSession,
+                                    beforeErase = {
+                                        job.source.checkedBytes()
+                                        recoveryStore.load(job.backup)
+                                        checkSession()
+                                        val view = snapshot.tools
+                                        val board = view?.manual ?: view?.board?.takeIf { it.certain }?.board
+                                        board?.let(flash::showWrite)
+                                        recoveryStore.result(job.backup, "writing", job.plan.inputHash)
+                                        stage = "ROM • write / verify"
+                                        started = true
                                     })
-                                recoveryStore.result(job.backup, "verified; boot not checked", job.plan.inputHash)
                             } catch (failure: Exception) {
-                                runCatching { recoveryStore.result(job.backup, "failed; write may be incomplete", job.plan.inputHash) }; throw failure
+                                if (started) runCatching { recoveryStore.result(job.backup, "failed; write may be incomplete", job.plan.inputHash) }
+                                throw failure
                             }
+                            update { it.copy(tools = it.tools?.copy(memory = msg("rom_verified"), restart = msg("rom_wait"))) }
+                            stage = "ROM • restart"
+                            runCatching { recoveryStore.result(job.backup, "verified", job.plan.inputHash) }.onFailure(::recordFailure)
+                            val result = restartAndObserve(flash, device)
+                            update { it.copy(tools = it.tools?.copy(restart = result)) }
+                            status(AppText.Joined(listOf(msg("rom_verified"), result), "\n"), 100)
+                            finished = true
                         } else {
                             val operation = if (action == "TOOLS_PREPARE")
                                 FlashOperation.valueOf(checkNotNull(intent.getStringExtra("operation"))) else null
-                            val dataOnly = operation == FlashOperation.RESTORE_DATA ||
-                                (action == "TOOLS_READ" && intent.getStringExtra("operation") == "USER_DATA")
+                            val dataOnly = action == "TOOLS_READ" && intent.getStringExtra("operation") == "USER_DATA"
                             if (dataOnly) check(info.uid != null) { "Device UID is required" }
+                            stage = "ROM • read"
                             val before = Recovery.readVerified(flash, ::status)
+                            stage = "ROM • backup"
                             val payload = if (dataOnly) UserDataBackup.capture(before, info.chipKey) else before
                             val backup = recoveryStore.save(payload, flash.flashId, flash.chipKey, info, dataOnly = dataOnly,
                                 firmware = FlashLayout.stockSmkFirmware(before))
                             check(usbEpoch(device.deviceName) == epoch)
+                            checkSession()
                             showTools(backup)
                             if (operation != null) {
-                                var savedInfo: DeviceDiagnostics? = null
-                                val input = when (operation) {
-                                    FlashOperation.MBOOT -> assets.open("fm1-uboot-2.4.boot").use { it.readBytes() }.also {
-                                        check(FirmwarePackage.sha256(it) == "677ae52a11721b1811b2688b45f6f0cfae51882810e0a4f4b409da08ce5b49e4")
-                                    }
-                                    FlashOperation.MBOOT_3 -> {
-                                        val smk = FlashLayout.stockSmkFirmware(before) != null
-                                        val asset = if (smk) "smk37-uboot-3.0.boot" else "fm1-uboot-3.0.boot"
-                                        val hash = if (smk) FlashWritePlan.SMK_MBOOT_HASH
-                                            else "ea52dcec2658904c26fb3c9204dfa9437f094fbce341e0184af583954151e02d"
-                                        assets.open(asset).use { it.readBytes() }.also { check(FirmwarePackage.sha256(it) == hash) }
-                                    }
-                                    FlashOperation.STOCK_BOOT, FlashOperation.FIRMWARE -> {
-                                        val selected = checkNotNull(snapshot.ready) { "Select a downloaded package" }
-                                        val loaded = library.load(selected.key, repository.cached())
-                                        check(ChipDetector.classify(info.flashId).allows(loaded.first.entry)) { "Package compatibility is unconfirmed" }
-                                        library.removalBackup(selected.key).second.also { check(FirmwarePackage.sha256(it) == loaded.second.sha256) }
-                                    }
-                                    FlashOperation.RESTORE, FlashOperation.RESTORE_BOOT, FlashOperation.RESTORE_DATA -> {
-                                        val saved = recoveryStore.list().single { it.id == intent.getStringExtra("sourceBackup") }
-                                        check(saved.verified) { "Backup integrity metadata required" }
-                                        check(saved.dataOnly == (operation == FlashOperation.RESTORE_DATA)) { "Wrong backup type" }
-                                        savedInfo = saved.diagnostics
-                                        recoveryStore.load(saved).also { bytes ->
-                                            val detected = FlashLayout.stockSmkFirmware(bytes)
-                                            check(saved.firmware == null || detected == null || saved.firmware == detected) {
-                                                "Backup variant metadata disagrees with the image"
-                                            }
-                                        }
-                                    }
-                                }
-                                val plan = FlashWritePlan.create(operation, before, info, input, FirmwarePackage.sha256(input), savedInfo)
-                                val token = java.util.UUID.randomUUID().toString()
+                                val report = checkNotNull(state.tools?.board)
+                                val manual = intent.getStringExtra("board")?.let(RomBoard::valueOf)
+                                check(manual == null || snapshot.tools?.romSession == epoch) { "ROM • select board again" }
+                                update { it.copy(tools = it.tools?.copy(board = report, manual = manual, romSession = epoch)) }
+                                stage = "ROM • plan"
+                                val source = romSource(intent, operation, report, manual, snapshot)
+                                val plan = source.plan(before, info, manual)
+                                val token = if (plan.changedSectors.isEmpty()) null else java.util.UUID.randomUUID().toString()
+                                val target = FlashLayout.analyze(plan.targetImage(), info.chipKey)
                                 synchronized(this@FlasherService) {
-                                    check(usbEpoch(device.deviceName) == epoch)
-                                    toolPlan = ToolPlan(token, backup, plan, device.deviceName, device.deviceId, epoch, before.takeIf { dataOnly })
+                                    checkSession()
+                                    if (token != null) toolPlan = ToolPlan(token, backup, plan, device.deviceName, device.deviceId, epoch, source)
                                     update { it.copy(tools = checkNotNull(it.tools).copy(operation = operation, changed = plan.changedSectors,
-                                        target = if (dataOnly) null else FlashLayout.analyze(plan.targetImage(), info.chipKey), token = token,
-                                        layoutChanges = plan.layoutChanges)) }
+                                        target = target, token = token, source = source.label, inputHash = plan.inputHash,
+                                        ranges = plan.allowedRanges, impacts = plan.resources, declarations = source.declarations,
+                                        catalogWarning = source.conflicting(info.flashId),
+                                        modelChange = plan.modelChange, restoreImpact = plan.restore, layoutChanges = plan.layoutChanges)) }
+                                }
+                                if (token == null) {
+                                    status(msg("tools_no_changes"), 100)
+                                    finished = true
                                 }
                             }
                         }
                     }
                 }
-                status(msg(if (action == "TOOLS_WRITE") "tools_verified" else "tools_ready"), 100)
-            } catch (failure: Exception) { status(failureText(failure, R.string.recovery_failed)) }
+                if (!finished) status(msg("tools_ready"), 100)
+            } catch (failure: Exception) {
+                val error = AppText.Joined(listOf(AppText.Plain(stage), failureText(failure, R.string.recovery_failed)), " • ")
+                if (action == "TOOLS_WRITE") update { it.copy(tools = it.tools?.copy(memory = it.tools.memory ?: error,
+                    restart = msg("rom_unconfirmed"))) }
+                status(error)
+            }
             finally {
                 if (owns) MidiSessionGuard.release()
                 if (wake.isHeld) wake.release()

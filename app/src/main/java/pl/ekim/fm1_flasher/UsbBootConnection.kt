@@ -6,7 +6,7 @@ import java.io.Closeable
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** Bulk-only SCSI transport and M-Flasher v2.3 RAM loader. See third_party/m-flasher-NOTICE.md. */
+/** Bulk-only SCSI transport and M-Flasher RAM loader 1.5. See third_party/m-flasher-NOTICE.md. */
 class UsbBootConnection private constructor(
     private val connection: UsbDeviceConnection, private val iface: UsbInterface,
     private val input: UsbEndpoint, private val output: UsbEndpoint, private val writePlan: FlashWritePlan?,
@@ -36,6 +36,11 @@ class UsbBootConnection private constructor(
                 return session
             } catch (failure: Exception) { session.close(); throw failure }
         }
+        internal fun checkLoader(reply: ByteArray, address: Int) {
+            check(reply.size == 16 && String(reply, 2, 7) == "MFLR1.5" &&
+                reply.copyOfRange(10, 14).contentEquals(be(address, 4))) { "ROM • loader 1.5 version or RAM slot mismatch" }
+        }
+
         internal fun be(value: Int, size: Int) = ByteArray(size) { (value ushr (8 * (size - it - 1))).toByte() }
         internal fun writeArgs(address: Int, data: ByteArray) = be(address, 4) + be(data.size, 2) +
             byteArrayOf(0) + Protocol.little(ChipDetector.crc16(data).toLong(), 2)
@@ -81,8 +86,8 @@ class UsbBootConnection private constructor(
         val slotB = running != null && Protocol.uint(running.copyOfRange(10, 14).reversedArray(), 0, 4) != 0x01C28000L
         val address = if (slotB) 0x01C28000 else 0x01C20000
         val image = assets.open(if (slotB) "mflr-loader-b.bin" else "mflr-loader-a.bin").use { it.readBytes() }
-        val hash = if (slotB) "6f9d97fcd3b16a74dd2b056ebca5e516c56a1c789a4b46b5afdd824d42fd684f"
-            else "ae0cdf4965cc2438a362e933ccf11d41159322d67f2dc630a61ab84cc58e04d7"
+        val hash = if (slotB) "6f2c31d1376c606a686b9eb1a75b912be342376690ca7a5c5e9cdc0867ea1ae8"
+            else "38736890c513fd7dc53cc99b274b700af07a571c996174c1188c1e670e9c87ef"
         check(FirmwarePackage.sha256(image) == hash) { "Loader integrity failure" }
         for (offset in image.indices step 512) {
             val data = ChipDetector.scramble(image.copyOfRange(offset, minOf(offset + 512, image.size)))
@@ -90,7 +95,8 @@ class UsbBootConnection private constructor(
         }
         call(0xFB08, be(address, 4) + be(1, 2))
         Thread.sleep(150)
-        check(String(call(0xFC40), 2, 4) == "MFLR") { "Loader did not start" }
+        val identity = call(0xFC40)
+        checkLoader(identity, address)
         val online = call(0xFC0A)
         if (online[2] != 3.toByte()) {
             if (retry) { start(assets, false); return }
@@ -99,8 +105,7 @@ class UsbBootConnection private constructor(
         flashId = Protocol.uint(online, 4, 4)
         val key = call(0xFC09, be(0xAC6900, 4))
         chipKey = Protocol.uint(ChipDetector.scramble(byteArrayOf(key[7], key[6])), 0, 2).toInt()
-        val identity = call(0xFC40)
-        val uid = if (identity[14].toInt() and 2 != 0) DeviceDiagnostics.uid(call(0xFC42).copyOfRange(2, 10)) else null
+        val uid = DeviceDiagnostics.uid(call(0xFC42).copyOfRange(2, 10))
         diagnostics = DeviceDiagnostics(flashId, chipKey, if ((flashId and 255) == 0x14L) Recovery.FLASH_SIZE else 0,
             uid, String(identity, 6, 3), "ROM")
     }
@@ -129,6 +134,34 @@ class UsbBootConnection private constructor(
             if (block.any { it != 0xFF.toByte() })
                 execute(ChipDetector.cdb(0xFB04, writeArgs(address + offset, block)), block, false)
         }
+    }
+
+    // Display commands are optional. A failed display is disabled for this connection.
+    private var display = false
+    private var lastProgress = -1
+    fun showWrite(board: RomBoard) {
+        display = runCatching {
+            call(0xFC43, byteArrayOf(if (board == RomBoard.FM1) 1 else 2))
+            val title = " Writing flash".toByteArray()
+            val args = byteArrayOf(3) + be(0xFFFF, 2) + be(0, 2) + be(title.size, 2)
+            execute(ChipDetector.cdb(0xFC44, args), title, false)
+        }.isSuccess
+    }
+    fun showProgress(percent: Int) {
+        if (!display || percent == lastProgress) return
+        lastProgress = percent
+        display = runCatching { call(0xFC45, byteArrayOf(percent.toByte()) + be(0x07F0, 2)) }.isSuccess
+    }
+
+    /** Position-independent reset from M-Flasher jl.rs, sent only to the inactive slot. */
+    fun restart() {
+        val running = call(0xFC40)
+        val address = if (running.copyOfRange(10, 14).contentEquals(be(0x01C28000, 4))) 0x01C20000 else 0x01C28000
+        val reset = ChipDetector.scramble(Protocol.hex(
+            "c4 ff 80 fd c7 01 41 20 c1 60 c1 61 c1 62 c1 63 20 00 60 e0 80 4b 41 60 42 30 21 19 c1 60 20 00 f7 9f"))
+        execute(ChipDetector.cdb(0xFB06, writeArgs(address, reset)), reset, false)
+        // The jump may reset USB before the status arrives. Only a new MIDI endpoint counts as a return.
+        runCatching { call(0xFB08, be(address, 4) + be(1, 2)) }
     }
 
     override fun close() { connection.releaseInterface(iface); connection.close() }

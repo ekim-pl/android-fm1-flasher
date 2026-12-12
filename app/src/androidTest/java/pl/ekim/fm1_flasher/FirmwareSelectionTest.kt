@@ -5,11 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import java.io.File
 import android.test.InstrumentationTestCase
-import android.view.ContextThemeWrapper
-import android.view.View
-import android.view.ViewGroup
-import android.widget.Spinner
-
 @Suppress("DEPRECATION")
 class FirmwareSelectionTest : InstrumentationTestCase() {
     fun testDocumentResultPreservesSelectedOfflineCopyOnCancelAndReadErrors() {
@@ -67,24 +62,39 @@ class FirmwareSelectionTest : InstrumentationTestCase() {
     }
 
     fun testSameIdInTwoSourcesSelectsTheRequestedLocalOffer() {
-        instrumentation.runOnMainSync {
-            val context = ContextThemeWrapper(instrumentation.targetContext, R.style.AppTheme_Light)
-            val first = localEntry()
-            val second = first.copy(sourceId = "awesome-fm1", chip = "unknown")
-            val selected = mutableListOf<String>()
-            val panel = FlasherPanel(context, {}, {}, {}, {}, {}, { selected += it }, {}, {})
-            panel.render(UiState(busy = false, ready = first,
-                downloads = listOf(LocalPackage(first, 1, 1000), LocalPackage(second, 1, 1000))))
-            fun descendants(view: View): List<View> = listOf(view) + if (view is ViewGroup)
-                (0 until view.childCount).flatMap { descendants(view.getChildAt(it)) } else emptyList()
-            val picker = descendants(panel).filterIsInstance<Spinner>().single {
-                it.contentDescription == context.getString(R.string.select_downloaded_firmware)
+        val context = instrumentation.targetContext
+        val database = CatalogDatabase.get(context)
+        val library = LocalLibrary(File(context.filesDir, "library"), database)
+        val prefs = database.settings()
+        val first = localEntry().copy(id = "selection-test", sourceId = "first-test")
+        val second = first.copy(sourceId = "second-test", chip = "unknown")
+        library.save(first, testPackage())
+        library.save(second, testPackage())
+        database.saveSettings(prefs.copy(offline = true, selectedId = first.key))
+        val activity = instrumentation.startActivitySync(Intent(context, ComposeActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as ComposeActivity
+        fun idle() {
+            repeat(200) {
+                instrumentation.waitForIdleSync()
+                if (activity.state.value.initialized && !activity.state.value.busy) return
+                Thread.sleep(50)
             }
-            assertEquals(1, picker.selectedItemPosition)
-            picker.onItemSelectedListener!!.onItemSelected(picker, null, 2, 2)
-            assertEquals(listOf(second.key), selected)
+            fail("Library selection did not finish")
+        }
+        try {
+            idle()
+            assertEquals(first.key, activity.state.value.ready?.key)
+            instrumentation.runOnMainSync { activity.perform(AppAction(AppActionKind.USE, second.key)) }
+            idle()
+            assertEquals(second.key, activity.state.value.ready?.key)
+            assertEquals(second.key, database.settings().selectedId)
             assertFalse(FlashChip.OLD.allows(second))
             assertFalse(FlashChip.NEW.allows(second))
+        } finally {
+            instrumentation.runOnMainSync { activity.finish() }
+            library.remove(first.key)
+            library.remove(second.key)
+            database.saveSettings(prefs)
         }
     }
 }

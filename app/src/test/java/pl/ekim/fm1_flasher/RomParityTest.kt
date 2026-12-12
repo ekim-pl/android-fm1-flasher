@@ -1,0 +1,164 @@
+package pl.ekim.fm1_flasher
+
+import java.io.File
+import org.json.JSONArray
+import org.junit.Assert.*
+import org.junit.Test
+
+internal class RomParityTest {
+    @Test fun customToCustomToStockAndFirstBackup() {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val store = RecoveryStore(dir)
+            val info = DeviceDiagnostics(0xB36014, 0x980F, FlashLayout.SIZE, "0102030405060708")
+            val start = base("v16").apply { this[0xff100] = 77 }
+            val flash = RecoveryTest.Flash(start.clone()).apply { flashId = info.flashId }
+            fun write(plan: FlashWritePlan) {
+                val before = Recovery.readVerified(flash) { _, _ -> }
+                val backup = store.save(before, info.flashId, info.chipKey, info)
+                DeviceToolsWriter.apply(flash, info, store.load(backup), plan)
+                assertArrayEquals(plan.targetImage(), flash.bytes)
+            }
+            fun install(name: String) {
+                val entry = LocalLibrary(dir).importFirmware(raw(name), null, rom = true).entry
+                val source = RomSource.firmware(FlashOperation.FIRMWARE, entry, LocalLibrary(dir)) { null }
+                val before = flash.bytes.clone()
+                write(source.plan(before, info, RomBoard.FM1))
+                assertArrayEquals(before.copyOf(0x4000), flash.bytes.copyOf(0x4000))
+                assertArrayEquals(before.copyOfRange(0xff000, before.size), flash.bytes.copyOfRange(0xff000, before.size))
+            }
+            for (version in listOf("2.4", "3.0", "3.1")) {
+                val boot = File("src/main/assets/fm1-uboot-$version.boot").readBytes()
+                write(FlashWritePlan.bootloader(flash.bytes, info, boot, FirmwarePackage.sha256(boot)))
+                assertArrayEquals(boot, FlashLayout.storedBoot(flash.bytes))
+            }
+            val stock = raw("v16")
+            write(FlashWritePlan.create(FlashOperation.STOCK_BOOT, flash.bytes, info, stock, FirmwarePackage.sha256(stock)))
+            assertArrayEquals(start, flash.bytes)
+            install("sloop")
+            val first = store.save(flash.bytes, info.flashId, info.chipKey, info)
+            install("shrub217")
+            install("v16")
+            write(RomSource.restore(FlashOperation.RESTORE_BOOT, first, store).plan(flash.bytes, info))
+            assertArrayEquals(store.load(first), flash.bytes)
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun damagedApplicationStillAllowsOnlyV15InLimitedRecovery() {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val store = RecoveryStore(dir)
+            val damaged = base("v15").apply { fill(-1, 0x4000, 0x5000) }
+            val backup = store.save(damaged, 0x856014, 0x980F)
+            val image = FirmwarePackage.inspect(raw("v15"))
+            val plan = Recovery.plan(backup, store, image, "usb", 1, "v15")
+            assertThrows(InvalidInput::class.java) {
+                Recovery.plan(backup, store, FirmwarePackage.inspect(raw("v16")), "usb", 1, "v16")
+            }
+            val flash = RecoveryTest.Flash(damaged)
+            Recovery.restore(flash, store, plan, image) { _, _ -> }
+            assertEquals(listOf(0x4000), flash.erased)
+            assertArrayEquals(base("v15"), flash.bytes)
+        } finally { dir.deleteRecursively() }
+    }
+
+    private fun raw(name: String) = listOf("firmware-fixtures", "rom-fixtures")
+        .map { File("../build/$it/$name.fwsc") }.single { it.isFile }.readBytes()
+    private fun base(name: String) = ByteArray(FlashLayout.SIZE) { -1 }.also { FirmwarePackage.parseRom(raw(name)).flashImage.copyInto(it) }
+    private fun ranges(text: String) = text.split(", ").filter { it.isNotBlank() }.map {
+        it.substringBefore('-').drop(2).toInt(16)..it.substringAfter('-').drop(2).toInt(16)
+    }
+
+    @Test fun exportPublicImageForLinux() {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val store = RecoveryStore(dir)
+            val image = base("v16")
+            val device = DeviceDiagnostics(0xB36014, 0x980F, image.size, "0102030405060708")
+            val saved = store.save(image, device.flashId, device.chipKey, device)
+            val (bin, json) = store.linuxPair(saved)
+            File("../build/rom-fixtures/roundtrip.bin").writeBytes(bin)
+            File("../build/rom-fixtures/roundtrip.json").writeBytes(json)
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun comparesPublicInputsToRust() {
+        val vectors = JSONArray(File("../scripts/rom-vectors.json").readText())
+        assertEquals(104, vectors.length())
+        val failures = mutableListOf<String>()
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            for (i in 0 until vectors.length()) {
+                val row = vectors.getJSONObject(i)
+                val base = row.getString("base")
+                val before = base(base)
+                val name = row.getString("name")
+                val op = row.getString("op")
+                val info = DeviceDiagnostics(row.getString("chip").toLong(16), 0x980F, before.size, "0102030405060708")
+                val label = "$base → $op $name"
+                try {
+                    assertEquals(row.getString("before"), FirmwarePackage.sha256(before))
+                    val input = if (op in listOf("keep", "restore")) before.clone().apply {
+                        for (at in listOf(0x1000, 0xA0000, 0xC1000, 0xFF010)) this[at] = (this[at].toInt() xor 1).toByte()
+                    } else raw(name)
+                    val hash = row.getString("input")
+                    assertEquals(hash, FirmwarePackage.sha256(input))
+                    val plan = when (op) {
+                        "firmware" -> {
+                            val selected = LocalLibrary(dir).importFirmware(input, null, rom = true).entry
+                            val bytes = LocalLibrary(dir).romInput(selected, null)
+                            fun create() = FlashWritePlan.create(FlashOperation.FIRMWARE, before, info, bytes, selected.sha256)
+                            if (row.has("refusal")) {
+                                val failure = assertThrows(IllegalArgumentException::class.java) { create() }
+                                assertTrue(failure.message.orEmpty().contains("≠"))
+                                continue
+                            }
+                            create()
+                        }
+                        "restore", "keep" -> FlashWritePlan.fullRestore(before, info, input, hash,
+                            info.copy(uid = name.takeUnless { it == "–" }), op == "keep")
+                        "stockBoot" -> FlashWritePlan.create(FlashOperation.STOCK_BOOT, before, info, input, hash)
+                        "boot" -> {
+                            val tag = if (base.startsWith("smk")) "smk37" else "fm1"
+                            val boot = File("src/main/assets/$tag-uboot-3.1.boot").readBytes()
+                            FlashWritePlan.bootloader(before, info, boot, FirmwarePackage.sha256(boot))
+                        }
+                        else -> error(op)
+                    }
+                    assertEquals(row.getString("target"), plan.targetHash)
+                    assertEquals(ranges(row.getString("allowed")), plan.allowedRanges)
+                    assertEquals(ranges(row.getString("sectors")).flatMap { (it step 4096).toList() }, plan.changedSectors)
+                    val warnings = row.getJSONArray("warnings").toString()
+                    assertEquals(warnings.contains("other places"), plan.layoutChanges)
+                    assertEquals(warnings.contains("M-UPGRADE"), plan.modelChange != null)
+                    assertEquals(warnings.contains("doesn't say"), plan.resources.any { it.state == ResourceState.NO_ADDRESS })
+                    if (op == "firmware") {
+                        val repeated = FlashWritePlan.create(FlashOperation.FIRMWARE, plan.targetImage(), info, input, hash,
+                            manual = if (base.startsWith("smk")) RomBoard.SMK37 else RomBoard.FM1)
+                        assertTrue(repeated.changedSectors.isEmpty())
+                    }
+                } catch (e: Throwable) {
+                    failures += "$label • $e • ${e.stackTrace.firstOrNull { it.className.startsWith("pl.ekim") }}"
+                }
+            }
+            assertTrue(failures.joinToString("\n"), failures.isEmpty())
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun partialShrubAndOccupiedResources() {
+        val before = base("v16")
+        val info = DeviceDiagnostics(0xB36014, 0x980F, before.size)
+        val raw = raw("shrub217")
+        fun plan() = FlashWritePlan.create(FlashOperation.FIRMWARE, before, info, raw, FirmwarePackage.sha256(raw))
+        assertEquals(161, plan().changedSectors.size)
+        plan().targetImage().copyInto(before, 0x4000, 0x4000, 0x93000)
+        assertEquals("cabc985b8b2c3de757de2f1960e47b5899c6d7e2c6737ea5bbd371631e33e949", FirmwarePackage.sha256(before))
+        assertEquals((0xEA000 until 0xFC000 step 4096).toList(), plan().changedSectors)
+        before[0xEA001] = 1
+        before[0xEC001] = 2
+        assertEquals(listOf(0xEA000..0xEAFFF, 0xEC000..0xECFFF), plan().resources.single().replaced)
+        assertThrows(RuntimeException::class.java) {
+            FlashWritePlan.create(FlashOperation.STOCK_BOOT, before, info, raw, FirmwarePackage.sha256(raw))
+        }
+    }
+}

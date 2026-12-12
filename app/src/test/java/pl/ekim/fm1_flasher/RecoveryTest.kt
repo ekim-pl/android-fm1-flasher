@@ -11,7 +11,7 @@ import java.util.zip.ZipInputStream
 internal open class RecoveryTest {
     @get:Rule val temp = TemporaryFolder()
     private val silent: (AppText, Int) -> Unit = { _, _ -> }
-    protected class Flash(val bytes: ByteArray = ByteArray(Recovery.FLASH_SIZE) { (it * 17).toByte() }) : RecoveryFlash {
+    class Flash(val bytes: ByteArray = ByteArray(Recovery.FLASH_SIZE) { (it * 17).toByte() }) : RecoveryFlash {
         override var flashId = 0x856014L
         override var chipKey = 0x980F
         val erased = mutableListOf<Int>()

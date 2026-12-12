@@ -46,7 +46,7 @@ class ExperimentalFeaturesTest : InstrumentationTestCase() {
                 active.setExperimental(true)
                 assertTrue(active.state.experimental)
                 assertTrue(preferences.getBoolean("experimental", false))
-                // Fabricated write intents cannot bypass hardware, export or session gates.
+                // Fabricated write intents cannot bypass hardware, backup or session gates.
                 active.onStartCommand(Intent().setAction("TOOLS_WRITE").putExtra("token", "forged"), 0, 1)
                 assertFalse(active.state.flashing)
                 assertFalse(active.state.busy)
