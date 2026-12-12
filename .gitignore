@@ -28,3 +28,11 @@ iosApp/DerivedData/
 *.p12
 *.pfx
 .release-tools/
+*.p8
+*.mobileprovision
+*.certSigningRequest
+*.ipa
+*.xcarchive/
+*.dSYM/
+*.key
+*.pem
