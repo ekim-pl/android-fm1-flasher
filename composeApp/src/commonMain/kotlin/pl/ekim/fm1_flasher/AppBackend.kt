@@ -2,6 +2,8 @@ package pl.ekim.fm1_flasher
 
 import kotlinx.coroutines.flow.StateFlow
 
+val flashHistoryRetentionPeriods = RetentionPeriod.entries - RetentionPeriod.FOURTEEN_DAYS
+
 data class AppPort(val id: String, val label: String)
 data class LogRow(val id: Long, val source: String, val channel: Int?, val type: String, val text: String)
 data class BackupRow(val id: String, val label: String, val dataOnly: Boolean = false)
@@ -38,7 +40,7 @@ data class AppSnapshot(
     val undoAvailable: Boolean = false, val fleetAvailable: Boolean = false, val fleet: List<FleetDevice> = emptyList(),
     val jobs: List<FlashJob> = emptyList(), val queueRunning: Boolean = false, val queueStopping: Boolean = false,
     val historyRetentionMillis: Long? = 30L * 86_400_000,
-    val operationLogDays: Int = OperationLog.DEFAULT_DAYS,
+    val operationLogRetention: RetentionPeriod = OperationLog.DEFAULT_RETENTION,
     val backgroundSync: Boolean = false,
     val backgroundAvailable: Boolean = false,
     val savedSourceId: String? = null,

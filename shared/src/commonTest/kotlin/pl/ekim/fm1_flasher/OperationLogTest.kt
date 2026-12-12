@@ -78,19 +78,42 @@ class DailyOperationLogTest {
     }
     @Test fun retentionIsPersistentAndClearRemovesAllDaysButNotSettingsOrOtherFiles() {
         val s = Storage(); var now = 0L; val log = log(s) { now }
-        log.setRetentionDays(30); log.append("INFO", "FIRST")
+        log.setRetention("30"); log.append("INFO", "FIRST")
         now = 20 * 86400000L; log.append("INFO", "SECOND")
         s.files["flash-session.json"] = "unconfirmed".encodeToByteArray()
         s.files["diagnostics/unrelated.txt"] = "keep".encodeToByteArray()
         assertTrue(log(s) { now }.export().contains("FIRST"))
-        assertEquals(30, log(s) { now }.retentionDays())
-        log.setRetentionDays(7)
+        assertEquals(RetentionPeriod.THIRTY_DAYS, log(s) { now }.retention())
+        log.setRetention("7")
         assertFalse(log.export().contains("FIRST"))
         log.clear(); assertEquals("", log(s) { now }.export())
-        assertEquals(7, log.retentionDays())
+        assertEquals(RetentionPeriod.SEVEN_DAYS, log.retention())
         assertEquals("unconfirmed", s.files.getValue("flash-session.json").decodeToString())
         assertTrue(s.files.containsKey("diagnostics/unrelated.txt"))
         log.append("INFO", "AFTER_CLEAR"); assertTrue(log.export().contains("AFTER_CLEAR"))
+    }
+    @Test fun shortPeriodsTrimEntriesByAgeAcrossMidnightAndRestart() {
+        val midnight = 86_400_000L
+        val afterMidnight = midnight + 30 * 60_000
+        for ((id, duration) in listOf("1h" to 3_600_000L, "1" to midnight)) {
+            val s = Storage()
+            var now = afterMidnight - duration - 1
+            val log = log(s) { now }
+            log.append("INFO", "EXPIRED")
+            now++
+            log.append("INFO", "BOUNDARY")
+            now = afterMidnight
+            log.append("INFO", "CURRENT")
+            log.setRetention(id)
+            assertTrue(s.files.values.none { "EXPIRED" in it.decodeToString() })
+            val restarted = log(s) { now }
+            assertEquals(id, restarted.retention().id)
+            val exported = restarted.export()
+            assertTrue("BOUNDARY" in exported)
+            assertTrue("CURRENT" in exported)
+            now++
+            assertFalse("BOUNDARY" in restarted.export())
+        }
     }
     @Test fun legacyMigrationKeepsDatesAndRetryDoesNotDuplicate() {
         val s = Storage(); val now = 8 * 86400000L
@@ -120,8 +143,8 @@ class DailyOperationLogTest {
     }
     @Test fun invalidOrFailedPreferenceDoesNotApplyNewRetention() {
         val s = Storage(); val log = log(s) { 0 }
-        assertFails { log.setRetentionDays(0) }; assertEquals(7, log.retentionDays())
+        assertFails { log.setRetention("0") }; assertEquals(RetentionPeriod.SEVEN_DAYS, log.retention())
         s.failWrite = true
-        assertFails { log.setRetentionDays(30) }; assertEquals(7, log.retentionDays())
+        assertFails { log.setRetention("30") }; assertEquals(RetentionPeriod.SEVEN_DAYS, log.retention())
     }
 }

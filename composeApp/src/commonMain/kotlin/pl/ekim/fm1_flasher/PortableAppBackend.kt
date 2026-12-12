@@ -35,7 +35,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
     init { scope.launch {
         try {
             readConfiguration()
-            state.update { it.copy(operationLogDays = operationLog.retentionDays()) }
+            state.update { it.copy(operationLogRetention = operationLog.retention()) }
             analytics.setOffline(repository.settings().offline)
             state.update { it.copy(analyticsAvailable = analytics.available, analyticsPreference = analytics.preference) }
             host.setAppearance(state.value.appearance)
@@ -129,9 +129,9 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
                 state.update { it.copy(analyticsPreference = analytics.preference) }
             }
             AppActionKind.LOG_RETENTION -> if (state.value.experimental && !state.value.busy) logScope.launch {
-                runCatching { operationLog.setRetentionDays(action.id.toInt()) }
+                runCatching { operationLog.setRetention(action.id) }
                     .onFailure { report(it.appMessage("library_change_error")) }
-                state.update { it.copy(operationLogDays = operationLog.retentionDays()) }
+                state.update { it.copy(operationLogRetention = operationLog.retention()) }
             }
             AppActionKind.LOG_EXPORT -> if (state.value.experimental && !state.value.busy) logScope.launch {
                 runCatching { host.exportText("fm1-operations-${epochMillis()}.jsonl", operationLog.export()) }

@@ -59,9 +59,9 @@ class HistoryServiceTest : InstrumentationTestCase() {
                     submitted
                 }
             }
-            for (days in listOf("7", "30", "90", "unlimited")) {
-                performWhenIdle(AppAction(AppActionKind.HISTORY_RETENTION, days))
-                val expected = if (days == "unlimited") null else days.toLong() * 86_400_000
+            for ((id, expected) in listOf("1h" to 3_600_000L, "1" to 86_400_000L, "7" to 7 * 86_400_000L,
+                "30" to 30 * 86_400_000L, "90" to 90 * 86_400_000L, "unlimited" to null)) {
+                performWhenIdle(AppAction(AppActionKind.HISTORY_RETENTION, id))
                 waitUntil { !active.state.busy && active.historyRetentionMillis == expected && activity.state.value.historyRetentionMillis == expected }
                 assertEquals(expected, FleetStore(file).historyRetentionMillis)
                 assertEquals(expected, activity.state.value.historyRetentionMillis)

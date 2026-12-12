@@ -113,6 +113,50 @@ class FleetUiTest : InstrumentationTestCase() {
         }
     }
 
+    fun testSameIdInTwoSourcesSelectsTheRequestedLocalOffer() {
+        val first = localEntry()
+        val second = first.copy(sourceId = "awesome-fm1", name = "Second offer")
+        val device = FleetDevice("test", "Instrument", endpoint = Endpoint(1, "test/1", 1),
+            identity = FirmwareIdentity("FM-1", "015"), chip = FlashChip.OLD)
+        val actions = mutableListOf<AppAction>()
+        val backend = object : AppBackend {
+            override val state = MutableStateFlow(AppSnapshot(initialized = true, busy = false,
+                fleetAvailable = true, fleet = listOf(device), ready = first,
+                downloads = listOf(LocalPackage(first, 1, 1000), LocalPackage(second, 1, 1000))))
+            override fun perform(action: AppAction) { actions += action }
+            override fun saveBrowse(filters: BrowseFilters) = Unit
+            override fun document(name: String) = ""
+            override suspend fun artwork(entry: CatalogEntry): androidx.compose.ui.graphics.ImageBitmap? = null
+        }
+        withFleetScreen(backend) { _, click ->
+            click("Devices")
+            click("Demo · 1")
+            click("Second offer · 1")
+            click("Add to plan")
+            assertEquals(AppAction(AppActionKind.QUEUE_ADD, device.id, second.key), actions.last())
+        }
+    }
+
+    fun testPortableFavoritesTabReportsItsScreen() {
+        val backend = object : AppBackend {
+            override val state = MutableStateFlow(AppSnapshot(initialized = true, busy = false))
+            val screens = mutableListOf<AnalyticsScreen>()
+            override fun screen(screen: AnalyticsScreen) { screens += screen }
+            override fun perform(action: AppAction) = Unit
+            override fun saveBrowse(filters: BrowseFilters) = Unit
+            override fun document(name: String) = ""
+            override suspend fun artwork(entry: CatalogEntry): androidx.compose.ui.graphics.ImageBitmap? = null
+        }
+        withFleetScreen(backend) { _, click ->
+            click("Flasher")
+            click("Favorites")
+            click("Downloads")
+            instrumentation.runOnMainSync {
+                assertTrue(backend.screens.contains(AnalyticsScreen.FAVORITES))
+            }
+        }
+    }
+
     fun testOfflineImportFromEmptyLibraryThenAssignToInstrument() {
         val dir = java.io.File(instrumentation.targetContext.cacheDir, java.util.UUID.randomUUID().toString())
         dir.mkdirs()
@@ -312,8 +356,15 @@ class FleetUiTest : InstrumentationTestCase() {
                 val context = instrumentation.targetContext.createConfigurationContext(config)
                 fun t(key: String) = context.getString(context.resources.getIdentifier(key, "string", context.packageName))
                 click(t("settings"))
+                click(t("log_retention"))
                 click(context.getString(context.resources.getIdentifier("retention_days", "string", context.packageName), 14))
                 assertEquals(AppAction(AppActionKind.LOG_RETENTION, "14"), actions.last())
+                click(t("log_retention"))
+                click(t("retention_one_day"))
+                assertEquals(AppAction(AppActionKind.LOG_RETENTION, "1"), actions.last())
+                click(t("log_retention"))
+                click(t("retention_one_hour"))
+                assertEquals(AppAction(AppActionKind.LOG_RETENTION, "1h"), actions.last())
                 click(t("operation_log_export"))
                 assertEquals(AppActionKind.LOG_EXPORT, actions.last().kind)
                 click(t("operation_log_clear"))

@@ -73,20 +73,20 @@ class PortableAppBackendTest {
         withTimeout(5000) { backend.state.first { it.initialized && !it.busy } }
         backend.perform(AppAction(AppActionKind.LOG_RETENTION, "30"))
         delay(50)
-        assertEquals(7, backend.state.value.operationLogDays)
+        assertEquals(RetentionPeriod.SEVEN_DAYS, backend.state.value.operationLogRetention)
         backend.perform(AppAction(AppActionKind.EXPERIMENTAL, "true"))
         withTimeout(5000) { backend.state.first { !it.busy && it.experimental } }
-        backend.perform(AppAction(AppActionKind.LOG_RETENTION, "14"))
-        withTimeout(5000) { backend.state.first { it.operationLogDays == 14 } }
-        assertEquals(14, OperationLog(storage, ::epochMillis).retentionDays())
+        backend.perform(AppAction(AppActionKind.LOG_RETENTION, "1h"))
+        withTimeout(5000) { backend.state.first { it.operationLogRetention == RetentionPeriod.ONE_HOUR } }
+        assertEquals(RetentionPeriod.ONE_HOUR, OperationLog(storage, ::epochMillis).retention())
         val beforeInvalid = backend.state.value.logs.size
         backend.perform(AppAction(AppActionKind.LOG_RETENTION, "0"))
         withTimeout(5000) { backend.state.first { it.logs.size > beforeInvalid } }
         assertTrue(backend.state.value.status is AppText.Plain)
-        assertEquals(14, backend.state.value.operationLogDays)
+        assertEquals(RetentionPeriod.ONE_HOUR, backend.state.value.operationLogRetention)
         val restored = PortableAppBackend(midi, midi, storage, http, Host())
         withTimeout(5000) { restored.state.first { it.initialized && !it.busy } }
-        assertEquals(14, restored.state.value.operationLogDays)
+        assertEquals(RetentionPeriod.ONE_HOUR, restored.state.value.operationLogRetention)
     }
     @Test fun sourceColorPersistsOfflineWithoutProviderRequests() = runBlocking {
         val storage = Storage(); val midi = Midi(); var requests = 0

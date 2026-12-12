@@ -25,7 +25,7 @@ import java.io.File
 
 /** Compose is the application UI; Android owns USB grants, document pickers and service lifetime. */
 class ComposeActivity : ComponentActivity(), AppBackend {
-    override val state = MutableStateFlow(AppSnapshot())
+    override val state = MutableStateFlow(AppSnapshot(fleetAvailable = true, usbRecovery = true, firmwareImportAvailable = true))
     override suspend fun artwork(entry: CatalogEntry): androidx.compose.ui.graphics.ImageBitmap? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         try { coverLock.withLock {
             val catalog = state.value.catalog ?: return@withLock null
@@ -93,12 +93,12 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     private fun port(device: UsbMidi) = AppPort("${device.info.id}:${device.usb.deviceName}:${device.generation}", device.label)
     override fun attachBaseContext(base: Context) { super.attachBaseContext(AppLanguage.wrap(base)) }
     private val observer: (UiState) -> Unit = { next ->
-        state.value = state.value.copy(bankProgress = next.bankProgress, banks = next.banks, sourceColors = next.sourceColors, analyticsAvailable = AndroidAnalytics.get(this).available, analyticsPreference = AndroidAnalytics.get(this).preference, undoAvailable = next.undoAvailable, fleetAvailable = true, fleet = next.fleet, jobs = next.jobs,
+        state.value = state.value.copy(bankProgress = next.bankProgress, banks = next.banks, sourceColors = next.sourceColors, analyticsAvailable = AndroidAnalytics.get(this).available, analyticsPreference = AndroidAnalytics.get(this).preference, undoAvailable = next.undoAvailable, fleet = next.fleet, jobs = next.jobs,
             historyRetentionMillis = service?.historyRetentionMillis, queueRunning = next.queueRunning, queueStopping = next.queueStopping, catalog = next.catalog, downloads = next.downloads, favorites = next.favorites,
             defaultSourceRefreshHours = BuildConfig.DEFAULT_SOURCE_REFRESH_HOURS, offline = next.offline, backgroundSync = next.backgroundSync, backgroundAvailable = true, busy = next.busy, flashing = next.flashing, experimental = next.experimental,
             ports = next.devices.map(::port), target = next.target?.let(::port), identity = next.identity, chip = next.chip, diagnostics = next.diagnostics, tools = next.tools,
             ready = next.ready, awaitingPort = next.awaitingPort, candidates = next.reconnectCandidates.map(::port),
-            progress = next.progress, status = next.status, logs = next.logs, usbRecovery = true, firmwareImportAvailable = true,
+            progress = next.progress, status = next.status, logs = next.logs,
             backups = next.recoveryBackups.map { BackupRow(it.id, listOfNotNull(it.id, it.firmware?.toString(),
                 resolve(ChipDetector.display(it.flashId)), it.diagnostics.transport).joinToString(" · "), it.dataOnly) },
             recovery = next.recoveryPlan?.let { RecoveryView(it.token, msg(R.string.recovery_confirmation, it.deviceName,
@@ -153,8 +153,8 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         bankUri = savedInstanceState?.getString("dxUri")?.let(Uri::parse)
         captureOAuthCallback(intent)
         AndroidOperationLogger.get(this).execute { log ->
-            val days = log.retentionDays()
-            runOnUiThread { state.value = state.value.copy(operationLogDays = days) }
+            val retention = log.retention()
+            runOnUiThread { state.value = state.value.copy(operationLogRetention = retention) }
         }
         exportOperationLogUri = savedInstanceState?.getString("exportOperationLogUri")?.let(Uri::parse)
         restoreOpenBackup = savedInstanceState?.getBoolean("restoreOpenBackup") ?: false
@@ -346,16 +346,16 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         when (action.kind) {
             AppActionKind.APP_UPDATE_CHECK, AppActionKind.APP_UPDATE_OPEN, AppActionKind.APP_UPDATE_ADD_REPO -> Unit
             AppActionKind.LOG_RETENTION -> if (next.experimental && !next.busy) AndroidOperationLogger.get(this).execute { log ->
-                val result = runCatching { log.setRetentionDays(action.id.toInt()) }
-                val days = log.retentionDays()
+                val result = runCatching { log.setRetention(action.id) }
+                val retention = log.retention()
                 runOnUiThread {
-                    state.value = state.value.copy(operationLogDays = days)
+                    state.value = state.value.copy(operationLogRetention = retention)
                     if (result.isFailure) showFailure(msg("library_change_error"))
                 }
             }
             AppActionKind.HISTORY_RETENTION -> if (!next.busy) {
-                require(action.id in listOf("7", "30", "90", "unlimited"))
-                active.setHistoryRetention(if (action.id == "unlimited") null else action.id.toLong() * 86_400_000)
+                val period = requireNotNull(flashHistoryRetentionPeriods.find { it.id == action.id })
+                active.setHistoryRetention(period.millis)
             }
             AppActionKind.HISTORY_CLEAR -> if (!next.busy) active.clearHistory()
             AppActionKind.LOG_CLEAR -> active.clearOperationLog()
@@ -401,13 +401,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             AppActionKind.CONNECT -> next.devices.singleOrNull { port(it).id == action.id }?.let { target -> withPermission(target.usb) { if (active.state.devices.any { it.endpoint == target.endpoint }) active.connect(target.info.id) } }
             AppActionKind.CHIP -> active.setChip(FlashChip.valueOf(action.id))
             AppActionKind.RECONNECT -> next.reconnectCandidates.singleOrNull { port(it).id == action.id }?.let { target -> withPermission(target.usb) { active.resumeWith(target.endpoint) } }
-            AppActionKind.FLASH -> {
-                val target = next.target ?: return
-                if (port(target).id != action.id || next.ready?.sha256 != action.value || next.busy) return
-                withPermission(target.usb) {
-                    if (!active.state.busy && active.state.target?.endpoint == target.endpoint && active.state.ready?.sha256 == action.value) foreground(Intent(this, FlasherService::class.java).setAction("FLASH"))
-                }
-            }
+            AppActionKind.FLASH -> showFailure(msg("not_applicable"))
             AppActionKind.EXPERIMENTAL -> active.setExperimental(action.id.toBooleanStrict())
             AppActionKind.LOGGER_REFRESH -> refreshLogger()
             AppActionKind.LOGGER_TOGGLE -> { active.toggleMonitor(); refreshLogger() }

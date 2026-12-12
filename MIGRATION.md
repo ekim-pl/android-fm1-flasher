@@ -11,7 +11,7 @@ Current architecture of the Android 0.12.0 source tree (version code 45). Apple 
 | `app` | Android `ComposeActivity`, `FlasherService`, MIDI/USB attachment tracking, persistent fleet store, SQLite library/sources, WorkManager, foreground execution and raw USB recovery |
 | `iosApp` | Swift/Core MIDI/network/storage/lifecycle adapters for `PortableAppBackend`; no Android fleet/queue adapter |
 
-Android starts `ComposeActivity`; notifications return there. `MainActivity` is legacy reference source and is not registered in the manifest. `fleetAvailable` selects the Android workspace; the portable host keeps the earlier single-instrument navigation. Normal Android writes enter the service through `QUEUE`, not the old `FLASH` action. Recovery uses separate `RECOVERY_*` actions.
+Android starts `ComposeActivity` and notifications return there. `fleetAvailable` selects the Android workspace; the portable host keeps the earlier single-instrument navigation. Normal Android writes enter the service through `QUEUE`. Recovery uses separate `RECOVERY_*` actions.
 
 The Android ID is `pl.ekim.fm1_flasher`; the Kotlin/Android namespace remains `pl.ekim.fm1_flasher`. The Swift bundle ID is `pl.ekim.fm1-flasher`. Changing the package namespace is not necessary to update the installed fork. Updates require a matching signing certificate.
 
