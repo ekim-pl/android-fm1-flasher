@@ -71,8 +71,8 @@ android {
             resValue 'string', 'project_id', analyticsConfig.project.project_id
             resValue 'string', 'gcm_defaultSenderId', analyticsConfig.project.project_number
         }
-        versionCode 49
-        versionName '0.13.1'
+        versionCode 50
+        versionName '0.13.2'
     }
     signingConfigs {
         if (debugKeystore) {
@@ -164,7 +164,6 @@ dependencies {
     implementation 'androidx.activity:activity-compose:1.11.0'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'androidx.work:work-runtime:2.11.2'
-    implementation 'org.commonmark:commonmark:0.32.0'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20260719'
 }

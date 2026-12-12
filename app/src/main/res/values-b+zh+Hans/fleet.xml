@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fleet_filters">筛选与排序（%1$d）</string>
-    <string name="fleet_legacy_queue">请在“设备”中创建安装计划，然后在“任务”中启动。</string>
     <string name="fleet_undo_remove">撤销删除固件包</string>
     <string name="fleet_restored">固件包已恢复到固件库。</string>
     <string name="fleet_storage_error">无法读取或保存设备历史。固件写入已禁止；请保留应用数据以供诊断。</string>

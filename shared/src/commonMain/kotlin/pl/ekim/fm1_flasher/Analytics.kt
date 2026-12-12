@@ -18,7 +18,7 @@ enum class AnalyticsOperation(val event: String) {
     CATALOG("catalog_refresh_completed"), DOWNLOAD("firmware_download_completed"),
     CONNECT("device_connection_completed"), FLASH("flash_completed"), RECOVERY("recovery_completed")
 }
-enum class AnalyticsScreen { CATALOG, DOWNLOADS, DEVICES, TASKS, FLASHER, LOGGER, ABOUT, SETTINGS, SOURCES, PRIVACY, DETAIL, RECOVERY }
+enum class AnalyticsScreen { CATALOG, FAVORITES, DOWNLOADS, DEVICES, TASKS, FLASHER, LOGGER, ABOUT, SETTINGS, SOURCES, PRIVACY, DETAIL, RECOVERY }
 enum class AnalyticsStage { PREPARING, RECONNECTING, WRITING, VERIFYING, FINISHED }
 enum class AnalyticsInitiator { MANUAL, AUTOMATIC, BACKGROUND }
 enum class AnalyticsError { NONE, TIMEOUT, DISCONNECTED, INVALID_PACKAGE, CANCELLED, OTHER }

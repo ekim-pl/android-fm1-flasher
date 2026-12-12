@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fleet_filters">Filters &amp; sort (%1$d)</string>
-    <string name="fleet_legacy_queue">Build an installation plan in Devices, then start it in Tasks.</string>
     <string name="fleet_undo_remove">Undo package removal</string>
     <string name="fleet_restored">Package restored to the library.</string>
     <string name="fleet_storage_error">Device history could not be read or saved. Flashing is blocked; keep the app data for diagnosis.</string>

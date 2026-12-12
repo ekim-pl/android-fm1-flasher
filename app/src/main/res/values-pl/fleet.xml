@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fleet_filters">Filtry i sortowanie (%1$d)</string>
-    <string name="fleet_legacy_queue">Ułóż plan instalacji w Urządzeniach, a następnie rozpocznij go w Zadaniach.</string>
     <string name="fleet_undo_remove">Cofnij usunięcie paczki</string>
     <string name="fleet_restored">Paczka przywrócona do biblioteki.</string>
     <string name="fleet_storage_error">Nie można odczytać lub zapisać historii urządzeń. Zapis firmware zablokowano; zachowaj dane aplikacji do diagnostyki.</string>

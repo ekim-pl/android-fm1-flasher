@@ -58,7 +58,7 @@ fun FlasherApp(backend: AppBackend) {
         settings -> AnalyticsScreen.SETTINGS
         recovery -> AnalyticsScreen.RECOVERY
         detailId != null -> AnalyticsScreen.DETAIL
-        else -> AnalyticsScreen.valueOf(tab.name)
+        else -> tab.analyticsScreen
     }
     LaunchedEffect(screen, state.analyticsPreference, state.offline) { backend.screen(screen) }
     val settingsScroll = rememberScrollState()
@@ -279,9 +279,15 @@ fun FlasherApp(backend: AppBackend) {
                                     }
                                     }
                                 }
-                                LibraryTab.FLASHER -> FlasherScreen(state, language, backend::perform, { action, message -> confirmation = action to message },
-                                    { recovery = true }, { dialog = text("app_log") to AppText.Joined(state.logs, "\n\n") },
-                                    { tabName = MIDI_TOOLS_ROUTE })
+                                LibraryTab.FLASHER -> if (state.fleetAvailable) {
+                                    DeviceToolsScreen(state, language, backend::perform,
+                                        { recovery = true }, { tabName = MIDI_TOOLS_ROUTE },
+                                        { dialog = text("app_log") to AppText.Joined(state.logs, "\n\n") })
+                                } else {
+                                    FlasherScreen(state, language, backend::perform,
+                                        { action, message -> confirmation = action to message },
+                                        { dialog = text("app_log") to AppText.Joined(state.logs, "\n\n") })
+                                }
                                 LibraryTab.LOGGER -> LoggerScreen(state, language, backend)
                                 LibraryTab.ABOUT -> AboutScreen(
                                     backend.document(text("about_document")), text("tab_about"), state.appBuild, language,
@@ -353,19 +359,15 @@ private fun title(entry: CatalogEntry, language: String) = if (entry.stock) reso
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }, confirmButton = { TextButton(dismiss) { Text(close) } })
 }
-@Composable private fun FlasherScreen(state: AppSnapshot, language: String, send: (AppAction) -> Unit, confirm: (AppAction, AppText) -> Unit, recovery: () -> Unit, logs: () -> Unit, midiTools: () -> Unit) {
+@Composable private fun FlasherScreen(state: AppSnapshot, language: String, send: (AppAction) -> Unit, confirm: (AppAction, AppText) -> Unit, logs: () -> Unit) {
     fun text(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
-    if (state.fleetAvailable) {
-        DeviceToolsScreen(state, language, send, recovery, midiTools, logs)
-        return
-    }
     var forceDialog by remember(state.ready, state.target, state.chip, state.identity) { mutableStateOf(false) }
     var port by rememberSaveable { mutableStateOf("") }
     var reconnect by rememberSaveable { mutableStateOf("") }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text(text("flasher_heading"), style = MaterialTheme.typography.headlineLarge) }
         if (state.awaitingPort) item {
-            Text(text("reconnect_heading")); Text(text(if (state.usbRecovery) "reconnect_help" else "ios_reconnect"))
+            Text(text("reconnect_heading")); Text(text("ios_reconnect"))
             Choice(text("select_reconnect_port"), state.candidates.firstOrNull { it.id == reconnect }?.label ?: text("select_reconnect_port"), state.candidates.map { it.id to it.label }, { reconnect = it })
             Button({ send(AppAction(AppActionKind.RECONNECT, reconnect)) }, enabled = state.candidates.any { it.id == reconnect }) { Text(text("resume_port")) }
         }
@@ -380,27 +382,16 @@ private fun title(entry: CatalogEntry, language: String) = if (entry.stock) reso
             }
             Choice(text("flash_chip_label"), text(state.chip.labelKey), FlashChip.entries.map { it.name to text(it.labelKey) }, { send(AppAction(AppActionKind.CHIP, it)) }, enabled = !state.busy && state.identity?.supportsFirmwareInstall == true)
             Text(text("flash_chip_help"), style = MaterialTheme.typography.bodySmall)
-            if (state.experimental && state.usbRecovery) {
-                TextButton(recovery, enabled = !state.busy) { Text(text("recovery_title")) }
-            }
         }
         item {
             Text(text("local_package_heading"), style = MaterialTheme.typography.titleMedium)
-            if (state.firmwareImportAvailable) TextButton({ send(AppAction(AppActionKind.IMPORT_FIRMWARE)) }, enabled = !state.busy) {
-                Text(text("import_fwsc"))
-            }
             Choice(text("select_downloaded_firmware"), state.ready?.let { "${title(it, language)} · ${it.version}" } ?: text("no_package_selected"), state.downloads.map { it.entry.key to "${title(it.entry, language)} · ${it.entry.version}" }, { send(AppAction(AppActionKind.USE, it)) }, enabled = !state.busy)
             val ready = state.ready; val target = state.target
-            val serial = target?.let { port ->
-                state.fleet.singleOrNull { device ->
-                    device.endpoint?.let { "${it.id}:${it.usbPath}:${it.generation}" } == port.id
-                }?.serial
-            }
-            val block = ready?.let { InstallPolicy.block(state.identity, it, state.chip, serial) }
+            val block = ready?.let { InstallPolicy.block(state.identity, it, state.chip, null) }
             Text(block?.let { resolveCoreText(it, language) } ?: text(if (ready == null) "choose_downloaded_help" else "saved_ready"))
-            if (state.fleetAvailable) Text(text("fleet_legacy_queue")) else Button({ if (ready != null && target != null) confirm(AppAction(AppActionKind.FLASH, target.id, ready.sha256), msg("flash_confirmation", target.label, state.identity ?: "", title(ready, language), ready.version, ready.product)) },
+            Button({ if (ready != null && target != null) confirm(AppAction(AppActionKind.FLASH, target.id, ready.sha256), msg("flash_confirmation", target.label, state.identity ?: "", title(ready, language), ready.version, ready.product)) },
                 enabled = !state.busy && ready != null && target != null && state.identity?.supportsFirmwareInstall == true && state.ports.any { it.id == target.id } && block == null && state.downloads.any { it.entry.key == ready.key && it.entry.sha256 == ready.sha256 }) { Text(text("install_selected")) }
-            if (ready != null && target != null && block != null && InstallPolicy.block(state.identity, ready, state.chip, serial, true) == null) {
+            if (ready != null && target != null && block != null && InstallPolicy.block(state.identity, ready, state.chip, null, true) == null) {
                 OutlinedButton({ forceDialog = true }, enabled = !state.busy && state.identity?.supportsFirmwareInstall == true && state.ports.any { it.id == target.id }) { Text(text("force_unknown")) }
                 if (forceDialog) ForceUnknownDialog(language, "${target.label} · ${title(ready, language)} · ${ready.version}\nSHA-256 ${ready.sha256}", !state.busy, { forceDialog = false }) {
                     forceDialog = false

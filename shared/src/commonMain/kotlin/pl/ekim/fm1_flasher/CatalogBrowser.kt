@@ -8,10 +8,15 @@ enum class FirmwareCategory(val key: String?, val labelKey: String) {
 }
 
 enum class FirmwareSort(val labelKey: String) { NAME("sort_name"), NEWEST("sort_newest"), AUTHOR("sort_author"), DOWNLOADED("sort_downloaded") }
-enum class LibraryTab(val labelKey: String, val icon: String) {
-    DEVICES("fleet_devices", "▤"), TASKS("fleet_tasks", "⇅"),
-    CATALOG("tab_catalog", "▦"), FAVORITES("tab_favorites", "★"), DOWNLOADS("tab_downloads", "↓"),
-    LOGGER("tab_logger", "≋"), FLASHER("tab_flasher", "↗"), ABOUT("tab_about", "ⓘ")
+enum class LibraryTab(val labelKey: String, val icon: String, val analyticsScreen: AnalyticsScreen) {
+    DEVICES("fleet_devices", "▤", AnalyticsScreen.DEVICES),
+    TASKS("fleet_tasks", "⇅", AnalyticsScreen.TASKS),
+    CATALOG("tab_catalog", "▦", AnalyticsScreen.CATALOG),
+    FAVORITES("tab_favorites", "★", AnalyticsScreen.FAVORITES),
+    DOWNLOADS("tab_downloads", "↓", AnalyticsScreen.DOWNLOADS),
+    LOGGER("tab_logger", "≋", AnalyticsScreen.LOGGER),
+    FLASHER("tab_flasher", "↗", AnalyticsScreen.FLASHER),
+    ABOUT("tab_about", "ⓘ", AnalyticsScreen.ABOUT),
 }
 data class BrowseFilters(val query: String = "", val category: FirmwareCategory = FirmwareCategory.ALL,
     val sort: FirmwareSort = FirmwareSort.NAME, val downloadedOnly: Boolean = false, val favoritesOnly: Boolean = false,

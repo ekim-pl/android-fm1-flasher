@@ -1,8 +1,13 @@
-FM-1 Flasher 0.13.1 — base versionCode 49
+FM-1 Flasher 0.13.2 — base versionCode 50
 Application ID: pl.ekim.fm1_flasher. Android 14+; target/compile SDK 36.
 Languages: English, Polish, Simplified Chinese. Publisher: Ekim (ekim-pl).
 
-EXPERIMENTAL NIGHTLY
+RELEASE CONTENT
+Android 0.13.2 adds one-hour and one-day retention options for flash history
+and diagnostic logs. Each dropdown has a manual clear button with confirmation.
+This build also removes the old Android Views interface and fixes tab selection
+during startup.
+
 Android 0.13.1 keeps the firmware count visible while scrolling. When search or
 filters narrow the list, the header shows the number of matches and the total
 for the current tab. A downloaded copy of a catalog entry counts once.
@@ -15,7 +20,7 @@ and separate results for memory verification and instrument restart.
 
 After merging the tested source, dispatch from main with
   gh workflow run android-nightly.yml --ref main
-The workflow publishes 0.13.1-nightly.N with versionCode 1000000 + N and
+The workflow publishes 0.13.2-nightly.N with versionCode 1000000 + N and
 triggers GitHub Pages to update the signed F-Droid Nightly repository.
 Nightly includes test Firebase and shares the stable application ID. Back up
 local data before switching channels. Returning to stable may require uninstalling.

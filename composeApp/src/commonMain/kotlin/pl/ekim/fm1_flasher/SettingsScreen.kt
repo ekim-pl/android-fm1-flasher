@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable internal fun SettingsPage(
@@ -62,13 +63,14 @@ import androidx.compose.ui.unit.dp
             if (pinned) Text(t("fleet_package_pinned"), style = MaterialTheme.typography.bodySmall)
         }
         if (state.fleetAvailable) SettingsCard(t("history_title")) {
-            SettingOptions(t("history_retention"), state.historyRetentionMillis?.div(86_400_000)?.toString() ?: "unlimited",
-                listOf(7, 30, 90).map { it.toString() to t("retention_days", it) } + ("unlimited" to t("history_unlimited")), !state.busy) {
-                send(AppAction(AppActionKind.HISTORY_RETENTION, it))
-            }
-            Text(t("history_help"), style = MaterialTheme.typography.bodySmall)
-            OutlinedButton({ confirm(AppAction(AppActionKind.HISTORY_CLEAR), msg("history_clear_confirm")) },
+            val current = flashHistoryRetentionPeriods.find { it.millis == state.historyRetentionMillis }
+            Choice(t("history_retention"), current?.let { resolveCoreText(it.label, language) }
+                ?: checkNotNull(state.historyRetentionMillis).milliseconds.toString(),
+                flashHistoryRetentionPeriods.map { it.id to resolveCoreText(it.label, language) },
+                { send(AppAction(AppActionKind.HISTORY_RETENTION, it)) }, enabled = !state.busy)
+            FilledTonalButton({ confirm(AppAction(AppActionKind.HISTORY_CLEAR), msg("history_clear_confirm")) },
                 modifier = Modifier.fillMaxWidth(), enabled = !state.busy) { Text(t("history_clear")) }
+            Text(t("history_help"), style = MaterialTheme.typography.bodySmall)
         }
         SettingsCard(t("experimental_features")) {
             SettingSwitch(t("experimental_features"), state.experimental, !state.busy) { send(AppAction(AppActionKind.EXPERIMENTAL, it.toString())) }
@@ -81,12 +83,13 @@ import androidx.compose.ui.unit.dp
                 HorizontalDivider()
                 Text(t("operation_log_title"), style = MaterialTheme.typography.titleMedium)
                 Text(t("operation_log_help"), style = MaterialTheme.typography.bodySmall)
-                SettingOptions(t("log_retention"), state.operationLogDays.toString(), OperationLog.RETENTION_DAYS.map { it.toString() to t("retention_days", it) }, !state.busy) {
-                    send(AppAction(AppActionKind.LOG_RETENTION, it))
-                }
+                Choice(t("log_retention"), resolveCoreText(state.operationLogRetention.label, language),
+                    OperationLog.RETENTION_PERIODS.map { it.id to resolveCoreText(it.label, language) },
+                    { send(AppAction(AppActionKind.LOG_RETENTION, it)) }, enabled = !state.busy)
+                FilledTonalButton({ confirm(AppAction(AppActionKind.LOG_CLEAR), msg("operation_log_clear_confirm")) },
+                    modifier = Modifier.fillMaxWidth(), enabled = !state.busy) { Text(t("operation_log_clear")) }
                 Text(t("log_retention_help"), style = MaterialTheme.typography.bodySmall)
                 OutlinedButton({ send(AppAction(AppActionKind.LOG_EXPORT)) }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy) { Text(t("operation_log_export")) }
-                OutlinedButton({ confirm(AppAction(AppActionKind.LOG_CLEAR), msg("operation_log_clear_confirm")) }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy) { Text(t("operation_log_clear")) }
             }
         }
         SettingsCard(t("settings_app")) {

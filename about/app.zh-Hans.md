@@ -38,7 +38,7 @@
 
 发布者：**Ekim** · [联系](mailto:ekim.pl@gmail.com) · [第三方许可证](../third_party/README.md)。免费且开源。
 
-[CommonMark (BSD-2-Clause)](../third_party/commonmark-LICENSE.txt) · [Android (Apache 2.0)](../third_party/Apache-2.0.txt) · [m-flasher (MIT)](../third_party/m-flasher-LICENSE.txt)
+[Android (Apache 2.0)](../third_party/Apache-2.0.txt) · [m-flasher (MIT)](../third_party/m-flasher-LICENSE.txt)
 
 ## 致谢
 
