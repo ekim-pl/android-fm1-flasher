@@ -123,10 +123,9 @@ class BankLibrary(private val dir: File, private val available: (File) -> Long =
     fun view(catalog: List<BankEntry>): BankLibraryView {
         val json = read()
         val local = refs(json)
-        val voices = local.associate { ref ->
-            ref.id to runCatching { val bank = load(ref); List(32, bank::voiceName) }.getOrDefault(emptyList())
-        }
+        val decoded = local.mapNotNull { ref -> runCatching { ref.id to load(ref) }.getOrNull() }.toMap()
+        val voices = decoded.mapValues { (_, bank) -> List(32, bank::voiceName) }
         return BankLibraryView(catalog, local, sets(json), json.getJSONObject("stars").keys().asSequence().toSet(),
-            voices, json.optString("query"), json.optInt("filter"))
+            voices, json.optString("query"), json.optInt("filter"), decoded = decoded)
     }
 }

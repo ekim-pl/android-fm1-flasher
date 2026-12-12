@@ -19,7 +19,13 @@ data class BankLibraryView(
     val sets: List<BankSetRef> = emptyList(), val favorites: Set<String> = emptySet(),
     val voices: Map<String, List<String>> = emptyMap(), val query: String = "", val filter: Int = 0,
     val sources: List<String> = emptyList(), val catalogError: Boolean = false,
-)
+    private val decoded: Map<String, Dx7Bank> = emptyMap(),
+) {
+    fun compare(original: BankSetRef, slot: BankSlot, replacementId: String): List<Int>? {
+        val saved = decoded[original.slots[slot]?.id] ?: return null
+        return decoded[replacementId]?.let(saved::differences)
+    }
+}
 
 enum class BankOp {
     SYX, PACKED, ZIP, EXPORT, EXPORT_SET, DOWNLOAD, FAVORITE, FILTER, SAVE_SET, CLEAR, FACTORY,

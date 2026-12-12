@@ -17,6 +17,7 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
     val enabled = !state.busy
     var query by rememberSaveable { mutableStateOf(view.query) }
     var filter by rememberSaveable { mutableIntStateOf(view.filter) }
+    var baseline by remember { mutableStateOf<BankSetRef?>(null) }
     var slots by remember { mutableStateOf(emptyMap<BankSlot, String>()) }
     var name by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf("") }
@@ -87,6 +88,7 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
                         val ready = group.all { slot -> view.local.any { it.source == "factory/$slot" } }
                         TextButton({
                             slots = emptyMap()
+                            baseline = null
                             requested = group
                             action(BankOp.FACTORY, group.singleOrNull()?.name.orEmpty())
                             factory = false
@@ -101,16 +103,27 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text(t("choose"), style = MaterialTheme.typography.titleMedium)
+                    baseline?.let { Text(t("preview") + " · " + it.name, style = MaterialTheme.typography.bodySmall) }
                     BankSlot.entries.forEach { slot ->
                         Choice(slot.name, local[slots[slot]]?.name ?: "—", listOf("" to "—") + choices, {
                             slots = if (it.isEmpty()) slots - slot else slots + (slot to it)
                         }, enabled = enabled)
+                        baseline?.let { original ->
+                            slots[slot]?.let { replacement ->
+                                val diff = view.compare(original, slot, replacement)
+                                Text(when {
+                                    diff == null -> t("invalid")
+                                    diff.isEmpty() -> "—"
+                                    else -> diff.joinToString { number(it) }
+                                }, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                     }
                     OutlinedTextField(name, { name = it.take(128) }, label = { Text(t("set")) }, singleLine = true)
                     FlowRow {
                         Button({ backend.bank(BankAction(BankOp.SAVE_SET, name = name, slots = slots)); select(3, "") },
                             enabled = enabled && slots.size == 4 && slots.values.all { it in local } && name.isNotBlank()) { Text(t("save")) }
-                        TextButton({ slots = emptyMap() }, enabled = enabled) { Text(t("reset")) }
+                        TextButton({ baseline = null; slots = emptyMap() }, enabled = enabled) { Text(t("reset")) }
                     }
                 }
             }
@@ -122,7 +135,7 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
                         Text(set.name, style = MaterialTheme.typography.titleMedium)
                         Text(BankSlot.entries.joinToString("\n") { "$it · ${set.slots.getValue(it).name}" })
                         FlowRow {
-                            TextButton({ slots = set.slots.mapValues { it.value.id }; name = set.name }, enabled = enabled) { Text(t("use")) }
+                            TextButton({ baseline = set; slots = set.slots.mapValues { it.value.id }; name = set.name }, enabled = enabled) { Text(t("use")) }
                             TextButton({ action(BankOp.EXPORT_SET, set.id) }, enabled = enabled) { Text(t("export") + " ZIP") }
                         }
                     }

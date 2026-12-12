@@ -27,6 +27,18 @@ class BankLibraryTest {
         assertEquals(4, set.slots.size)
         assertThrows(IllegalArgumentException::class.java) { lib.save(raw.apply { this[2] = 4 }, "web", "source/x", "v1") }
     }
+    @Test fun compareEditedSlotsOfflineWithoutChangingSavedSet() {
+        val lib = BankLibrary(temp.root)
+        val a = lib.importSyx(raw, "A")
+        val b = lib.importSyx(Dx7Bank.fromPacked(ByteArray(4096).apply { this[255] = 4 }).syx(), "B")
+        val old = lib.saveSet(BankSlot.entries.associateWith { a })
+        val view = BankLibrary(temp.root).view(emptyList())
+        assertEquals(listOf(1), view.compare(old, BankSlot.B, b.id))
+        assertTrue(view.compare(old, BankSlot.A, a.id)!!.isEmpty())
+        assertNull(view.compare(old, BankSlot.C, "missing"))
+        assertEquals(old, lib.sets().single())
+    }
+
     @Test fun repeatedNamesAreIndexedByPosition() {
         val lib = BankLibrary(temp.root)
         val data = ByteArray(4096)
