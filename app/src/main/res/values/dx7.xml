@@ -1,0 +1,27 @@
+<resources>
+    <string name="dx_banks">DX7 banks</string>
+    <string name="dx_ok">DX7 · Done</string>
+    <string name="dx_space">DX7 · Not enough space to save</string>
+    <string name="dx_error">DX7 · Failed. Check access, format and checksum.</string>
+    <string name="dx_search">Bank, author, tag or voice</string>
+    <string name="dx_catalog">Catalog</string>
+    <string name="dx_stars">Favorites</string>
+    <string name="dx_local">Downloaded</string>
+    <string name="dx_copies">My copies</string>
+    <string name="dx_import">Import from phone</string>
+    <string name="dx_export">Export</string>
+    <string name="dx_get">Download</string>
+    <string name="dx_save">Save new set</string>
+    <string name="dx_set">Set name</string>
+    <string name="dx_choose">Assign banks</string>
+    <string name="dx_use">Use set</string>
+    <string name="dx_clear">Clear unused downloads</string>
+    <string name="dx_factory">Recovered FM-1 factory voices</string>
+    <string name="dx_info">Details</string>
+    <string name="dx_close">Close</string>
+    <string name="dx_source">Source</string>
+    <string name="dx_license">License</string>
+    <string name="dx_none">No matching banks</string>
+    <string name="dx_reset">Reset assignments</string>
+    <string name="dx_invalid">Unreadable file</string>
+</resources>

@@ -27,6 +27,13 @@ class BankLibraryTest {
         assertEquals(4, set.slots.size)
         assertThrows(IllegalArgumentException::class.java) { lib.save(raw.apply { this[2] = 4 }, "web", "source/x", "v1") }
     }
+    @Test fun repeatedNamesAreIndexedByPosition() {
+        val lib = BankLibrary(temp.root)
+        val data = ByteArray(4096)
+        for (i in listOf(0, 3, 31)) "Bass".toByteArray().copyInto(data, i * 128 + 118)
+        val ref = lib.importSyx(Dx7Bank.fromPacked(data).syx(), "x")
+        assertEquals(listOf(0, 3, 31), lib.view(emptyList()).matches(ref, "BASS"))
+    }
     @Test fun interruptedAndCorrupted() {
         val lib = BankLibrary(temp.root)
         assertThrows(IllegalStateException::class.java) { BankLibrary(temp.root) { 0L }.importSyx(raw, "x") }

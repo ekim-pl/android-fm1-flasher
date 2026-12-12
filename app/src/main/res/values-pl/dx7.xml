@@ -1,0 +1,27 @@
+<resources>
+    <string name="dx_banks">Banki DX7</string>
+    <string name="dx_ok">DX7 · Gotowe</string>
+    <string name="dx_space">DX7 · Za mało miejsca na zapis</string>
+    <string name="dx_error">DX7 · Błąd. Sprawdź dostęp, format i sumę kontrolną.</string>
+    <string name="dx_search">Bank, autor, tag lub brzmienie</string>
+    <string name="dx_catalog">Katalog</string>
+    <string name="dx_stars">Ulubione</string>
+    <string name="dx_local">Pobrane</string>
+    <string name="dx_copies">Moje kopie</string>
+    <string name="dx_import">Import z telefonu</string>
+    <string name="dx_export">Eksportuj</string>
+    <string name="dx_get">Pobierz</string>
+    <string name="dx_save">Zapisz nowy zestaw</string>
+    <string name="dx_set">Nazwa zestawu</string>
+    <string name="dx_choose">Przypisz banki</string>
+    <string name="dx_use">Użyj zestawu</string>
+    <string name="dx_clear">Wyczyść nieużywane pobrania</string>
+    <string name="dx_factory">Odzyskane brzmienia fabryczne FM-1</string>
+    <string name="dx_info">Szczegóły</string>
+    <string name="dx_close">Zamknij</string>
+    <string name="dx_source">Źródło</string>
+    <string name="dx_license">Licencja</string>
+    <string name="dx_none">Brak pasujących banków</string>
+    <string name="dx_reset">Wyczyść przypisania</string>
+    <string name="dx_invalid">Nie można odczytać pliku</string>
+</resources>

@@ -19,3 +19,15 @@ data class BankLibraryView(
     val sets: List<BankSetRef> = emptyList(), val favorites: Set<String> = emptySet(),
     val voices: Map<String, List<String>> = emptyMap(), val query: String = "", val filter: Int = 0,
 )
+
+enum class BankOp {
+    SYX, PACKED, ZIP, EXPORT, EXPORT_SET, DOWNLOAD, FAVORITE, FILTER, SAVE_SET, CLEAR, FACTORY,
+}
+
+data class BankAction(
+    val op: BankOp, val id: String = "", val name: String = "",
+    val slots: Map<BankSlot, String> = emptyMap(),
+)
+
+fun BankLibraryView.matches(ref: BankRef, text: String): List<Int> =
+    voices[ref.id].orEmpty().mapIndexedNotNull { i, name -> i.takeIf { name.contains(text, true) } }

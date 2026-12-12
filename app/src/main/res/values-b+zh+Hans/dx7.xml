@@ -1,0 +1,27 @@
+<resources>
+    <string name="dx_banks">DX7 音色库</string>
+    <string name="dx_ok">DX7 · 完成</string>
+    <string name="dx_space">DX7 · 存储空间不足</string>
+    <string name="dx_error">DX7 · 操作失败。请检查权限、格式和校验和。</string>
+    <string name="dx_search">音色库、作者、标签或音色</string>
+    <string name="dx_catalog">目录</string>
+    <string name="dx_stars">收藏</string>
+    <string name="dx_local">已下载</string>
+    <string name="dx_copies">我的副本</string>
+    <string name="dx_import">从手机导入</string>
+    <string name="dx_export">导出</string>
+    <string name="dx_get">下载</string>
+    <string name="dx_save">保存新组合</string>
+    <string name="dx_set">组合名称</string>
+    <string name="dx_choose">分配音色库</string>
+    <string name="dx_use">使用组合</string>
+    <string name="dx_clear">清除未使用的下载</string>
+    <string name="dx_factory">恢复的 FM-1 出厂音色</string>
+    <string name="dx_info">详情</string>
+    <string name="dx_close">关闭</string>
+    <string name="dx_source">来源</string>
+    <string name="dx_license">许可证</string>
+    <string name="dx_none">没有匹配的音色库</string>
+    <string name="dx_reset">清空分配</string>
+    <string name="dx_invalid">文件不可读</string>
+</resources>
