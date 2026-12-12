@@ -33,7 +33,7 @@ private const val MIDI_TOOLS_ROUTE = "MIDI_TOOLS"
 fun FlasherApp(backend: AppBackend) {
     val state by backend.state.collectAsState()
     if (!state.initialized) {
-        MaterialTheme { Surface(Modifier.fillMaxSize()) { Box(Modifier.padding(24.dp)) { CircularProgressIndicator() } } }
+        EkimTheme(state.appearance) { Surface(Modifier.fillMaxSize()) { Box(Modifier.padding(24.dp)) { CircularProgressIndicator() } } }
         return
     }
     val language = state.language.substringBefore('-').let { if (it == "zh") "zh" else it }
@@ -87,10 +87,9 @@ fun FlasherApp(backend: AppBackend) {
         InstrumentModel.entries.firstOrNull { it.name == modelFilter })
     LaunchedEffect(filters) { backend.saveBrowse(filters) }
     LaunchedEffect(state.experimental) { if (!state.experimental && tab == LibraryTab.LOGGER) tabName = LibraryTab.CATALOG.name }
-    val dark = state.appearance == "DARK" || (state.appearance == "SYSTEM" && isSystemInDarkTheme())
     val tabs = if (state.fleetAvailable) listOf(LibraryTab.CATALOG, LibraryTab.DEVICES, LibraryTab.TASKS)
         else LibraryTab.entries.filter { it !in listOf(LibraryTab.DEVICES, LibraryTab.TASKS) && (it != LibraryTab.LOGGER || state.experimental) }
-    MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Color(0xFF64D8CB), secondary = Color(0xFFA3CCC3), secondaryContainer = Color(0xFF284E48), onSecondaryContainer = Color(0xFFC5EDE4), background = Color(0xFF10161D), surface = Color(0xFF151D26), surfaceContainer = Color(0xFF202B36)) else lightColorScheme(primary = Color(0xFF006B61), secondary = Color(0xFF3F665D), secondaryContainer = Color(0xFFD0E8E1), onSecondaryContainer = Color(0xFF12372F), background = Color(0xFFF3F6F8), surface = Color(0xFFFAFCFE), surfaceContainer = Color(0xFFE8EFF2))) {
+    EkimTheme(state.appearance) {
         Surface(Modifier.fillMaxSize()) {
             BoxWithConstraints(Modifier.safeDrawingPadding()) {
                 val wide = maxWidth >= 600.dp

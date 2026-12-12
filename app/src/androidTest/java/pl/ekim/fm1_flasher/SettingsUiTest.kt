@@ -20,6 +20,35 @@ class SettingsUiTest : InstrumentationTestCase() {
         failure?.let { throw it }
     }
 
+    fun testAppearanceSurvivesRecreationAndSystemChange() {
+        val context = instrumentation.targetContext
+        var activity = instrumentation.startActivitySync(Intent(context, ComposeActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as ComposeActivity
+        val original = activity.state.value.appearance
+        try {
+            for (mode in listOf("DARK", "LIGHT", "SYSTEM")) {
+                onMain { activity.perform(AppAction(AppActionKind.APPEARANCE, mode)) }
+                instrumentation.waitForIdleSync()
+                val monitor = instrumentation.addMonitor(ComposeActivity::class.java.name, null, false)
+                onMain { activity.recreate() }
+                activity = instrumentation.waitForMonitorWithTimeout(monitor, 10000) as ComposeActivity
+                instrumentation.removeMonitor(monitor)
+                instrumentation.waitForIdleSync()
+                assertEquals(mode, activity.state.value.appearance)
+                val systemDark = activity.resources.configuration.uiMode and
+                    android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                val lightBars = activity.window.insetsController!!.systemBarsAppearance and
+                    android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS != 0
+                assertEquals(mode == "LIGHT" || (mode == "SYSTEM" && !systemDark), lightBars)
+            }
+        } finally {
+            onMain {
+                activity.perform(AppAction(AppActionKind.APPEARANCE, original))
+                activity.finish()
+            }
+        }
+    }
+
     fun testFullScreenSettingsSourceEditorAndBackInAllLanguages() {
         val actions = mutableListOf<AppAction>()
         val backend = object : AppBackend {
