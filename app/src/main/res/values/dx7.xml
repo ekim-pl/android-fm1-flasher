@@ -34,4 +34,24 @@
     <string name="dx_saved">Saved and checked in My copies. Export from there.</string>
     <string name="dx_stopped">DX7 · Stopped. Check FM-1 V016, USB and the export. Start again manually.</string>
     <string name="dx_cancel">Stop</string>
+    <string name="dx_restore">Restore factory voices</string>
+    <string name="dx_recover">KingParamount recovery. Other factory revisions may differ. Choose a bank to prepare locally. Start backup and preview separately.</string>
+    <string name="dx_plan">Back up A–D and preview</string>
+    <string name="dx_preview">Planned banks and changed positions</string>
+    <string name="dx_risk">Each changed bank replaces 32 stored voices (01–32). Reset restores the last import. Keep your backup. Choose the destination on FM-1. SYX cannot confirm the letter.</string>
+    <string name="dx_confirm">Approve this plan once</string>
+    <string name="dx_declare">Select and save the bank on FM-1. Which letter did you choose?</string>
+    <string name="dx_manual">Confirm a new manual Bank Export after listening began. If unsure or echo is possible, stop.</string>
+    <string name="dx_attest">I exported bank</string>
+    <string name="dx_sent">Sent</string>
+    <string name="dx_declared">Operator confirmed selection</string>
+    <string name="dx_match">Export data match</string>
+    <string name="dx_mismatch">Mismatch</string>
+    <string name="dx_unverified">Unverified</string>
+    <string name="dx_skip">Identical · skipped</string>
+    <string name="dx_before">Export again to check the original immediately before sending</string>
+    <string name="dx_after">Control export after import</string>
+    <string name="dx_recover_hint">Check A–D. For recovery select the saved set in My copies and create a new plan.</string>
+    <string name="dx_finished">Plan finished</string>
+    <string name="dx_count">Banks / voices to replace</string>
 </resources>

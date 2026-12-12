@@ -22,7 +22,7 @@ internal class BankController(context: Context) {
         }
         with(action) {
             when (op) {
-                BankOp.RECEIVE, BankOp.ARM, BankOp.CANCEL -> error("MIDI")
+                BankOp.RECEIVE, BankOp.ARM, BankOp.CANCEL, BankOp.PLAN, BankOp.CONFIRM, BankOp.DECLARE, BankOp.MANUAL -> error("MIDI")
                 BankOp.SYX -> library.importSyx(input().use { it.readNBytes(4105) }, name)
                 BankOp.PACKED -> library.importSet(Dx7Bank.splitPacked128(input().use { it.readNBytes(16385) }), name)
                 BankOp.ZIP -> input().use { BankArchive(library).importSet(it) }
@@ -37,7 +37,8 @@ internal class BankController(context: Context) {
                 BankOp.DOWNLOAD -> acquire(repository.catalog().single { it.key == id })
                 BankOp.FACTORY -> {
                     val entries = repository.catalog().filter { it.key.startsWith("factory/") }
-                    library.saveSet(BankSlot.entries.associateWith { acquire(entries[it.ordinal]) }, "FM-1 · KingParamount")
+                    if (id.isEmpty()) library.saveSet(BankSlot.entries.associateWith { acquire(entries[it.ordinal]) }, "FM-1 · KingParamount")
+                    else acquire(entries.single { it.key == "factory/$id" })
                 }
                 BankOp.FAVORITE -> library.favorite(id)
                 BankOp.SAVE_SET -> library.saveSet(slots.mapValues { local.getValue(it.value) }, name)

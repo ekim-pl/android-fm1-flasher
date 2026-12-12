@@ -34,4 +34,24 @@
     <string name="dx_saved">已保存并验证。可从“我的副本”导出。</string>
     <string name="dx_stopped">DX7 · 已停止。检查 FM-1 V016、USB 和导出，然后手动重试。</string>
     <string name="dx_cancel">停止</string>
+    <string name="dx_restore">恢复出厂音色</string>
+    <string name="dx_recover">KingParamount 恢复的音色。不同出厂版本可能有差异。选择音色库在本地准备，随后启动备份和预览。</string>
+    <string name="dx_plan">备份 A–D 并预览</string>
+    <string name="dx_preview">计划音色库与更改位置</string>
+    <string name="dx_risk">每个更改的音色库都会替换 32 个已保存的音色（01–32）。重置将恢复上次导入。请保留备份。在 FM-1 上选择目标，SYX 无法确认字母。</string>
+    <string name="dx_confirm">一次性确认此计划</string>
+    <string name="dx_declare">请在 FM-1 上选择并保存音色库。选择了哪个字母？</string>
+    <string name="dx_manual">确认是开始接收后手动导出的新数据。如不确定或可能有回声，请停止。</string>
+    <string name="dx_attest">我已导出音色库</string>
+    <string name="dx_sent">已发送</string>
+    <string name="dx_declared">操作者已确认选择</string>
+    <string name="dx_match">导出数据一致</string>
+    <string name="dx_mismatch">数据不一致</string>
+    <string name="dx_unverified">未验证</string>
+    <string name="dx_skip">相同 · 已跳过</string>
+    <string name="dx_before">发送前请再次导出当前音色库，与备份比较</string>
+    <string name="dx_after">导入后再次导出检查</string>
+    <string name="dx_recover_hint">检查 A–D。要恢复，请在“我的副本”选择组合并新建计划。</string>
+    <string name="dx_finished">计划已完成</string>
+    <string name="dx_count">将替换的音色库 / 音色数量</string>
 </resources>

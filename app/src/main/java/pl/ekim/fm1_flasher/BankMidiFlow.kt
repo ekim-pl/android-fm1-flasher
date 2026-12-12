@@ -28,8 +28,7 @@ internal class BankMidiFlow(
         progress = next
         publish(next)
     }
-    private fun prompt(stage: BankStage, slot: BankSlot?, op: BankOp): BankAction {
-        val token = UUID.randomUUID().toString()
+    private fun prompt(stage: BankStage, slot: BankSlot?, op: BankOp, token: String = UUID.randomUUID().toString()): BankAction {
         replies.clear()
         show(progress.copy(stage = stage, slot = slot, token = token))
         val until = System.nanoTime() + TimeUnit.MINUTES.toNanos(3)
@@ -49,8 +48,9 @@ internal class BankMidiFlow(
         alive()
         return open().use { link ->
             check(link.endpoint == endpoint)
-            val session = FlashSession({ _, _ -> error("No reconnect") }, { _, _ -> })
-            check(session.identify(link) == Dx7Transfer.profile)
+            // A stale export/echo must fail the probe, never be skipped as an unrelated reply.
+            link.send(Protocol.identityQuery)
+            check(Protocol.identity(checkNotNull(link.receive(2000))) == Dx7Transfer.profile)
             check(link.receive(200) == null)
             alive()
             block(link)
@@ -78,9 +78,51 @@ internal class BankMidiFlow(
         }
     }
 
+    private fun transfer(before: BankSetRef, selected: Map<BankSlot, BankRef>) {
+        val session = BankSession(endpoint, Dx7Transfer.profile, UUID.randomUUID().toString(),
+            { alive(); endpoint }, { library.sets().singleOrNull { it.id == before.id } }, { ref ->
+                check(ref in library.list())
+                library.load(ref)
+            })
+        val plan = BankWritePlan.create(session, before, selected)
+        show(progress.copy(preview = plan.preview, stage = BankStage.CONNECT))
+        if (plan.changes.isNotEmpty()) {
+            val approval = prompt(BankStage.PREVIEW, null, BankOp.CONFIRM, plan.token)
+            plan.confirm(approval.id)
+        }
+        for (change in plan.changes) {
+            val slot = change.slot
+            try {
+                // Check the baseline again after approval, even for the first slot.
+                val baseline = export(slot)
+                connected { plan.send(it, baseline) }
+                show(progress.copy(results = plan.results, stage = BankStage.CONNECT))
+                val declared = prompt(BankStage.DECLARE, slot, BankOp.DECLARE)
+                plan.declare(BankSlot.valueOf(declared.name))
+                show(progress.copy(results = plan.results, stage = BankStage.CONNECT))
+                // No output port stays open across the manual import and new export.
+                val received = export(slot)
+                val manual = prompt(BankStage.MANUAL, slot, BankOp.MANUAL)
+                plan.verify(received, manual.name == slot.name)
+                show(progress.copy(results = plan.results, stage = BankStage.CONNECT))
+            } catch (failure: Exception) {
+                val results = plan.results
+                val unresolved = results.lastOrNull()?.let { it.slot == slot && it.evidence == BankEvidence.MISMATCH } != true
+                show(progress.copy(results = if (unresolved) results + BankResult(slot, BankEvidence.UNVERIFIED) else results))
+                throw failure
+            }
+        }
+        show(progress.copy(stage = BankStage.FINISHED, slot = null))
+    }
+
     fun run(action: BankAction) {
         try {
             show(BankProgress())
+            val selected = if (action.op == BankOp.PLAN) {
+                require(action.slots.isNotEmpty() && action.id.isEmpty())
+                val refs = library.list().associateBy { it.id }
+                action.slots.mapValues { refs.getValue(it.value).also(library::load) }
+            } else emptyMap()
             connected { }
             val slots = if (action.id.isEmpty()) BankSlot.entries else listOf(BankSlot.valueOf(action.id))
             val banks = slots.map { slot ->
@@ -89,9 +131,12 @@ internal class BankMidiFlow(
             alive()
             val date = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)
             val name = "FM-1 V016 · ${slots.joinToString("")} · $date"
-            if (slots.size == 1) library.importSyx(banks.single().syx(), name)
-            else library.importSet(banks, name)
+            val copy = if (slots.size == 1) {
+                library.importSyx(banks.single().syx(), name)
+                null
+            } else library.importSet(banks, name)
             show(progress.copy(stage = BankStage.SAVED, backup = name, slot = null))
+            if (selected.isNotEmpty()) transfer(checkNotNull(copy), selected)
         } catch (failure: Exception) {
             show(progress.copy(stage = BankStage.STOPPED, token = ""))
             throw failure

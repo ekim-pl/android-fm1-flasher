@@ -20,6 +20,22 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
     var slots by remember { mutableStateOf(emptyMap<BankSlot, String>()) }
     var name by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf("") }
+    var factory by remember { mutableStateOf(false) }
+    var requested by remember { mutableStateOf<List<BankSlot>>(emptyList()) }
+    LaunchedEffect(view.local, requested, state.busy) {
+        if (requested.isNotEmpty() && !state.busy) {
+            val assigned = requested.mapNotNull { slot ->
+                val key = "factory/$slot"
+                view.local.find { it.source == key && it.sha256 == view.catalog.singleOrNull { entry -> entry.key == key }?.sha256 }
+                    ?.let { slot to it.id }
+            }.toMap()
+            if (assigned.size == requested.size) {
+                slots = assigned
+                name = "FM-1 · KingParamount"
+                requested = emptyList()
+            }
+        }
+    }
     val local = view.local.associateBy { it.id }
     val choices = view.local.map { it.id to "${it.name} · ${it.sha256.take(8)}" }
     fun select(index: Int, search: String) {
@@ -56,9 +72,21 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
                     TextButton({ action(op) }, enabled = enabled) { Text(label) }
                 }
             }
-            OutlinedButton({ action(BankOp.FACTORY); select(3, "") }, enabled = enabled && (!state.offline ||
-                view.catalog.filter { it.key.startsWith("factory/") }.all { entry -> view.local.any { it.source == entry.key } })) {
-                Text(t("factory"))
+            OutlinedButton({ factory = !factory }, enabled = enabled) { Text(t("restore")) }
+            if (factory) {
+                Text(t("factory"), style = MaterialTheme.typography.titleMedium)
+                Text(t("recover"))
+                FlowRow {
+                    (BankSlot.entries.map { listOf(it) } + listOf(BankSlot.entries.toList())).forEach { group ->
+                        val ready = group.all { slot -> view.local.any { it.source == "factory/$slot" } }
+                        TextButton({
+                            slots = emptyMap()
+                            requested = group
+                            action(BankOp.FACTORY, group.singleOrNull()?.name.orEmpty())
+                            factory = false
+                        }, enabled = enabled && (!state.offline || ready)) { Text(group.singleOrNull()?.name ?: "A–D") }
+                    }
+                }
             }
             if (filter == 2) TextButton({ action(BankOp.CLEAR) }, enabled = enabled) { Text(t("clear")) }
         }
@@ -149,17 +177,58 @@ private fun BankTransferPanel(state: AppSnapshot, language: String, backend: App
                 Text(progress.captured.joinToString(" · ") { "$it ✓" })
                 if (progress.backup.isNotBlank()) Text(progress.backup)
                 val letter = progress.slot?.name.orEmpty()
+                if (progress.preview.isNotEmpty()) {
+                    val count = progress.preview.count { it.positions.isNotEmpty() }
+                    Text(t("preview"), style = MaterialTheme.typography.titleMedium)
+                    Text(t("count") + " · $count / " + count * 32)
+                    progress.preview.forEach { step ->
+                        Text("${step.slot} · ${step.ref.name} · " + if (step.positions.isEmpty()) t("skip") else step.positions.joinToString { number(it) })
+                        if (progress.stage == BankStage.PREVIEW) Text("SHA-256 " + step.ref.sha256, style = MaterialTheme.typography.bodySmall)
+                    }
+                    progress.results.forEach { result ->
+                        Text("${result.slot} · " + t(result.evidence.name.lowercase()) + " " + result.positions.joinToString { number(it) })
+                    }
+                    if (progress.stage == BankStage.ARM || progress.stage == BankStage.LISTEN)
+                        Text(t(if (progress.results.lastOrNull()?.evidence == BankEvidence.DECLARED) "after" else "before"))
+                }
                 when (progress.stage) {
+                    BankStage.PREVIEW -> {
+                        Text(t("saved"))
+                        Text(t("risk"))
+                        Button({ backend.bank(BankAction(BankOp.CONFIRM, progress.token)) }, enabled = progress.token.isNotEmpty()) { Text(t("confirm")) }
+                    }
+                    BankStage.DECLARE -> {
+                        Text("$letter · " + t("declare"))
+                        FlowRow {
+                            BankSlot.entries.forEach { slot ->
+                                TextButton({ backend.bank(BankAction(BankOp.DECLARE, progress.token, slot.name)) },
+                                    enabled = progress.token.isNotEmpty()) { Text(slot.name) }
+                            }
+                        }
+                    }
+                    BankStage.MANUAL -> {
+                        Text(t("manual"))
+                        Button({ backend.bank(BankAction(BankOp.MANUAL, progress.token, letter)) },
+                            enabled = progress.token.isNotEmpty()) { Text(t("attest") + " " + letter) }
+                    }
+                    BankStage.FINISHED -> Text(t("finished"))
                     BankStage.CONNECT -> Text(t("connect"))
                     BankStage.ARM -> Button({ backend.bank(BankAction(BankOp.ARM, progress.token)) },
                         enabled = progress.token.isNotEmpty()) { Text(t("arm") + " " + letter) }
                     BankStage.LISTEN -> Text("$letter · " + t("listen"))
                     BankStage.SAVED -> Text(t("saved"))
-                    BankStage.STOPPED -> Text(t("stopped"))
+                    BankStage.STOPPED -> {
+                        Text(t("stopped"))
+                        if (progress.backup.isNotBlank()) Text(t("recover_hint"))
+                    }
                 }
                 if (state.busy) OutlinedButton({ backend.bank(BankAction(BankOp.CANCEL)) }) { Text(t("cancel")) }
             }
             if (!state.busy) {
+                if (slots.isNotEmpty()) {
+                    Text(slots.keys.sorted().joinToString(" · ") { "$it → " + state.banks?.local?.find { ref -> ref.id == slots[it] }?.name })
+                    Button({ backend.bank(BankAction(BankOp.PLAN, slots = slots)) }, enabled = enabled) { Text(t("plan")) }
+                }
                 Text(t("receive"))
                 FlowRow {
                     (BankSlot.entries.map { it.name } + "").forEach { slot ->
