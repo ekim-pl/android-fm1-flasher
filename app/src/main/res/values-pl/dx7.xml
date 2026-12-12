@@ -54,4 +54,11 @@
     <string name="dx_recover_hint">Sprawdź A–D. Aby odtworzyć kopię, użyj zapisanego zestawu w Moich kopiach i utwórz nowy plan.</string>
     <string name="dx_finished">Plan zakończony</string>
     <string name="dx_count">Banki / brzmienia do zastąpienia</string>
+    <string name="dx_edit">Edytuj kopię</string>
+    <string name="dx_from">Brzmienie źródłowe</string>
+    <string name="dx_to">Pozycja docelowa</string>
+    <string name="dx_copy">Kopiuj brzmienie</string>
+    <string name="dx_undo">Cofnij</string>
+    <string name="dx_name">Nazwa banku</string>
+    <string name="dx_new">Zapisz jako nowy bank</string>
 </resources>

@@ -23,6 +23,16 @@ internal class BankController(context: Context) {
         with(action) {
             when (op) {
                 BankOp.RECEIVE, BankOp.ARM, BankOp.CANCEL, BankOp.PLAN, BankOp.CONFIRM, BankOp.DECLARE, BankOp.MANUAL -> error("MIDI")
+                BankOp.EDIT -> {
+                    require(edits.size in 1..256 && name.isNotBlank())
+                    val copy = BankEditor(library.load(local.getValue(id)))
+                    val sources = mutableMapOf<String, Dx7Bank>()
+                    edits.forEach { edit ->
+                        val src = sources.getOrPut(edit.sourceId) { library.load(local.getValue(edit.sourceId)) }
+                        copy.copyVoice(edit.index, src, edit.from)
+                    }
+                    library.importSyx(copy.current.syx(), name)
+                }
                 BankOp.SYX -> library.importSyx(input().use { it.readNBytes(4105) }, name)
                 BankOp.PACKED -> library.importSet(Dx7Bank.splitPacked128(input().use { it.readNBytes(16385) }), name)
                 BankOp.ZIP -> input().use { BankArchive(library).importSet(it) }

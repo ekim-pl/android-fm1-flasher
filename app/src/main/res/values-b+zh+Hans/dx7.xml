@@ -54,4 +54,11 @@
     <string name="dx_recover_hint">检查 A–D。要恢复，请在“我的副本”选择组合并新建计划。</string>
     <string name="dx_finished">计划已完成</string>
     <string name="dx_count">将替换的音色库 / 音色数量</string>
+    <string name="dx_edit">编辑副本</string>
+    <string name="dx_from">源音色</string>
+    <string name="dx_to">目标位置</string>
+    <string name="dx_copy">复制音色</string>
+    <string name="dx_undo">撤销</string>
+    <string name="dx_name">音色库名称</string>
+    <string name="dx_new">保存为新音色库</string>
 </resources>

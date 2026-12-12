@@ -54,4 +54,11 @@
     <string name="dx_recover_hint">Check A–D. For recovery select the saved set in My copies and create a new plan.</string>
     <string name="dx_finished">Plan finished</string>
     <string name="dx_count">Banks / voices to replace</string>
+    <string name="dx_edit">Edit a copy</string>
+    <string name="dx_from">Source voice</string>
+    <string name="dx_to">Destination position</string>
+    <string name="dx_copy">Copy voice</string>
+    <string name="dx_undo">Undo</string>
+    <string name="dx_name">Bank name</string>
+    <string name="dx_new">Save as new bank</string>
 </resources>

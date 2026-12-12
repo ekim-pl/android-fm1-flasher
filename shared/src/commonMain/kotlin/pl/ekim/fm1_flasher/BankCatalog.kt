@@ -22,12 +22,12 @@ data class BankLibraryView(
 
 enum class BankOp {
     SYX, PACKED, ZIP, EXPORT, EXPORT_SET, DOWNLOAD, FAVORITE, FILTER, SAVE_SET, CLEAR, FACTORY,
-    RECEIVE, ARM, CANCEL, PLAN, CONFIRM, DECLARE, MANUAL,
+    EDIT, RECEIVE, ARM, CANCEL, PLAN, CONFIRM, DECLARE, MANUAL,
 }
 
 data class BankAction(
     val op: BankOp, val id: String = "", val name: String = "",
-    val slots: Map<BankSlot, String> = emptyMap(),
+    val slots: Map<BankSlot, String> = emptyMap(), val edits: List<VoiceEdit> = emptyList(),
 )
 
 fun BankLibraryView.matches(ref: BankRef, text: String): List<Int> =
