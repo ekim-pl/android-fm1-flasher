@@ -22,6 +22,7 @@ internal class BankController(context: Context) {
         }
         with(action) {
             when (op) {
+                BankOp.RECEIVE, BankOp.ARM, BankOp.CANCEL -> error("MIDI")
                 BankOp.SYX -> library.importSyx(input().use { it.readNBytes(4105) }, name)
                 BankOp.PACKED -> library.importSet(Dx7Bank.splitPacked128(input().use { it.readNBytes(16385) }), name)
                 BankOp.ZIP -> input().use { BankArchive(library).importSet(it) }

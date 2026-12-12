@@ -24,4 +24,14 @@
     <string name="dx_none">没有匹配的音色库</string>
     <string name="dx_reset">清空分配</string>
     <string name="dx_invalid">文件不可读</string>
+    <string name="dx_device">通过 USB MIDI 连接一台 FM-1 V016</string>
+    <string name="dx_midi">实验功能 · FM-1 V016</string>
+    <string name="dx_scope">请先保存编辑。Bank Export 仅包含已保存的 DX7 音色。效果、序列和设置需单独备份。</string>
+    <string name="dx_receive">备份音色库</string>
+    <string name="dx_connect">正在检查 MIDI 配置…</string>
+    <string name="dx_arm">开始接收音色库</string>
+    <string name="dx_listen">现在在 FM-1 上启动 Bank Export。请选择相同字母。</string>
+    <string name="dx_saved">已保存并验证。可从“我的副本”导出。</string>
+    <string name="dx_stopped">DX7 · 已停止。检查 FM-1 V016、USB 和导出，然后手动重试。</string>
+    <string name="dx_cancel">停止</string>
 </resources>

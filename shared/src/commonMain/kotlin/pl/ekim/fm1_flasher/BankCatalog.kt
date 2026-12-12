@@ -22,6 +22,7 @@ data class BankLibraryView(
 
 enum class BankOp {
     SYX, PACKED, ZIP, EXPORT, EXPORT_SET, DOWNLOAD, FAVORITE, FILTER, SAVE_SET, CLEAR, FACTORY,
+    RECEIVE, ARM, CANCEL,
 }
 
 data class BankAction(

@@ -24,4 +24,14 @@
     <string name="dx_none">No matching banks</string>
     <string name="dx_reset">Reset assignments</string>
     <string name="dx_invalid">Unreadable file</string>
+    <string name="dx_device">Connect one FM-1 V016 via USB MIDI</string>
+    <string name="dx_midi">Experimental · FM-1 V016</string>
+    <string name="dx_scope">Save edits first. Bank Export covers stored DX7 voices only. Back up FX, sequences and settings separately.</string>
+    <string name="dx_receive">Back up bank</string>
+    <string name="dx_connect">Checking the MIDI profile…</string>
+    <string name="dx_arm">Start listening for bank</string>
+    <string name="dx_listen">Now use Bank Export on the FM-1. Select the same letter.</string>
+    <string name="dx_saved">Saved and checked in My copies. Export from there.</string>
+    <string name="dx_stopped">DX7 · Stopped. Check FM-1 V016, USB and the export. Start again manually.</string>
+    <string name="dx_cancel">Stop</string>
 </resources>

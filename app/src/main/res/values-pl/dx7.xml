@@ -24,4 +24,14 @@
     <string name="dx_none">Brak pasujących banków</string>
     <string name="dx_reset">Wyczyść przypisania</string>
     <string name="dx_invalid">Nie można odczytać pliku</string>
+    <string name="dx_device">Podłącz jeden FM-1 V016 przez USB MIDI</string>
+    <string name="dx_midi">Eksperymentalne · FM-1 V016</string>
+    <string name="dx_scope">Najpierw zapisz edycje. Bank Export obejmuje tylko zapisane brzmienia DX7. Zrób osobną kopię FX, sekwencji i ustawień.</string>
+    <string name="dx_receive">Zrób kopię banku</string>
+    <string name="dx_connect">Sprawdzam profil MIDI…</string>
+    <string name="dx_arm">Włącz odbiór banku</string>
+    <string name="dx_listen">Teraz uruchom Bank Export na FM-1. Wybierz tę samą literę.</string>
+    <string name="dx_saved">Zapisano i sprawdzono w Moich kopiach. Tam możesz wyeksportować plik.</string>
+    <string name="dx_stopped">DX7 · Przerwano. Sprawdź FM-1 V016, USB i eksport. Zacznij ponownie ręcznie.</string>
+    <string name="dx_cancel">Przerwij</string>
 </resources>

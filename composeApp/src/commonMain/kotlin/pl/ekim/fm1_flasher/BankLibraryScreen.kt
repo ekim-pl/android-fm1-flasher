@@ -62,6 +62,7 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
             }
             if (filter == 2) TextButton({ action(BankOp.CLEAR) }, enabled = enabled) { Text(t("clear")) }
         }
+        if (state.experimental) item { BankTransferPanel(state, language, backend, slots) }
         if (choices.isNotEmpty()) item {
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
@@ -127,6 +128,42 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
                             else Text((if (expanded == rowId) voices.indices.toList() else view.matches(ref, query))
                                 .joinToString("\n") { number(it) + "  " + voices[it] })
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BankTransferPanel(state: AppSnapshot, language: String, backend: AppBackend, slots: Map<BankSlot, String>) {
+    fun t(key: String) = resolveCoreText(msg("dx_$key"), language)
+    val progress = state.bankProgress
+    val enabled = state.ports.size == 1 && !state.busy && !state.queueRunning && !state.flashing
+    ElevatedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(t("midi"), style = MaterialTheme.typography.titleMedium)
+            Text(t("scope"))
+            if (state.ports.size != 1) Text(t("device"))
+            if (progress != null) {
+                Text(progress.captured.joinToString(" · ") { "$it ✓" })
+                if (progress.backup.isNotBlank()) Text(progress.backup)
+                val letter = progress.slot?.name.orEmpty()
+                when (progress.stage) {
+                    BankStage.CONNECT -> Text(t("connect"))
+                    BankStage.ARM -> Button({ backend.bank(BankAction(BankOp.ARM, progress.token)) },
+                        enabled = progress.token.isNotEmpty()) { Text(t("arm") + " " + letter) }
+                    BankStage.LISTEN -> Text("$letter · " + t("listen"))
+                    BankStage.SAVED -> Text(t("saved"))
+                    BankStage.STOPPED -> Text(t("stopped"))
+                }
+                if (state.busy) OutlinedButton({ backend.bank(BankAction(BankOp.CANCEL)) }) { Text(t("cancel")) }
+            }
+            if (!state.busy) {
+                Text(t("receive"))
+                FlowRow {
+                    (BankSlot.entries.map { it.name } + "").forEach { slot ->
+                        TextButton({ backend.bank(BankAction(BankOp.RECEIVE, slot)) }, enabled = enabled) { Text(slot.ifEmpty { "A–D" }) }
                     }
                 }
             }

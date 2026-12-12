@@ -1,0 +1,21 @@
+package pl.ekim.fm1_flasher
+
+object Dx7Transfer {
+    val profile = FirmwareIdentity("FM-1", "016")
+
+    /** Caller arms a newly opened USB input after operator action. No dump requests. */
+    fun receive(link: MidiConnection, timeoutMs: Long): Dx7Bank {
+        require(timeoutMs > 0)
+        return Dx7Bank.parseSyx(checkNotNull(link.receive(timeoutMs)))
+    }
+}
+
+enum class BankStage { CONNECT, ARM, LISTEN, SAVED, STOPPED }
+
+data class BankProgress(
+    val stage: BankStage = BankStage.CONNECT,
+    val slot: BankSlot? = null,
+    val token: String = "",
+    val backup: String = "",
+    val captured: List<BankSlot> = emptyList(),
+)
