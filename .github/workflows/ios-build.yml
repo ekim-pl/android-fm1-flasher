@@ -1,0 +1,52 @@
+name: FM-1 iOS
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  device:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.0.1.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          packages: 'platforms;android-36 build-tools;35.0.0'
+          log-accepted-android-sdk-licenses: false
+      - name: Check source, dependencies and packaging
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          brew install xcodegen
+          scripts/ios_build.sh check
+          python3 -m unittest discover -s scripts -p 'test_ios_package.py'
+      - name: Compile device app and validate unsigned IPA
+        run: scripts/ios_build.sh device
+      - name: Test Kotlin/Native and Swift on ARM64 simulator
+        run: scripts/ios_build.sh simulator
+      - name: Verify the final artifact
+        run: |
+          python3 scripts/ios_package.py --verify "$RUNNER_TEMP/ios-out"
+          cd "$RUNNER_TEMP/ios-out"
+          shasum -a 256 -c SHA256SUMS
+          jq -r '"Unsigned iPhone IPA · sign locally before installing", .source_sha,
+                 (.product.CFBundleShortVersionString + " (" + .product.CFBundleVersion + ")"),
+                 .sha256, .tools.xcode, .tools.sdk' build.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: fm1-ios-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/ios-out/FM1Flasher-unsigned.ipa
+            ${{ runner.temp }}/ios-out/SHA256SUMS
+            ${{ runner.temp }}/ios-out/build.json
