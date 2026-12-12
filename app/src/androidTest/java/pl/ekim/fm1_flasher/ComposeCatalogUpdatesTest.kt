@@ -7,11 +7,64 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
 import androidx.activity.compose.setContent
 import kotlinx.coroutines.flow.MutableStateFlow
 
 @Suppress("DEPRECATION")
 class ComposeCatalogUpdatesTest : InstrumentationTestCase() {
+    fun testFirmwareCountFollowsSearchAndFavorites() {
+        val lead = localEntry().copy(name = "Amber")
+        val bass = lead.copy(id = "bass", name = "Cobalt")
+        val backend = object : AppBackend {
+            override val state = MutableStateFlow(AppSnapshot(initialized = true, busy = false, language = "pl",
+                banks = BankLibraryView(), fleetAvailable = true, favorites = setOf(lead.key),
+                catalog = Catalog(listOf(lead, bass), "", 0, true)))
+            override fun perform(action: AppAction) = Unit
+            override fun saveBrowse(filters: BrowseFilters) = Unit
+            override fun document(name: String) = ""
+            override suspend fun artwork(entry: CatalogEntry): androidx.compose.ui.graphics.ImageBitmap? = null
+        }
+        val roots = mutableListOf<ViewRootForTest>()
+        val previous = ViewRootForTest.onViewCreatedCallback
+        instrumentation.runOnMainSync { ViewRootForTest.onViewCreatedCallback = { roots += it } }
+        val activity = instrumentation.startActivitySync(Intent(instrumentation.targetContext, ComposeActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as ComposeActivity
+        fun nodes() = roots.filter { it.view.isAttachedToWindow }.flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+        fun find(label: String) = nodes().firstOrNull { node ->
+            node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true
+        }
+        fun awaitCount(label: String) {
+            repeat(80) {
+                var found = false
+                instrumentation.runOnMainSync { found = find(label) != null }
+                if (found) return
+                Thread.sleep(50)
+            }
+            fail("Missing $label")
+        }
+        fun search(query: String) = instrumentation.runOnMainSync {
+            val field = nodes().single { it.config.getOrNull(SemanticsActions.SetText) != null }
+            assertTrue(field.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(query)))
+        }
+        try {
+            instrumentation.runOnMainSync { activity.setContent { FlasherApp(backend) } }
+            awaitCount("Firmware (2)")
+            search("Cobalt")
+            awaitCount("Firmware (1 z 2)")
+            instrumentation.runOnMainSync {
+                assertTrue(find("Ulubione")!!.config[SemanticsActions.OnClick].action!!.invoke())
+            }
+            awaitCount("Firmware (0 z 2)")
+            search("")
+            awaitCount("Firmware (1 z 2)")
+            backend.state.value = backend.state.value.copy(favorites = setOf(lead.key, bass.key))
+            awaitCount("Firmware (2)")
+        } finally {
+            instrumentation.runOnMainSync { activity.finish(); ViewRootForTest.onViewCreatedCallback = previous }
+        }
+    }
+
     fun testCatalogChangesBehindSourceDialogKeepAccessibilityAttached() {
         val hub = CatalogSource.hub.copy(snapshot = true, checkedAt = System.currentTimeMillis(), entryCount = 1)
         val extra = CatalogSource.awesome.copy(snapshot = true, checkedAt = System.currentTimeMillis(), entryCount = 1)

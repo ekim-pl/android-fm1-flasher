@@ -126,7 +126,8 @@
     <string name="saved_ready">Saved on device · ready offline</string>
     <string name="chip_not_supported">Support for the selected flash chip is unconfirmed for this local version.</string>
     <string name="choose_downloaded_help">Choose downloaded firmware above, or tap “Use for flashing” in the catalog.</string>
-    <string name="results_count">Firmware: %1$d</string>
+    <string name="results_count">Firmware (%1$d)</string>
+    <string name="filtered_results_count">Firmware (%1$d of %2$d)</string>
     <string name="usb_ports">USB MIDI · ports: %1$d</string>
     <string name="updates_count">Update packages (%1$d)</string>
     <string name="saved_version">↓ On device · %1$s</string>

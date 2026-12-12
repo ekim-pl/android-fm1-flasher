@@ -126,7 +126,8 @@
     <string name="saved_ready">已保存到本机 · 可离线使用</string>
     <string name="chip_not_supported">尚未确认此本地版本是否支持所选闪存芯片。</string>
     <string name="choose_downloaded_help">在上方选择已下载的固件，或在目录中点击“用于刷写”。</string>
-    <string name="results_count">固件：%1$d</string>
+    <string name="results_count">固件（%1$d）</string>
+    <string name="filtered_results_count">固件（%1$d / %2$d）</string>
     <string name="usb_ports">USB MIDI · 端口：%1$d</string>
     <string name="updates_count">更新固件包（%1$d）</string>
     <string name="saved_version">↓ 已保存 · %1$s</string>

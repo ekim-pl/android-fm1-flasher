@@ -154,13 +154,21 @@ fun FlasherApp(backend: AppBackend) {
                                 }
                                 LibraryTab.TASKS -> TaskScreen(state, language, backend::perform, { tabName = LibraryTab.DEVICES.name })
                                 LibraryTab.CATALOG, LibraryTab.FAVORITES, LibraryTab.DOWNLOADS -> {
-                                    if (state.banks != null) Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        FilterChip(!bankMode, { bankMode = false }, { Text("Firmware") })
+                                    val results = remember(state.catalog, state.downloads, state.favorites, filters, tab) {
+                                        CatalogBrowser.results(state.catalog, state.downloads, state.favorites, filters, tab)
+                                    }
+                                    val entries = results.entries
+                                    val countLabel = if (entries.size == results.totalInTab) text("results_count", entries.size)
+                                        else text("filtered_results_count", entries.size, results.totalInTab)
+                                    if (state.banks != null) FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FilterChip(!bankMode, { bankMode = false }, { Text(if (bankMode) text("tools_region_firmware") else countLabel) })
                                         FilterChip(bankMode, { bankPort = null; bankMode = true }, { Text(text("dx_banks")) })
+                                    } else {
+                                        Text(countLabel, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                                     }
                                     if (bankMode && state.banks != null) BankLibraryScreen(state, language, backend, bankPort)
                                     else {
-                                    val entries = remember(state.catalog, state.downloads, state.favorites, filters, tab) { CatalogBrowser.entries(state.catalog, state.downloads, state.favorites, filters, tab) }
                                     PullToRefreshBox(isRefreshing = state.busy && !state.flashing, onRefresh = { if (!state.busy) send(AppActionKind.REFRESH) }, modifier = Modifier.weight(1f)) {
                                         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                             item {
@@ -171,8 +179,6 @@ fun FlasherApp(backend: AppBackend) {
                                                         if (state.firmwareImportAvailable) OutlinedButton(
                                                             { send(AppActionKind.IMPORT_FIRMWARE) }, enabled = !state.busy
                                                         ) { Text(text("import_fwsc")) }
-                                                        Text(text("results_count", entries.size), style = MaterialTheme.typography.bodySmall,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                         OutlinedTextField(
                                                             value = query,
                                                             onValueChange = { query = it },

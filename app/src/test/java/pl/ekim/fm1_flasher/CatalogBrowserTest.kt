@@ -10,6 +10,21 @@ class CatalogBrowserTest {
     private val catalog = Catalog(listOf(a, b, c), "now", 1, true)
     private val saved = listOf(LocalPackage(a, 20, 1000), LocalPackage(b, 10, 1000))
 
+    @Test fun resultCountUsesDistinctFirmwareInTheCurrentTabBeforeFiltering() {
+        val favorites = setOf(a.key, c.key)
+        val filters = BrowseFilters(query = "anna", category = FirmwareCategory.SYNTH, sourceId = a.sourceId,
+            downloadedOnly = true, favoritesOnly = true)
+        fun results(tab: LibraryTab, filter: BrowseFilters) = CatalogBrowser.results(catalog, saved, favorites, filter, tab)
+
+        for ((tab, total) in listOf(LibraryTab.CATALOG to 3, LibraryTab.FAVORITES to 2, LibraryTab.DOWNLOADS to 2)) {
+            assertEquals(CatalogBrowser.Results(listOf(a), total), results(tab, filters))
+            assertEquals(CatalogBrowser.Results(emptyList(), total), results(tab, filters.copy(query = "no match")))
+            assertEquals(total, results(tab, BrowseFilters()).entries.size)
+        }
+        assertEquals(CatalogBrowser.Results(listOf(a), 2),
+            CatalogBrowser.results(null, saved, favorites, filters, LibraryTab.DOWNLOADS))
+    }
+
     @Test fun downloadedFilterWorksInsideCatalogAndCombinesWithFavoritesAndCategory() {
         val filters = BrowseFilters(category = FirmwareCategory.SYNTH, downloadedOnly = true, favoritesOnly = true)
         assertEquals(listOf(a), CatalogBrowser.entries(catalog, saved, setOf(a.key, c.key), filters, LibraryTab.CATALOG))

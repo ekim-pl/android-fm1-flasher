@@ -507,6 +507,7 @@ internal val androidResourceKeys = mapOf(
     R.string.chip_not_supported to "chip_not_supported",
     R.string.choose_downloaded_help to "choose_downloaded_help",
     R.string.results_count to "results_count",
+    R.string.filtered_results_count to "filtered_results_count",
     R.string.usb_ports to "usb_ports",
     R.string.updates_count to "updates_count",
     R.string.saved_version to "saved_version",
