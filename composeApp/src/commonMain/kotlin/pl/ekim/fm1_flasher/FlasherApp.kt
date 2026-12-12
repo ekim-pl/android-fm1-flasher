@@ -39,6 +39,7 @@ fun FlasherApp(backend: AppBackend) {
     val language = state.language.substringBefore('-').let { if (it == "zh") "zh" else it }
     fun text(key: String, vararg arguments: Any) = resolveCoreText(msg(key, *arguments), language)
     fun send(kind: AppActionKind, id: String = "", value: String = "") = backend.perform(AppAction(kind, id, value))
+    var bankMode by rememberSaveable { mutableStateOf(false) }
     var tabName by rememberSaveable { mutableStateOf(LibraryTab.CATALOG.name) }
     val midiTools = tabName == MIDI_TOOLS_ROUTE
     val tab = if (midiTools) LibraryTab.DEVICES else runCatching { LibraryTab.valueOf(tabName) }.getOrDefault(LibraryTab.CATALOG)
@@ -146,7 +147,8 @@ fun FlasherApp(backend: AppBackend) {
                                 LibraryTab.DEVICES -> if (midiTools) {
                                     MidiDeviceToolsScreen(state, language, backend::perform, { tabName = LibraryTab.DEVICES.name },
                                         { dialog = text("app_log") to AppText.Joined(state.logs, "\n\n") },
-                                        { tabName = LibraryTab.FLASHER.name })
+                                        { tabName = LibraryTab.FLASHER.name },
+                                        { bankMode = true; tabName = LibraryTab.CATALOG.name })
                                 } else {
                                     FleetScreen(state, language, backend::perform,
                                         { tabName = LibraryTab.CATALOG.name }, { tabName = LibraryTab.TASKS.name },
@@ -154,6 +156,12 @@ fun FlasherApp(backend: AppBackend) {
                                 }
                                 LibraryTab.TASKS -> TaskScreen(state, language, backend::perform, { tabName = LibraryTab.DEVICES.name })
                                 LibraryTab.CATALOG, LibraryTab.FAVORITES, LibraryTab.DOWNLOADS -> {
+                                    if (state.banks != null) Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FilterChip(!bankMode, { bankMode = false }, { Text("Firmware") })
+                                        FilterChip(bankMode, { bankMode = true }, { Text(text("dx_banks")) })
+                                    }
+                                    if (bankMode && state.banks != null) BankLibraryScreen(state, language, backend)
+                                    else {
                                     val entries = remember(state.catalog, state.downloads, state.favorites, filters, tab) { CatalogBrowser.entries(state.catalog, state.downloads, state.favorites, filters, tab) }
                                     PullToRefreshBox(isRefreshing = state.busy && !state.flashing, onRefresh = { if (!state.busy) send(AppActionKind.REFRESH) }, modifier = Modifier.weight(1f)) {
                                         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -264,6 +272,7 @@ fun FlasherApp(backend: AppBackend) {
                                                 }
                                             }
                                         }
+                                    }
                                     }
                                 }
                                 LibraryTab.FLASHER -> FlasherScreen(state, language, backend::perform, { action, message -> confirmation = action to message },

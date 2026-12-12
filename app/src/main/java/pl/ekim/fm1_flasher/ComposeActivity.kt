@@ -89,7 +89,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     private fun port(device: UsbMidi) = AppPort("${device.info.id}:${device.usb.deviceName}:${device.generation}", device.label)
     override fun attachBaseContext(base: Context) { super.attachBaseContext(AppLanguage.wrap(base)) }
     private val observer: (UiState) -> Unit = { next ->
-        state.value = state.value.copy(sourceColors = next.sourceColors, analyticsAvailable = AndroidAnalytics.get(this).available, analyticsPreference = AndroidAnalytics.get(this).preference, undoAvailable = next.undoAvailable, fleetAvailable = true, fleet = next.fleet, jobs = next.jobs,
+        state.value = state.value.copy(bankProgress = next.bankProgress, banks = next.banks, sourceColors = next.sourceColors, analyticsAvailable = AndroidAnalytics.get(this).available, analyticsPreference = AndroidAnalytics.get(this).preference, undoAvailable = next.undoAvailable, fleetAvailable = true, fleet = next.fleet, jobs = next.jobs,
             historyRetentionMillis = service?.historyRetentionMillis, queueRunning = next.queueRunning, queueStopping = next.queueStopping, catalog = next.catalog, downloads = next.downloads, favorites = next.favorites,
             defaultSourceRefreshHours = BuildConfig.DEFAULT_SOURCE_REFRESH_HOURS, offline = next.offline, backgroundSync = next.backgroundSync, backgroundAvailable = true, busy = next.busy, flashing = next.flashing, experimental = next.experimental,
             ports = next.devices.map(::port), target = next.target?.let(::port), identity = next.identity, chip = next.chip, chipDetection = next.chipDetection, diagnostics = next.diagnostics, tools = next.tools,
@@ -106,6 +106,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
                 automaticPermission = target.endpoint; withPermission(target.usb) {}
             }
         }
+        dispatchBankDocument()
         dispatchBackupExport()
         dispatchBackupImport()
         dispatchFirmwareImport()
@@ -142,6 +143,9 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        bankId = savedInstanceState?.getString("dxId").orEmpty()
+        bankCode = savedInstanceState?.getInt("dxCode") ?: 0
+        bankUri = savedInstanceState?.getString("dxUri")?.let(Uri::parse)
         captureOAuthCallback(intent)
         AndroidOperationLogger.get(this).execute { log ->
             val days = log.retentionDays()
@@ -218,6 +222,9 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         outState.putString("importFirmwareUri", importFirmwareUri?.toString())
         outState.putStringArrayList("importBackupUris", ArrayList(importBackupUris.map(Uri::toString)))
         outState.putString("exportBackupId", exportBackupId); outState.putString("exportBackupUri", exportBackupUri?.toString())
+        outState.putString("dxId", bankId)
+        outState.putInt("dxCode", bankCode)
+        outState.putString("dxUri", bankUri?.toString())
         super.onSaveInstanceState(outState)
     }
     override fun saveBrowse(filters: BrowseFilters) {
@@ -547,8 +554,52 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         exportBackupId = null; exportBackupUri = null; active.exportRecovery(id, uri)
     }
     @Deprecated("Platform document picker API")
+    private var bankId = ""
+    private var bankCode = 0
+    private var bankUri: Uri? = null
+    private val documents = listOf(BankOp.SYX, BankOp.PACKED, BankOp.ZIP, BankOp.EXPORT, BankOp.EXPORT_SET)
+
+    override fun bank(action: BankAction) {
+        if (action.op == BankOp.RECEIVE || action.op == BankOp.PLAN) {
+            val owner = service ?: return
+            val target = owner.state.devices.singleOrNull() ?: return
+            withPermission(target.usb) {
+                if (owner.state.devices.singleOrNull()?.endpoint == target.endpoint) owner.bank(action)
+            }
+            return
+        }
+        if (action.op !in documents) {
+            service?.bank(action)
+            return
+        }
+        bankId = action.id
+        bankCode = documents.indexOf(action.op) + 71
+        val export = bankCode >= 74
+        val intent = Intent(if (export) Intent.ACTION_CREATE_DOCUMENT else Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+        intent.type = if (!export) "*/*" else if (bankCode == 74) "application/octet-stream" else "application/zip"
+        if (export) intent.putExtra(Intent.EXTRA_TITLE, if (bankCode == 74) "DX7.syx" else "DX7-ABCD.zip")
+        try { startActivityForResult(intent, bankCode) }
+        catch (_: ActivityNotFoundException) { showFailure(msg(R.string.dx_error)) }
+    }
+
+    private fun dispatchBankDocument() {
+        val uri = bankUri ?: return
+        val owner = service ?: return
+        if (!state.value.initialized || owner.state.busy) return
+        val op = documents.getOrNull(bankCode - 71) ?: return
+        bankUri = null
+        owner.bank(BankAction(op, bankId, uri.lastPathSegment.orEmpty().substringAfterLast('/')), uri)
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode in 71..75) {
+            bankCode = requestCode
+            bankUri = if (resultCode == RESULT_OK) data?.data else null
+            dispatchBankDocument()
+            return
+        }
         if (requestCode == 65) {
             openBackupUri = if (resultCode == RESULT_OK) data?.data else null
             if (openBackupUri == null) openBackupTarget = null

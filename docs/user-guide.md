@@ -283,3 +283,9 @@ To use ROM tools, enable **Experimental features** and open **Devices → Modes 
 FM-1 regressions, all four SMK MIDI transitions, same-device V016 ROM backups and restoration, SMK m-bootloader installation and reversal, and the OPEN archive round trip were exercised in simulation. The Pro and Elite physical acceptance runs still need to cover Private MIDI port selection, stable unit serials, USB ROM entry and detection, boot and controls after a write, and project persistence. Use designated test instruments and verify their backups before testing.
 
 On iOS, the catalog and package handling are available in the shared backend. SMK writes are blocked pending a reliable cross-mode identity from CoreMIDI. Native build and device validation still require a macOS/Xcode host. Android provides the USB ROM and MBOOT tools.
+
+## DX7 banks
+
+Open **Library → DX7 banks**. Import one SYX bank, a 16,384-byte DX7 packed BIN or an A–D ZIP. Search downloaded voices by name, assign banks to slots and save a named set. Use **My copies → Export ZIP** to keep an independent copy. **Restore factory voices** prepares the recovered KingParamount banks on the phone. Select the desired letters and start a separate backup and preview for a hardware transfer.
+
+Experimental USB MIDI requires one FM-1 V016. Save edits on the instrument. Use Bank Export for each requested letter and keep a separate full backup for other settings. After preview approval, export the current bank again before each send. Select and save the actual destination on FM-1, report the letter and perform a fresh control export. Stop if echo is possible. Matching data cannot prove the selected letter. Reset restores the latest import. [DX7 guide and hardware acceptance](dx7-banks.md)

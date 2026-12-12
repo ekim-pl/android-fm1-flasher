@@ -81,3 +81,7 @@ Use **Library → Filters & sort → Device model** and check the model label un
 The V016 ROM tools use the separate SMK build of m-bootloader 3.0 and can restore verified same-unit backups or user data. OPEN uses separate workspace, DX7 banks A–D and sample data files. Save a restored workspace to a project slot for persistence. The Pro and Elite workflows have passed simulation and still await physical acceptance.
 
 [Installation and recovery guide](../docs/user-guide.md#experimental-smk-37-pro-and-elite)
+
+## DX7 banks
+
+Use Library → DX7 banks to import SYX, DX7 packed BIN or set ZIP, search voices and export copies. The [recovered FM-1 voices](https://github.com/KingParamount/fm1-factory-presets/tree/04b34cabd69745cf3a549af588619108e2866c0d) are available on demand. KingParamount limits the CC0 declaration to the recovery work. Experimental FM-1 V016 transfers require manual Bank Export and destination selection. Reset restores the latest import. Save your own banks and a separate full backup first.

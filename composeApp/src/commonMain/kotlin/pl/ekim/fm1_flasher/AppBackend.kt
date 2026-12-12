@@ -24,6 +24,8 @@ data class AppUpdate(
 )
 data class AppBuildInfo(val version: String, val kind: String, val date: String?)
 data class AppSnapshot(
+    val bankProgress: BankProgress? = null,
+    val banks: BankLibraryView? = null,
     val defaultSourceRefreshHours: Int = 8,
     val sourceColors: Map<String, SourceColor> = emptyMap(), val sourceManagementAvailable: Boolean = true,
     val analyticsAvailable: Boolean = false, val analyticsPreference: AnalyticsPreference = AnalyticsPreference.DEFAULT,
@@ -67,6 +69,7 @@ data class SourceConfiguration(val name: String, val url: String, val hours: Int
     val provider: CatalogProviderType? = null, val authentication: HttpCredentials? = null, val packageChips: Map<String, String> = emptyMap())
 data class AppAction(val kind: AppActionKind, val id: String = "", val value: String = "", val source: SourceConfiguration? = null, val forceUnknown: Boolean = false, val confirmedHash: String = "")
 interface AppBackend {
+    fun bank(action: BankAction) {}
     val state: StateFlow<AppSnapshot>
     fun screen(screen: AnalyticsScreen) {}
     fun perform(action: AppAction)

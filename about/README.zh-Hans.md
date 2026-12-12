@@ -81,3 +81,7 @@ Android 目录来源支持 thefirmwarehub、awesome-fm1、GitHub 发布及附件
 V016 ROM 工具使用专用的 SMK m-bootloader 3.0，并可恢复同一台设备的完整备份或用户数据。OPEN 的 MIDI 备份包含当前工作区、DX7 A–D 音色库和独立采样库。恢复之后，请将工作区保存到项目槽。两个型号均已通过模拟验证，仍待实机验收。
 
 [安装与恢复指南](../docs/user-guide.md#experimental-smk-37-pro-and-elite)
+
+## DX7 音色库
+
+在资料库中打开 DX7 音色库，导入 SYX、DX7 packed BIN 或组合 ZIP，搜索音色并导出副本。[恢复的 FM-1 音色](https://github.com/KingParamount/fm1-factory-presets/tree/04b34cabd69745cf3a549af588619108e2866c0d) 可按需下载。KingParamount 的 CC0 声明仅涵盖恢复工作。实验性 FM-1 V016 传输需要手动执行 Bank Export 并在设备上选择目标。重置会恢复最近导入的音色。请先保存自己的音色库并另做完整备份。

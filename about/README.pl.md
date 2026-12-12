@@ -81,3 +81,7 @@ W Androidzie wybierz **Biblioteka → Filtry i sortowanie → Model urządzenia*
 Narzędzia ROM dla V016 używają osobnego m-bootloadera 3.0 dla SMK i przywracają zgodną kopię tego samego instrumentu lub same dane użytkownika. Kopia OPEN przez MIDI obejmuje bieżący projekt roboczy, banki DX7 A–D i osobny bank próbek. Po odtworzeniu zapisz projekt w slocie. Oba warianty sprawdzono w symulacji. Odbiór fizycznych klawiatur pozostaje otwarty.
 
 [Szczegółowa instrukcja instalacji i odzyskiwania](../docs/user-guide.md#experimental-smk-37-pro-and-elite)
+
+## Banki DX7
+
+W Bibliotece otwórz Banki DX7. Importuj SYX, DX7 packed BIN lub ZIP zestawu, szukaj brzmień i eksportuj kopie. [Odzyskane brzmienia FM-1](https://github.com/KingParamount/fm1-factory-presets/tree/04b34cabd69745cf3a549af588619108e2866c0d) pobierasz na żądanie. KingParamount ogranicza deklarację CC0 do prac związanych z odzyskaniem danych. Eksperymentalny transfer na FM-1 V016 wymaga ręcznego Bank Export i wyboru celu na panelu. Reset przywraca ostatni import. Najpierw zabezpiecz własne banki i osobną pełną kopię.

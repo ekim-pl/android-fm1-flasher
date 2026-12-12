@@ -18,6 +18,8 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
 data class UiState(
+    val bankProgress: BankProgress? = null,
+    val banks: BankLibraryView? = null,
     val sourceColors: Map<String, SourceColor> = emptyMap(),
     val fleet: List<FleetDevice> = emptyList(), val jobs: List<FlashJob> = emptyList(),
     val undoAvailable: Boolean = false, val queueRunning: Boolean = false, val queueStopping: Boolean = false,
@@ -125,8 +127,9 @@ class FlasherService : Service() {
         private set
 
     private val callback = object : MidiManager.DeviceCallback() {
-        override fun onDeviceAdded(info: MidiDeviceInfo) { midi.added(info.id); refreshDevices() }
+        override fun onDeviceAdded(info: MidiDeviceInfo) { bankFlow?.cancel(); midi.added(info.id); refreshDevices() }
         override fun onDeviceRemoved(info: MidiDeviceInfo) {
+            bankFlow?.cancel()
             synchronized(continuityLock) { state.devices.filter { it.info.id == info.id }.forEach { activeGate?.removed(it.endpoint) } }
             midi.removed(info.id)
             monitor.removed(info.id)
@@ -166,6 +169,7 @@ class FlasherService : Service() {
                 CatalogSyncWorker.schedule(this, database.setting("background") == "true" && !database.settings().offline)
                 File(filesDir, "previews").deleteRecursively()
                 publishLibrary()
+                runCatching { bankController.view() }.onSuccess { view -> update { it.copy(banks = view) } }
                 update { it.copy(recoveryBackups = recoveryStore.list()) }
                 val cached = repository.cached()
                 if (cached.entries.isNotEmpty()) {
@@ -272,6 +276,7 @@ class FlasherService : Service() {
     fun setExperimental(enabled: Boolean) {
         if (state.busy) return
         getSharedPreferences("features", MODE_PRIVATE).edit().putBoolean("experimental", enabled).apply()
+        if (!enabled) bankFlow?.cancel()
         if (!enabled) monitor.stop()
         toolPlan = null
         update { it.copy(experimental = enabled, recoveryPlan = null, tools = it.tools?.copy(token = null)) }
@@ -290,6 +295,7 @@ class FlasherService : Service() {
     }
 
     fun onAppClosed() {
+        bankFlow?.cancel()
         recordEvent("APP_BACKGROUND")
         uiVisible = false; refreshWhenIdle = false; monitor.stop()
         if (!state.busy) stopSelf()
@@ -421,6 +427,67 @@ class FlasherService : Service() {
             finally {
                 runCatching { publishLibrary() }.onFailure { status(failureText(it, R.string.local_library_error)) }
                 finishLibraryTask(completion)
+            }
+        }
+    }
+
+    private val bankController by lazy { BankController(this) }
+
+    @Volatile private var bankFlow: BankMidiFlow? = null
+
+    private fun startBankFlow(action: BankAction) {
+        val target = state.devices.singleOrNull()
+        if (target == null || !state.experimental || state.busy || state.queueRunning || state.flashing ||
+            !getSystemService(UsbManager::class.java).hasPermission(target.usb)) {
+            status(msg(R.string.dx_device))
+            return
+        }
+        val epoch = usbEpoch(target.usb.deviceName)
+        monitor.stop()
+        val flow = BankMidiFlow(bankController.library, target.endpoint, { midi.open(target, dx7 = true) }, {
+            uiVisible && state.experimental && !state.queueRunning && !state.flashing && !monitor.running &&
+                midi.devices().singleOrNull()?.endpoint == target.endpoint && usbEpoch(target.usb.deviceName) == epoch
+        }) { value -> update { it.copy(bankProgress = value) } }
+        bankFlow = flow
+        libraryTask {
+            try {
+                flow.run(action)
+                status(msg(R.string.dx_ok))
+            } catch (error: Exception) {
+                status(msg(if (error.message == "DX7 • storage") R.string.dx_space else R.string.dx_stopped))
+            } finally {
+                bankFlow = null
+                runCatching { bankController.view() }.onSuccess { view -> update { it.copy(banks = view) } }
+            }
+        }
+    }
+
+    fun bank(action: BankAction, uri: android.net.Uri? = null) {
+        when (action.op) {
+            BankOp.CANCEL -> { bankFlow?.cancel(); return }
+            BankOp.ARM, BankOp.CONFIRM, BankOp.DECLARE, BankOp.MANUAL -> { bankFlow?.reply(action); return }
+            BankOp.RECEIVE, BankOp.PLAN -> { startBankFlow(action); return }
+            else -> Unit
+        }
+        if (action.op == BankOp.FILTER) {
+            execute {
+                runCatching {
+                    bankController.library.filters(action.name, action.id.toInt())
+                    update { it.copy(banks = it.banks?.copy(query = action.name, filter = action.id.toInt())) }
+                }
+            }
+            return
+        }
+        libraryTask {
+            try {
+                bankController.run(action, uri, state.offline)
+                val view = bankController.view()
+                update { it.copy(banks = view) }
+                status(msg(R.string.dx_ok))
+            } catch (error: BankHashMismatch) {
+                update { it.copy(status = msg(R.string.dx_hash, error.expected, error.actual)) }
+            } catch (error: Exception) {
+                status(msg(if (error.message == "DX7 • storage") R.string.dx_space else R.string.dx_error))
             }
         }
     }
