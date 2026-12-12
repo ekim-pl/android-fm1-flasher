@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -33,16 +34,12 @@ import androidx.compose.ui.semantics.semantics
     val online = state.fleet.filter { it.endpoint != null }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            ElevatedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(t("fleet_devices"), style = MaterialTheme.typography.titleLarge)
-                    Text(t("fleet_connected_count", online.size), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton({ send(AppAction(AppActionKind.PORTS_REFRESH)) }, enabled = !state.busy) { Text(t("refresh_ports")) }
-                        TextButton(tasks) { Text(t("fleet_plan_count", state.jobs.count { it.outcome == JobOutcome.QUEUED })) }
-                    }
-                }
+            Text(t("fleet_devices"), style = MaterialTheme.typography.headlineLarge)
+            Text(t("fleet_connected_count", online.size), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton({ send(AppAction(AppActionKind.PORTS_REFRESH)) }, enabled = !state.busy) { Text(t("refresh_ports")) }
+                TextButton(tasks) { Text(t("fleet_plan_count", state.jobs.count { it.outcome == JobOutcome.QUEUED })) }
             }
         }
         if (state.usbRecovery) item {
@@ -67,14 +64,13 @@ import androidx.compose.ui.semantics.semantics
             val pinned = state.jobs.any { it.deviceId == device.id && it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }
             val endpoint = device.endpoint!!
             val portId = "${endpoint.id}:${endpoint.usbPath}:${endpoint.generation}"
-            ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            DeviceSummaryCard(device.displayAlias, t(if (device.identity == null) "ekim_detected" else "ekim_connected"),
+                device.identity?.toString() ?: t("identity_waiting"),
+                device.identity?.instrumentModel == InstrumentModel.FM1, { expanded = !expanded }, device.identity != null)
+            EkimCard {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     DeviceDot(device.color)
-                    Column(Modifier.weight(1f)) {
-                        Text(device.displayAlias, style = MaterialTheme.typography.titleLarge)
-                        DeviceModelLabel(device, language)
-                        device.identity?.let { Text(it.toString(), style = MaterialTheme.typography.bodySmall) }
-                    }
+                    DeviceModelLabel(device, language)
                     TextButton({ expanded = !expanded }) { Text(t("fleet_details")) }
                 }
                 if (expanded) {
@@ -111,7 +107,7 @@ import androidx.compose.ui.semantics.semantics
                         Text(t(if (pinned) "fleet_in_plan" else "fleet_add"))
                     }
                 }
-            } }
+            }
         }
         val offline = state.fleet.filter { it.endpoint == null }
         if (offline.isNotEmpty()) item { Text(t("fleet_saved_devices"), style = MaterialTheme.typography.titleMedium); Text(t("fleet_pair_help"), style = MaterialTheme.typography.bodySmall) }
