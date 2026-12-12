@@ -174,7 +174,7 @@ internal fun FirmwareLibraryScreen(
                                     }
                                 } else if (latest != null && entry.sourceId != CatalogSource.LOCAL) {
                                     EkimIconButton(EkimIcon.Download, t("download_version", latest.version),
-                                        !state.busy && !state.offline && state.catalog?.canDownload(latest) == true) {
+                                        state.downloadAllowed(latest)) {
                                         send(AppActionKind.DOWNLOAD, latest.key)
                                     }
                                 }

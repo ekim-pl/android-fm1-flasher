@@ -196,27 +196,13 @@ fun FlasherApp(backend: AppBackend) {
                 }
             }
         }
-        val entry = (if (tab == LibraryTab.DOWNLOADS) state.downloads.map { it.entry } + state.catalog?.entries.orEmpty() else state.catalog?.entries.orEmpty() + state.downloads.map { it.entry }).firstOrNull { it.key == detailId }
-        if (entry != null) {
-            val saved = state.downloads.singleOrNull { it.entry.key == entry.key }
-            val latest = state.catalog?.entries?.singleOrNull { it.key == entry.key }
-            val retired = state.catalog?.removed(entry) == true
-            AppDialog(title(entry, language), { detailId = null }, text("close")) {
-                Cover(entry, state.offline, backend, state.catalog?.source(entry))
-                Text("${entry.author} · ${entry.version}")
-                SourceBadge(entry, state)
-                MarkdownText(if (entry.stock) text("stock_description") else entry.description) { send(AppActionKind.OPEN_LINK, it) }
-                if (retired) Text(text("package_retired"), color = MaterialTheme.colorScheme.error)
-                if (saved != null) Text(text("local_version", saved.entry.version, "${saved.bytes / 1024} KiB"))
-                TextButton({ send(AppActionKind.FAVORITE, entry.key) }, enabled = !state.busy) { Text(text(if (entry.key in state.favorites) "favorite_remove" else "favorite_add")) }
-                if (entry.sourceId != CatalogSource.LOCAL) Button({ send(AppActionKind.DOWNLOAD, latest!!.key) }, enabled = !state.busy && !state.offline && latest != null && state.catalog?.canDownload(latest) == true) { Text(text(if (saved != null) "download_again_version" else "download_version", latest?.version ?: entry.version)) }
-                if (saved != null) {
-                    Button({ send(AppActionKind.USE, entry.key); detailId = null; tabName = if (state.fleetAvailable) LibraryTab.DEVICES.name else LibraryTab.FLASHER.name }, enabled = !state.busy && !retired) { Text(text("use_to_flash")) }
-                    TextButton({ send(AppActionKind.REMOVE, entry.key); detailId = null }, enabled = !state.busy && !FleetPolicy.pinned(state.jobs, entry.key)) { Text(text("remove_local")) }
-                }
-                if (entry.sourceUrl.isNotEmpty()) TextButton({ send(AppActionKind.OPEN_LINK, entry.sourceUrl) }) { Text(text("author_repository")) }
-                Text(text("package_technical", entry.version, entry.product, text(when(entry.chip) { "new" -> "chip_both"; "old" -> "chip_older_only"; else -> "chip_unconfirmed" }), entry.sha256), style = MaterialTheme.typography.bodySmall)
-            }
+        detailId?.let { key ->
+            PackageDetails(state, key, tab == LibraryTab.DOWNLOADS, language, backend,
+                close = { detailId = null },
+                use = {
+                    detailId = null
+                    tabName = if (state.fleetAvailable) LibraryTab.DEVICES.name else LibraryTab.FLASHER.name
+                })
         }
         if (recovery) AppDialog(text("recovery_title"), { recovery = false }, text("close")) {
             Text(text("recovery_help"))
@@ -245,7 +231,7 @@ internal fun title(entry: CatalogEntry, language: String) = if (entry.stock) res
         DropdownMenu(expanded, { expanded = false }) { choices.forEach { (id, value) -> DropdownMenuItem(text = { Text(value) }, onClick = { expanded = false; select(id) }) } }
     }
 }
-@Composable private fun AppDialog(title: String, dismiss: () -> Unit, close: String, content: @Composable ColumnScope.() -> Unit) {
+@Composable internal fun AppDialog(title: String, dismiss: () -> Unit, close: String, content: @Composable ColumnScope.() -> Unit) {
     AlertDialog(onDismissRequest = dismiss, title = { Text(title) }, text = {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }, confirmButton = { TextButton(dismiss) { Text(close) } })

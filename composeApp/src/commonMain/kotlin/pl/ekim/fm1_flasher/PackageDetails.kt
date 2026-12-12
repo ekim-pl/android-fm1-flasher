@@ -1,0 +1,78 @@
+package pl.ekim.fm1_flasher
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.selection.SelectionContainer
+
+internal fun AppSnapshot.downloadAllowed(entry: CatalogEntry) =
+    !busy && !offline && entry.sourceId != CatalogSource.LOCAL && catalog?.canDownload(entry) == true &&
+        !FleetPolicy.pinned(jobs, entry.key)
+
+@Composable
+internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolean, language: String,
+    backend: AppBackend, close: () -> Unit, use: () -> Unit) {
+    fun t(name: String, vararg args: Any) = resolveCoreText(msg(name, *args), language)
+    fun send(kind: AppActionKind, id: String = key) = backend.perform(AppAction(kind, id))
+    val saved = state.downloads.singleOrNull { it.entry.key == key }
+    val latest = state.catalog?.entries?.singleOrNull { it.key == key }
+    val entry = if (preferLocal) saved?.entry ?: latest else latest ?: saved?.entry
+    if (entry == null) {
+        LaunchedEffect(key) { close() }
+        return
+    }
+    val retired = state.catalog?.removed(entry) == true
+    val pinned = FleetPolicy.pinned(state.jobs, key)
+    var technical by remember(key) { mutableStateOf(false) }
+    AppDialog(title(entry, language), close, t("close")) {
+        Cover(entry, state.offline, backend, state.catalog?.source(entry))
+        Text(listOf(entry.author, entry.version).filter(String::isNotBlank).joinToString(" · "),
+            style = MaterialTheme.typography.titleSmall)
+        SourceBadge(entry, state)
+        MarkdownText(if (entry.stock) t("stock_description") else entry.description) { send(AppActionKind.OPEN_LINK, it) }
+        if (retired) StatusNotice(t("package_retired"), NoticeTone.Error)
+        if (pinned) StatusNotice(t("fleet_package_pinned"), NoticeTone.Info)
+        if (saved != null) {
+            Text(t("local_version", saved.entry.version, (saved.bytes / 1024).toString() + " KiB"))
+            PrimaryAction(t("use_to_flash"), !state.busy && !retired) {
+                send(AppActionKind.USE)
+                use()
+            }
+        }
+        if (latest != null && latest.sourceId != CatalogSource.LOCAL) {
+            OutlinedButton({ send(AppActionKind.DOWNLOAD) }, enabled = state.downloadAllowed(latest)) {
+                Text(t(if (saved != null) "download_again_version" else "download_version", latest.version))
+            }
+        }
+        TextButton({ send(AppActionKind.FAVORITE) }, enabled = !state.busy) {
+            Text(t(if (key in state.favorites) "favorite_remove" else "favorite_add"))
+        }
+        if (entry.sourceUrl.isNotEmpty()) TextButton({ send(AppActionKind.OPEN_LINK, entry.sourceUrl) }) {
+            Text(t("author_repository"))
+        }
+        TextButton({ technical = !technical }) { Text(t("ekim_technical")) }
+        if (technical) {
+            listOfNotNull(saved?.entry, latest).distinctBy { it.sha256 }.forEach { version ->
+                val chip = when (version.chip) {
+                    "new" -> "chip_both"
+                    "old" -> "chip_older_only"
+                    else -> "chip_unconfirmed"
+                }
+                SelectionContainer {
+                    Text(t("package_technical", version.version, version.product, t(chip), version.sha256),
+                        style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                }
+            }
+            Text(t("catalog_license"), style = MaterialTheme.typography.bodySmall)
+        }
+        if (saved != null) TextButton({ send(AppActionKind.REMOVE); close() }, enabled = !state.busy && !pinned) {
+            Text(t("remove_local"), color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
