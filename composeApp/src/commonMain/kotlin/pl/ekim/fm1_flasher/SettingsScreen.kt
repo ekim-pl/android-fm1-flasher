@@ -74,7 +74,7 @@ import kotlin.time.Duration.Companion.milliseconds
         }
         SettingsCard(t("experimental_features")) {
             SettingSwitch(t("experimental_features"), state.experimental, !state.busy) { send(AppAction(AppActionKind.EXPERIMENTAL, it.toString())) }
-            Text(t("experimental_help"), style = MaterialTheme.typography.bodySmall)
+            Text(t(if (state.fleetAvailable) "experimental_help" else "ios_experimental_help"), style = MaterialTheme.typography.bodySmall)
             if (state.experimental) {
                 if (state.fleetAvailable) {
                     OutlinedButton({ navigate(LibraryTab.FLASHER) }, Modifier.fillMaxWidth()) { Text(t("device_tools")) }

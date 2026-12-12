@@ -9,6 +9,71 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicLong
 
 class PortableContinuityTest {
+    @Test fun changedPackageAfterSelectionSendsNoBlocks() = runBlocking {
+        val f = Fixture(); f.connect()
+        val updated = updatedPackage()
+        f.repository.save(f.entry.copy(product = "FM-1_901", sha256 = FirmwarePackage.sha256(updated)), updated)
+        val count = f.midi.sent.size
+        f.action(AppActionKind.FLASH, "7:1", f.entry.sha256)
+        assertEquals(msg("local_package_changed"), f.backend.state.value.status)
+        assertEquals(count, f.midi.sent.size)
+        assertNull(f.storage.read("flash-session.json", 128000))
+    }
+
+    @Test fun finalPortReplacedOnCloseCannotConfirm() = runBlocking {
+        val f = Fixture(); f.connect()
+        f.backend.perform(AppAction(AppActionKind.FLASH, "7:1", f.entry.sha256))
+        f.candidate(2)
+        f.backend.perform(AppAction(AppActionKind.RECONNECT, "7:2"))
+        f.candidate(3)
+        f.midi.afterClose = { f.midi.generation.incrementAndGet() }
+        f.action(AppActionKind.RECONNECT, "7:3")
+        f.assertInterrupted()
+        f.assertUntrusted()
+    }
+
+    @Test fun expiredBackgroundTaskCannotConfirmEvenAfterReturningToForeground() = runBlocking {
+        val f = Fixture(); f.connect()
+        f.backend.perform(AppAction(AppActionKind.FLASH, "7:1", f.entry.sha256))
+        f.candidate(2)
+        f.backend.perform(AppAction(AppActionKind.RECONNECT, "7:2"))
+        f.candidate(3)
+        f.midi.afterIdentity = {
+            f.backend.foreground(false)
+            f.backend.backgroundTimeExpired()
+            f.backend.foreground(true)
+        }
+        f.action(AppActionKind.RECONNECT, "7:3")
+        f.assertInterrupted()
+        assertEquals(2, f.midi.sent.count { it.second.contentEquals(Protocol.upgrade) })
+    }
+
+    @Test fun noReconnectAfterThreeMinutesLeavesUnconfirmedJournal() = runBlocking {
+        val clock = AtomicLong()
+        val f = Fixture(clock); f.connect()
+        f.action(AppActionKind.FLASH, "7:1", f.entry.sha256)
+        f.assertInterrupted()
+        assertTrue(clock.get() in 180000..186000)
+        assertEquals(1, f.midi.sent.count { it.second.contentEquals(Protocol.upgrade) })
+        f.backend.foreground(true); f.idle()
+        assertEquals(2, f.midi.opened.size)
+    }
+
+    @Test fun finalIdentityMissingAfterBackgroundNeverConfirmsOrRetries() = runBlocking {
+        val f = Fixture(); f.connect()
+        f.backend.perform(AppAction(AppActionKind.FLASH, "7:1", f.entry.sha256))
+        f.candidate(2)
+        f.backend.perform(AppAction(AppActionKind.RECONNECT, "7:2"))
+        f.candidate(3)
+        f.midi.silent = true
+        f.backend.foreground(false)
+        f.backend.foreground(true)
+        f.action(AppActionKind.RECONNECT, "7:3")
+        f.assertInterrupted()
+        assertEquals(2, f.midi.sent.count { it.second.contentEquals(Protocol.upgrade) })
+        assertEquals(4, f.midi.opened.size)
+    }
+
     private class Storage : AppStorage {
         private val files = mutableMapOf<String, ByteArray>()
         @Synchronized override fun read(path: String, limit: Int) = files[path]?.also { check(it.size <= limit) }?.copyOf()
@@ -22,6 +87,7 @@ class PortableContinuityTest {
     private class Midi : ProbeBackend, PassiveMidiBackend {
         val generation = AtomicLong(1)
         @Volatile var stage = 0
+        @Volatile var silent = false
         @Volatile var beforeOpen: (() -> Unit)? = null
         @Volatile var afterClose: (() -> Unit)? = null
         @Volatile var afterIdentity: (() -> Unit)? = null
@@ -47,7 +113,7 @@ class PortableContinuityTest {
                 override fun send(bytes: ByteArray) {
                     checkAlive()
                     sent += port.generation to bytes.copyOf()
-                    if (bytes.contentEquals(Protocol.identityQuery)) queue += identity(when (stage) {
+                    if (!silent && bytes.contentEquals(Protocol.identityQuery)) queue += identity(when (stage) {
                         0 -> "FM-1_015"; 1 -> "ota-FM-1_015"; else -> "FM-1_900"
                     })
                     if (bytes.contentEquals(Protocol.upgrade)) {
@@ -75,7 +141,8 @@ class PortableContinuityTest {
         override fun stopMonitor() = Unit
     }
 
-    private class Fixture {
+    private class Fixture(clock: AtomicLong? = null) {
+        @Volatile var flashActive = false
         val midi = Midi()
         val storage = Storage()
         val http = object : HttpClient {
@@ -91,8 +158,17 @@ class PortableContinuityTest {
             override fun exportText(name: String, text: String) = Unit
             override fun document(name: String) = ""
             override fun setAppearance(theme: String) = Unit
-            override fun setFlashing(active: Boolean) = Unit
-        })
+            override fun setFlashing(active: Boolean) { flashActive = active }
+        }, NoAnalytics, now = { clock?.get() ?: monotonicTimeMillis() },
+            pause = { ms -> if (clock == null) Thread.sleep(if (ms == 200L) 5 else 1) else clock.addAndGet(ms) })
+        fun assertInterrupted() {
+            val state = backend.state.value
+            assertFalse(state.busy || state.flashing || state.awaitingPort || flashActive)
+            assertUntrusted()
+            assertTrue(state.candidates.isEmpty())
+            assertNotEquals(100, state.progress)
+            assertFalse(storage.read("flash-session.json", 128000)!!.decodeToString().contains("confirmed"))
+        }
         suspend fun idle() = withTimeout(5000) { backend.state.first { it.initialized && !it.busy } }
         suspend fun action(kind: AppActionKind, id: String = "", value: String = "") {
             backend.perform(AppAction(kind, id, value)); idle()

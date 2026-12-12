@@ -112,7 +112,30 @@ private final class BoundedDownload: NSObject, URLSessionDataDelegate, URLSessio
 
 final class NativeAppHost: NSObject, AppHost {
     var systemLanguage: String { Locale.preferredLanguages.first ?? "en" }
-    private var backgroundTask = UIBackgroundTaskIdentifier.invalid
+    weak var backend: PortableAppBackend?
+    private let ports: SessionPorts
+
+    init(ports: SessionPorts) {
+        self.ports = ports
+        super.init()
+    }
+
+    private lazy var session = SessionLifecycle(
+        begin: { expire in
+            let app = UIApplication.shared
+            let task = app.beginBackgroundTask(withName: "FM1 flash", expirationHandler: expire)
+            guard task != .invalid else { return nil }
+            return { app.endBackgroundTask(task) }
+        },
+        idle: { UIApplication.shared.isIdleTimerDisabled = $0 },
+        foreground: { [weak self] in self?.backend?.foreground(visible: $0) },
+        expired: { [weak self] in
+            self?.backend?.backgroundTimeExpired()
+            self?.ports.expire()
+        })
+
+    func foreground(_ visible: Bool) { session.foreground(visible) }
+
     func document(name: String) -> String {
         guard !name.contains(".."), let root = Bundle.main.resourceURL else { return "" }
         return (try? String(contentsOf: root.appendingPathComponent(name), encoding: .utf8)) ?? ""
@@ -146,14 +169,8 @@ final class NativeAppHost: NSObject, AppHost {
     }
     func setFlashing(active: Bool) {
         DispatchQueue.main.async {
-            UIApplication.shared.isIdleTimerDisabled = active
-            if active && self.backgroundTask == .invalid {
-                self.backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "FM1 flash") {
-                    if self.backgroundTask != .invalid { UIApplication.shared.endBackgroundTask(self.backgroundTask); self.backgroundTask = .invalid }
-                }
-            } else if !active && self.backgroundTask != .invalid {
-                UIApplication.shared.endBackgroundTask(self.backgroundTask); self.backgroundTask = .invalid
-            }
+            self.session.setFlashing(active)
+            if !active { self.ports.sessionEnded() }
         }
     }
 }

@@ -4,6 +4,19 @@ import kotlin.test.*
 
 
 class ProtocolTest {
+    @Test fun fragmentedSysExAcrossPackets() {
+        val frame = identity("FM-1_015")
+        val received = mutableListOf<ByteArray>()
+        val assembler = SysExAssembler { received += it }
+        frame.indices.forEach { assembler.accept(frame, it, 1) }
+        assertContentEquals(frame, received.single())
+        val pair = frame + readRequest(0x10, 4)
+        assembler.accept(pair, 0, pair.size)
+        assertEquals(3, received.size)
+        assertContentEquals(frame, received[1])
+        assertContentEquals(readRequest(0x10, 4), received[2])
+    }
+
     @Test fun dx7ProfileAndLegacyLimit() {
         val frame = Dx7Bank.fromPacked(ByteArray(4096)).syx()
         val legacy = SysExAssembler { fail() }

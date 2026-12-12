@@ -4,19 +4,42 @@ import kotlin.test.*
 
 
 class FlashSessionTest {
+    @Test fun missingFinalIdentityIsUnconfirmed() {
+        val loader = Link(Endpoint(2, "usb/2"), "ota-FM-1_900", Protocol.FINISHED)
+        val silent = Link(Endpoint(3, "usb/3"), null, null)
+        val progress = mutableListOf<Int>()
+        assertFailsWith<IllegalStateException> {
+            session({ _, _ -> silent }, progress).flash(image(), loader, FirmwareIdentity("ota-FM-1", "900"))
+        }
+        assertTrue(silent.sent.isNotEmpty() && silent.sent.all { it.contentEquals(Protocol.identityQuery) })
+        assertTrue(loader.closed && silent.closed)
+        assertFalse(100 in progress)
+    }
+
+    @Test fun staleEndpointCannotResume() {
+        val old = Endpoint(7, "probe:7", 1)
+        val other = Endpoint(8, "probe:8", 1)
+        val replacement = old.copy(generation = 2)
+        val gate = ReconnectGate(old, listOf(old, other))
+        assertTrue(gate.candidates(listOf(old, other)).isEmpty())
+        assertTrue(gate.candidates(listOf(other)).isEmpty())
+        assertEquals(listOf(replacement), gate.candidates(listOf(other, replacement)))
+        assertNull(gate.automaticCandidate(listOf(other, replacement), setOf(other.usbPath, replacement.usbPath)))
+    }
+
     private fun image(): FirmwarePackage {
         val raw = testPackage()
         return FirmwarePackage.parse(raw, FirmwarePackage.sha256(raw), "FM-1_900")
     }
 
-    private class Link(override val endpoint: Endpoint, val name: String, private val terminal: Long?) : MidiConnection {
+    private class Link(override val endpoint: Endpoint, val name: String?, private val terminal: Long?) : MidiConnection {
         val sent = mutableListOf<ByteArray>()
         val queued = ArrayDeque<ByteArray>()
         var closed = false
         override fun send(bytes: ByteArray) {
             check(!closed)
             sent += bytes
-            if (bytes.contentEquals(Protocol.identityQuery)) queued += identity(name)
+            if (name != null && bytes.contentEquals(Protocol.identityQuery)) queued += identity(name)
             if (bytes.contentEquals(Protocol.upgrade) && terminal != null) {
                 queued += readRequest(0, 4)
                 queued += readRequest(terminal, 8)

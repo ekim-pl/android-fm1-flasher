@@ -7,6 +7,17 @@ import org.junit.Test
 import java.util.concurrent.ConcurrentHashMap
 
 class PortableSelectionTest {
+    @Test fun phoneCatalogOnlyOffersHubFm1Packages() = runBlocking {
+        val storage = Storage()
+        val http = Http(raw)
+        repository(storage, http).saveSettings(LibrarySettings(offline = true))
+        cache(storage, listOf(entry, other.copy(product = "SMK-37 Pro_016")))
+        val state = idle(backend(storage, http))
+        assertEquals(listOf(entry.key), state.catalog!!.entries.map { it.key })
+        assertFalse(state.firmwareImportAvailable)
+        assertFalse(state.fleetAvailable)
+    }
+
     private class Storage : AppStorage {
         val files = ConcurrentHashMap<String, ByteArray>()
         override fun read(path: String, limit: Int) = files[path]?.also { check(it.size <= limit) }?.copyOf()
@@ -18,7 +29,11 @@ class PortableSelectionTest {
     private class Midi : ProbeBackend, PassiveMidiBackend {
         override val midiLog = MidiLog()
         override val monitorRunning = false
-        override fun devices() = emptyList<ProbePort>()
+        var unavailable = false
+        override fun devices(): List<ProbePort> {
+            check(!unavailable) { "CoreMIDI unavailable" }
+            return emptyList()
+        }
         override fun open(port: ProbePort): MidiConnection = error("Selection must not open MIDI")
         override fun monitorPorts() = devices()
         override fun startMonitor(ids: List<Int>) = Unit
@@ -62,6 +77,21 @@ class PortableSelectionTest {
     private fun cache(storage: Storage, entries: List<CatalogEntry>) {
         storage.write("catalog.json", catalog(entries))
         storage.write("catalog-fetched.txt", epochMillis().toString().encodeToByteArray())
+    }
+
+    @Test fun unavailableMidiStillRestoresOfflineLibraryAndSelection() = runBlocking {
+        val storage = Storage()
+        val http = Http(raw)
+        repository(storage, http).apply {
+            save(entry, raw)
+            saveSettings(LibrarySettings(offline = true, selectedId = entry.key))
+        }
+        val midi = Midi().apply { unavailable = true }
+        val state = idle(PortableAppBackend(midi, midi, storage, http, Host()))
+        assertTrue(state.ports.isEmpty())
+        assertEquals(entry.key, state.ready?.key)
+        assertEquals(entry.key, state.downloads.single().entry.key)
+        assertEquals(0, http.requests)
     }
 
     @Test fun usePersistsCanonicalKeyAndRestoresAfterRestartWithOrWithoutCatalog() = runBlocking {

@@ -71,6 +71,8 @@ fun FlasherApp(backend: AppBackend) {
     var sortName by rememberSaveable { mutableStateOf(state.browse.sort.name) }
     var downloadedOnly by rememberSaveable { mutableStateOf(state.browse.downloadedOnly) }
     var favoritesOnly by rememberSaveable { mutableStateOf(state.browse.favoritesOnly) }
+    val phonePrivacy = !state.fleetAvailable && !state.analyticsAvailable
+    val privacyKey = if (phonePrivacy) "ios_privacy_body" else "privacy_body"
     fun openDocumentOrLink(url: String) {
         val name = url.removePrefix("../")
         when {
@@ -78,7 +80,7 @@ fun FlasherApp(backend: AppBackend) {
             url == "app://devices" -> { settings = false; sources = false; tabName = (if (state.fleetAvailable) LibraryTab.DEVICES else LibraryTab.FLASHER).name }
             url == "app://tasks" -> { settings = false; sources = false; tabName = (if (state.fleetAvailable) LibraryTab.TASKS else LibraryTab.FLASHER).name }
             url == "app://settings/sources" -> { settings = true; sources = true }
-            name == "PRIVACY_POLICY.md" -> dialog = text("privacy_title") to msg("privacy_body")
+            name == "PRIVACY_POLICY.md" -> dialog = text("privacy_title") to msg(privacyKey)
             name == "LICENSE.md" || name.startsWith("third_party/") -> licenseDocument = name
             url.startsWith("https://") || url.startsWith("http://") || url.startsWith("mailto:") -> send(AppActionKind.OPEN_LINK, url)
         }
@@ -100,7 +102,7 @@ fun FlasherApp(backend: AppBackend) {
                     }
                     sources -> SourceSettings(state, language, backend) { sources = false }
                     settingsPrivacy -> SettingsPage(text("privacy_title"), text("back"), { settingsPrivacy = false }) {
-                        Text(text("privacy_body"))
+                        Text(text(privacyKey))
                     }
                     settings -> SettingsScreen(state, language, settingsScroll, backend::perform,
                         { settings = false }, { sources = true }, { settingsPrivacy = true },
@@ -197,7 +199,7 @@ fun FlasherApp(backend: AppBackend) {
                                                             } else null,
                                                         )
                                                         if (filtersExpanded) {
-                                                            Choice(text("filter_device_model"), filters.model?.productName ?: text("filter_all_models"),
+                                                            if (state.fleetAvailable) Choice(text("filter_device_model"), filters.model?.productName ?: text("filter_all_models"),
                                                                 listOf("" to text("filter_all_models")) + InstrumentModel.entries.map { it.name to it.productName },
                                                                 { modelFilter = it })
                                                             if (state.catalog?.sources?.isNotEmpty() == true) Choice(text("source_filter"), state.catalog?.sources?.firstOrNull { it.id == sourceFilter }?.name ?: text("source_all"), listOf("" to text("source_all")) + state.catalog!!.sources.filter { !it.deleted }.map { it.id to it.name }, { sourceFilter = it })
@@ -290,10 +292,10 @@ fun FlasherApp(backend: AppBackend) {
                                 }
                                 LibraryTab.LOGGER -> LoggerScreen(state, language, backend)
                                 LibraryTab.ABOUT -> AboutScreen(
-                                    backend.document(text("about_document")), text("tab_about"), state.appBuild, language,
+                                    if (state.fleetAvailable) backend.document(text("about_document")) else text("ios_about"), text("tab_about"), state.appBuild, language,
                                     if (!state.usbRecovery) text("ios_platform_limits") else null,
-                                    text("privacy_title"), text("about_privacy_summary"), text("about_privacy_action"),
-                                    { dialog = text("privacy_title") to msg("privacy_body") }, ::openDocumentOrLink)
+                                    text("privacy_title"), text(if (phonePrivacy) "ios_privacy_summary" else "about_privacy_summary"), text("about_privacy_action"),
+                                    { dialog = text("privacy_title") to msg(privacyKey) }, ::openDocumentOrLink)
                             }
                         }
                     }
@@ -361,9 +363,8 @@ private fun title(entry: CatalogEntry, language: String) = if (entry.stock) reso
 }
 @Composable private fun FlasherScreen(state: AppSnapshot, language: String, send: (AppAction) -> Unit, confirm: (AppAction, AppText) -> Unit, logs: () -> Unit) {
     fun text(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
-    var forceDialog by remember(state.ready, state.target, state.chip, state.identity) { mutableStateOf(false) }
     var port by rememberSaveable { mutableStateOf("") }
-    var reconnect by rememberSaveable { mutableStateOf("") }
+    var reconnect by remember(state.awaitingPort, state.candidates) { mutableStateOf("") }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text(text("flasher_heading"), style = MaterialTheme.typography.headlineLarge) }
         if (state.awaitingPort) item {
@@ -381,7 +382,7 @@ private fun title(entry: CatalogEntry, language: String) = if (entry.stock) reso
                 Text(text(if (state.identity?.isLoader == true) "smk_loader_read_only" else "smk_read_only"))
             }
             Choice(text("flash_chip_label"), text(state.chip.labelKey), FlashChip.entries.map { it.name to text(it.labelKey) }, { send(AppAction(AppActionKind.CHIP, it)) }, enabled = !state.busy && state.identity?.supportsFirmwareInstall == true)
-            Text(text("flash_chip_help"), style = MaterialTheme.typography.bodySmall)
+            Text(text("ios_chip_help"), style = MaterialTheme.typography.bodySmall)
         }
         item {
             Text(text("local_package_heading"), style = MaterialTheme.typography.titleMedium)
@@ -389,15 +390,8 @@ private fun title(entry: CatalogEntry, language: String) = if (entry.stock) reso
             val ready = state.ready; val target = state.target
             val block = ready?.let { InstallPolicy.block(state.identity, it, state.chip, null) }
             Text(block?.let { resolveCoreText(it, language) } ?: text(if (ready == null) "choose_downloaded_help" else "saved_ready"))
-            Button({ if (ready != null && target != null) confirm(AppAction(AppActionKind.FLASH, target.id, ready.sha256), msg("flash_confirmation", target.label, state.identity ?: "", title(ready, language), ready.version, ready.product)) },
-                enabled = !state.busy && ready != null && target != null && state.identity?.supportsFirmwareInstall == true && state.ports.any { it.id == target.id } && block == null && state.downloads.any { it.entry.key == ready.key && it.entry.sha256 == ready.sha256 }) { Text(text("install_selected")) }
-            if (ready != null && target != null && block != null && InstallPolicy.block(state.identity, ready, state.chip, null, true) == null) {
-                OutlinedButton({ forceDialog = true }, enabled = !state.busy && state.identity?.supportsFirmwareInstall == true && state.ports.any { it.id == target.id }) { Text(text("force_unknown")) }
-                if (forceDialog) ForceUnknownDialog(language, "${target.label} · ${title(ready, language)} · ${ready.version}\nSHA-256 ${ready.sha256}", !state.busy, { forceDialog = false }) {
-                    forceDialog = false
-                    confirm(AppAction(AppActionKind.FLASH, target.id, ready.sha256, forceUnknown = true), msg("flash_confirmation", target.label, state.identity ?: "", title(ready, language), ready.version, ready.product))
-                }
-            }
+            Button({ if (ready != null && target != null) confirm(AppAction(AppActionKind.FLASH, target.id, ready.sha256), msg("ios_flash_confirmation", target.label, state.identity ?: "", title(ready, language), ready.version, ready.product, msg(state.chip.labelKey), ready.sha256)) },
+                enabled = !state.busy && state.chip != FlashChip.UNKNOWN && ready != null && target != null && state.identity?.supportsFirmwareInstall == true && state.ports.any { it.id == target.id } && block == null && state.downloads.any { it.entry.key == ready.key && it.entry.sha256 == ready.sha256 }) { Text(text("install_selected")) }
             Text(text("experimental_warning"), style = MaterialTheme.typography.bodySmall)
             TextButton(logs) { Text(text("connection_log")) }
         }

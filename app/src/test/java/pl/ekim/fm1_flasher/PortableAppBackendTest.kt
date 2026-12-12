@@ -7,6 +7,25 @@ import org.junit.Test
 import java.util.ArrayDeque
 
 class PortableAppBackendTest {
+    @Test fun backgroundStopsMonitorWithoutAutoRestart() = runBlocking {
+        val midi = Midi()
+        val storage = Storage()
+        val http = object : HttpClient { override fun get(url: String, limit: Int, artworkOnly: Boolean): ByteArray = error("Offline") }
+        FirmwareRepository(storage, http, ::epochMillis).saveSettings(LibrarySettings(offline = true))
+        val backend = PortableAppBackend(midi, midi, storage, http, Host())
+        suspend fun idle() = withTimeout(5000) { backend.state.first { it.initialized && !it.busy } }
+        idle()
+        backend.perform(AppAction(AppActionKind.EXPERIMENTAL, "true")); idle()
+        backend.perform(AppAction(AppActionKind.LOGGER_PORT, "1")); idle()
+        backend.perform(AppAction(AppActionKind.LOGGER_TOGGLE)); idle()
+        assertTrue(backend.state.value.monitorRunning)
+        backend.foreground(false)
+        assertFalse(midi.monitorRunning)
+        assertFalse(backend.state.value.monitorRunning)
+        backend.foreground(true); idle()
+        assertFalse(midi.monitorRunning)
+    }
+
     private class Storage : AppStorage {
         val files = mutableMapOf<String, ByteArray>()
         override fun read(path: String, limit: Int) = files[path]?.also { check(it.size <= limit) }?.copyOf()
@@ -103,7 +122,7 @@ class PortableAppBackendTest {
         assertTrue(restored.state.value.sourceColors.isEmpty()); assertEquals(0, requests)
     }
     @Test fun offlineFullFlashRequiresBothExplicitReconnectsAndPersistsConfirmedJournal() = fullFlash("new", false)
-    @Test fun unknownPackageRequiresExplicitForceAndStillVerifiesBothReconnects() = fullFlash("unknown", true)
+    @Test fun unknownPackageCannotBeForcedOnPhone() = fullFlash("unknown", true)
     private fun fullFlash(chip: String, forceUnknown: Boolean) = runBlocking {
         val storage = Storage(); val midi = Midi(); val host = Host(); var requests = 0
         val http = object : HttpClient { override fun get(url: String, limit: Int, artworkOnly: Boolean): ByteArray { requests++; error("Offline") } }
@@ -116,12 +135,20 @@ class PortableAppBackendTest {
         idle(); assertEquals("pl", backend.state.value.language)
         backend.perform(AppAction(AppActionKind.USE, entry.id)); idle()
         backend.perform(AppAction(AppActionKind.CONNECT, "1:0")); idle()
+        backend.perform(AppAction(AppActionKind.CHIP, "NEW")); idle()
         if (forceUnknown) {
             backend.perform(AppAction(AppActionKind.FLASH, "1:0", hash)); idle()
             assertEquals(msg("chip_not_supported"), backend.state.value.status)
             assertFalse(midi.sent.values.flatten().any { it.contentEquals(Protocol.upgrade) })
         }
         backend.perform(AppAction(AppActionKind.FLASH, "1:0", hash, forceUnknown = forceUnknown))
+        if (forceUnknown) {
+            withTimeout(10000) { backend.state.first { !it.busy || it.awaitingPort } }
+            assertFalse(midi.sent.values.flatten().any { it.contentEquals(Protocol.upgrade) })
+            assertFalse(host.flashActive)
+            assertFalse(storage.files.containsKey("flash-session.json"))
+            return@runBlocking
+        }
         withTimeout(15000) { backend.state.first { it.awaitingPort && it.candidates.any { p -> p.id == "2:0" } } }
         assertTrue(host.flashActive)
         assertFalse(midi.sent[2].orEmpty().any { it.contentEquals(Protocol.upgrade) })

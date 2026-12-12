@@ -5,14 +5,17 @@ import FM1Compose
 struct FM1App: App {
     @Environment(\.scenePhase) private var phase
     private let backend: PortableAppBackend
+    private let host: NativeAppHost
     init() {
         let midi = CoreMidiBackend()
-        backend = PortableAppBackend(midi: midi, monitor: midi, storage: NativeStorage(), http: NativeHttp(), host: NativeAppHost(), analyticsSink: NativeAnalytics())
+        host = NativeAppHost(ports: midi.ports)
+        backend = PortableAppBackend(midi: midi, monitor: midi, storage: NativeStorage(), http: NativeHttp(), host: host, analyticsSink: NativeAnalytics())
+        host.backend = backend
     }
     var body: some Scene {
         WindowGroup {
             ComposeScreen(backend: backend).ignoresSafeArea()
-                .onChange(of: phase) { phase in backend.foreground(visible: phase == .active) }
+                .onChange(of: phase) { phase in host.foreground(phase == .active) }
         }
     }
 }
