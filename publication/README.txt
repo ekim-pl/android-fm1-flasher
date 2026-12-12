@@ -1,8 +1,12 @@
-FM-1 Flasher 0.13.0 — base versionCode 48
+FM-1 Flasher 0.13.1 — base versionCode 49
 Application ID: pl.ekim.fm1_flasher. Android 14+; target/compile SDK 36.
 Languages: English, Polish, Simplified Chinese. Publisher: Ekim (ekim-pl).
 
 EXPERIMENTAL NIGHTLY
+Android 0.13.1 keeps the firmware count visible while scrolling. When search or
+filters narrow the list, the header shows the number of matches and the total
+for the current tab. A downloaded copy of a catalog entry counts once.
+
 Android 0.13.0 adds offline DX7 bank management, voice editing, A–D sets and
 community catalogs. USB MIDI bank transfers on FM-1 V016 remain experimental
 pending hardware acceptance. See docs/dx7-verification.md.
@@ -11,7 +15,7 @@ and separate results for memory verification and instrument restart.
 
 After merging the tested source, dispatch from main with
   gh workflow run android-nightly.yml --ref main
-The workflow publishes 0.13.0-nightly.N with versionCode 1000000 + N and
+The workflow publishes 0.13.1-nightly.N with versionCode 1000000 + N and
 triggers GitHub Pages to update the signed F-Droid Nightly repository.
 Nightly includes test Firebase and shares the stable application ID. Back up
 local data before switching channels. Returning to stable may require uninstalling.

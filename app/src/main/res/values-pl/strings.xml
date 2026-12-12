@@ -126,7 +126,8 @@
     <string name="saved_ready">Zapisana na telefonie · gotowa offline</string>
     <string name="chip_not_supported">Ta lokalna wersja nie ma potwierdzonej obsługi wybranej kości flash.</string>
     <string name="choose_downloaded_help">Wybierz pobrany firmware powyżej lub „Użyj do flashowania” w katalogu.</string>
-    <string name="results_count">Firmware: %1$d</string>
+    <string name="results_count">Firmware (%1$d)</string>
+    <string name="filtered_results_count">Firmware (%1$d z %2$d)</string>
     <string name="usb_ports">USB MIDI · porty: %1$d</string>
     <string name="updates_count">Aktualizuj paczki (%1$d)</string>
     <string name="saved_version">↓ Na telefonie · %1$s</string>

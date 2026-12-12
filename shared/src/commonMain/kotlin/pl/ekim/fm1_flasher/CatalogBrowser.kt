@@ -18,6 +18,8 @@ data class BrowseFilters(val query: String = "", val category: FirmwareCategory 
     val sourceId: String? = null, val model: InstrumentModel? = null)
 
 object CatalogBrowser {
+    data class Results(val entries: List<CatalogEntry>, val totalInTab: Int)
+
     private val whitespace = Regex("\\s+")
 
     private fun String.searchText() = lowercase().map { char ->
@@ -26,7 +28,10 @@ object CatalogBrowser {
     }.joinToString("")
 
     fun entries(catalog: Catalog?, local: List<LocalPackage>, favorites: Set<String>, filters: BrowseFilters,
-        tab: LibraryTab): List<CatalogEntry> {
+        tab: LibraryTab): List<CatalogEntry> = results(catalog, local, favorites, filters, tab).entries
+
+    fun results(catalog: Catalog?, local: List<LocalPackage>, favorites: Set<String>, filters: BrowseFilters,
+        tab: LibraryTab): Results {
         val saved = local.associateBy { it.entry.key }
         val combined = linkedMapOf<String, CatalogEntry>()
         (if (tab == LibraryTab.FAVORITES) catalog?.knownEntries else catalog?.entries)?.forEach { combined[it.key] = it }
@@ -34,6 +39,12 @@ object CatalogBrowser {
             val visibleSource = catalog?.source(saved.entry)?.active != false
             if ((visibleSource || tab == LibraryTab.DOWNLOADS || tab == LibraryTab.FAVORITES) &&
                 (saved.entry.key !in combined || tab == LibraryTab.DOWNLOADS)) combined[saved.entry.key] = saved.entry
+        }
+        // Count distinct firmware in this tab before applying the user's filters.
+        when (tab) {
+            LibraryTab.FAVORITES -> combined.keys.retainAll(favorites)
+            LibraryTab.DOWNLOADS -> combined.keys.retainAll(saved.keys)
+            else -> Unit
         }
         val terms = filters.query.trim().searchText().split(whitespace).filter(String::isNotEmpty)
         val sourceNames = catalog?.sources.orEmpty().associate { it.id to it.name }
@@ -44,17 +55,18 @@ object CatalogBrowser {
                 entry.kinds.joinToString(" "), sourceNames[entry.sourceId].orEmpty()).joinToString(" ").searchText()
                 .let { searchable -> terms.all { it in searchable } }) &&
                 (filters.category.key == null || filters.category.key in entry.kinds) &&
-                (!(filters.downloadedOnly || tab == LibraryTab.DOWNLOADS) || entry.key in saved) &&
-                (!(filters.favoritesOnly || tab == LibraryTab.FAVORITES) || entry.key in favorites)
+                (!filters.downloadedOnly || entry.key in saved) &&
+                (!filters.favoritesOnly || entry.key in favorites)
         }
 
         val byName = Comparator<CatalogEntry> { a, b -> a.name.lowercase().compareTo(b.name.lowercase()).takeIf { it != 0 } ?: a.key.compareTo(b.key) }
-        return when (filters.sort) {
+        val sorted = when (filters.sort) {
             FirmwareSort.NAME -> visible.sortedWith(byName)
             FirmwareSort.AUTHOR -> visible.sortedWith(Comparator<CatalogEntry> { a, b -> a.author.lowercase().compareTo(b.author.lowercase()) }.then(byName))
             FirmwareSort.NEWEST -> visible.sortedWith(compareByDescending<CatalogEntry> { it.dateMillis }.then(byName))
             FirmwareSort.DOWNLOADED -> visible.sortedWith(compareByDescending<CatalogEntry> { saved[it.key]?.downloadedAt ?: 0L }.then(byName))
         }
+        return Results(sorted, combined.size)
     }
 
     fun updates(catalog: Catalog?, local: List<LocalPackage>): List<CatalogEntry> {
