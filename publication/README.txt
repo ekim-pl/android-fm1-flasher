@@ -1,6 +1,6 @@
 FM-1 Flasher 0.14.0 — base versionCode 51
 Application ID: pl.ekim.fm1_flasher. Android 14+; target/compile SDK 36.
-Languages: English, Polish, Simplified Chinese. Publisher: Ekim (ekim-pl).
+Languages: English, Polish, Simplified Chinese, Japanese. Publisher: Ekim (ekim-pl).
 
 EXPERIMENTAL NIGHTLY
 Android 0.14.0 introduces the shared ekiM interface with light and dark themes,

@@ -4,7 +4,7 @@ Detailed instructions for the Android application: local firmware, offline use, 
 
 Android supports MIDI installation tasks, a local library and experimental USB ROM tools. Check the physical model before choosing a package or a backup.
 
-[Project README](../README.md) · [Polski](../website/pl/documentation.md) · [简体中文](../website/zh-CN/documentation.md) · [Privacy](../PRIVACY_POLICY.md)
+[Project README](../README.md) · [Polski](../website/pl/documentation.md) · [简体中文](../website/zh-CN/documentation.md) · [日本語](../website/ja/documentation.md) · [Privacy](../PRIVACY_POLICY.md)
 
 **Contents:** [Getting started](#getting-started) · [Local files and offline use](#local-files-and-offline-use) · [Firmware sources](#library-and-sources) · [Several instruments](#multiple-instruments-on-a-hub) · [SMK-37 setup and recovery](#experimental-smk-37-pro-and-elite) · [Full-flash backups](#full-flash-backups) · [Experimental tools](#settings-and-experimental-tools) · [Build and tests](#building-and-testing)
 
@@ -12,7 +12,7 @@ Android supports MIDI installation tasks, a local library and experimental USB R
 
 Android 14+, USB Host/OTG and MIDI are required.
 
-The Android application ID is `pl.ekim.fm1_flasher`. English, Polish and Simplified Chinese interfaces and light/dark/system themes are available.
+The Android application ID is `pl.ekim.fm1_flasher`. English, Polish, Simplified Chinese and Japanese interfaces and light/dark/system themes are available.
 
 ## Finding your way around
 

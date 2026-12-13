@@ -67,18 +67,36 @@ LANGUAGES = {
             'commonmark-license.html': 'CommonMark — BSD-2-Clause 许可证',
         },
     },
+    'ja': {
+        'html': 'ja', 'name': '日本語', 'skip': '本文へ移動',
+        'languages': '言語を選択', 'navigation': 'プロジェクト内の移動', 'social': '関連サイトとSNS',
+        'developers': '開発者向け', 'guide': '使い方', 'about': 'アプリについて', 'privacy': 'プライバシー',
+        'releases': 'リリース', 'license': 'ライセンス',
+        'independent': 'ファームウェアを探し、USB MIDI 経由で M-VAVE FM-1 を更新できる Android アプリです。ファームウェアと画像の権利は各作者に帰属します。',
+        'awesome_text': 'M-VAVE FM-1 のコミュニティが公開するファームウェア、プロジェクト、資料を探せます。',
+        'awesome_cta': 'Awesome FM-1 を見る',
+        'description': 'Android 版 FM-1 Flasher で USB MIDI 経由で M-VAVE FM-1 を更新する方法、技術資料とプライバシーポリシー。',
+        'titles': {
+            'index.html': 'FM-1 Flasher — USB MIDI でファームウェアを更新',
+            'documentation.html': '技術ガイド', 'about.html': 'アプリについて',
+            'privacy.html': 'プライバシーポリシー', 'license.html': 'MIT ライセンス',
+            'publication.html': '公開用資料', 'github-actions.html': 'GitHub Actions と Google Play',
+            'pages.html': 'ウェブサイトの公開', 'developers.html': 'ファームウェア開発者向けガイド',
+            'commonmark-license.html': 'CommonMark — BSD-2-Clause ライセンス',
+        },
+    },
 }
 PAGES = {
-    'developers.html': {'en': 'website/developers.md', 'pl': 'website/pl/developers.md', 'zh-CN': 'website/zh-CN/developers.md'},
-    'index.html': {'en': 'website/index.md', 'pl': 'website/pl/index.md', 'zh-CN': 'website/zh-CN/index.md'},
-    'documentation.html': {'en': 'docs/user-guide.md', 'pl': 'website/pl/documentation.md', 'zh-CN': 'website/zh-CN/documentation.md'},
-    'about.html': {'en': 'about/README.md', 'pl': 'about/README.pl.md', 'zh-CN': 'about/README.zh-Hans.md'},
-    'privacy.html': {'en': 'PRIVACY_POLICY.md', 'pl': 'website/pl/privacy.md', 'zh-CN': 'website/zh-CN/privacy.md'},
-    'license.html': {'en': 'LICENSE.md', 'pl': 'website/pl/license.md', 'zh-CN': 'website/zh-CN/license.md'},
-    'publication.html': {'en': 'publication/README.txt', 'pl': 'website/pl/publication.txt', 'zh-CN': 'website/zh-CN/publication.txt'},
-    'github-actions.html': {'en': 'publication/github-actions.txt', 'pl': 'website/pl/github-actions.txt', 'zh-CN': 'website/zh-CN/github-actions.txt'},
-    'pages.html': {'en': 'website/pages.md', 'pl': 'website/pl/pages.md', 'zh-CN': 'website/zh-CN/pages.md'},
-    'commonmark-license.html': {'en': 'third_party/commonmark-LICENSE.txt', 'pl': 'website/pl/commonmark-license.md', 'zh-CN': 'website/zh-CN/commonmark-license.md'},
+    'developers.html': {'en': 'website/developers.md', 'pl': 'website/pl/developers.md', 'zh-CN': 'website/zh-CN/developers.md', 'ja': 'website/ja/developers.md'},
+    'index.html': {'en': 'website/index.md', 'pl': 'website/pl/index.md', 'zh-CN': 'website/zh-CN/index.md', 'ja': 'website/ja/index.md'},
+    'documentation.html': {'en': 'docs/user-guide.md', 'pl': 'website/pl/documentation.md', 'zh-CN': 'website/zh-CN/documentation.md', 'ja': 'website/ja/documentation.md'},
+    'about.html': {'en': 'about/README.md', 'pl': 'about/README.pl.md', 'zh-CN': 'about/README.zh-Hans.md', 'ja': 'about/README.ja.md'},
+    'privacy.html': {'en': 'PRIVACY_POLICY.md', 'pl': 'website/pl/privacy.md', 'zh-CN': 'website/zh-CN/privacy.md', 'ja': 'website/ja/privacy.md'},
+    'license.html': {'en': 'LICENSE.md', 'pl': 'website/pl/license.md', 'zh-CN': 'website/zh-CN/license.md', 'ja': 'website/ja/license.md'},
+    'publication.html': {'en': 'publication/README.txt', 'pl': 'website/pl/publication.txt', 'zh-CN': 'website/zh-CN/publication.txt', 'ja': 'website/ja/publication.txt'},
+    'github-actions.html': {'en': 'publication/github-actions.txt', 'pl': 'website/pl/github-actions.txt', 'zh-CN': 'website/zh-CN/github-actions.txt', 'ja': 'website/ja/github-actions.txt'},
+    'pages.html': {'en': 'website/pages.md', 'pl': 'website/pl/pages.md', 'zh-CN': 'website/zh-CN/pages.md', 'ja': 'website/ja/pages.md'},
+    'commonmark-license.html': {'en': 'third_party/commonmark-LICENSE.txt', 'pl': 'website/pl/commonmark-license.md', 'zh-CN': 'website/zh-CN/commonmark-license.md', 'ja': 'website/ja/commonmark-license.md'},
 }
 SOURCE_PAGES = {source: page for page, translations in PAGES.items() for source in translations.values()}
 # Preserve existing README links to the detailed English guide and its anchors.
@@ -181,12 +199,12 @@ def write_page(language, page, output):
         body = f'<h1>{escape(title)}</h1><pre>{escape(content)}</pre>'
     else:
         body = markdown.markdown(content, extensions=[
-            'fenced_code', 'tables', 'toc', SiteLinks(source, output, language),
+            'fenced_code', 'tables', 'toc', *(['attr_list'] if language == 'ja' else []), SiteLinks(source, output, language),
         ])
     languages = ''
     alternates = ''
-    flags = {'en': '🇬🇧', 'pl': '🇵🇱', 'zh-CN': '🇨🇳'}
-    for code in ('en', 'pl', 'zh-CN'):
+    flags = {'en': '🇬🇧', 'pl': '🇵🇱', 'zh-CN': '🇨🇳', 'ja': '🇯🇵'}
+    for code in LANGUAGES:
         target = relative(f'{code}/{page}', output)
         html_language = LANGUAGES[code]['html']
         current = ' aria-current="true"' if code == language else ''
@@ -233,7 +251,7 @@ def write_page(language, page, output):
 <main id="content">{body}</main>
 <section class="awesome-promo" aria-labelledby="awesome-title"><img src="{relative('assets/icons/awesome-fm1.svg', output)}" alt="" width="160" height="160"><div><h2 id="awesome-title">Awesome FM-1</h2><p>{ui['awesome_text']}</p><a class="awesome-cta" href="https://ekim-pl.github.io/awesome-fm1/">{ui['awesome_cta']} <span aria-hidden="true">→</span></a></div></section>
 <footer><span class="footer-brand"><img src="{relative('assets/icon.svg', output)}" alt="" width="28" height="28">FM-1 Flasher</span><p>{ui['independent']}</p>
-<nav class="footer-links" aria-label="Social links"><a class="personal-site" href="https://ekim-pl.github.io/" aria-label="Ekim"><img class="ekim-logo" src="{relative('assets/icons/ekim.webp', output)}" alt="" width="70" height="28"></a> <a href="https://github.com/ekim-pl" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1-4-2-6-2m12 4v-3c0-1 .1-1.5-.5-2 3-.3 6-1.5 6-6a4.5 4.5 0 0 0-1.2-3.1A4 4 0 0 0 19.2 3S18 2.6 15 4.5a14 14 0 0 0-6 0C6 2.6 4.8 3 4.8 3a4 4 0 0 0-.1 3.9A4.5 4.5 0 0 0 3.5 10c0 4.5 3 5.7 6 6-.5.5-.6 1-.5 2v3"/></svg></a> <a href="https://www.youtube.com/@ekim-pl" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3Z"/></svg></a> <a href="https://www.instagram.com/ekimpl/" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg></a> <a href="https://www.tiktok.com/@ekim_pl" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h3a5 5 0 0 0 5 5v3a8 8 0 0 1-5-1.7V16a6 6 0 1 1-6-6v3a3 3 0 1 0 3 3Z"/></svg></a> <a href="https://discord.com/users/1422549758785880215" aria-label="Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5a19 19 0 0 1 10 0l1-2m-11 2L6 3M7 5C4 6 2 11 2 17l5 3 2-3m8-12c3 1 5 6 5 12l-5 3-2-3M6 16a15 15 0 0 0 12 0"/><circle cx="8" cy="12" r="1"/><circle cx="16" cy="12" r="1"/></svg></a></nav></footer></body></html>
+<nav class="footer-links" aria-label="{ui.get('social', 'Social links')}"><a class="personal-site" href="https://ekim-pl.github.io/" aria-label="Ekim"><img class="ekim-logo" src="{relative('assets/icons/ekim.webp', output)}" alt="" width="70" height="28"></a> <a href="https://github.com/ekim-pl" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1-4-2-6-2m12 4v-3c0-1 .1-1.5-.5-2 3-.3 6-1.5 6-6a4.5 4.5 0 0 0-1.2-3.1A4 4 0 0 0 19.2 3S18 2.6 15 4.5a14 14 0 0 0-6 0C6 2.6 4.8 3 4.8 3a4 4 0 0 0-.1 3.9A4.5 4.5 0 0 0 3.5 10c0 4.5 3 5.7 6 6-.5.5-.6 1-.5 2v3"/></svg></a> <a href="https://www.youtube.com/@ekim-pl" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3Z"/></svg></a> <a href="https://www.instagram.com/ekimpl/" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg></a> <a href="https://www.tiktok.com/@ekim_pl" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h3a5 5 0 0 0 5 5v3a8 8 0 0 1-5-1.7V16a6 6 0 1 1-6-6v3a3 3 0 1 0 3 3Z"/></svg></a> <a href="https://discord.com/users/1422549758785880215" aria-label="Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5a19 19 0 0 1 10 0l1-2m-11 2L6 3M7 5C4 6 2 11 2 17l5 3 2-3m8-12c3 1 5 6 5 12l-5 3-2-3M6 16a15 15 0 0 0 12 0"/><circle cx="8" cy="12" r="1"/><circle cx="16" cy="12" r="1"/></svg></a></nav></footer></body></html>
 '''
     destination = OUT / output
     destination.parent.mkdir(parents=True, exist_ok=True)

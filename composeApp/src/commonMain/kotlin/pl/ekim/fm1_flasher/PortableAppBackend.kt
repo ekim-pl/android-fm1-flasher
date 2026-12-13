@@ -16,7 +16,7 @@ interface AppHost {
 /** Native hosts provide I/O; catalog, library policy and application orchestration remain common. */
 class PortableAppBackend(private val midi: ProbeBackend, private val monitor: PassiveMidiBackend,
     private val storage: AppStorage, private val http: HttpClient, private val host: AppHost, analyticsSink: AnalyticsSink = NoAnalytics) : AppBackend {
-    override val state = MutableStateFlow(AppSnapshot(sourceManagementAvailable = false, language = host.systemLanguage.substringBefore('-').let { if (it in listOf("pl", "zh")) it else "en" }))
+    override val state = MutableStateFlow(AppSnapshot(sourceManagementAvailable = false, language = host.systemLanguage.substringBefore('-').let { if (it in listOf("pl", "zh", "ja")) it else "en" }))
     private val sourceColors = SourceColors(storage)
     private val analytics = AnalyticsController(analyticsSink, storage)
     override fun screen(screen: AnalyticsScreen) = analytics.screen(screen)
@@ -99,7 +99,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
     private fun readConfiguration() {
         val config = storage.read("interface.json", 128000)?.decodeToString()?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() } ?: return
         fun value(name: String, default: String = "") = (config[name] as? JsonPrimitive)?.contentOrNull ?: default
-        state.update { it.copy(language = value("language", it.language).takeIf { l -> l in listOf("pl", "en", "zh") } ?: it.language,
+        state.update { it.copy(language = value("language", it.language).takeIf { l -> l in listOf("pl", "en", "zh", "ja") } ?: it.language,
             appearance = value("appearance", "SYSTEM").takeIf { a -> a in listOf("SYSTEM", "LIGHT", "DARK") } ?: "SYSTEM",
             experimental = value("experimental") == "true", browse = BrowseFilters(value("query"),
                 runCatching { FirmwareCategory.valueOf(value("category", "ALL")) }.getOrDefault(FirmwareCategory.ALL),
@@ -148,7 +148,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
             AppActionKind.APP_UPDATE_CHECK, AppActionKind.APP_UPDATE_OPEN, AppActionKind.APP_UPDATE_ADD_REPO -> Unit
             AppActionKind.LOGGER_REFRESH -> runCatching { refreshLogger() }.onFailure { report(it.appMessage("connect_error")) }
             AppActionKind.LANGUAGE, AppActionKind.APPEARANCE -> {
-                if (action.kind == AppActionKind.LANGUAGE && action.id in listOf("pl", "en", "zh")) state.update { it.copy(language = action.id) }
+                if (action.kind == AppActionKind.LANGUAGE && action.id in listOf("pl", "en", "zh", "ja")) state.update { it.copy(language = action.id) }
                 if (action.kind == AppActionKind.APPEARANCE && action.id in listOf("SYSTEM", "LIGHT", "DARK")) { state.update { it.copy(appearance = action.id) }; host.setAppearance(action.id) }
                 scope.launch { runCatching { saveConfiguration() }.onFailure { report(it.appMessage("library_change_error")) } }
             }

@@ -2,7 +2,7 @@
 
 Witryna udostępnia instrukcję aplikacji na Androida, opis źródeł firmware i zasady projektu.
 
-Witryna, dokumentacja oraz polityka prywatności powstają ze źródeł w tym repozytorium. Każda podstrona jest dostępna po angielsku, polsku i chińsku uproszczonym, wraz z nawigacją, instrukcjami publikacji oraz tłumaczeniami licencji. Odnośniki **Polski**, **English** i **简体中文** przełączają tę samą podstronę na inny język.
+Witryna, dokumentacja oraz polityka prywatności powstają ze źródeł w tym repozytorium. Każda podstrona jest dostępna po angielsku, polsku, chińsku uproszczonym i japońsku, wraz z nawigacją, instrukcjami publikacji oraz tłumaczeniami licencji. Odnośniki **English**, **Polski**, **简体中文** i **日本語** przełączają tę samą podstronę na inny język.
 
 ## Pierwsza publikacja
 
@@ -18,10 +18,11 @@ Jeżeli środowisko `github-pages` ogranicza dozwolone gałęzie, dopuść domy�
 - `en/`: angielska witryna, dostępna również pod głównym adresem dla zachowania istniejących odnośników.
 - `pl/`: pełna polska witryna.
 - `zh-CN/`: pełna witryna po chińsku uproszczonym.
+- `ja/`: pełna witryna po japońsku.
 
 Każdy język obejmuje stronę główną, instrukcję techniczną, opis aplikacji, politykę prywatności, licencję, materiały publikacyjne, instrukcję Google Play oraz poradnik wdrażania witryny. Przełącznik języka zachowuje aktualnie czytaną podstronę. Nawigacja, etykiety dostępności, tytuły, opisy i stopki są w wybranym języku.
 
-Dotychczasowe adresy, np. `documentation.html`, `about/pl.html` i `privacy/en/`, nadal działają. Publiczne adresy polityki `privacy/pl/`, `privacy/en/` i `privacy/zh-CN/` można w dalszym ciągu podawać w Play Console.
+Dotychczasowe adresy, np. `documentation.html`, `about/pl.html` i `privacy/en/`, nadal działają. Publiczne adresy polityki `privacy/pl/`, `privacy/en/`, `privacy/zh-CN/` i `privacy/ja/` można w dalszym ciągu podawać w Play Console.
 
 ## Budowanie lokalne
 
@@ -42,13 +43,13 @@ W CI adres źródeł jest pobierany z `GITHUB_SERVER_URL`, `GITHUB_REPOSITORY` i
 
 - `docs/user-guide.md`, `website/index.md` i `website/pages.md`: angielska szczegółowa instrukcja, strona główna i poradnik wdrażania. Dotychczasowe odnośniki witryny do `README.md` nadal prowadzą do szczegółowej instrukcji.
 - `publication/README.txt` i `publication/github-actions.txt`: angielskie instrukcje publikacji i Google Play.
-- `website/pl/` i `website/zh-CN/`: pełne tłumaczenia witryny, w tym licencji i polityki prywatności.
+- `website/pl/`, `website/zh-CN/` i `website/ja/`: pełne tłumaczenia witryny, w tym licencji i polityki prywatności.
 - `about/README*.md`: tłumaczenia opisu na stronie; `about/app*.md` jest dołączane do aplikacji.
 - `PRIVACY_POLICY.md`: angielska polityka prywatności. Tłumaczenia witryny muszą być zgodne ze statycznymi kopiami w `publication/privacy/` i zasobami aplikacji.
 - `LICENSE.md`: oryginalna angielska licencja. Tłumaczenia witryny ułatwiają zrozumienie; rozstrzygający pozostaje oryginał.
 - `website/style.css`: wspólny wygląd.
 
-Zmieniając wspólną treść, aktualizuj wszystkie trzy wersje. Brak tłumaczenia podstrony przerywa budowanie zamiast pokazywać po cichu angielski tekst. Kontrola odnośników sprawdza język stron, cele przełączników języka, pliki i kotwice.
+Zmieniając wspólną treść, aktualizuj wszystkie cztery wersje. Brak tłumaczenia podstrony przerywa budowanie zamiast pokazywać po cichu angielski tekst. Kontrola odnośników sprawdza język stron, cele przełączników języka, pliki i kotwice.
 
 Dokumentacja repozytorium jest po angielsku. Opisy aplikacji, jej zasoby i materiały sklepowe celowo zachowują wszystkie obsługiwane języki.
 

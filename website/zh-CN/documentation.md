@@ -4,13 +4,13 @@ FM-1 Flasher 提供本地固件库和顺序安装任务。通过 **设备 → MI
 
 面向 **M-VAVE FM-1** 的独立固件管理器，适用于 Android。Android 可通过 OTG 集线器管理多台乐器，并且**每次只写入一台乐器**。
 
-[English](../../README.md) · [Polski](../pl/documentation.md) · [实现说明](../../MIGRATION.md) · [隐私](privacy.md)
+[English](../../README.md) · [Polski](../pl/documentation.md) · [日本語](../ja/documentation.md) · [实现说明](../../MIGRATION.md) · [隐私](privacy.md)
 
 ## 平台支持
 
 需要 Android 14+、USB Host/OTG 和 MIDI。
 
-Android 应用 ID 是 `pl.ekim.fm1_flasher`。界面支持英语、波兰语和简体中文，以及浅色、深色和跟随系统主题。
+Android 应用 ID 是 `pl.ekim.fm1_flasher`。界面支持英语、波兰语、简体中文和日语，以及浅色、深色和跟随系统主题。
 
 ## 乐器颜色
 

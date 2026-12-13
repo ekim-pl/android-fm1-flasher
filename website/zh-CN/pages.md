@@ -2,7 +2,7 @@
 
 本网站提供 Android 应用使用指南、固件来源说明及项目政策。
 
-网站、文档和隐私政策从本仓库的源文件构建。每个页面均提供英语、波兰语和简体中文版本，包括导航、发布指南和许可证译文。**Polski**、**English** 和 **简体中文** 链接会切换到同一页面的其他语言版本。
+网站、文档和隐私政策从本仓库的源文件构建。每个页面均提供英语、波兰语、简体中文和日语版本，包括导航、发布指南和许可证译文。**English**、**Polski**、**简体中文** 和 **日本語** 链接会切换到同一页面的其他语言版本。
 
 ## 首次部署
 
@@ -18,10 +18,11 @@
 - `en/`：英语网站；为保留既有链接，网站根地址也提供英语版本。
 - `pl/`：完整的波兰语网站。
 - `zh-CN/`：完整的简体中文网站。
+- `ja/`：完整的日语网站。
 
 每种语言均包含首页、技术指南、应用简介、隐私政策、许可证、发布材料、Google Play 设置指南及网站部署指南。语言切换保留正在阅读的页面。导航、无障碍标签、标题、描述和页脚均使用所选语言。
 
-现有链接（例如 `documentation.html`、`about/pl.html` 和 `privacy/en/`）继续有效。公开政策地址 `privacy/pl/`、`privacy/en/` 和 `privacy/zh-CN/` 仍可用于 Play Console。
+现有链接（例如 `documentation.html`、`about/pl.html` 和 `privacy/en/`）继续有效。公开政策地址 `privacy/pl/`、`privacy/en/`、`privacy/zh-CN/` 和 `privacy/ja/` 仍可用于 Play Console。
 
 ## 本地构建
 
@@ -42,13 +43,13 @@ CI 从 `GITHUB_SERVER_URL`、`GITHUB_REPOSITORY` 和 `GITHUB_REF_NAME` 读取源
 
 - `docs/user-guide.md`、`website/index.md` 和 `website/pages.md`：英语详细指南、首页和部署指南。网站中现有的 `README.md` 链接仍指向详细指南。
 - `publication/README.txt` 和 `publication/github-actions.txt`：英语发布与 Google Play 指南。
-- `website/pl/` 和 `website/zh-CN/`：完整网站译本，包括许可证和隐私政策。
+- `website/pl/`、`website/zh-CN/` 和 `website/ja/`：完整网站译本，包括许可证和隐私政策。
 - `about/README*.md`：网站简介译本；`about/app*.md` 打包进应用。
 - `PRIVACY_POLICY.md`：英语隐私政策。网站译本须与 `publication/privacy/` 中的静态副本和应用资源保持一致。
 - `LICENSE.md`：原始英语许可证。网站译文便于理解，以原文为准。
 - `website/style.css`：共用样式。
 
-更改共用内容时，请更新全部三种语言。缺少页面译本会导致构建失败，不会静默回退到英语。链接检查器会验证页面语言、语言切换目标、文件及锚点。
+更改共用内容时，请更新全部四种语言。缺少页面译本会导致构建失败，不会静默回退到英语。链接检查器会验证页面语言、语言切换目标、文件及锚点。
 
 仓库文档使用英语。应用简介、应用资源和商店资料有意保留全部受支持语言。
 

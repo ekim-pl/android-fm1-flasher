@@ -8,7 +8,7 @@ import java.util.ArrayDeque
 
 class PortableAppBackendTest {
     private class Storage : AppStorage {
-        val files = mutableMapOf<String, ByteArray>()
+        val files = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
         override fun read(path: String, limit: Int) = files[path]?.also { check(it.size <= limit) }?.copyOf()
         override fun write(path: String, bytes: ByteArray) { files[path] = bytes.copyOf() }
         override fun remove(path: String) { files.remove(path) }
@@ -42,8 +42,7 @@ class PortableAppBackendTest {
         override fun startMonitor(ids: List<Int>) { monitorRunning = ids.isNotEmpty() }
         override fun stopMonitor() { monitorRunning = false }
     }
-    private class Host : AppHost {
-        override val systemLanguage = "pl-PL"
+    private class Host(override val systemLanguage: String = "pl-PL") : AppHost {
         var flashActive = false
         override fun setAppearance(theme: String) = Unit
         override fun setFlashing(active: Boolean) { flashActive = active }
@@ -51,6 +50,34 @@ class PortableAppBackendTest {
         override fun openLink(url: String) = Unit
         override fun exportText(name: String, text: String) = Unit
     }
+    @Test fun japaneseHostAndSavedLanguageSelection() = runBlocking {
+        val storage = Storage()
+        val http = object : HttpClient {
+            override fun get(url: String, limit: Int, artworkOnly: Boolean): ByteArray = error("No network")
+        }
+        FirmwareRepository(storage, http, ::epochMillis).saveSettings(LibrarySettings(offline = true))
+        suspend fun start(tag: String, expected: String): PortableAppBackend {
+            val midi = Midi()
+            val backend = PortableAppBackend(midi, midi, storage, http, Host(tag))
+            val ready = withTimeout(5000) { backend.state.first { it.initialized && !it.busy } }
+            assertEquals(expected, ready.language)
+            return backend
+        }
+        suspend fun choose(backend: PortableAppBackend, language: String) {
+            backend.perform(AppAction(AppActionKind.LANGUAGE, language))
+            assertEquals(language, backend.state.value.language)
+            withTimeout(5000) {
+                while (storage.read("interface.json", 128000)?.decodeToString()
+                        ?.contains("\"language\":\"$language\"") != true) delay(10)
+            }
+        }
+        start("ja-JP", "ja")
+        choose(start("en-US", "en"), "ja")
+        choose(start("en-US", "ja"), "pl")
+        start("ja-JP", "pl")
+        Unit
+    }
+
     @Test fun historyActionsReportUnsupportedWithoutChangingPortableState() = runBlocking {
         val storage = Storage(); val midi = Midi()
         val http = object : HttpClient { override fun get(url: String, limit: Int, artworkOnly: Boolean): ByteArray = error("No network") }

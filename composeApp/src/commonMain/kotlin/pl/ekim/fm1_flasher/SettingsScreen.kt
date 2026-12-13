@@ -48,7 +48,7 @@ import kotlin.time.Duration.Companion.milliseconds
     val pinned = state.jobs.any { it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }
     SettingsPage(t("settings"), t("back"), back, scroll, state.busy, resolveCoreText(state.status, language)) {
         SettingsCard(t("settings_interface")) {
-            val languages = listOf("pl" to "Polski", "en" to "English", "zh" to "简体中文")
+            val languages = listOf("pl" to "Polski", "en" to "English", "zh" to "简体中文", "ja" to "日本語")
             val themes = listOf("SYSTEM" to t("system_default"), "LIGHT" to t("theme_light"), "DARK" to t("theme_dark"))
             val currentLanguage = languages.firstOrNull { it.first == language } ?: languages[1]
             val currentTheme = themes.firstOrNull { it.first == state.appearance } ?: themes.first()

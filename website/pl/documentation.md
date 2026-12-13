@@ -4,13 +4,13 @@ FM-1 Flasher oferuje lokalną bibliotekę firmware i sekwencyjną kolejkę insta
 
 Niezależny menedżer firmware dla **M-VAVE FM-1** na Androida. Android obsługuje wiele instrumentów przez hub OTG, zapisując firmware **kolejno, na jednym instrumencie naraz**.
 
-[English](../../README.md) · [简体中文](../zh-CN/documentation.md) · [Architektura](../../MIGRATION.md) · [Prywatność](privacy.md)
+[English](../../README.md) · [简体中文](../zh-CN/documentation.md) · [日本語](../ja/documentation.md) · [Architektura](../../MIGRATION.md) · [Prywatność](privacy.md)
 
 ## Obsługiwane platformy
 
 Wymagany jest Android 14+, USB Host/OTG i MIDI.
 
-Identyfikator Androida to `pl.ekim.fm1_flasher`. Interfejs obsługuje polski, angielski i chiński uproszczony oraz motyw jasny, ciemny i systemowy.
+Identyfikator Androida to `pl.ekim.fm1_flasher`. Interfejs obsługuje polski, angielski, chiński uproszczony i japoński oraz motyw jasny, ciemny i systemowy.
 
 ## Kolory instrumentów
 
