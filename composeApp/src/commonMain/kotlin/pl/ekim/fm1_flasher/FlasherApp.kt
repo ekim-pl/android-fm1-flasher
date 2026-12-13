@@ -35,6 +35,16 @@ fun FlasherApp(backend: AppBackend) {
                 !latest.usbRecovery || latest.target?.id != action.id || latest.identity?.isSmkOpen != true)) return
         backend.perform(action)
     }
+    var panelKey by rememberSaveable { mutableStateOf<String?>(null) }
+    fun keyFor(device: FleetDevice) = "${device.id}|${device.endpoint}"
+    val host = backend.panel?.takeIf { state.experimental }
+    val target = state.fleet.singleOrNull { it.endpoint != null && it.identity?.isLoader != true && keyFor(it) == panelKey }
+    LaunchedEffect(host, target, panelKey, state.busy) {
+        if (!state.busy && panelKey != null && (host == null || target == null)) {
+            host?.disconnect()
+            panelKey = null
+        }
+    }
     var bankPort by rememberSaveable { mutableStateOf<String?>(null) }
     var tabName by rememberSaveable { mutableStateOf(LibraryTab.CATALOG.name) }
     val midiTools = tabName == MIDI_TOOLS_ROUTE
@@ -114,6 +124,7 @@ fun FlasherApp(backend: AppBackend) {
             BoxWithConstraints(Modifier.ekimBackdrop(LocalEkim.current.dark).safeDrawingPadding()) {
                 val wide = maxWidth >= 600.dp
                 when {
+                    host != null && target != null -> TouchPanelScreen(host, target, language) { panelKey = null }
                     detailId != null -> {
                         val key = requireNotNull(detailId)
                         val row = results.rows.firstOrNull { it.groupKey == detailGroup && it.offers.any { offer -> offer.key == key } }
@@ -207,7 +218,8 @@ fun FlasherApp(backend: AppBackend) {
                                             screenState.SaveableStateProvider("fleet") {
                                                 FleetScreen(state, language, requestedKey, backend::perform, { review = it },
                                                     { tabName = LibraryTab.CATALOG.name }, { tabName = LibraryTab.TASKS.name },
-                                                    { tabName = LibraryTab.FLASHER.name }, { tabName = MIDI_TOOLS_ROUTE })
+                                                    { tabName = LibraryTab.FLASHER.name }, { tabName = MIDI_TOOLS_ROUTE },
+                                                    openPanel = if (host == null) null else { device -> panelKey = keyFor(device) })
                                             }
                                         }
                                         LibraryTab.TASKS -> TaskScreen(state, language, backend, { tabName = LibraryTab.DEVICES.name })

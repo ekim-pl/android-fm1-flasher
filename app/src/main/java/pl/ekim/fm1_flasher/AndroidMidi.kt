@@ -24,11 +24,11 @@ class AndroidMidi(private val manager: MidiManager?, private val main: Handler) 
     @Synchronized fun added(id: Int) { retired.remove(id) }
     @Synchronized fun removed(id: Int) { generations.remove(id); retired.add(id) }
     @Synchronized fun removedPath(path: String) { paths.filterValues { it == path }.keys.toList().forEach { removed(it) } }
-    @Synchronized fun devices(): List<UsbMidi> {
+    @Synchronized internal fun interfaces(): List<UsbMidi> {
         val manager = manager ?: return emptyList()
         val infos = manager.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM)
-        val attached = infos.filter {
-            it.id !in retired && it.type == MidiDeviceInfo.TYPE_USB && it.inputPortCount > 0 && it.outputPortCount > 0
+        return infos.filter {
+            it.id !in retired && it.type == MidiDeviceInfo.TYPE_USB
         }.mapNotNull { info ->
             info.properties.getParcelable(MidiDeviceInfo.PROPERTY_USB_DEVICE, UsbDevice::class.java)?.let { usb ->
                 val path = usb.deviceName
@@ -37,6 +37,10 @@ class AndroidMidi(private val manager: MidiManager?, private val main: Handler) 
                 UsbMidi(info, usb, generations.getOrPut(info.id) { ++sequence })
             }
         }
+    }
+
+    @Synchronized fun devices(): List<UsbMidi> {
+        val attached = interfaces().filter { it.info.inputPortCount > 0 && it.info.outputPortCount > 0 }
         return attached.groupBy { it.usb.deviceName }.values.flatMap { group ->
             val private = group.filter { privatePair(it.info) != null }
             private.takeIf { it.size == 1 } ?: group

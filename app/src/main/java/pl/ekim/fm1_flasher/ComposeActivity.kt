@@ -55,9 +55,42 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     }
     private val coverLock = java.util.concurrent.locks.ReentrantLock()
     private var service: FlasherService? = null
+    override var panel: PanelBackend? = null
+        private set
+
+    private inner class AndroidPanel(private val active: FlasherService) : PanelBackend {
+        private val session = active.panel
+        override val panelState = session.state
+        override val frames = session.frames
+        override val profiles by lazy { PanelProfileStore(applicationContext) }
+        override fun routes(endpoint: Endpoint) = active.panelRoutes(endpoint)
+        override fun connect(device: FleetDevice, route: PanelRoute, mode: PanelMode, profile: PanelMidiProfile?) {
+            if (!visible || active !== service) return
+            active.requestPanel(device, route, mode, profile) { usb, token ->
+                val denied = { session.permission(token, false) }
+                try {
+                    withPermission(usb, denied) {
+                        session.permission(token, visible && service === active && route in active.panelRoutes(route.endpoint))
+                    }
+                } catch (failure: Exception) {
+                    active.recordFailure(failure)
+                    denied()
+                }
+                refreshLogger()
+            }
+        }
+        override fun disconnect() = session.stop()
+        override fun press(pointer: Long, control: ControlId) = session.input { press(pointer, control) }
+        override fun release(pointer: Long) = session.input { release(pointer) }
+        override fun releaseAll() = session.releaseAll()
+        override fun send(action: PanelAction) = session.input(action)
+        override fun learn(enabled: Boolean, control: ControlId?) = session.input { learn(enabled, control) }
+        override fun applyProfile(profile: PanelMidiProfile?) = session.input { applyProfile(profile) }
+    }
+
     private var bound = false
     private var visible = false
-    private data class UsbRequest(val device: UsbDevice, val epoch: Long, val token: String, val action: () -> Unit)
+    private data class UsbRequest(val device: UsbDevice, val epoch: Long, val token: String, val action: () -> Unit, val denied: (() -> Unit)?)
     private var pendingUsb: UsbRequest? = null
     private val usbRequests = java.util.ArrayDeque<UsbRequest>()
     private var automaticPermission: Endpoint? = null
@@ -122,11 +155,19 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     }
     private val binding = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
+            service?.unobserve(observer)
             service = (binder as FlasherService.LocalBinder).service
+            panel = AndroidPanel(checkNotNull(service))
             service?.observe(observer)
             if (visible) service?.onAppOpened()
         }
-        override fun onServiceDisconnected(name: ComponentName) { service = null; state.value = state.value.copy(busy = true, status = msg(R.string.service_stopped)) }
+        override fun onServiceDisconnected(name: ComponentName) {
+            panel?.disconnect()
+            panel = null
+            service?.unobserve(observer)
+            service = null
+            state.value = state.value.copy(busy = true, status = msg(R.string.service_stopped))
+        }
     }
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -141,7 +182,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
                 runCatching(pending.action).onFailure { service?.recordFailure(it); showFailure(it.appMessage(R.string.usb_permission_denied)) }
             } else {
                 service?.recordEvent("USB_PERMISSION_DENIED_OR_STALE", pending.device.deviceName, "WARN")
-                showFailure(msg(R.string.usb_permission_denied))
+                pending.denied?.invoke() ?: showFailure(msg(R.string.usb_permission_denied))
             }
             dispatchUsbRequest()
         }
@@ -223,6 +264,8 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         visible = false
         updateHandler.removeCallbacks(scheduledUpdateCheck)
         if (!isChangingConfigurations) service?.onAppClosed()
+        else if (panel?.panelState?.value?.phase == PanelPhase.PERMISSION) panel?.disconnect()
+        else panel?.releaseAll()
         super.onStop()
     }
     override fun onDestroy() {
@@ -474,14 +517,28 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             monitorStatus = snapshot?.let { AppText.Joined(listOf(msg(R.string.logger_status, it.total, it.evicted, it.lostBytes), msg(if (monitor.running) R.string.logger_running else R.string.logger_stopped)), "\n") }
                 ?: msg(if (monitor.running) R.string.logger_running else R.string.logger_stopped))
     }
-    private fun withPermission(device: UsbDevice, action: () -> Unit) {
+    private fun withPermission(device: UsbDevice, denied: (() -> Unit)? = null, action: () -> Unit) {
         val active = service ?: return
         val usb = getSystemService(UsbManager::class.java)
-        val request = UsbRequest(device, active.usbEpoch(device.deviceName), java.util.UUID.randomUUID().toString(), action)
-        if (usb.deviceList[device.deviceName] != device) { showFailure(msg(R.string.usb_port_gone)); return }
+        val request = UsbRequest(device, active.usbEpoch(device.deviceName), java.util.UUID.randomUUID().toString(), action, denied)
+        if (usb.deviceList[device.deviceName] != device) { denied?.invoke() ?: showFailure(msg(R.string.usb_port_gone)); return }
         if (usb.hasPermission(device)) { action(); return }
-        if (pendingUsb?.let { it.device == device && it.epoch == request.epoch } == true ||
-            usbRequests.any { it.device == device && it.epoch == request.epoch }) return
+        // A bank/diagnostic request can take over the same Android grant. Keep the token
+        // bound to this attachment, but invalidate the waiting panel's session first.
+        val pending = pendingUsb
+        if (pending != null && pending.device == device && pending.epoch == request.epoch) {
+            if (pending.denied != null && denied == null) {
+                active.panel.stop()
+                pendingUsb = request.copy(token = pending.token)
+            } else denied?.invoke()
+            return
+        }
+        val queued = usbRequests.firstOrNull { it.device == device && it.epoch == request.epoch }
+        if (queued != null) {
+            if (queued.denied == null || denied != null) { denied?.invoke(); return }
+            active.panel.stop()
+            usbRequests.remove(queued)
+        }
         usbRequests.add(request)
         dispatchUsbRequest()
     }
@@ -490,7 +547,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         val usb = getSystemService(UsbManager::class.java)
         while (usbRequests.isNotEmpty()) {
             val request = usbRequests.removeFirst()
-            if (usb.deviceList[request.device.deviceName] != request.device || service?.usbEpoch(request.device.deviceName) != request.epoch) continue
+            if (usb.deviceList[request.device.deviceName] != request.device || service?.usbEpoch(request.device.deviceName) != request.epoch) { request.denied?.invoke(); continue }
             if (usb.hasPermission(request.device)) { request.action(); continue }
             pendingUsb = request
             service?.recordEvent("USB_PERMISSION_REQUESTED", request.device.deviceName)
@@ -505,7 +562,9 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             prefs.edit().putBoolean("notificationAsked", true).apply()
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 5)
         }
-        startForegroundService(intent)
+        // Start Android's foreground deadline only after the panel has released the ports.
+        val owner = service ?: return
+        owner.stopPanelThen { if (service === owner && visible) startForegroundService(intent) }
     }
     private fun startTools(action: AppAction) {
         val active = service ?: return

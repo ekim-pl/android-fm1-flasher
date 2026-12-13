@@ -6,7 +6,7 @@ Android supports MIDI installation tasks, a local library and experimental USB R
 
 [Project README](../README.md) · [Privacy](../PRIVACY_POLICY.md)
 
-**Contents:** [Getting started](#getting-started) · [Local files and offline use](#local-files-and-offline-use) · [Firmware sources](#library-and-sources) · [Several instruments](#multiple-instruments-on-a-hub) · [SMK-37 setup and recovery](#experimental-smk-37-pro-and-elite) · [Full-flash backups](#full-flash-backups) · [Experimental tools](#settings-and-experimental-tools) · [Build and tests](#building-and-testing)
+**Contents:** [Getting started](#getting-started) · [Local files and offline use](#local-files-and-offline-use) · [Firmware sources](#library-and-sources) · [Several instruments](#multiple-instruments-on-a-hub) · [USB touch panel](#usb-touch-panel) · [SMK-37 setup and recovery](#experimental-smk-37-pro-and-elite) · [Full-flash backups](#full-flash-backups) · [Experimental tools](#settings-and-experimental-tools) · [Build and tests](#building-and-testing)
 
 ## Platform support
 
@@ -116,6 +116,31 @@ Automatic multi-device pairing remains disabled pending physical tests. The olde
 A lost neighbor, hub reset, changed attachment generation, contradictory serial or ambiguous port arrangement stops further writing. Android selects a unique SMK Private pair for update traffic and rejects ambiguous MIDI endpoints. A confirmed result includes the checks for the selected firmware transition.
 
 Saved names and model labels survive restart. A process restart or an untrusted disconnect invalidates the live binding. Pair only devices with matching models. Read and physically identify the instrument again, remove affected pending jobs, then use **Saved instruments → Assign this saved name**. Pairing resets the old memory-type selection; choose it again before rebuilding the plan.
+
+## USB touch panel
+
+Android 14+ · Experimental. Enable experimental features in Settings. Open **Devices → Touch panel** on the connected instrument card. If the model is unknown, select the physical model. Check the USB path before selecting the two MIDI directions. **To instrument** sends from the phone and **From instrument** receives the screen and MIDI. On a hub, names alone may be ambiguous. A flasher port named Private may not carry the display. Select **Connect** and allow USB access.
+
+| Instrument and firmware | Selection | Evidence |
+| --- | --- | --- |
+| FM‑1 Big Screen v1 with Remote Panel | FM‑1 Remote Panel for buttons, keys, encoders and MASTER | Synthetic test |
+| FM‑1 screen-only v1 or FOMA v2 | Auto, Big Screen v1 or Big Screen v2 | Synthetic test, no panel input in these modes |
+| FM‑1 fm1-base, SMK‑37 Pro or Elite FRASIL 3.4.1 and 3.5 | fm1-base / FRASIL with mirror enabled | Source and replay tests. SMK supports a subset of controls |
+| FM‑1 V016, SMK‑37 Pro or Elite V016 or OPEN V01 | MIDI only with your own confirmed bindings | Device response untested. No built-in remote mapping |
+
+No combination has been verified on physical instruments in this release. See [protocol sources and vectors](big-screen/protocol.md) and [verification report in Polish](big-screen-verification.md). A firmware version alone never enables remote buttons. Only confirm a remote profile that matches the installed firmware. Actions such as SAVE may change instrument data.
+
+**Display only** means the LCD is available. Enlarge it, pinch to zoom, drag and use Fit to return. The image does not send controls. With remote input enabled, hold GLO while dragging SELECT vertically or use −/+ for a single step. **Release** ends active contacts. Disconnect before switching instruments. After unplugging, select the new attachment and both ports again. A cable removal can prevent a final Note Off from reaching the instrument.
+
+For **MIDI only**, select **MIDI profiles**, enter a profile name and firmware variant, then choose a control. Set the channel and message manually or select **MIDI Learn**, play a note or move a controller, and apply the proposal. Set velocity or range as appropriate. Relative CC uses two’s complement. Readback is optional and does not send messages back. **Save and use** activates the mapping locally. Choose a saved profile explicitly after reconnecting. If the display times out, check both ports, retry with the known protocol or switch to MIDI only. No account, update or network connection is required for the panel.
+
+### Panel dotykowy USB
+
+1. W ustawieniach włącz funkcje eksperymentalne. W **Urządzeniach** na karcie podłączonego instrumentu wybierz **Panel dotykowy**. Jeśli model nie został odczytany, wskaż go ręcznie. Sprawdź ścieżkę USB i oba kierunki. **Do instrumentu** oznacza wyjście telefonu, **Z instrumentu** odbiera obraz i MIDI. Port Private może służyć wyłącznie flasherowi.
+2. Wybierz protokół, dotknij **Połącz** i zaakceptuj dostęp USB. Auto sprawdza v2 i v1 po trzy sekundy. Dla fm1-base lub FRASIL włącz mirror w instrumencie i wskaż ten profil. Potwierdź zdalne sterowanie tylko dla zgodnego firmware’u. SAVE może zmienić dane instrumentu.
+3. **Tylko obraz** pozwala powiększyć LCD, przesuwać go i dopasować do okna. Obraz nie wysyła gestów. Przy sterowaniu przytrzymaj GLO i przeciągnij SELECT w pionie lub wykonaj krok przyciskiem −/+. Dotyk, stan LED, odczyt MIDI i ostatnia wysyłka są niezależne. „Wysłano” nie potwierdza zmiany w urządzeniu.
+4. W trybie **Tylko MIDI** otwórz profile MIDI. Podaj nazwę i wariant firmware’u, wybierz kontrolkę, kanał i typ wiadomości. W **MIDI Learn** zagraj nutę albo porusz kontrolerem i zastosuj propozycję. Sprawdź zakres lub velocity, opcjonalnie włącz odczyt zwrotny. **Zapisz i użyj** zapisuje profil lokalnie. Dodawaj kolejne przypisania do tego samego profilu. Po ponownym połączeniu jawnie wybierz zapisany profil.
+5. **Zwolnij** kończy gesty telefonu. Wybierz **Rozłącz** przed powrotem do flashera. Po braku odpowiedzi sprawdź oba kierunki, użyj innego protokołu lub wybierz MIDI. Po wypięciu przewodu wybierz urządzenie ponownie. Gdy kabel został wyrwany w czasie gry, telefon nie może dostarczyć Note Off. Sprawdź stan instrumentu przed dalszą grą. Po obrocie podczas pytania o USB ponów połączenie.
 
 ## Instrument colors
 
