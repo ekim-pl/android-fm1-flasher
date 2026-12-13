@@ -100,18 +100,19 @@ import kotlin.time.Duration.Companion.milliseconds
             OutlinedButton(privacy, Modifier.fillMaxWidth()) { Text(t("privacy_title")) }
             state.appBuild?.let { Text(t("about_version", it.version), style = MaterialTheme.typography.bodySmall) }
             state.appUpdate?.let { update ->
-                Text(t(update.channel.labelKey), style = MaterialTheme.typography.bodySmall)
-                if (state.offline) Text(t("app_update_offline"), style = MaterialTheme.typography.bodySmall)
-                else update.status?.let { status ->
-                    Text(t(status.labelKey, update.version.orEmpty()), style = MaterialTheme.typography.bodySmall)
-                }
                 val canCheck = !state.offline && !state.busy && !state.queueRunning && !state.flashing
+                if (update.status == AppUpdateStatus.AVAILABLE && !state.offline) {
+                    AppUpdateNotice(update, language, canCheck) { send(AppAction(AppActionKind.APP_UPDATE_OPEN)) }
+                } else {
+                    Text(t(update.channel.labelKey), style = MaterialTheme.typography.bodySmall)
+                    if (state.offline) Text(t("app_update_offline"), style = MaterialTheme.typography.bodySmall)
+                    else update.status?.let { status ->
+                        Text(t(status.labelKey, update.version.orEmpty()), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
                 OutlinedButton({ send(AppAction(AppActionKind.APP_UPDATE_CHECK)) },
                     Modifier.fillMaxWidth(), enabled = canCheck && update.status != AppUpdateStatus.CHECKING) {
                     Text(t("app_update_check"))
-                }
-                if (update.status == AppUpdateStatus.AVAILABLE) {
-                    PrimaryAction(t(update.channel.openKey), canCheck) { send(AppAction(AppActionKind.APP_UPDATE_OPEN)) }
                 }
                 if (update.channel == AppUpdateChannel.FDROID) {
                     TextButton({ send(AppAction(AppActionKind.APP_UPDATE_ADD_REPO)) }, enabled = canCheck) {

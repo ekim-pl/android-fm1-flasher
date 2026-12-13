@@ -25,4 +25,6 @@
     <string name="ekim_transferred">Transfer complete · awaiting verification</string>
     <string name="ekim_loader_read_only">Bootloader detected. This connection is read-only.</string>
     <string name="ekim_read_only">Unrecognized model. This connection is read-only.</string>
+    <string name="ekim_update">App update available</string>
+    <string name="ekim_nightly">GitHub nightly</string>
 </resources>

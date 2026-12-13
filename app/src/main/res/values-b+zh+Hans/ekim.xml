@@ -25,4 +25,6 @@
     <string name="ekim_transferred">传输已完成 · 尚未确认</string>
     <string name="ekim_loader_read_only">已检测到引导加载程序。此连接仅支持读取。</string>
     <string name="ekim_read_only">无法识别型号。此连接仅支持读取。</string>
+    <string name="ekim_update">应用有新版本</string>
+    <string name="ekim_nightly">GitHub 每日构建</string>
 </resources>

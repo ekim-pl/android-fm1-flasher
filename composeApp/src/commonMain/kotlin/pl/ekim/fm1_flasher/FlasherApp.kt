@@ -138,15 +138,9 @@ fun FlasherApp(backend: AppBackend) {
                             state.appUpdate?.takeIf {
                                 reviewing == null && it.status == AppUpdateStatus.AVAILABLE && !state.busy && !state.queueRunning && !state.flashing && !state.offline
                             }?.let { update ->
-                                Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
-                                    Row(
-                                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(text("app_update_available", update.version.orEmpty()), Modifier.weight(1f),
-                                            style = MaterialTheme.typography.bodySmall)
-                                        TextButton({ send(AppActionKind.APP_UPDATE_OPEN) }) { Text(text(update.channel.openKey)) }
-                                    }
+                                AppUpdateNotice(update, language, enabled = true,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                                    send(AppActionKind.APP_UPDATE_OPEN)
                                 }
                             }
                             if (reviewing == null) {

@@ -25,4 +25,6 @@
     <string name="ekim_transferred">Transmisja zakończona · bez potwierdzenia</string>
     <string name="ekim_loader_read_only">Wykryto bootloader. To połączenie pozwala tylko na odczyt.</string>
     <string name="ekim_read_only">Nie rozpoznano modelu. To połączenie pozwala tylko na odczyt.</string>
+    <string name="ekim_update">Nowa wersja aplikacji</string>
+    <string name="ekim_nightly">GitHub nightly</string>
 </resources>
