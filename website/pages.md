@@ -43,7 +43,7 @@ CI reads source links from `GITHUB_SERVER_URL`, `GITHUB_REPOSITORY` and `GITHUB_
 - `about/README.md` supplies the website About page. The apps bundle `about/app*.md`.
 - Keep `PRIVACY_POLICY.md`, `website/pl/privacy.md` and `website/zh-CN/privacy.md` consistent with the policies in `publication/privacy/` and app resources.
 - `LICENSE.md` contains the authoritative English license.
-- `website/style.css` and `website/translate.js` control the shared styling and language selector.
+- `website/style.css` controls project styling. The HTML shell and translation selector come from the pinned Pages template in `scripts/pages_template/`.
 
 The checker verifies links, anchors, widget placement and privacy language switches. App resources and store listings retain their own translations.
 

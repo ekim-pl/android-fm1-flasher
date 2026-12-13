@@ -12,9 +12,11 @@ import markdown
 from markdown.treeprocessors import Treeprocessor
 from markdown.extensions import Extension
 
+from pages_template.scripts.pages_theme import THEME, document, translation
 from site_sections import SECTIONS
 
 
+PROTECTED_NAMES = r"\b(?:SMK-37(?: Pro| Elite)?|(?:M-VAVE )?FM-1(?: Flasher)?|DX7|V016|OPEN V01)\b"
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'build/site'
 LANGUAGES = {
@@ -92,7 +94,6 @@ ASSETS = {
     'assets/icon.svg': 'assets/icon.svg',
     'assets/readme-cover.png': 'assets/readme-cover.png',
     'assets/github-social-preview.png': 'assets/github-social-preview.png',
-    'website/translate.js': 'assets/translate.js',
     'website/style.css': 'assets/style.css',
     **{f'website/icons/{name}': f'assets/icons/{name}' for name in ('ekim.webp', 'awesome-fm1.svg')},
     'third_party/commonmark-LICENSE.txt': 'licenses/commonmark.txt',
@@ -192,11 +193,8 @@ def write_page(language, page, output):
     alternates = ''
     if page != 'privacy.html':
         preferred = requested if requested != 'en' else ''
-        languages = (
-            f'<div class="gtranslate_wrapper notranslate" translate="no" data-preferred="{preferred}"></div>'
-            '<span class="translation-help">Use your browser’s Translate option</span>'
-            f'<script defer src="{relative("assets/translate.js", output)}"></script>'
-            '<script defer src="https://cdn.gtranslate.net/widgets/latest/globe.js"></script>'
+        languages = translation(
+            relative('assets/translate.js', output), preferred=preferred, protected_pattern=PROTECTED_NAMES,
         )
     else:
         flags = {'en': '🇬🇧', 'pl': '🇵🇱', 'zh-CN': '🇨🇳'}
@@ -225,9 +223,7 @@ def write_page(language, page, output):
                 f'<img class="home-cover" src="{relative("assets/readme-cover.png", output)}" '
                 f'alt="" width="1536" height="1024" loading="lazy">'
                 f'<div>{separator}{quick_start}</div></section>{remaining}')
-    html = f'''<!doctype html>
-<html lang="{ui['html']}">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    head = f'''
 <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5MFG5M5W"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -238,8 +234,9 @@ def write_page(language, page, output):
 <meta name="description" content="{escape(ui['description'], quote=True)}">
 {alternates}<link rel="canonical" href="{relative(public_path(page, language), output)}">
 <link rel="icon" href="{relative('assets/icon.svg', output)}" type="image/svg+xml">
-<link rel="stylesheet" href="{relative('assets/style.css', output)}"></head>
-<body data-language="{language}" data-page="{page}"><a class="skip" href="#content">{ui['skip']}</a>
+<link rel="stylesheet" href="{relative('assets/style.css', output)}">
+<link rel="stylesheet" href="{relative('assets/translate.css', output)}">'''
+    content_html = f'''<a class="skip" href="#content">{ui['skip']}</a>
 <header><a class="brand" translate="no" href="{relative('index.html', output)}"><img src="{relative('assets/icon.svg', output)}" alt="" width="48" height="48"><span class="brand-name">FM-1 <span>Flasher</span></span></a>
 <nav class="languages" aria-label="{ui['languages']}">{languages}</nav>
 <nav class="project-nav" aria-label="{ui['navigation']}">{nav}</nav>
@@ -247,8 +244,9 @@ def write_page(language, page, output):
 <main id="content">{body}</main>
 <section class="awesome-promo" aria-labelledby="awesome-title"><img src="{relative('assets/icons/awesome-fm1.svg', output)}" alt="" width="160" height="160"><div><h2 id="awesome-title">Awesome FM-1</h2><p>{ui['awesome_text']}</p><a class="awesome-cta" href="https://ekim-pl.github.io/awesome-fm1/">{ui['awesome_cta']} <span aria-hidden="true">→</span></a></div></section>
 <footer><span class="footer-brand" translate="no"><img src="{relative('assets/icon.svg', output)}" alt="" width="28" height="28">FM-1 Flasher</span><p>{ui['independent']}</p>
-<nav class="footer-links" aria-label="Social links"><a class="personal-site" href="https://ekim-pl.github.io/" aria-label="Ekim"><img class="ekim-logo" src="{relative('assets/icons/ekim.webp', output)}" alt="" width="70" height="28"></a> <a href="https://github.com/ekim-pl" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1-4-2-6-2m12 4v-3c0-1 .1-1.5-.5-2 3-.3 6-1.5 6-6a4.5 4.5 0 0 0-1.2-3.1A4 4 0 0 0 19.2 3S18 2.6 15 4.5a14 14 0 0 0-6 0C6 2.6 4.8 3 4.8 3a4 4 0 0 0-.1 3.9A4.5 4.5 0 0 0 3.5 10c0 4.5 3 5.7 6 6-.5.5-.6 1-.5 2v3"/></svg></a> <a href="https://www.youtube.com/@ekim-pl" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3Z"/></svg></a> <a href="https://www.instagram.com/ekimpl/" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg></a> <a href="https://www.tiktok.com/@ekim_pl" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h3a5 5 0 0 0 5 5v3a8 8 0 0 1-5-1.7V16a6 6 0 1 1-6-6v3a3 3 0 1 0 3 3Z"/></svg></a> <a href="https://discord.com/users/1422549758785880215" aria-label="Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5a19 19 0 0 1 10 0l1-2m-11 2L6 3M7 5C4 6 2 11 2 17l5 3 2-3m8-12c3 1 5 6 5 12l-5 3-2-3M6 16a15 15 0 0 0 12 0"/><circle cx="8" cy="12" r="1"/><circle cx="16" cy="12" r="1"/></svg></a></nav></footer></body></html>
+<nav class="footer-links" aria-label="Social links"><a class="personal-site" href="https://ekim-pl.github.io/" aria-label="Ekim"><img class="ekim-logo" src="{relative('assets/icons/ekim.webp', output)}" alt="" width="70" height="28"></a> <a href="https://github.com/ekim-pl" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1-4-2-6-2m12 4v-3c0-1 .1-1.5-.5-2 3-.3 6-1.5 6-6a4.5 4.5 0 0 0-1.2-3.1A4 4 0 0 0 19.2 3S18 2.6 15 4.5a14 14 0 0 0-6 0C6 2.6 4.8 3 4.8 3a4 4 0 0 0-.1 3.9A4.5 4.5 0 0 0 3.5 10c0 4.5 3 5.7 6 6-.5.5-.6 1-.5 2v3"/></svg></a> <a href="https://www.youtube.com/@ekim-pl" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3Z"/></svg></a> <a href="https://www.instagram.com/ekimpl/" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg></a> <a href="https://www.tiktok.com/@ekim_pl" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h3a5 5 0 0 0 5 5v3a8 8 0 0 1-5-1.7V16a6 6 0 1 1-6-6v3a3 3 0 1 0 3 3Z"/></svg></a> <a href="https://discord.com/users/1422549758785880215" aria-label="Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5a19 19 0 0 1 10 0l1-2m-11 2L6 3M7 5C4 6 2 11 2 17l5 3 2-3m8-12c3 1 5 6 5 12l-5 3-2-3M6 16a15 15 0 0 0 12 0"/><circle cx="8" cy="12" r="1"/><circle cx="16" cy="12" r="1"/></svg></a></nav></footer>
 '''
+    html = document(ui['html'], head, content_html, body_attributes={'data-language': language, 'data-page': page})
     destination = OUT / output
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(html, encoding='utf-8')
@@ -266,6 +264,8 @@ def build():
         destination = OUT / target
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / source, destination)
+    for asset in ('translate.css', 'translate.js'):
+        shutil.copyfile(THEME / 'assets' / asset, OUT / 'assets' / asset)
     for page in PAGES:
         for language in LANGUAGES:
             write_page(language, page, f'{language}/{page}')
