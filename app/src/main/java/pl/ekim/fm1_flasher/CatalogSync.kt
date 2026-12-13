@@ -1,6 +1,5 @@
 package pl.ekim.fm1_flasher
 
-import org.json.JSONObject
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
@@ -13,13 +12,12 @@ internal object CatalogSync {
     fun decode(source: CatalogSource, response: CatalogResponse): CatalogSnapshot {
         if (response.code == 304) {
             check(source.snapshot && (source.etag != null || source.modified != null)) { failed(msg(R.string.catalog_invalid)) }
-            return CatalogSnapshot(null, source.updated, source.license, response.etag ?: source.etag, response.modified ?: source.modified)
+            return CatalogSnapshot(null, source.updated, source.license, response.etag ?: source.etag, response.modified ?: source.modified, source.excluded)
         }
         check(response.code == 200) { failed(msg(R.string.http_error, response.code)) }
         check(response.bytes.size <= 4 * 1024 * 1024) { failed(msg(R.string.catalog_too_large)) }
         val json = response.bytes.toString(Charsets.UTF_8)
-        val (entries, updated) = CatalogParser.parse(json, source)
-        return CatalogSnapshot(entries, updated, JSONObject(json).opt("license")?.toString().orEmpty(), response.etag, response.modified)
+        return CatalogParser.decode(json, source).copy(etag = response.etag, modified = response.modified)
     }
     fun retryAt(value: String?, now: Long): Long = value?.let {
         it.toLongOrNull()?.coerceIn(0, 30 * 86400)?.let { seconds -> now + seconds * 1000 }

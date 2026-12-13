@@ -122,10 +122,10 @@ import kotlin.time.Duration.Companion.milliseconds
     }
 }
 
-@Composable internal fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+@Composable internal fun SettingsCard(title: String?, content: @Composable ColumnScope.() -> Unit) {
     ElevatedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (title != null) Text(title, style = MaterialTheme.typography.titleMedium)
             content()
         }
     }
@@ -143,7 +143,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Composable internal fun SettingSwitch(title: String, selected: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().toggleable(selected, enabled = enabled, role = Role.Switch, onValueChange = change), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f).padding(end = 12.dp))
+        Text(title, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium)
         Switch(selected, onCheckedChange = null, enabled = enabled)
     }
 }

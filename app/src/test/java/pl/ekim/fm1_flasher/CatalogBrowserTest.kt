@@ -5,8 +5,8 @@ import org.junit.Test
 
 class CatalogBrowserTest {
     private val a = localEntry().copy(id = "a", name = "Zeta", author = "Anna", kinds = setOf("synth"), date = "2026-10-01")
-    private val b = a.copy(id = "b", name = "Alfa", author = "Zenon", kinds = setOf("drums", "groove"), date = "2026-11-01")
-    private val c = a.copy(id = "c", name = "Beta", author = "Maria", kinds = setOf("synth"), date = "2026-09-01")
+    private val b = a.copy(id = "b", sha256 = "b".repeat(64), name = "Alfa", author = "Zenon", kinds = setOf("drums", "groove"), date = "2026-11-01")
+    private val c = a.copy(id = "c", sha256 = "c".repeat(64), name = "Beta", author = "Maria", kinds = setOf("synth"), date = "2026-09-01")
     private val catalog = Catalog(listOf(a, b, c), "now", 1, true)
     private val saved = listOf(LocalPackage(a, 20, 1000), LocalPackage(b, 10, 1000))
 
@@ -17,12 +17,16 @@ class CatalogBrowserTest {
         fun results(tab: LibraryTab, filter: BrowseFilters) = CatalogBrowser.results(catalog, saved, favorites, filter, tab)
 
         for ((tab, total) in listOf(LibraryTab.CATALOG to 3, LibraryTab.FAVORITES to 2, LibraryTab.DOWNLOADS to 2)) {
-            assertEquals(CatalogBrowser.Results(listOf(a), total), results(tab, filters))
-            assertEquals(CatalogBrowser.Results(emptyList(), total), results(tab, filters.copy(query = "no match")))
+            assertEquals(listOf(a), results(tab, filters).entries)
+            assertEquals(total, results(tab, filters).totalInTab)
+            val none = results(tab, filters.copy(query = "no match"))
+            assertTrue(none.rows.isEmpty())
+            assertEquals(total, none.totalInTab)
             assertEquals(total, results(tab, BrowseFilters()).entries.size)
         }
-        assertEquals(CatalogBrowser.Results(listOf(a), 2),
-            CatalogBrowser.results(null, saved, favorites, filters, LibraryTab.DOWNLOADS))
+        val offline = CatalogBrowser.results(null, saved, favorites, filters, LibraryTab.DOWNLOADS)
+        assertEquals(2, offline.totalInTab)
+        assertEquals(listOf(a), offline.entries)
     }
 
     @Test fun downloadedFilterWorksInsideCatalogAndCombinesWithFavoritesAndCategory() {

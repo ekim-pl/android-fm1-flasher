@@ -157,7 +157,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
     }
     private fun performBlocking(action: AppAction) {
         when(action.kind) {
-            AppActionKind.AUTH_LOGIN, AppActionKind.SOURCE_SAVE, AppActionKind.SOURCE_ENABLE, AppActionKind.SOURCE_CHECK, AppActionKind.SOURCE_REMOVE, AppActionKind.SOURCE_RESTORE, AppActionKind.BACKGROUND_SYNC -> failed(msg("not_applicable"))
+            AppActionKind.AUTH_LOGIN, AppActionKind.SOURCE_SAVE, AppActionKind.SOURCE_MOVE, AppActionKind.SOURCE_ENABLE, AppActionKind.SOURCE_CHECK, AppActionKind.SOURCE_REMOVE, AppActionKind.SOURCE_RESTORE, AppActionKind.BACKGROUND_SYNC -> failed(msg("not_applicable"))
             AppActionKind.SOURCE_COLOR -> {
                 check(action.id == CatalogSource.HUB || state.value.catalog?.sources?.any { it.id == action.id && !it.deleted } == true)
                 sourceColors.set(action.id, action.value.takeIf(String::isNotEmpty)?.let(SourceColor::valueOf))
@@ -177,7 +177,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
             AppActionKind.REMOVE -> { repository.remove(action.id); if (state.value.ready?.let { it.id == action.id || it.key == action.id } == true) state.update { it.copy(ready = null) }; report(msg("package_removed")) }
             AppActionKind.DOWNLOAD -> analytics.measure(AnalyticsOperation.DOWNLOAD) {
                 check(!state.value.offline) { failed(msg("download_offline_blocked")) }
-                val entry = state.value.catalog?.entries?.singleOrNull { it.id == action.id || it.key == action.id } ?: failed(msg("download_stale"))
+                val entry = state.value.catalog?.entries?.singleOrNull { (it.id == action.id || it.key == action.id) && (action.value.isEmpty() || it.sha256 == action.value) } ?: failed(msg("download_stale"))
                 report(msg("downloading_package", entry.name, entry.version)); repository.download(entry); restoreSelection(); report(msg("package_downloaded", entry.name, entry.version))
             }
             AppActionKind.UPDATE_ALL -> {
