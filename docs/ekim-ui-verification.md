@@ -2,7 +2,7 @@
 
 13 grudnia 2026 · baza `d47b19c` · gałąź `t3/cross-platform-ui-refresh` · lokalny wariant debug
 
-Interfejs działa w testach Androida 14. Pełny odbiór obu platform pozostaje otwarty. [Plan z wynikami poszczególnych kroków](superpowers/plans/2026-12-13-ekim-ui.md) opisuje również późniejsze zmiany zamówione po akceptacji makiet.
+Interfejs działa w testach Androida 14 i 16. Pełny odbiór obu platform pozostaje otwarty. [Plan z wynikami poszczególnych kroków](superpowers/plans/2026-12-13-ekim-ui.md) opisuje również późniejsze zmiany zamówione po akceptacji makiet.
 
 ## Artefakty
 
@@ -36,7 +36,11 @@ Interfejs działa w testach Androida 14. Pełny odbiór obu platform pozostaje o
 
 Po połączeniu z `285bb2c` zaktualizowano licznik i szczegóły tak, aby uwzględniały grupowanie identycznych paczek z kilku źródeł. Zmiana kolejności źródeł zachowuje wybór użytkownika. Podmiana zawartości oferty w katalogu wymaga ponownego wyboru. Do żądania pobrania przekazywane są klucz oraz SHA-256 wskazanej oferty.
 
-Przeszły synchronizacja zasobów, kompilacja obu APK debug i metadanych iOS, 133 testy JVM modułu shared i 230 aplikacji oraz lint debug (30 ostrzeżeń, 0 błędów). Na API 34 przeszły cztery testy `ComposeCatalogUpdatesTest`, w tym wybór alternatywnej oferty, zmiana priorytetu źródeł i ponowne przeliczenie wyników. Suma SHA-256 w sekcji artefaktów dotyczy lokalnej kompilacji po integracji.
+Przeszły synchronizacja zasobów, kompilacja obu APK debug i metadanych iOS, 133 testy JVM modułu shared i 230 aplikacji oraz lint debug (30 ostrzeżeń, 0 błędów). Suma SHA-256 w sekcji artefaktów dotyczy lokalnej kompilacji po integracji.
+
+- **Android 16, API 36.** Na emulatorze uruchomiono oddzielnie wszystkie 17 klas z CI. Powodzeniem zakończyło się **91 testów** oraz cztery dodatkowe fazy z restartem procesu (DX7 i OAuth). Względem tabeli sprzed integracji katalog ma 4 testy, baza danych 29, a pozostałe klasy tyle samo. [Zrzuty z Androida 16](ekim-ui/README.md#android-16-po-integracji-katalogu) obejmują oba ekrany w dwóch motywach.
+- **Android 14, API 34.** Po integracji ponownie przeszło 39 testów w pięciu klasach. Katalog (4), instalacja (18), ustawienia (3), urządzenia (7) oraz OAuth (7). Katalog obejmuje wybór alternatywnej oferty, zmianę priorytetu źródeł i ponowne przeliczenie wyników.
+- **Odtworzenie aktywności podczas OAuth.** Na API 36 test przekroczył 180 sekund podczas celowego zablokowania operacji katalogu i oczekiwania na bezczynność interfejsu. Po zmianie synchronizacji test czeka na ponowne podłączenie tej samej usługi i stan zajętości odtworzonego ekranu. Zachowano asercje pojedynczej obsługi powrotu. Powtórzono całą klasę na obu platformach Androida i obie fazy zimnego startu OAuth na API 36. Do sumy wliczono wyłącznie udane powtórzenie.
 
 ## Kontrole techniczne przed integracją
 
@@ -76,7 +80,7 @@ Na API 34 w oddzielnych uruchomieniach **85 testów w 17 klasach** zakończyło 
 ## Zakres weryfikacji
 
 - **Android 14, API 34.** Testy uruchamiają aktywność Compose. Część scenariuszy wstrzykuje kontrolowany stan i rejestruje akcje, pozostałe korzystają z lokalnych usług, bazy i normalnej ścieżki startu. Dane są syntetyczne. Pierwszą serię przerwała utrata pakietu testowego na emulatorze. Po ponownej instalacji powtórzono klasy. W scenariuszach kolejki skorygowano oczekiwanie na aktywny przycisk po rekompozycji. W testach potwierdzeń oddzielono przyciski dialogu od identycznie opisanych akcji pod spodem. W teście urządzeń rozszerzono czas oczekiwania na etykietę modelu po przebudowie ekranu. Próby, podczas których równoległa aplikacja testowa przejęła ekran, powtórzono.
-- **Android 16, API 36.** W trakcie integracji przeszły m.in. ustawienia (3), start (2), test trasy ulubionych, wczesne podsumowanie (2) i katalog (3). Kolejne próby zablokował błąd `Application Not Responding: com.android.systemui`. Brakuje pełnej serii na końcowym APK i porównania obrazów API 36.
+- **Android 16, API 36.** Pierwszą serię ograniczył błąd `Application Not Responding: com.android.systemui`. Emulator odzyskał sprawność. Wyniki pełnej serii po integracji są powyżej.
 - **Apple.** Wspólny interfejs działa w testach trybu pojedynczego na Androidzie. Kompilację metadanych wykonano na Linuksie. Brak macOS i Xcode uniemożliwił `:shared:iosSimulatorArm64Test`, wygenerowanie i uruchomienie natywnego schematu FM1Flasher. Otwarty pozostaje odbiór iPhone’a i iPada, zasobów, bezpiecznych obszarów, klawiatury, VoiceOver i CoreMIDI.
 - **Rozmiary i dostępność.** Test Compose wymusza 320 dp PL 200%, 390 dp EN 150%, 440 dp zh-Hans 100%, 599 dp PL 200%, 600 dp EN 150% oraz 840 × 390 dp zh-Hans 100%. Przełącza jasny i ciemny wygląd naprzemiennie. Sprawdza nagłówek, osiągalność nawigacji i rozmiar celu karty urządzeń co najmniej 48 × 48 dp. Zrzuty są po polsku przy 440 dp i 100%. To próbki układów, bez pełnego iloczynu konfiguracji ani fizycznego obrotu urządzenia. Pozostaje audyt wszystkich celów dotykowych i kolejności odczytu przez TalkBack i VoiceOver.
 - **Kontrast.** Obliczenia z luminancji sRGB dla jasnego i ciemnego tła dały 16,58 i 17,52 dla tekstu głównego, 5,82 i 9,01 dla drugorzędnego. Na panelu magenta osiąga 5,12 i 5,90, cyjan 6,08 i 11,57. Ostrzeżenia osiągają 7,05 i 10,78 na własnym tle. Pomiar dotyczy kolorów bazowych. Gradient, przezroczystości, cienie i stany nieaktywne wymagają osobnego audytu.

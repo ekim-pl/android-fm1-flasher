@@ -47,3 +47,14 @@ Pomiary oparto na ciągłych odcinkach koloru panelu przy x = 209 dp oraz przyci
 - Inter, znak fali i logo są lokalne. W miejscu zdjęcia producenta jest własny rysunek panelu FM-1. Cień zależy od renderera Compose. Na jasnym ekranie dolna krawędź kart jest wyraźniejsza niż we wzorcu.
 - Widoczne są też nieaktywne serca i osobne odświeżanie. Etykieta połączenia nie sugeruje numeru portu, którego nie potwierdził backend.
 - Android umieszcza zadanie w planie. W trybie pojedynczym przycisk prowadzi do potwierdzenia. Stan lokalny opisuje obecność pliku. Ponowny odczyt bajtów nie wynika z porównania metadanych.
+
+## Android 16 po integracji katalogu
+
+Dodatkowe zrzuty z emulatora API 36 mają 1080 × 2340 px. Ustawienia to PL, 440 dp i tekst 100%. Test używa osobnych skrótów SHA-256 dla czterech różnych paczek, aby grupowanie ofert zachowało cztery wiersze.
+
+| Ekran | Jasny | Ciemny |
+|---|---|---|
+| Biblioteka | [PNG](api36/biblioteka-jasny.png) | [PNG](api36/biblioteka-ciemny.png) |
+| Przed instalacją | [PNG](api36/instalacja-jasny.png) | [PNG](api36/instalacja-ciemny.png) |
+
+Po normalizacji karta instrumentu ma 116,9 dp w obu widokach i motywach. Pierwszy wiersz ciemnej Biblioteki ma 79,0 dp. Od górnej krawędzi karty do przycisku w obu podsumowaniach jest 522,7 dp. Różnice względem API 34 w położeniu całej treści wynikają z innej wysokości okna i pasków systemu.
