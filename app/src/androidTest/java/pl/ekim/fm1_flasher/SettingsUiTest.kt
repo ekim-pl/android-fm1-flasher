@@ -126,6 +126,15 @@ class SettingsUiTest : InstrumentationTestCase() {
                 click(t("history_clear")); assertEquals(AppAction(AppActionKind.HISTORY_CLEAR), actions.last())
                 // Return to the top of the settings scroll before testing earlier controls.
                 onMain { nodes().firstOrNull { it.config.getOrNull(SemanticsActions.ScrollBy) != null }?.config?.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, -10000f) }
+                onMain {
+                    assertFalse(nodes().any { it.config.getOrNull(SemanticsProperties.Text)?.any { text ->
+                        text.text == t("theme_dark")
+                    } == true })
+                }
+                click(t("language_title"))
+                click("Polski")
+                assertEquals(AppAction(AppActionKind.LANGUAGE, "pl"), actions.last())
+                click(t("appearance_title"))
                 click(t("theme_dark")); assertEquals(AppAction(AppActionKind.APPEARANCE, "DARK"), actions.last()); assertPage()
                 click(t("catalog_sources")); assertPage()
                 click(t("source_add")); assertPage()

@@ -48,13 +48,14 @@ import kotlin.time.Duration.Companion.milliseconds
     val pinned = state.jobs.any { it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }
     SettingsPage(t("settings"), t("back"), back, scroll, state.busy, resolveCoreText(state.status, language)) {
         SettingsCard(t("settings_interface")) {
-            SettingOptions(t("language_title"), state.language.substringBefore('-'), listOf("pl" to "Polski", "en" to "English", "zh" to "简体中文")) {
-                send(AppAction(AppActionKind.LANGUAGE, it))
-            }
-            HorizontalDivider()
-            SettingOptions(t("appearance_title"), state.appearance, listOf("SYSTEM" to t("system_default"), "LIGHT" to t("theme_light"), "DARK" to t("theme_dark"))) {
-                send(AppAction(AppActionKind.APPEARANCE, it))
-            }
+            val languages = listOf("pl" to "Polski", "en" to "English", "zh" to "简体中文")
+            val themes = listOf("SYSTEM" to t("system_default"), "LIGHT" to t("theme_light"), "DARK" to t("theme_dark"))
+            val currentLanguage = languages.firstOrNull { it.first == language } ?: languages[1]
+            val currentTheme = themes.firstOrNull { it.first == state.appearance } ?: themes.first()
+            Choice(t("language_title"), currentLanguage.second, languages,
+                { send(AppAction(AppActionKind.LANGUAGE, it)) }, selectedId = currentLanguage.first)
+            Choice(t("appearance_title"), currentTheme.second, themes,
+                { send(AppAction(AppActionKind.APPEARANCE, it)) }, selectedId = currentTheme.first)
         }
         if (state.analyticsAvailable) AnalyticsSettingsCard(state, language, send, privacy)
         SettingsCard(t("settings_library")) {

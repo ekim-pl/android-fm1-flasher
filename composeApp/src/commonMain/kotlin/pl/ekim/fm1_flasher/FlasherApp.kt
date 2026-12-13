@@ -9,6 +9,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 
@@ -247,7 +249,7 @@ fun FlasherApp(backend: AppBackend) {
 internal fun title(entry: CatalogEntry, language: String) = if (entry.stock) resolveCoreText(msg("stock_name"), language) else entry.name
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun Choice(label: String, current: String, choices: List<Pair<String, String>>, select: (String) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+@Composable internal fun Choice(label: String, current: String, choices: List<Pair<String, String>>, select: (String) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, selectedId: String? = null) {
     var expanded by remember(enabled) { mutableStateOf(false) }
     Box(modifier) {
         OutlinedButton({ expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -260,7 +262,12 @@ internal fun title(entry: CatalogEntry, language: String) = if (entry.stock) res
         }
         DropdownMenu(expanded, { expanded = false }) {
             choices.forEach { (id, value) ->
-                DropdownMenuItem(text = { Text(value) }, onClick = { expanded = false; select(id) })
+                DropdownMenuItem(
+                    text = { Text(value) },
+                    modifier = if (selectedId != null) Modifier.semantics { selected = id == selectedId } else Modifier,
+                    trailingIcon = if (id == selectedId) ({ EkimGlyph(EkimIcon.Check, LocalEkim.current.green) }) else null,
+                    onClick = { expanded = false; select(id) }
+                )
             }
         }
     }
