@@ -4,6 +4,8 @@ Niezależny menedżer oprogramowania sprzętowego dla **M-VAVE FM-1**. Wymaga An
 
 W **Bibliotece** pobierz firmware lub wybierz **Importuj plik FWSC…**. Android sprawdza zawartość pliku i zapisuje prywatną kopię do instalacji offline. Dla SMK-37 Pro i Elite można importować oficjalne paczki V016 i OPEN V01 zgodne z modelem.
 
+Dotknij logo Ekim, aby otworzyć [stronę wydawcy](https://ekim-pl.github.io/). W zakładce **Banki DX7** możesz porządkować brzmienia, edytować je i zapisywać zestawy banków A–D.
+
 ## Instalacja firmware
 
 1. Pobierz zgodny pakiet w [Bibliotece](app://library). Sprawdź jego źródło i zgodność z typem pamięci instrumentu.
@@ -34,11 +36,11 @@ W **Ustawienia → Źródła firmware → Szczegóły → Kolor źródła** wybi
 
 ## Prywatność i licencje
 
-Aplikacja nie wymaga konta i nie zawiera reklam. Wersja F-Droid nie zawiera SDK analityki. Wersja Google Play z Google Analytics for Firebase domyślnie zbiera statystyki od pierwszego uruchomienia online. Możesz je wyłączyć w każdej chwili w Ustawienia → Statystyki użytkowania. Biblioteka, nazwy urządzeń i historia zadań są przechowywane lokalnie. Serwery katalogów i pobierania otrzymują metadane połączenia. Zobacz [politykę prywatności](../PRIVACY_POLICY.md) i [licencję MIT](../LICENSE.md); firmware i komponenty zewnętrzne mają własne licencje.
+Aplikacja nie wymaga konta i nie zawiera reklam. Stabilna wersja F-Droid nie zawiera SDK analityki. Android Nightly korzysta z testowego projektu Firebase. Wersje Nightly i Google Play domyślnie zbierają statystyki od pierwszego uruchomienia online. Możesz je wyłączyć w każdej chwili w Ustawienia → Statystyki użytkowania. Biblioteka, nazwy urządzeń i historia zadań są przechowywane lokalnie. Serwery katalogów i pobierania otrzymują metadane połączenia. Zobacz [politykę prywatności](../PRIVACY_POLICY.md) i [licencję MIT](../LICENSE.md); firmware i komponenty zewnętrzne mają własne licencje.
 
 Warunki opcjonalnego SDK analityki: [informacje Firebase](../third_party/firebase-analytics-NOTICE.md).
 
-Wydawca: **Ekim** · [Kontakt](mailto:ekim.pl@gmail.com) · [Licencje zależności](../third_party/README.md). Aplikacja bezpłatna i otwartoźródłowa.
+Wydawca: [Ekim](https://ekim-pl.github.io/) · [Kontakt](mailto:ekim.pl@gmail.com) · [Licencje zależności](../third_party/README.md). Aplikacja bezpłatna i otwartoźródłowa.
 
 [Android (Apache 2.0)](../third_party/Apache-2.0.txt) · [m-flasher (MIT)](../third_party/m-flasher-LICENSE.txt)
 
@@ -46,9 +48,17 @@ Wydawca: **Ekim** · [Kontakt](mailto:ekim.pl@gmail.com) · [Licencje zależnoś
 
 Dziękujemy **Juliusowi Vitkauskasowi** za [M-Flasher](https://github.com/jvitkauskas/m-flasher) i [m-bootloader](https://github.com/jvitkauskas/m-bootloader). Ich otwarty kod, dokumentacja protokołu i loadery umożliwiły powstanie tych narzędzi diagnostyki, zarządzania bootloaderem i odzyskiwania pamięci. Adaptowany kod i dołączone pliki zachowują informacje o autorze i licencję MIT; zobacz [informacje o komponencie](../third_party/m-flasher-NOTICE.md) i [licencję](../third_party/m-flasher-LICENSE.txt).
 
+Dziękujemy [Quixotic7](https://github.com/Quixotic7/MvaveFM1Unbricker) za opis odzyskiwania FM-1 z wersją V15 oraz [KingParamount](https://github.com/KingParamount/fm1-factory-presets) za odzyskanie fabrycznych banków DX7. [Deklaracja CC0](https://github.com/KingParamount/fm1-factory-presets/blob/04b34cabd69745cf3a549af588619108e2866c0d/LICENCE.md) obejmuje wyłącznie pracę nad odzyskaniem banków. Nie obejmuje parametrów brzmień.
+
+Dziękujemy **Svenowi (zvenson)** i zespołowi [The Firmware Hub](https://thefirmwarehub.com/) za prowadzenie katalogu firmware oraz **Davidowi Konsumerowi (konsumer)** i zespołowi [Mutant Cloud](https://mutant.cloud/) za udostępnianie katalogu paczek dla FM-1 i SMK-37.
+
+Dziękujemy [M-VAVE](https://open.m-vave.com/) za udostępnienie firmware OPEN i wersji fabrycznych, [2bbb](https://github.com/2bbb/fm1-firmware-collection) i [aroum](https://github.com/aroum/fm1-custom-fw) za prowadzenie zbiorów projektów społeczności, a zespołowi [Inter](../third_party/Inter-OFL.txt) za krój pisma.
+
+Dziękujemy twórcom i opiekunom firmware, testerom i muzykom ze społeczności FM-1 i SMK-37 za publikowanie nowych wersji, opisywanie rozwiązań i pomoc początkującym.
+
 ## Eksperymentalna obsługa SMK-37 Pro i Elite
 
-W Androidzie wybierz **Biblioteka → Filtry i sortowanie → Model urządzenia** i porównaj plakietkę w **Urządzeniach** z oznaczeniem na obudowie. Android 0.12.0 eksperymentalnie obsługuje oficjalne przejścia V016 ↔ OPEN V01. Przed startem kolejki wyeksportuj kopię, a po restarcie potwierdź powrót tej samej klawiatury w **Zadaniach**. Aplikacja sprawdza ciągłość połączenia, zanim wyśle bloki do wspólnego loadera.
+W Androidzie wybierz **Biblioteka → Filtry i sortowanie → Model urządzenia** i porównaj plakietkę w **Urządzeniach** z oznaczeniem na obudowie. Aplikacja na Androida eksperymentalnie obsługuje oficjalne przejścia V016 ↔ OPEN V01. Przed startem kolejki wyeksportuj kopię, a po restarcie potwierdź powrót tej samej klawiatury w **Zadaniach**. Aplikacja sprawdza ciągłość połączenia, zanim wyśle bloki do wspólnego loadera.
 
 Kopia OPEN przez MIDI obejmuje bieżący projekt roboczy, banki DX7 A–D i osobny bank próbek. Po odtworzeniu zapisz projekt w slocie. Oba warianty sprawdzono w symulacji. Odbiór fizycznych klawiatur pozostaje otwarty.
 

@@ -1,10 +1,20 @@
 # FM-1 Flasher na iPhonie 15 z Linuksa
 
-Ta ścieżka używa macOS w GitHub Actions i lokalnego podpisu bez płatnego członkostwa. Pierwsza kompilacja i instalacja pozostają [do sprawdzenia](acceptance.md). Na początek odłącz instrument.
+Ta ścieżka używa macOS w GitHub Actions i lokalnego podpisu bez płatnego członkostwa. Kompilacja i testy na symulatorze przeszły. [Testy na fizycznym iPhonie i FM-1](acceptance.md) pozostają do wykonania. Na początek odłącz instrument.
 
 ## 1. Uzyskaj paczkę dla urządzenia
 
-Po zgodzie właściciela wprowadź sprawdzone źródła i `.github/workflows/ios-build.yml` na domyślną gałąź. GitHub [wymaga definicji na domyślnej gałęzi](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow). Sprawdź dostępne minuty i koszty przed startem. W Actions wybierz **FM-1 iOS → Run workflow**, wybierz sprawdzoną gałąź i porównaj pełny SHA przebiegu z oczekiwanym. Nie używaj starego przebiegu ani aplikacji z symulatora.
+Z [wydań Nightly](https://github.com/ekim-pl/android-fm1-flasher/releases) wybierz wersję zawierającą niepodpisane IPA dla iPhone’a. Pobierz z tego samego wydania plik `.ipa`, towarzyszący mu `.ipa.sha256` oraz `ios-build.json` do osobnego katalogu. W tym katalogu wykonaj poniższe polecenia.
+
+```bash
+sha256sum -c *.ipa.sha256 && unzip -tq *.ipa || exit 1
+cat ios-build.json
+```
+
+Porównaj wersję i sumę z manifestem. Po poprawnej weryfikacji przejdź do punktu 2. Plik `SHA256SUMS` w wydaniu Nightly dotyczy Androida.
+
+### Opcjonalna kompilacja z GitHub Actions
+GitHub [wymaga definicji na domyślnej gałęzi](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow). Sprawdź dostępne minuty i koszty przed startem. W Actions wybierz **FM-1 iOS → Run workflow**, wybierz sprawdzoną gałąź i porównaj pełny SHA przebiegu z oczekiwanym. Nie używaj starego przebiegu ani aplikacji z symulatora.
 
 Po sukcesie pobierz z sekcji Artifacts zewnętrzny ZIP `fm1-ios-<SHA>-<run_attempt>`. Retencja wynosi 7 dni. W publicznym repozytorium paczka może być publiczna. Wskaż pobrany plik i wykonaj w Bash poniższe polecenia.
 
@@ -34,7 +44,7 @@ sudo apt install ./iloader-linux-amd64.deb
 ## 3. Podpisz i uruchom
 
 - iloader to program zewnętrzny. Uruchom go jako zwykły użytkownik, wybierz swój telefon i zaloguj się lokalnie, jeśli akceptujesz użycie konta Apple w tym narzędziu. Rozważ osobne konto testowe. Samodzielnie zatwierdź 2FA. Nie wysyłaj danych konta, pliku parowania ani profilu do czatu, CI czy serwisów podpisujących.
-- Wybierz instalację własnego IPA, wskaż **FM1Flasher-unsigned.ipa**, sprawdź urządzenie i pozwól na podpisanie oraz instalację. Zachowaj lokalnie faktyczny identyfikator po podpisie i datę wygaśnięcia. Przy prośbie o usunięcie cudzej aplikacji lub unieważnienie certyfikatu zatrzymaj próbę.
+- Wybierz instalację własnego IPA, wskaż zweryfikowany plik **.ipa**, sprawdź urządzenie i pozwól na podpisanie oraz instalację. Zachowaj lokalnie faktyczny identyfikator po podpisie i datę wygaśnięcia. Przy prośbie o usunięcie cudzej aplikacji lub unieważnienie certyfikatu zatrzymaj próbę.
 - W razie potrzeby zatwierdź własnego dewelopera w **Ustawienia → Ogólne → VPN i zarządzanie urządzeniem**. Od iOS 16 sprawdź **Prywatność i ochrona → Tryb deweloperski**, wykonaj wymagany restart i potwierdzenie. Odłącz telefon od komputera. Gdy instalator zgłasza błąd, rozróżnij parowanie, logowanie, limit, podpis i zaufanie. Jeśli aplikacja zamyka się już po starcie, zachowaj prywatnie diagnostykę awarii dla tej kompilacji.
 - [Bezpłatne konto](https://developer.apple.com/help/account/basics/about-your-developer-account/) ma limit 3 aplikacji na urządzenie, 3 urządzeń i 10 App ID. Profil wygasa po 7 dniach. Przed upływem terminu ponownie podpisz i zainstaluj na istniejącej kopii z tym samym kontem i wynikowym ID. Sprawdź zachowanie danych. Jeśli konieczne byłoby usunięcie aplikacji, zatrzymaj się. Program prosi o wyłączenie katalogu z kopii systemowej. Zmiana podpisu lub ID może odseparować bibliotekę. Nie zakładaj migracji do TestFlight.
 - Opcjonalny [SideStore](https://docs.sidestore.io/docs/installation/prerequisites.html) oceń dopiero po pierwszym uruchomieniu, uwzględniając limit aplikacji i ochronę parowania. Jeśli instalacja lub użycie konta w zewnętrznym narzędziu odpada, wariantem rezerwowym jest [wewnętrzny TestFlight](release.md) po przystąpieniu do płatnego programu.

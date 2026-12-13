@@ -167,8 +167,8 @@ fun FlasherApp(backend: AppBackend) {
                         Column(top) {
                             if (reviewing != null) {
                                 EkimHeader(text(if (state.fleetAvailable) "fleet_devices" else "tab_flasher"),
-                                    text("settings"), text("back"), { review = null }) { review = null; settings = true }
-                            } else EkimHeader(text(if (tab == LibraryTab.ABOUT) "tab_about" else "app_name"), text("settings")) { settings = true }
+                                    text("settings"), ::openDocumentOrLink, text("back"), { review = null }) { review = null; settings = true }
+                            } else EkimHeader(text(if (tab == LibraryTab.ABOUT) "tab_about" else "app_name"), text("settings"), ::openDocumentOrLink) { settings = true }
                             state.appUpdate?.takeIf {
                                 reviewing == null && it.status == AppUpdateStatus.AVAILABLE && !state.busy && !state.queueRunning && !state.flashing && !state.offline
                             }?.let { update ->

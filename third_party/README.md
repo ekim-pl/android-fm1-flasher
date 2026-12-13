@@ -11,6 +11,10 @@ Firmware downloaded from external sources retains its authors' licenses. Origina
 
 [Mutant Cloud](https://mutant.cloud/) supplies package metadata for the Awesome FM-1 index and an optional direct catalog. Listings and packages retain their makers’ rights. See the [upstream license notice](https://github.com/konsumer/mutantcloud#license).
 
+[Quixotic7](https://github.com/Quixotic7/MvaveFM1Unbricker) provided the FM-1 V15 recovery reference used by the Android tools. See the [recovery notes](m-flasher-NOTICE.md).
+
+The DX7 catalog links to the factory banks recovered by [KingParamount](https://github.com/KingParamount/fm1-factory-presets). The [CC0 dedication](https://github.com/KingParamount/fm1-factory-presets/blob/04b34cabd69745cf3a549af588619108e2866c0d/LICENCE.md) covers capture, decoding and reassembly. It excludes the original voice parameters.
+
 ## Interface assets
 
 Inter Variable is bundled offline from the ekiM video template (Inter-Variable.ttf).

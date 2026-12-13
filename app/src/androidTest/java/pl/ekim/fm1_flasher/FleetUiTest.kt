@@ -12,6 +12,22 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 @Suppress("DEPRECATION")
 class FleetUiTest : InstrumentationTestCase() {
+    fun testEkimLogoOpensProfile() {
+        val actions = mutableListOf<AppAction>()
+        val backend = object : AppBackend {
+            override val state = MutableStateFlow(AppSnapshot(initialized = true, busy = false))
+            override fun perform(action: AppAction) { actions += action }
+            override fun saveBrowse(filters: BrowseFilters) = Unit
+            override fun document(name: String) = ""
+            override suspend fun artwork(entry: CatalogEntry): androidx.compose.ui.graphics.ImageBitmap? = null
+        }
+        withFleetScreen(backend) { _, click ->
+            click("Ekim")
+            assertEquals(listOf(AppAction(AppActionKind.OPEN_LINK, "https://ekim-pl.github.io/")),
+                actions.filter { it.kind == AppActionKind.OPEN_LINK })
+        }
+    }
+
     fun testDeviceColorSelectionOnlineOfflineAndBusy() {
         val device = FleetDevice("color-device", "Color instrument", color = 0,
             endpoint = Endpoint(1, "test/1", 1), identity = FirmwareIdentity("SMK-37 Elite", "016"))
@@ -82,7 +98,8 @@ class FleetUiTest : InstrumentationTestCase() {
 
     private fun button(roots: List<ViewRootForTest>, label: String) = roots.filter { it.view.isAttachedToWindow }
             .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
-            .lastOrNull { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true &&
+            .lastOrNull { (it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true ||
+                it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true) &&
                 it.config.getOrNull(SemanticsActions.OnClick) != null }
 
     private fun withFleetScreen(backend: AppBackend, test: (List<ViewRootForTest>, (String) -> Unit) -> Unit) {

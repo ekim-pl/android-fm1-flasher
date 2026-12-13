@@ -10,7 +10,7 @@ Android supports MIDI installation tasks, a local library and experimental USB R
 
 ## Platform support
 
-Android 14+, USB Host/OTG and MIDI are required.
+Android requires version 14 or later, USB Host/OTG and MIDI. For iPhone, see the [experimental build](#ios-development).
 
 The Android application ID is `pl.ekim.fm1_flasher`. English, Polish and Simplified Chinese interfaces and light/dark/system themes are available.
 
@@ -29,7 +29,7 @@ Add the [project repository](https://ekim-pl.github.io/android-fm1-flasher/fdroi
 1. Install the APK on Android 14 or newer. Updating requires the same signing certificate; a Google Play build may use a different certificate from local test builds.
 2. Open **Library**, download firmware from its detail screen or choose **Import FWSC file…** to select a local package.
 3. Connect instruments with data-capable cables and an OTG hub. A separately powered hub is recommended. The app cannot measure or certify hub power quality.
-4. In **Devices**, use **Read instrument** on each card and grant Android USB access when requested. Android 0.12.0 offers experimental installation for recognized SMK-37 Pro and Elite models with a matching official package.
+4. In **Devices**, use **Read instrument** on each card and grant Android USB access when requested. Android offers experimental installation for recognized SMK-37 Pro and Elite models with a matching official package.
 5. Open **Details** to set a useful instrument name. Choose a local package for that instrument. For FM-1, select the memory type based on known hardware information. A package compatible with both supported memory types can be allowed even when memory type is unknown; explicitly incompatible packages remain blocked; unknown compatibility requires the separate force confirmation described below.
 6. Open **Before installation** and check the instrument, package version and memory type. **Add to plan** queues the package. Writing starts only after approval in **Tasks**. Each device can have one pending/running job. Package assignments may differ between devices.
 7. Open **Tasks**, review names, versions and hashes, then choose **Install on N instruments**. SMK plans also ask you to confirm the model on the case and that you made a backup.
@@ -180,19 +180,19 @@ python3 tools/sync-resources.py --check
 
 APK: `app/build/outputs/apk/debug/app-debug.apk`. Test APK: `app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk`. Local distribution copies in `dist/` are ignored by Git.
 
-Android XML under `app/src/main/res/values*` is authoritative for UI translations. Run `python3 tools/sync-resources.py` after changing it. App About documents are `about/app*.md`; Android bundles them with license/third-party documents through `:app:bundleProjectDocs`. The root README is not the in-app About document.
+Android XML under `app/src/main/res/values*` is authoritative for UI translations. Run `python3 tools/sync-resources.py` after changing it. Android uses `about/app*.md` for About. The iPhone screen uses the localized `ios_about` string. Android bundles the Markdown files with license/third-party documents through `:app:bundleProjectDocs`. The root README is not the in-app About document.
 
 See [implementation and reproducible test commands](../MIGRATION.md), [acceptance checklist](../tests/android14-acceptance.txt) and [website build instructions](../website/pages.md). The [publication guide](../publication/github-actions.txt) covers signing, upload to internal testing and promotion.
 
 ## iOS development
 
-The repository includes an iOS app under development. iOS release availability and timing are unannounced.
+For iPhone (iOS 15+), choose an [experimental Nightly release](https://github.com/ekim-pl/android-fm1-flasher/releases) with an unsigned IPA. Sign it locally before installation. Testing on a physical iPhone and FM-1 is still pending. See the [installation guide](https://github.com/ekim-pl/android-fm1-flasher/blob/main/docs/ios/iphone.md). Keep the app in the foreground during FM-1 updates. You can import FWSC files, use saved packages offline and receive DX7 banks over MIDI. Writing DX7 banks to the instrument, USB ROM recovery and authenticated sources require Android.
 
 ## Privacy and attribution
 
 No application account or advertising; optional Firebase builds provide default-on statistics with a Settings opt-out (see [analytics setup](../docs/ANALYTICS.md)); optional source authentication uses the account or service credentials you configure. The library, names, observed serials, memory selections and task history are local. External catalog/artwork/download servers receive connection metadata; instrument identities are not attached to those requests. See the [privacy policy](../PRIVACY_POLICY.md).
 
-App code: [MIT](../LICENSE.md). Catalog attribution: [The Firmware Hub](https://thefirmwarehub.com), CC BY 4.0; firmware remains under its authors' licenses. [Awesome FM-1](https://github.com/ekim-pl/awesome-fm1) is an optional directory. Dependency licenses and attribution are in [third_party](../third_party/README.md). Contact: [ekim.pl@gmail.com](mailto:ekim.pl@gmail.com).
+App code: [MIT](../LICENSE.md). Original metadata from [Awesome FM-1](https://github.com/ekim-pl/awesome-fm1) and the [The Firmware Hub](https://thefirmwarehub.com) firmware list are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Firmware retains its own licenses. See the [acknowledgements](../about/README.md#acknowledgements). Dependency licenses and attribution are in [third_party](../third_party/README.md). Contact: [ekim.pl@gmail.com](mailto:ekim.pl@gmail.com).
 
 
 ## Forced installation when compatibility is unknown
@@ -261,7 +261,7 @@ To use ROM tools, enable **Experimental features** and open **Devices → Instru
 
 FM-1 regressions, all four SMK MIDI transitions, same-device V016 ROM backups and restoration, SMK m-bootloader installation and reversal, and the OPEN archive round trip were exercised in simulation. The Pro and Elite physical acceptance runs still need to cover Private MIDI port selection, stable unit serials, USB ROM entry and detection, boot and controls after a write, and project persistence. Use designated test instruments and verify their backups before testing.
 
-On iOS, the catalog and package handling are available in the shared backend. SMK writes are blocked pending a reliable cross-mode identity from CoreMIDI. Native build and device validation still require a macOS/Xcode host. Android provides the USB ROM and MBOOT tools.
+On iOS, the catalog and package handling are available in the shared backend. SMK writes are blocked pending a reliable cross-mode identity from CoreMIDI. The macOS workflow builds the device IPA and runs simulator tests. Physical testing is pending. Android provides USB ROM recovery. iPhone supports read-only MBOOT diagnostics and backup export.
 
 ## DX7 banks
 

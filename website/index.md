@@ -1,11 +1,13 @@
-# FM-1 Flasher for Android
+# FM-1 Flasher for Android and iPhone
+
+<span id="fm-1-flasher-for-android"></span>
 
 Download firmware in **Library** or choose **Import FWSC file…** to save a local package. Android checks the package contents and keeps a private copy for offline installation. SMK-37 Pro and Elite imports must match an official V016 or OPEN V01 package for that model.
 
-Android 0.12.0 adds experimental support for **SMK-37 Pro and Elite**. See the [installation and recovery guide](../docs/user-guide.md#experimental-smk-37-pro-and-elite).
+Android 14+ offers experimental support for **SMK-37 Pro and Elite**. See the [installation and recovery guide](../docs/user-guide.md#experimental-smk-37-pro-and-elite).
 
 
-[Read the current guide](../docs/user-guide.md) · [About](../about/README.md) · [Release history](https://github.com/ekim-pl/android-fm1-flasher/releases)
+[Ekim](https://ekim-pl.github.io/) · [Read the current guide](../docs/user-guide.md) · [About](../about/README.md) · [Acknowledgements](../about/README.md#acknowledgements) · [Release history](https://github.com/ekim-pl/android-fm1-flasher/releases)
 
 ## Getting started
 
@@ -13,6 +15,7 @@ Android 0.12.0 adds experimental support for **SMK-37 Pro and Elite**. See the [
 
 ## Devices · Library · Tasks
 
+- **DX7 banks** lets you organize sounds and import or export bank files.
 - **Devices:** read each instrument, name it and assign its own downloaded firmware.
 - **Library:** search multiple sources, keep favorites and use verified local packages offline.
 - **Tasks:** review one plan, install sequentially and keep individual results. Stop after the current instrument without interrupting its write.
@@ -23,7 +26,11 @@ Android 0.12.0 adds experimental support for **SMK-37 Pro and Elite**. See the [
 
 Multiple instruments require inline pairing of the unique returning unit. A lost neighbor, ambiguous return or hub reset blocks further writing. USB addresses are not physical socket numbers, and automatic multi-device matching is disabled pending hardware tests. Interrupted writes never resume automatically.
 
-Use data cables and stable power; a powered hub is recommended. The app cannot certify power quality. The repository includes an iOS app under development. There is no iOS release or announced release date.
+Use data cables and stable power; a powered hub is recommended. The app cannot certify power quality.
+
+## Experimental iPhone build
+
+For iPhone (iOS 15+), choose an [experimental Nightly release](https://github.com/ekim-pl/android-fm1-flasher/releases) with an unsigned IPA. Sign it locally before installation. Testing on a physical iPhone and FM-1 is still pending. Keep the app open during FM-1 transfers. SMK-37 installation and USB ROM recovery require Android.
 
 ## For developers
 
@@ -44,7 +51,7 @@ To join Awesome FM-1, fork the repository, add a short project proposal and open
 
 ## Privacy and open source
 
-No account or advertising. The F-Droid distribution has no analytics SDK; Google Play builds collect usage statistics by default; you can turn them off in Settings → Usage statistics. The library, instrument names, observed serials and task history remain local. External catalog/download services receive connection metadata.
+No account or advertising. Stable F-Droid builds and the unsigned IPA contain no analytics SDK. Android Nightly uses a test Firebase project. Nightly and Google Play builds collect usage statistics by default. You can turn them off in Settings → Usage statistics. The library, instrument names, observed serials and task history remain local. External catalog/download services receive connection metadata.
 
 [Privacy policy](../PRIVACY_POLICY.md) · [MIT license](../LICENSE.md) · [CommonMark license](../third_party/commonmark-LICENSE.txt)
 
@@ -59,6 +66,8 @@ Contact: [ekim.pl@gmail.com](mailto:ekim.pl@gmail.com).
 Coming soon to Google Play! I'm looking for beta testers — [get in touch](mailto:ekim.pl@gmail.com) if you'd like to join.
 
 ## F-Droid
+
+For experimental builds, add the separate [F-Droid Nightly repository](https://ekim-pl.github.io/android-fm1-flasher/fdroid-nightly/repo/). Back up your data before switching channels.
 
 [![Get it on F-Droid](https://img.shields.io/badge/Get%20it%20on-F--Droid-1976D2?style=for-the-badge&logo=fdroid&logoColor=white)](https://ekim-pl.github.io/android-fm1-flasher/fdroid/repo/)
 ![Google Play — coming soon](https://img.shields.io/badge/Google%20Play-Coming%20soon-777777?style=for-the-badge&logo=googleplay&logoColor=cccccc)

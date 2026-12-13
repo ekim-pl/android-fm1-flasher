@@ -4,6 +4,8 @@
 
 在**固件库**中下载固件，或选择**导入 FWSC 文件…**打开本地文件。Android 会检查文件内容，并保存一份可离线安装的副本。SMK-37 Pro 和 Elite 仅支持导入与型号匹配的官方 V016 和 OPEN V01 固件包。
 
+点按 Ekim 标志可打开[发布者网站](https://ekim-pl.github.io/)。在 **DX7 音色库**中可以整理和编辑音色，并保存 A–D 音色库组合。
+
 ## 安装固件
 
 1. 在[固件库](app://library)中下载兼容的软件包，检查来源及其与设备内存类型的兼容性。
@@ -34,11 +36,11 @@
 
 ## 隐私和许可
 
-应用无需账户且无广告。F-Droid 版本不包含分析 SDK。包含 Google Analytics for Firebase 的 Google Play 版本从首次联网启动起默认收集使用统计。您可随时在“设置 → 使用统计”中关闭。固件库、设备名称和任务历史保存在本地。目录和下载服务器会收到连接元数据。参阅[隐私政策](../PRIVACY_POLICY.md)和 [MIT 许可证](../LICENSE.md)；固件和第三方组件遵循各自的许可。
+应用无需账户且无广告。F-Droid 稳定版不包含分析 SDK。Android Nightly 使用 Firebase 测试项目。Nightly 和 Google Play 版本默认从首次联网启动起收集使用统计。您可随时在“设置 → 使用统计”中关闭。固件库、设备名称和任务历史保存在本地。目录和下载服务器会收到连接元数据。参阅[隐私政策](../PRIVACY_POLICY.md)和 [MIT 许可证](../LICENSE.md)；固件和第三方组件遵循各自的许可。
 
 可选分析 SDK 条款：[Firebase 声明](../third_party/firebase-analytics-NOTICE.md)。
 
-发布者：**Ekim** · [联系](mailto:ekim.pl@gmail.com) · [第三方许可证](../third_party/README.md)。免费且开源。
+发布者：[Ekim](https://ekim-pl.github.io/) · [联系](mailto:ekim.pl@gmail.com) · [第三方许可证](../third_party/README.md)。免费且开源。
 
 [Android (Apache 2.0)](../third_party/Apache-2.0.txt) · [m-flasher (MIT)](../third_party/m-flasher-LICENSE.txt)
 
@@ -46,9 +48,17 @@
 
 感谢 **Julius Vitkauskas** 开发的 [M-Flasher](https://github.com/jvitkauskas/m-flasher) 和 [m-bootloader](https://github.com/jvitkauskas/m-bootloader)。这些项目的开放源代码、协议文档及加载程序为本应用的闪存诊断、引导程序管理和恢复工具提供了基础。移植代码和内置二进制保留 MIT 署名；参阅[组件声明](../third_party/m-flasher-NOTICE.md)与[许可证](../third_party/m-flasher-LICENSE.txt)。
 
+感谢 [Quixotic7](https://github.com/Quixotic7/MvaveFM1Unbricker) 提供 FM-1 V15 恢复参考，感谢 [KingParamount](https://github.com/KingParamount/fm1-factory-presets) 恢复出厂 DX7 音色库。[CC0 声明](https://github.com/KingParamount/fm1-factory-presets/blob/04b34cabd69745cf3a549af588619108e2866c0d/LICENCE.md)仅涵盖恢复工作，不包括原始音色参数。
+
+感谢 **Sven (zvenson)** 和 [The Firmware Hub](https://thefirmwarehub.com/) 团队维护固件目录，感谢 **David Konsumer (konsumer)** 和 [Mutant Cloud](https://mutant.cloud/) 团队发布 FM-1 和 SMK-37 固件包目录。
+
+感谢 [M-VAVE](https://open.m-vave.com/) 发布 OPEN 和出厂固件，感谢 [2bbb](https://github.com/2bbb/fm1-firmware-collection) 和 [aroum](https://github.com/aroum/fm1-custom-fw) 整理社区项目，也感谢 [Inter](../third_party/Inter-OFL.txt) 团队提供字体。
+
+感谢 FM-1 和 SMK-37 社区的固件作者、维护者、测试者和音乐人分享版本、记录解决方法并帮助新用户。
+
 ## SMK-37 Pro 和 Elite 实验支持
 
-在 Android 上使用 **固件库 → 筛选与排序 → 设备型号**，并核对设备卡片与机身标识。Android 0.12.0 实验性支持官方 V016 ↔ OPEN V01 更新。启动队列前先导出备份，重启后在 **任务** 页面确认是同一台设备。向共用加载程序发送数据之前，应用会检查连接连续性。
+在 Android 上使用 **固件库 → 筛选与排序 → 设备型号**，并核对设备卡片与机身标识。Android 实验性支持官方 V016 ↔ OPEN V01 更新。启动队列前先导出备份，重启后在 **任务** 页面确认是同一台设备。向共用加载程序发送数据之前，应用会检查连接连续性。
 
 OPEN 的 MIDI 备份包含当前工作区、DX7 A–D 音色库和独立采样库。恢复之后，请将工作区保存到项目槽。两个型号均已通过模拟验证，仍待实机验收。
 

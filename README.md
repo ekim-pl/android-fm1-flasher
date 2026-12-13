@@ -10,9 +10,9 @@
 ![Android 14+](https://img.shields.io/badge/Android-14%2B-3DDC84?logo=android&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.md)
 
-FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. Save packages on the phone, assign one to each connected instrument and install them one at a time over USB OTG. Android 0.12.0 (version code 45) also includes experimental support for **SMK-37 Pro and Elite**.
+FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. Save packages on the phone, assign one to each connected instrument and install them one at a time over USB OTG. Android also includes experimental support for **SMK-37 Pro and Elite**.
 
-[Download an APK](https://github.com/ekim-pl/android-fm1-flasher/releases) · [User guide](docs/user-guide.md)
+[Ekim](https://ekim-pl.github.io/) · [Download an APK](https://github.com/ekim-pl/android-fm1-flasher/releases) · [User guide](docs/user-guide.md)
 
 ## Install firmware over MIDI
 
@@ -36,7 +36,9 @@ For one connected instrument, enable **Experimental features** and open **Device
 
 ## Experimental iPhone build
 
-The [iPhone guide](docs/ios/iphone.md) covers installation from Linux and the first checks. [Physical acceptance](docs/ios/acceptance.md) is pending. The iOS app uses the Devices, Library and Tasks screens. It can queue several FM-1 instruments over Core MIDI and update them one at a time. Keep the app in the foreground. Start with one instrument and verify its identity again after reconnecting.
+For iPhone (iOS 15+), choose an [experimental Nightly release](https://github.com/ekim-pl/android-fm1-flasher/releases) with an unsigned IPA. Sign it locally before installation. Testing on a physical iPhone and FM-1 is still pending.
+
+The [iPhone guide](docs/ios/iphone.md) covers installation from Linux and the first checks. See [test results and outstanding hardware checks](docs/ios/acceptance.md). The iOS app uses the Devices, Library and Tasks screens. It can queue several FM-1 instruments over Core MIDI and update them one at a time. Keep the app in the foreground. Start with one instrument and verify its identity again after reconnecting.
 
 The iPhone library supports public firmware sources, local FWSC import and offline use. DX7 tools manage banks, receive MIDI dumps and share files. MBOOT diagnostics and backup export are read-only. SMK-37 support covers catalog browsing and identity checks. SMK-37 installation, DX7 writes to the instrument, USB ROM recovery, authenticated sources and scheduled background checks remain Android features.
 
@@ -64,6 +66,14 @@ FM-1 Flasher is independent, open source and free of charge. Its source code and
 
 Thank you to **Julius Vitkauskas** for [M-Flasher](https://github.com/jvitkauskas/m-flasher) and [m-bootloader](https://github.com/jvitkauskas/m-bootloader). Their open-source code, protocol documentation and loaders made these flash diagnostics, bootloader and recovery tools possible. Adapted code and bundled binaries retain their MIT attribution; see the [component notice](third_party/m-flasher-NOTICE.md) and [license](third_party/m-flasher-LICENSE.txt).
 
+Thank you to [Quixotic7](https://github.com/Quixotic7/MvaveFM1Unbricker) for the FM-1 V15 recovery reference and to [KingParamount](https://github.com/KingParamount/fm1-factory-presets) for recovering the factory DX7 banks. The [CC0 dedication](https://github.com/KingParamount/fm1-factory-presets/blob/04b34cabd69745cf3a549af588619108e2866c0d/LICENCE.md) covers the recovery work alone. The original voice parameters have separate origins.
+
+Thank you to **Sven (zvenson)** and the contributors to [The Firmware Hub](https://thefirmwarehub.com/) for maintaining the firmware catalog, and to **David Konsumer (konsumer)** and the [Mutant Cloud](https://mutant.cloud/) team for publishing the FM-1 and SMK-37 catalog.
+
+Thank you to [M-VAVE](https://open.m-vave.com/) for publishing OPEN and factory firmware, to [2bbb](https://github.com/2bbb/fm1-firmware-collection) and [aroum](https://github.com/aroum/fm1-custom-fw) for curating directories of community projects, and to the [Inter](third_party/Inter-OFL.txt) team for the typeface.
+
+Thanks to the firmware authors, maintainers, testers and musicians in the FM-1 and SMK-37 community who share releases, document fixes and help others get started.
+
 ## Privacy and more information
 
 No app account or advertising. The library, device names and task history stay on your phone. Firebase-enabled builds collect usage statistics by default; turn them off in **Settings → Usage statistics**. External firmware services receive connection metadata. [Privacy policy](PRIVACY_POLICY.md).
@@ -76,7 +86,7 @@ Questions, feedback or beta testing: [ekim.pl@gmail.com](mailto:ekim.pl@gmail.co
 
 - **Developer/debug:** `android-debug.yml` builds a signed APK with test Firebase and the persistent developer key.
 - **F-Droid:** Add the [project repository](https://ekim-pl.github.io/android-fm1-flasher/fdroid/repo/) to an F-Droid client for releases. `fdroid-release.yml` builds the signed APK without Firebase or Google Play services; `fdroid.yml` separately validates an unsigned APK. Providing the signed APK does not mean inclusion in the official F-Droid catalog.
-- **F-Droid Nightly:** The [nightly repository](https://ekim-pl.github.io/android-fm1-flasher/fdroid-nightly/repo/) distributes the latest signed developer APK with test Firebase once the channel is enabled. It shares the stable app's application ID. [Nightly setup and switching channels](publication/fdroid/repository.md#nightly-channel).
+- **F-Droid Nightly:** The [nightly repository](https://ekim-pl.github.io/android-fm1-flasher/fdroid-nightly/repo/) distributes the latest signed developer APK with test Firebase. It shares the stable app's application ID. [Nightly setup and switching channels](publication/fdroid/repository.md#nightly-channel).
 - **Google Play:** `google-play.yml` builds a signed AAB with production Firebase. `google-play-upload.yml` uploads the verified bundle to internal testing; `promote-production.yml` promotes that same version.
 
 `android-release.yml` builds all three distributions from one immutable stable tag and publishes the debug/F-Droid APKs, manifests and checksums on GitHub. The Play bundle is retained as an Actions artifact; upload and promotion remain separate steps. All distributions use the same application ID, so switching requires compatible signing certificates. [Build and publication instructions](publication/github-actions.txt).
