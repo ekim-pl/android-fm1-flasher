@@ -1,8 +1,14 @@
 # Odbiór FM-1 Flasher dla iPhone’a
 
-## 13 grudnia 2026 — prace lokalne
+## 13 grudnia 2026 — eksperymentalna wersja 0.14.1 (52)
 
-**Brak rzeczywistego IPA, SHA-256 paczki oraz URL przebiegu Actions.** [Instalacja z Linuksa](iphone.md) i [oddzielne wydanie](release.md) są przygotowane do prób. Wersja projektu 0.13.2, build 50. Wyniki dotyczą lokalnych zmian na bazie `d47b19c6d9c50ef166d9c8b442028a5c7e78b7cb`. Sam ten commit nie zawiera zmian.
+[GitHub Actions](https://github.com/ekim-pl/android-fm1-flasher/actions/runs/49058248873) zbudowało niepodpisane [IPA dla iPhone’a](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/nightly-1000044) z commitu `306ed0f2260a13dc27c5168c2820118bfe7722b4`. Xcode 26.0.1, SDK 26.0, arm64, iOS 15.0+, Debug. Na symulatorze przeszło 155 testów Kotlin/Native i 6 XCTest.
+
+SHA-256 pobranego IPA zgadza się z manifestem i wynosi `2098b4c1d3edc347b72885105d66e146dff11621b76f877f1b65e8d70441209f`. Przed instalacją wymagany jest lokalny podpis. Testy na fizycznym iPhonie i FM-1 pozostają do wykonania.
+
+## 13 grudnia 2026 — wcześniejsze prace lokalne
+
+Na tym etapie nie było jeszcze IPA. [Instalacja z Linuksa](iphone.md) i [oddzielne wydanie](release.md) są przygotowane do prób. Wersja projektu 0.13.2, build 50. Wyniki dotyczą lokalnych zmian na bazie `d47b19c6d9c50ef166d9c8b442028a5c7e78b7cb`. Sam ten commit nie zawiera zmian.
 
 - Checkout `t3-592ecad5-2fa8a43ccacecabb`, gałąź `t3/ios-iphone-flasher-support`, origin `https://github.com/ekim-pl/android-fm1-flasher.git`, domyślna `main`. Na początku brak zmian staged, unstaged i nowych plików, brak AGENTS.md. Wrapper, JAR, właściwości, oba YAML i cztery istniejące źródła Swift są śledzone. Skopiowano wyłącznie trzy brakujące dokumenty iOS z głównego checkoutu. Przed budową w CI trzeba włączyć też nowe pliki implementacji.
 - Ubuntu 24.04 x86_64, JDK 17.0.21.1, Gradle 8.13, Android SDK 36, Kotlin 2.2.21, Compose 1.9.3. Zachowano zależności i numerację Androida. Pierwszą próbę zatrzymała blokada zapisu cache Gradle. Po udostępnieniu cache uzyskano wynik bazowy.
