@@ -23,7 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 internal fun FirmwareLibraryScreen(
     state: AppSnapshot, language: String, backend: AppBackend, tab: LibraryTab,
     results: CatalogBrowser.Results, filters: BrowseFilters, update: (BrowseFilters) -> Unit, selectTab: (LibraryTab) -> Unit,
-    open: (String) -> Unit, listState: LazyListState
+    open: (CatalogBrowser.Row) -> Unit, manageSources: () -> Unit, listState: LazyListState
 ) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     fun send(kind: AppActionKind, id: String = "") = backend.perform(AppAction(kind, id))
@@ -55,9 +55,9 @@ internal fun FirmwareLibraryScreen(
                     LibraryTab.DOWNLOADS -> "tab_downloads"
                     LibraryTab.FAVORITES -> "tab_favorites"
                     else -> "fleet_library"
-                }), results.entries.size, results.totalInTab,
-                    if (results.entries.size == results.totalInTab) t("results_count", results.entries.size)
-                    else t("filtered_results_count", results.entries.size, results.totalInTab))
+                }), results.rows.size, results.totalInTab,
+                    if (results.rows.size == results.totalInTab) t("results_count", results.rows.size)
+                    else t("filtered_results_count", results.rows.size, results.totalInTab))
                 Spacer(Modifier.height(16.dp))
                 when {
                     online.size > 1 -> DeviceSummaryCard(t("fleet_devices"), t("ekim_connected"),
@@ -139,23 +139,29 @@ internal fun FirmwareLibraryScreen(
                     EkimIconButton(EkimIcon.Refresh, t("refresh_button"), !state.busy && !state.offline) { send(AppActionKind.REFRESH) }
                 }
             }
-            if (results.entries.isEmpty()) item {
-                Text(t("empty_title"), style = type.titleMedium)
-                Text(t(when (tab) {
-                    LibraryTab.DOWNLOADS -> "empty_downloads"
-                    LibraryTab.FAVORITES -> "empty_favorites"
-                    else -> "empty_filter"
+            if (results.rows.isEmpty() && !state.busy) item {
+                val filtered = results.totalInTab > 0
+                val canManage = tab == LibraryTab.CATALOG && state.sourceManagementAvailable
+                Text(t(if (filtered) "empty_no_results" else "empty_title"), style = type.titleMedium)
+                Text(t(when {
+                    filtered -> "empty_filter_help"
+                    tab == LibraryTab.DOWNLOADS -> "empty_downloads"
+                    tab == LibraryTab.FAVORITES -> "empty_favorites"
+                    canManage -> "empty_catalog_help"
+                    else -> "refresh_button"
                 }))
-                TextButton({ choose(BrowseFilters()) }) { Text(t("ekim_clear")) }
+                if (filtered) TextButton({ focus.clearFocus(); choose(BrowseFilters()) }) { Text(t("ekim_clear")) }
+                else if (canManage) TextButton(manageSources) { Text(t("catalog_sources")) }
             }
-            items(results.entries, key = { it.key }) { entry ->
+            items(results.rows, key = { it.groupKey }) { row ->
+                val entry = row.primary
                 val local = saved[entry.key]
                 val name = title(entry, language)
                 val liked = entry.key in state.favorites
                 val label = t(if (liked) "remove_favorite_accessibility" else "add_favorite_accessibility", name)
                 val palette = LocalEkim.current
                 val latest = latestByKey[entry.key]
-                Surface({ focus.clearFocus(); open(entry.key) }, Modifier.fillMaxWidth().padding(bottom = 9.dp),
+                Surface({ focus.clearFocus(); open(row) }, Modifier.fillMaxWidth().padding(bottom = 9.dp),
                     shape = MaterialTheme.shapes.medium, shadowElevation = 2.dp, border = BorderStroke(1.dp, colors.outlineVariant)) {
                     BoxWithConstraints(Modifier.heightIn(min = 79.dp).padding(horizontal = 12.dp, vertical = 9.dp)) {
                         val compact = maxWidth < 306.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f
@@ -174,7 +180,7 @@ internal fun FirmwareLibraryScreen(
                                 } else if (latest != null && entry.sourceId != CatalogSource.LOCAL) {
                                     EkimIconButton(EkimIcon.Download, t("download_version", latest.version),
                                         state.downloadAllowed(latest)) {
-                                        send(AppActionKind.DOWNLOAD, latest.key)
+                                        backend.perform(AppAction(AppActionKind.DOWNLOAD, latest.key, latest.sha256))
                                     }
                                 }
                                 EkimGlyph(EkimIcon.Right, colors.onSurfaceVariant, 16)
@@ -186,7 +192,16 @@ internal fun FirmwareLibraryScreen(
                                 Text(name, style = type.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(listOf(entry.version, entry.author).filter { it.isNotBlank() }.joinToString(" · "),
                                     style = type.bodySmall, color = colors.onSurfaceVariant)
-                                if ((duplicates[name] ?: 0) > 1) SourceBadge(entry, state)
+                                if ((duplicates[name] ?: 0) > 1 || row.offers.size > 1) SourceBadge(entry, state)
+                                if (row.offers.size > 1) {
+                                    val others = row.offers.filter { it.key != entry.key }
+                                    val count = others.map { it.sourceId }.distinct().count { it != entry.sourceId }
+                                    val labels = listOfNotNull(
+                                        if (count > 0) t("other_source_count", count) else t("package_offers"),
+                                        if (others.any { it.key in state.favorites }) "★" else null,
+                                        if (others.any { it.key in saved }) t("offer_saved") else null)
+                                    Text(labels.joinToString(" · "), style = type.labelMedium, color = palette.cyan)
+                                }
                                 if (local != null && latest != null && local.entry.sha256 != latest.sha256)
                                     Text(t("update_badge") + " · " + local.entry.version, style = type.labelMedium, color = palette.cyan)
                                 if (compact) controls()
@@ -203,7 +218,12 @@ internal fun FirmwareLibraryScreen(
                     else -> "catalog_prefix"
                 }) + it.updated } ?: t("catalog_offline"), style = type.bodySmall)
                 state.catalog?.sources.orEmpty().filter { it.active && (filters.sourceId == null || it.id == filters.sourceId) }.forEach { source ->
-                    TextButton({ send(AppActionKind.OPEN_LINK, if (source.id == "awesome-fm1") "https://github.com/ekim-pl/awesome-fm1" else source.url) }) {
+                    TextButton({ send(AppActionKind.OPEN_LINK, when (source.id) {
+                        "awesome-fm1" -> "https://github.com/ekim-pl/awesome-fm1"
+                        CatalogSource.AWESOME_MUTANT, CatalogSource.MUTANT -> "https://mutant.cloud/"
+                        CatalogSource.AWESOME_TFH, CatalogSource.HUB -> "https://thefirmwarehub.com/"
+                        else -> source.url
+                    }) }) {
                         Text(source.name + " ↗")
                     }
                 }

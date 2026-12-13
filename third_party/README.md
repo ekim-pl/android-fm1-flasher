@@ -7,7 +7,9 @@ This directory contains attribution notices and license texts for third-party co
 - [M-Flasher and m-bootloader](m-flasher-NOTICE.md), by Julius Vitkauskas: flash diagnostics, parsing, ROM recovery protocols, bootloader installation and bundled loaders. Thank you for making these projects and their protocol documentation open source. See the [MIT license and copyright notice](m-flasher-LICENSE.txt).
 - [CommonMark](commonmark-LICENSE.txt): BSD-2-Clause license and copyright notice.
 
-Firmware downloaded from external sources retains its authors' licenses. The Firmware Hub catalog is credited under CC BY 4.0; inclusion in the app does not endorse third-party firmware.
+Firmware downloaded from external sources retains its authors' licenses. Original reviewed metadata by [Awesome FM-1 contributors](https://github.com/ekim-pl/awesome-fm1) and the firmware list by [The Firmware Hub](https://thefirmwarehub.com/) are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app filters and groups entries for display. Inclusion does not endorse third-party firmware.
+
+[Mutant Cloud](https://mutant.cloud/) supplies package metadata for the Awesome FM-1 index and an optional direct catalog. Listings and packages retain their makers’ rights. See the [upstream license notice](https://github.com/konsumer/mutantcloud#license).
 
 ## Interface assets
 

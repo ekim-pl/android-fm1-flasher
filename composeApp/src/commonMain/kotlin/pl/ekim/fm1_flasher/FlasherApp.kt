@@ -47,6 +47,7 @@ fun FlasherApp(backend: AppBackend) {
     }
     val screenState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     var settings by rememberSaveable { mutableStateOf(false) }
+    var detailGroup by rememberSaveable { mutableStateOf<String?>(null) }
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
     var dialog by remember { mutableStateOf<Pair<String, AppText>?>(null) }
     var confirmation by remember { mutableStateOf<Pair<AppAction, AppText>?>(null) }
@@ -102,6 +103,11 @@ fun FlasherApp(backend: AppBackend) {
             if (state.experimental) add(LibraryTab.LOGGER)
             add(LibraryTab.ABOUT)
         }
+    }
+    val results = remember(state.catalog, state.downloads, state.favorites, filters, tab) {
+        if (tab == LibraryTab.CATALOG || tab == LibraryTab.FAVORITES || tab == LibraryTab.DOWNLOADS)
+            CatalogBrowser.results(state.catalog, state.downloads, state.favorites, filters, tab)
+        else CatalogBrowser.Results(emptyList(), 0)
     }
     EkimTheme(state.appearance, state.language) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -181,9 +187,6 @@ fun FlasherApp(backend: AppBackend) {
                                             BankLibraryScreen(state, language, backend, bankPort)
                                         }
                                         LibraryTab.CATALOG, LibraryTab.FAVORITES, LibraryTab.DOWNLOADS -> {
-                                            val results = remember(state.catalog, state.downloads, state.favorites, filters, tab) {
-                                                CatalogBrowser.results(state.catalog, state.downloads, state.favorites, filters, tab)
-                                            }
                                             FirmwareLibraryScreen(state, language, backend, tab, results, filters, { next ->
                                                 query = next.query
                                                 categoryName = next.category.name
@@ -192,7 +195,10 @@ fun FlasherApp(backend: AppBackend) {
                                                 favoritesOnly = next.favoritesOnly
                                                 sourceFilter = next.sourceId.orEmpty()
                                                 modelFilter = next.model?.name.orEmpty()
-                                            }, selectTab, { detailId = it }, libraryScroll)
+                                            }, selectTab, { row ->
+                                                detailGroup = row.groupKey
+                                                detailId = row.primary.key
+                                            }, { sources = true }, libraryScroll)
                                         }
                                         LibraryTab.FLASHER -> if (state.fleetAvailable) {
                                             DeviceToolsScreen(state, language, ::toolAction,
@@ -218,8 +224,13 @@ fun FlasherApp(backend: AppBackend) {
             }
         }
         detailId?.let { key ->
-            PackageDetails(state, key, tab == LibraryTab.DOWNLOADS, language, backend,
-                close = { detailId = null },
+            val row = results.rows.firstOrNull { it.groupKey == detailGroup && it.offers.any { offer -> offer.key == key } }
+            // A withdrawn local copy remains visible with installation blocked.
+            val retired = state.downloads.any { it.entry.key == key && state.catalog?.removed(it.entry) == true }
+            if (row == null && !retired) {
+                if (!state.busy) LaunchedEffect(key) { detailId = null }
+            } else PackageDetails(state, key, tab == LibraryTab.DOWNLOADS, language, backend,
+                row = row, select = { detailId = it }, close = { detailId = null },
                 use = {
                     detailId = null
                     requestedKey = key

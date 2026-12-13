@@ -505,6 +505,8 @@ class FlasherService : Service() {
         sourceColors.set(id, color)
     }
 
+    fun moveSource(id: String, delta: Int) = libraryTask { database.moveSource(id, delta) }
+
     fun setSourceEnabled(id: String, enabled: Boolean) = libraryTask {
         database.setEnabled(id, enabled)
         if (enabled && !library.settings().offline && hasNetwork()) trackedCatalog(sourceId = id)

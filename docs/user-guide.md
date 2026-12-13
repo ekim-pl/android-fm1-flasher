@@ -54,13 +54,19 @@ Local files remain available while kept in app storage. Clearing downloaded firm
 
 **Library** combines search, favorites and local downloads. **Only downloaded** and **Favorites** are filters, not separate Android navigation tabs. **Filters & sort** shows **Device model** first, followed by **Filter by source** when catalog sources are available. **Category** and **Sort by** appear below. When the downloaded filter is active, the package-update action is available.
 
+A package appears once even when several sources list it. The library groups identical SHA-256 hashes for the same full product ID. Different builds and versions with different bytes remain separate. The first source matching all active filters supplies the row. The count compares matching packages with all distinct packages in this view. A source's own entry count still includes its individual offers.
+
+In the details, use **Package offers** to select the exact source for a download or a favorite. A star or saved label beside an alternative belongs to that offer. Changing priority preserves these choices. A blocked download never silently switches to another source.
+
 Package details show versions, source/author links, compatibility and SHA-256. Selecting a saved package returns to Devices; it does not write firmware. Ordinary removal has **Undo** during the current app session for a valid package. A package referenced by a queued or running job cannot be deleted or replaced: remove its pending task first. Favorites survive package removal.
 
 Treat all firmware sources, including built-in catalogs, as **untrusted third-party content**. Inclusion is not an endorsement or a guarantee of safety. Hash checks verify file integrity, not publisher identity or firmware quality. Unsafe or incompatible firmware can cause data loss or leave the instrument unable to boot. Check the author and hardware compatibility before installing, and read the [third-party firmware risk notice](firmware-safety.md).
 
 Open **Settings → Firmware sources**:
 
-- Awesome FM-1, Awesome M-VAVE and Awesome The Firmware Hub are enabled by default.
+- Awesome FM-1, Awesome M-VAVE, Awesome The Firmware Hub and Awesome FM-1 Mutant Cloud are enabled by default.
+- Use **Move up** and **Move down** to set priority, including while offline. Restoring defaults resets this order.
+- **Awesome FM-1 Mutant Cloud** loads package metadata from Awesome FM-1. **[Mutant Cloud](https://mutant.cloud/)** is optional. Its [catalog](https://mutant.cloud/catalog.json) loads directly from the service, with a default interval of 24 hours. The source settings show how many entries the app excluded by product or package size. GitHub releases matching the listed repository can be downloaded directly. Other hosts need an explicit package scope. Review the publisher before adding a scope.
 - Awesome Unstable contains unverified firmware. It starts disabled, along with M-VAVE Open and The Firmware Hub.
 - A custom source can use a supported HTTPS catalog, GitHub releases repository or direct FWSC URL, with a name, a 1–168 hour interval and the applicable package/artwork URL scopes. **Save** records the configuration; **Check now** is a separate action. Newly configured sources start disabled.
 - Scheduled refreshes follow the source interval, including after failed attempts. Release builds default to 8 hours and debug builds to 1 hour; each source keeps its configured interval. Manual checks in experimental mode can bypass the interval for sources other than The Firmware Hub, while server retry delays still apply. The Firmware Hub always keeps a 24-hour minimum. The source screen shows errors and the next allowed check.

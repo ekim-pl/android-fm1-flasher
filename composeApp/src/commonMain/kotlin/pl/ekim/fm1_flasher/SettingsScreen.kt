@@ -124,10 +124,12 @@ import kotlin.time.Duration.Companion.milliseconds
     }
 }
 
-@Composable internal fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+@Composable internal fun SettingsCard(title: String?, content: @Composable ColumnScope.() -> Unit) {
     EkimCard {
-        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (title != null) {
+            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
         content()
     }
 }
@@ -144,7 +146,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Composable internal fun SettingSwitch(title: String, selected: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(selected, enabled = enabled, role = Role.Switch, onValueChange = change), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f).padding(end = 12.dp))
+        Text(title, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium)
         Switch(selected, onCheckedChange = null, enabled = enabled)
     }
 }

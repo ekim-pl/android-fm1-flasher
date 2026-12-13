@@ -47,27 +47,50 @@ internal fun SourceSettings(state: AppSnapshot, language: String, backend: AppBa
                 }
             }
         }
-        Text(text(if (state.sourceManagementAvailable) "sources_help" else "source_color_help"))
-        if (state.backgroundAvailable) SettingsCard(text("sources_background")) {
-            SettingSwitch(text("sources_background"), state.backgroundSync, !state.busy) { send(AppActionKind.BACKGROUND_SYNC, it.toString()) }
-            Text(text("sources_background_help"), style = MaterialTheme.typography.bodySmall)
-        }
+        if (state.sourceManagementAvailable) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SourceNote(text("source_priority_help"))
+                SourceNote(text("sources_help"))
+            }
+        } else SourceNote(text("source_color_help"))
         val sources = state.catalog?.sources.orEmpty().ifEmpty { if (!state.sourceManagementAvailable) listOf(CatalogSource.hub) else emptyList() }
-        sources.filter { !it.deleted }.forEach { source -> key(source.id) {
-            SettingsCard(source.name) {
-                SourceColorPicker(source.id, state.sourceColors[source.id], language, !state.busy) {
-                    send(AppActionKind.SOURCE_COLOR, source.id, it?.name.orEmpty())
-                }
+        val visible = sources.filterNot { it.deleted }
+        visible.forEachIndexed { index, source -> key(source.id) {
+            var expanded by rememberSaveable { mutableStateOf(false) }
+            SettingsCard(if (state.sourceManagementAvailable) null else source.name) {
                 if (state.sourceManagementAvailable) {
                     SettingSwitch(source.name, source.enabled, !state.busy) { send(AppActionKind.SOURCE_ENABLE, source.id, it.toString()) }
+                    if (source.id == CatalogSource.MUTANT) SourceNote(text("mutant_help"))
+                    if (source.id == CatalogSource.AWESOME_UNSTABLE) SourceNote(text("source_unverified"))
+                    SourceNote(text("source_summary", source.entryCount, if (source.checkedAt == 0L) text("source_never") else formatCatalogTime(source.checkedAt)))
+                    if (source.isMutantCloud && source.snapshot) {
+                        SourceNote(text("mutant_excluded", source.excluded.product, source.excluded.size))
+                    }
+                    source.error?.let { Text(text("source_error_retained", source.name, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton({ send(AppActionKind.SOURCE_MOVE, source.id, "-1") },
+                            enabled = !state.busy && index > 0) { Text(text("source_move_up"), style = MaterialTheme.typography.labelMedium) }
+                        TextButton({ send(AppActionKind.SOURCE_MOVE, source.id, "1") },
+                            enabled = !state.busy && index < visible.lastIndex) { Text(text("source_move_down"), style = MaterialTheme.typography.labelMedium) }
+                        TextButton({ expanded = !expanded }) {
+                            Text(text(if (expanded) "source_details_hide" else "source_details_show"), style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+                if (expanded || !state.sourceManagementAvailable) {
+                    SourceColorPicker(source.id, state.sourceColors[source.id], language, !state.busy) {
+                        send(AppActionKind.SOURCE_COLOR, source.id, it?.name.orEmpty())
+                    }
+                }
+                if (expanded) {
                     Text("${source.provider.id} · ${text(source.authMethod.labelKey)}", style = MaterialTheme.typography.labelMedium)
-                    Text(source.url, style = MaterialTheme.typography.bodySmall)
+                    SourceNote(source.url)
                     if (source.authMethod == HttpAuthMethod.OAUTH2) OutlinedButton({ send(AppActionKind.AUTH_LOGIN, source.id) }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy && !state.offline) { Text(text("oauth_connect")) }
-                    Text(text("source_summary", source.entryCount, if (source.checkedAt == 0L) text("source_never") else formatCatalogTime(source.checkedAt)))
-                    Text(text("source_next", if (source.nextAttemptAt == 0L) text("source_never") else formatCatalogTime(source.nextAttemptAt)), style = MaterialTheme.typography.bodySmall)
-                    val hosts = state.catalog?.knownEntries.orEmpty().filter { it.sourceId == source.id }.flatMap { listOfNotNull(it.directUrl, it.cardUrl) }.map { it.substringAfter("://").substringBefore('/') }.distinct().sorted()
-                    Text(text("source_domains", hosts.joinToString(", ").ifEmpty { "—" }), style = MaterialTheme.typography.bodySmall)
-                    source.error?.let { StatusNotice(text("source_error_retained", source.name, it), NoticeTone.Error) }
+                    SourceNote(text("source_next", if (source.nextAttemptAt == 0L) text("source_never") else formatCatalogTime(source.nextAttemptAt)))
+                    val hosts = remember(state.catalog, source.id) {
+                        state.catalog?.knownEntries.orEmpty().filter { it.sourceId == source.id }.flatMap { listOfNotNull(it.directUrl, it.cardUrl) }.map { it.substringAfter("://").substringBefore('/') }.distinct().sorted()
+                    }
+                    SourceNote(text("source_domains", hosts.joinToString(", ").ifEmpty { "—" }))
                     OutlinedButton({ send(AppActionKind.SOURCE_CHECK, source.id) }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy && !state.offline) { Text(text("source_check")) }
                     OutlinedButton({ editorId = source.id }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy) { Text(text("source_edit")) }
                     if (!source.builtin) TextButton({ removing = source }, enabled = !state.busy) { Text(text("source_remove")) }
@@ -77,12 +100,39 @@ internal fun SourceSettings(state: AppSnapshot, language: String, backend: AppBa
         if (state.sourceManagementAvailable) {
             PrimaryAction(text("source_add"), !state.busy) { adding = true }
             TextButton({ send(AppActionKind.SOURCE_RESTORE) }, enabled = !state.busy) { Text(text("sources_restore")) }
-            Text(text("source_unsigned"), style = MaterialTheme.typography.bodySmall)
+            SourceNote(text("source_unsigned"))
+        }
+        if (state.backgroundAvailable) SettingsCard(null) {
+            SettingSwitch(text("sources_background"), state.backgroundSync, !state.busy) { send(AppActionKind.BACKGROUND_SYNC, it.toString()) }
+            SourceNote(text("sources_background_help"))
+        }
+        state.banks?.let { banks ->
+            SettingsCard(text("dx_banks")) {
+                var url by remember { mutableStateOf("") }
+                SourceNote(text("dx_help"))
+                OutlinedTextField(url, { url = it.trim().take(2048) }, label = { Text("HTTPS · JSON") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
+                OutlinedButton({ backend.bank(BankAction(BankOp.REFRESH_SOURCE, url)) },
+                    enabled = !state.busy && !state.offline && url.startsWith("https://")) { Text(text("dx_add")) }
+                banks.sources.forEach { address ->
+                    SourceNote(address)
+                    FlowRow {
+                        TextButton({ backend.bank(BankAction(BankOp.REFRESH_SOURCE, address)) },
+                            enabled = !state.busy && !state.offline) { Text(text("dx_sync")) }
+                        TextButton({ backend.bank(BankAction(BankOp.REMOVE_SOURCE, address)) },
+                            enabled = !state.busy) { Text(text("dx_remove")) }
+                    }
+                }
+            }
         }
     }
     removing?.let { source -> AlertDialog(onDismissRequest = { removing = null }, title = { Text(text("source_remove")) }, text = { Text("${source.name}\n\n${text("source_remove_help")}") },
         confirmButton = { TextButton({ send(AppActionKind.SOURCE_REMOVE, source.id); removing = null }, enabled = !state.busy) { Text(text("source_remove")) } },
         dismissButton = { TextButton({ removing = null }) { Text(text("cancel")) } }) }
+}
+
+@Composable private fun SourceNote(value: String) {
+    Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable private fun SourceEditor(state: AppSnapshot, language: String, backend: AppBackend, source: CatalogSource?, onSaved: (String) -> Unit, back: () -> Unit) {

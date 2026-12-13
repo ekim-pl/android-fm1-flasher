@@ -11,10 +11,15 @@ data class CatalogSource(
     val provider: CatalogProviderType = CatalogProviderType.legacy(id),
     val authMethod: HttpAuthMethod = HttpAuthMethod.NONE, val authUsername: String = "", val authHeader: String = "X-API-Key",
     val oauth: OAuthConfiguration = OAuthConfiguration(), val packageChips: Map<String, String> = emptyMap(), val authRevision: Long = 0,
-    val serverRetryAt: Long = 0,
+    val serverRetryAt: Long = 0, val excluded: CatalogExclusions = CatalogExclusions(),
 ) {
-    val baseUrl: String get() = catalogBaseUrl(if (id == AWESOME_TFH) hub.url else url)
+    val baseUrl: String get() = catalogBaseUrl(when (id) {
+        AWESOME_TFH -> hub.url
+        AWESOME_MUTANT -> MUTANT_URL
+        else -> url
+    })
     val active get() = enabled && !deleted
+    val isMutantCloud: Boolean get() = id == MUTANT || id == AWESOME_MUTANT
     // The Firmware Hub permits catalog requests at most once per day.
     val isFirmwareHub: Boolean get() = id == AWESOME_TFH || provider == CatalogProviderType.THE_FIRMWARE_HUB ||
         url.substringBefore('?').trimEnd('/').equals("https://thefirmwarehub.com/catalog.json", true)
@@ -32,6 +37,23 @@ data class CatalogSource(
     fun permitsPackageDownload(url: String) =
         (builtin && provider == CatalogProviderType.AWESOME_FM1 && packageScopes.isEmpty()) || permitsPackage(url)
 
+    // A public catalog cannot grant arbitrary download origins. Only the publisher's
+    // release path gets an implicit grant, scoped to this exact offer.
+    fun isMutantRelease(entry: CatalogEntry): Boolean {
+        val url = entry.directUrl ?: return false
+        if (!builtin || !isMutantCloud || entry.sourceId != id || !githubRepo.matches(entry.repo)) return false
+        val prefix = "https://github.com/${entry.repo}/releases/download/"
+        if (!url.startsWith(prefix, ignoreCase = true)) return false
+        val path = url.substring(prefix.length).split('/')
+        return path.size == 2 && path.all { it.isNotBlank() && it != "." && it != ".." } &&
+            path.last().endsWith(".fwsc", ignoreCase = true) &&
+            runCatching { UrlScope.canonical(url) == url }.getOrDefault(false)
+    }
+
+    fun permitsDirectDownload(entry: CatalogEntry): Boolean = entry.directUrl?.let {
+        permitsPackageDownload(it) || isMutantRelease(entry)
+    } == true
+
     fun permitsArtwork(url: String) = artworkScopes.any { UrlScope.contains(it, url) }
 
     companion object {
@@ -47,6 +69,10 @@ data class CatalogSource(
             enabled = true, builtin = true, intervalHours = 24, artworkScopes = setOf("https://thefirmwarehub.com/"))
         val awesome get() = CatalogSource("awesome-fm1", "Awesome FM-1",
             "https://raw.githubusercontent.com/ekim-pl/awesome-fm1/main/catalog.json", builtin = true)
+        const val MUTANT = "mutant-cloud"
+        const val AWESOME_MUTANT = "awesome-mutant"
+        private const val MUTANT_URL = "https://mutant.cloud/catalog.json"
+        private val githubRepo = Regex("[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+")
         const val AWESOME_TFH = "awesome-tfh"
         const val AWESOME_UNSTABLE = "awesome-unstable"
 
@@ -59,6 +85,10 @@ data class CatalogSource(
                 mirror("awesome-mvave", "Awesome M-VAVE", "official/mvave-open.json").copy(packageScopes = mvaveOpen.packageScopes),
                 mirror(AWESOME_TFH, "Awesome The Firmware Hub", "tfh/catalog.json").copy(
                     intervalHours = 24, packageScopes = setOf("https://thefirmwarehub.com/fw/"), artworkScopes = hub.artworkScopes),
+                mirror(AWESOME_MUTANT, "Awesome FM-1 Mutant Cloud", "mutant/catalog.json").copy(
+                    provider = CatalogProviderType.JSON_URL),
+                CatalogSource(MUTANT, "Mutant Cloud", MUTANT_URL,
+                    builtin = true, intervalHours = 24, provider = CatalogProviderType.JSON_URL),
                 mirror(AWESOME_UNSTABLE, "Awesome Unstable", "third-party/catalog.json").copy(enabled = false),
                 mvaveOpen.copy(name = "M-VAVE Open", enabled = false),
                 hub.copy(enabled = false),

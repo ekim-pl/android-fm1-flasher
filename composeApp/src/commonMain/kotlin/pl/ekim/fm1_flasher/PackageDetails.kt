@@ -17,7 +17,8 @@ internal fun AppSnapshot.downloadAllowed(entry: CatalogEntry) =
 
 @Composable
 internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolean, language: String,
-    backend: AppBackend, close: () -> Unit, use: () -> Unit) {
+    backend: AppBackend, row: CatalogBrowser.Row?, select: (String) -> Unit,
+    close: () -> Unit, use: () -> Unit) {
     fun t(name: String, vararg args: Any) = resolveCoreText(msg(name, *args), language)
     fun send(kind: AppActionKind, id: String = key) = backend.perform(AppAction(kind, id))
     val saved = state.downloads.singleOrNull { it.entry.key == key }
@@ -32,6 +33,25 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
     val pinned = FleetPolicy.pinned(state.jobs, key)
     var technical by remember(key) { mutableStateOf(false) }
     AppDialog(title(entry, language), close, t("close")) {
+        if (row != null && row.offers.size > 1) {
+            Text(t("package_offers"), style = MaterialTheme.typography.labelLarge)
+            val aliases = row.offers.groupingBy { it.sourceId }.eachCount()
+            row.offers.forEach { offer ->
+                val name = state.sourceLabel(offer)
+                val labels = listOfNotNull(
+                    if (offer == row.primary) t("preferred_offer") else null,
+                    if (aliases.getValue(offer.sourceId) > 1) offer.id else null,
+                    if (offer.key in state.favorites) "★" else null,
+                    if (state.downloads.any { it.entry.key == offer.key }) t("offer_saved") else null)
+                FilterChip(selected = entry.key == offer.key, onClick = { select(offer.key) },
+                    label = {
+                        Column {
+                            Text(listOf(name, title(offer, language), offer.version).filter { it.isNotBlank() }.joinToString(" · "))
+                            if (labels.isNotEmpty()) Text(labels.joinToString(" · "), style = MaterialTheme.typography.labelSmall)
+                        }
+                    })
+            }
+        }
         Cover(entry, state.offline, backend, state.catalog?.source(entry))
         Text(listOf(entry.author, entry.version).filter(String::isNotBlank).joinToString(" · "),
             style = MaterialTheme.typography.titleSmall)
@@ -47,9 +67,11 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
             }
         }
         if (latest != null && latest.sourceId != CatalogSource.LOCAL) {
-            OutlinedButton({ send(AppActionKind.DOWNLOAD) }, enabled = state.downloadAllowed(latest)) {
+            OutlinedButton({ backend.perform(AppAction(AppActionKind.DOWNLOAD, latest.key, latest.sha256)) },
+                enabled = state.downloadAllowed(latest)) {
                 Text(t(if (saved != null) "download_again_version" else "download_version", latest.version))
             }
+            state.catalog?.downloadBlock(latest)?.let { Text(resolveCoreText(it, language), style = MaterialTheme.typography.bodySmall) }
         }
         TextButton({ send(AppActionKind.FAVORITE) }, enabled = !state.busy) {
             Text(t(if (key in state.favorites) "favorite_remove" else "favorite_add"))

@@ -19,9 +19,9 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         identity = FirmwareIdentity("FM-1", "016"), chip = FlashChip.OLD)
     private val port = AppPort("1", "M-VAVE FM-1")
     private val offers = listOf(
-        entry.copy(id = "choral", name = "ChoralRoot", author = "Quixotic7", version = "0.46"), entry,
-        entry.copy(id = "shrub", name = "SHRUB", author = "Xfer Inc.", version = "2.17"),
-        entry.copy(id = "sloop", name = "SLOOP", author = "isod89", version = "2.8.5")
+        entry.copy(id = "choral", sha256 = "3".repeat(64), name = "ChoralRoot", author = "Quixotic7", version = "0.46"), entry,
+        entry.copy(id = "shrub", sha256 = "4".repeat(64), name = "SHRUB", author = "Xfer Inc.", version = "2.17"),
+        entry.copy(id = "sloop", sha256 = "5".repeat(64), name = "SLOOP", author = "isod89", version = "2.8.5")
     )
     private val actions = mutableListOf<AppAction>()
     private val snapshot = MutableStateFlow(AppSnapshot(initialized = true, busy = false, language = "pl",
@@ -200,7 +200,7 @@ class InstallReviewUiTest : InstrumentationTestCase() {
     }
 
     fun testAsynchronousUseKeepsRequestedOffer() {
-        val old = entry.copy(sourceId = "other", name = "Other")
+        val old = entry.copy(sourceId = "other", name = "Other", sha256 = "6".repeat(64))
         snapshot.value = snapshot.value.copy(ready = old, downloads = listOf(LocalPackage(old, 0, 1000),
             LocalPackage(entry, 1, 1000)))
         scenario {

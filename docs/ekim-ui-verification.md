@@ -9,7 +9,7 @@ Interfejs działa w testach Androida 14. Pełny odbiór obu platform pozostaje o
 - [Porównanie z czterema wzorcami, pomiary i różnice](ekim-ui/README.md)
 - Biblioteka [jasna](ekim-ui/biblioteka-jasny.png) i [ciemna](ekim-ui/biblioteka-ciemny.png)
 - Przed instalacją [jasny](ekim-ui/instalacja-jasny.png) i [ciemny](ekim-ui/instalacja-ciemny.png)
-- [APK debug](../app/build/outputs/apk/debug/app-debug.apk) jest wynikiem lokalnej kompilacji, pomijanym przez Git. SHA-256 `85520426f7538ca417631d7b950540dca37858024231ecfd244cf19dad810989`.
+- [APK debug](../app/build/outputs/apk/debug/app-debug.apk) jest wynikiem lokalnej kompilacji, pomijanym przez Git. SHA-256 `17ff6006c6ec723b2ca5075ba833ca78afaf59e724cf8deb78eeb759869f2a18`.
 
 ## Dostępna aktualizacja
 
@@ -32,7 +32,13 @@ Interfejs działa w testach Androida 14. Pełny odbiór obu platform pozostaje o
 | 11. Narzędzia · częściowo | Test potwierdzenia bieżącego tokenu, odrzucenia poprzedniej migawki, bramek eksperymentalnych i wyjścia z loggera. Zachowano mapę pamięci, ostrzeżenia, kopie, ROM i SMK OPEN. | Brak pomiaru płynności rzeczywistego strumienia MIDI. Nie wykonywano zapisu na instrumencie. |
 | 12. Odbiór · częściowo | CI wymaga dodatniej liczby testów w każdej klasie. Zaktualizowano trasy w instrukcjach PL, EN i zh-Hans, lokalnie zbudowano witrynę w trzech językach. Cztery zrzuty i pomiary zawiera zestawienie. | Do zamknięcia pozostają próby platformowe, dostępność i porównanie wydajności opisane poniżej. |
 
-## Kontrole techniczne
+## Kontrola po integracji z główną gałęzią
+
+Po połączeniu z `285bb2c` zaktualizowano licznik i szczegóły tak, aby uwzględniały grupowanie identycznych paczek z kilku źródeł. Zmiana kolejności źródeł zachowuje wybór użytkownika. Podmiana zawartości oferty w katalogu wymaga ponownego wyboru. Do żądania pobrania przekazywane są klucz oraz SHA-256 wskazanej oferty.
+
+Przeszły synchronizacja zasobów, kompilacja obu APK debug i metadanych iOS, 133 testy JVM modułu shared i 230 aplikacji oraz lint debug (30 ostrzeżeń, 0 błędów). Na API 34 przeszły cztery testy `ComposeCatalogUpdatesTest`, w tym wybór alternatywnej oferty, zmiana priorytetu źródeł i ponowne przeliczenie wyników. Suma SHA-256 w sekcji artefaktów dotyczy lokalnej kompilacji po integracji.
+
+## Kontrole techniczne przed integracją
 
 Przed zmianami przeszły kompilacja, metadane Kotlin, lint i testy JVM. Na API 36 przeszły klasy bazowe `ComposeCatalogUpdatesTest` (3), `FleetUiTest` (7) oraz `SettingsUiTest` (2). Już podczas próby bazowej okno braku odpowiedzi systemowego interfejsu zasłaniało aplikację.
 
