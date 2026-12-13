@@ -3,11 +3,11 @@ import UIKit
 import UniformTypeIdentifiers
 import FM1Compose
 
-extension NativeAppHost: PortableFiles {
-    func pick(extensions: [String], limit: Int32) throws -> PickedFile? {
+extension NativeAppHost {
+    func pick(extensions: [String], limit: Int32) throws -> IosSelection {
         guard !Thread.isMainThread, limit > 0 else { throw nativeError("Invalid file request") }
         let request = DocumentRequest()
-        guard let url = try request.choose(in: self) else { return nil }
+        guard let url = try request.choose(in: self) else { return IosSelection(value: nil) }
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         var error: NSError?
@@ -17,7 +17,7 @@ extension NativeAppHost: PortableFiles {
         }
         if let error { throw error }
         guard let data = try contents?.get() else { throw nativeError("File unavailable") }
-        return PickedFile(name: url.lastPathComponent, data: kotlinBytes(Array(data)))
+        return IosSelection(value: PickedFile(name: url.lastPathComponent, data: kotlinBytes(Array(data))))
     }
 
     func exportFile(name: String, data: KotlinByteArray) throws {
