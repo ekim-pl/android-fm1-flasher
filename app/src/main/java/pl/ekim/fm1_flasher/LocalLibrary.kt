@@ -227,6 +227,8 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
             val chips = (claims.map { it.chip } + catalog?.sources.orEmpty().mapNotNull { it.packageChips[entry.sha256] })
                 .filter { it == "old" || it == "new" }.distinct()
             check(chips.size <= 1 && claims.all { it.product == entry.product }) { failed(msg(R.string.source_conflict)) }
+            // A named offer keeps its own compatibility. Other claims can block it, never upgrade it.
+            if (entry.sourceId != CatalogSource.LOCAL) return entry
             return chips.singleOrNull()?.let { entry.copy(chip = it) } ?: entry
         }
 

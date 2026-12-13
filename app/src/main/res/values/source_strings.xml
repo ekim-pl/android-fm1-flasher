@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="catalog_sources">Firmware sources</string>
-    <string name="sources_help">Awesome FM-1, Awesome M-VAVE and Awesome The Firmware Hub are enabled by default. Awesome Unstable contains unverified firmware. It starts disabled, along with M-VAVE Open and The Firmware Hub. Disabled sources make no automatic requests; downloaded packages remain available.</string>
+    <string name="sources_help">Disabled sources keep their downloaded packages and stop automatic checks.</string>
     <string name="source_invalid_url">Use a public HTTPS URL without credentials, query or fragment.</string>
     <string name="source_invalid_config">Enter a name, valid HTTPS URLs and an interval from 1 to 168 hours.</string>
     <string name="source_builtin_locked">The built-in source address cannot be replaced.</string>
@@ -12,6 +12,7 @@
     <string name="source_check_finished">Source check finished. See source details for the result and next allowed attempt.</string>
     <string name="source_disabled">Source disabled</string>
     <string name="source_never">Not yet checked</string>
+    <string name="mutant_excluded">Excluded entries · Unsupported product %1$d · Invalid size %2$d</string>
     <string name="source_summary">Entries: %1$d · Last successful check: %2$s</string>
     <string name="source_add">Add catalog source</string>
     <string name="sources_restore">Restore default source settings</string>
@@ -51,4 +52,19 @@
     <string name="source_color_pink">Pink</string>
     <string name="source_color_olive">Olive</string>
     <string name="source_color_slate">Slate</string>
+    <string name="source_priority_help">For identical packages, the first source matching your filters takes priority.</string>
+    <string name="source_move_up">↑ Move up</string>
+    <string name="source_move_down">↓ Move down</string>
+    <string name="other_source_count">Other sources: %1$d</string>
+    <string name="package_offers">Package offers</string>
+    <string name="offer_saved">Saved</string>
+    <string name="preferred_offer">Preferred match</string>
+    <string name="mutant_help">Loads FM-1 and SMK-37 packages directly from mutant.cloud.</string>
+    <string name="source_unverified">Unverified firmware</string>
+    <string name="source_details_show">Details</string>
+    <string name="source_details_hide">Hide details</string>
+    <string name="empty_no_results">No matching firmware</string>
+    <string name="empty_filter_help">Try another search or clear the filters.</string>
+    <string name="empty_catalog_help">Check which sources are enabled and when they last synced.</string>
+    <string name="clear_filters">Clear filters</string>
 </resources>

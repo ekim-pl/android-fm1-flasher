@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="catalog_sources">Źródła firmware</string>
-    <string name="sources_help">Domyślnie włączone są Awesome FM-1, Awesome M-VAVE i Awesome The Firmware Hub. Awesome Unstable zawiera niezweryfikowane oprogramowanie. To źródło oraz M-VAVE Open i The Firmware Hub są domyślnie wyłączone. Wyłączone źródła nie wykonują automatycznych żądań; pobrane paczki pozostają dostępne.</string>
+    <string name="sources_help">Po wyłączeniu źródła pobrane pakiety zostają na urządzeniu, a automatyczne sprawdzanie ustaje.</string>
     <string name="source_invalid_url">Podaj publiczny adres HTTPS bez danych logowania, zapytania i fragmentu.</string>
     <string name="source_invalid_config">Podaj nazwę, poprawne adresy HTTPS i odstęp od 1 do 168 godzin.</string>
     <string name="source_builtin_locked">Nie można podmienić adresu wbudowanego źródła.</string>
@@ -12,6 +12,7 @@
     <string name="source_check_finished">Zakończono sprawdzanie źródła. Wynik i termin kolejnej próby są w jego szczegółach.</string>
     <string name="source_disabled">Źródło wyłączone</string>
     <string name="source_never">Jeszcze nie sprawdzono</string>
+    <string name="mutant_excluded">Pominięte wpisy · Nieobsługiwany produkt %1$d · Nieprawidłowy rozmiar %2$d</string>
     <string name="source_summary">Wpisy: %1$d · Ostatnie udane sprawdzenie: %2$s</string>
     <string name="source_add">Dodaj źródło katalogu</string>
     <string name="sources_restore">Przywróć domyślne ustawienia źródeł</string>
@@ -51,4 +52,19 @@
     <string name="source_color_pink">Różowy</string>
     <string name="source_color_olive">Oliwkowy</string>
     <string name="source_color_slate">Szary</string>
+    <string name="source_priority_help">Dla tego samego pakietu wygrywa pierwsze źródło pasujące do filtrów.</string>
+    <string name="source_move_up">↑ Przesuń wyżej</string>
+    <string name="source_move_down">↓ Przesuń niżej</string>
+    <string name="other_source_count">Pozostałe źródła: %1$d</string>
+    <string name="package_offers">Oferty pakietu</string>
+    <string name="offer_saved">Pobrano</string>
+    <string name="preferred_offer">Preferowane źródło</string>
+    <string name="mutant_help">Pobiera katalog FM-1 i SMK-37 bezpośrednio z mutant.cloud.</string>
+    <string name="source_unverified">Niezweryfikowane firmware</string>
+    <string name="source_details_show">Szczegóły</string>
+    <string name="source_details_hide">Ukryj szczegóły</string>
+    <string name="empty_no_results">Brak wyników</string>
+    <string name="empty_filter_help">Zmień zapytanie lub wyczyść filtry.</string>
+    <string name="empty_catalog_help">Sprawdź, które źródła są włączone i kiedy je odświeżono.</string>
+    <string name="clear_filters">Wyczyść filtry</string>
 </resources>

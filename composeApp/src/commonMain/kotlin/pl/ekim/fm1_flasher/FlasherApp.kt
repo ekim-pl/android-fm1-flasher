@@ -46,6 +46,7 @@ fun FlasherApp(backend: AppBackend) {
     val tab = if (midiTools) LibraryTab.DEVICES else runCatching { LibraryTab.valueOf(tabName) }.getOrDefault(LibraryTab.CATALOG)
     var settings by rememberSaveable { mutableStateOf(false) }
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
+    var detailGroup by rememberSaveable { mutableStateOf<String?>(null) }
     var dialog by remember { mutableStateOf<Pair<String, AppText>?>(null) }
     var confirmation by remember { mutableStateOf<Pair<AppAction, AppText>?>(null) }
     var sources by rememberSaveable { mutableStateOf(false) }
@@ -85,6 +86,12 @@ fun FlasherApp(backend: AppBackend) {
     }
     val filters = BrowseFilters(query, FirmwareCategory.valueOf(categoryName), FirmwareSort.valueOf(sortName), downloadedOnly, favoritesOnly, sourceFilter.ifEmpty { null },
         InstrumentModel.entries.firstOrNull { it.name == modelFilter })
+    val results = remember(state.catalog, state.downloads, state.favorites, filters, tab) {
+        if (tab == LibraryTab.CATALOG || tab == LibraryTab.FAVORITES || tab == LibraryTab.DOWNLOADS)
+            CatalogBrowser.results(state.catalog, state.downloads, state.favorites, filters, tab)
+        else CatalogBrowser.Results(emptyList(), 0)
+    }
+    val savedByKey = remember(state.downloads) { state.downloads.associateBy { it.entry.key } }
     LaunchedEffect(filters) { backend.saveBrowse(filters) }
     LaunchedEffect(state.experimental) { if (!state.experimental && tab == LibraryTab.LOGGER) tabName = LibraryTab.CATALOG.name }
     val dark = state.appearance == "DARK" || (state.appearance == "SYSTEM" && isSystemInDarkTheme())
@@ -154,12 +161,9 @@ fun FlasherApp(backend: AppBackend) {
                                 }
                                 LibraryTab.TASKS -> TaskScreen(state, language, backend::perform, { tabName = LibraryTab.DEVICES.name })
                                 LibraryTab.CATALOG, LibraryTab.FAVORITES, LibraryTab.DOWNLOADS -> {
-                                    val results = remember(state.catalog, state.downloads, state.favorites, filters, tab) {
-                                        CatalogBrowser.results(state.catalog, state.downloads, state.favorites, filters, tab)
-                                    }
-                                    val entries = results.entries
-                                    val countLabel = if (entries.size == results.totalInTab) text("results_count", entries.size)
-                                        else text("filtered_results_count", entries.size, results.totalInTab)
+                                    val rows = results.rows
+                                    val countLabel = if (rows.size == results.totalInTab) text("results_count", rows.size)
+                                        else text("filtered_results_count", rows.size, results.totalInTab)
                                     if (state.banks != null) FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         FilterChip(!bankMode, { bankMode = false }, { Text(if (bankMode) text("tools_region_firmware") else countLabel) })
                                         FilterChip(bankMode, { bankPort = null; bankMode = true }, { Text(text("dx_banks")) })
@@ -175,7 +179,7 @@ fun FlasherApp(backend: AppBackend) {
                                                 val clearSearchLabel = text("clear_search")
                                                 ElevatedCard(Modifier.fillMaxWidth()) {
                                                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                        Text(text(when(tab) { LibraryTab.FAVORITES -> "favorites_title"; LibraryTab.DOWNLOADS -> "downloads_title"; else -> "discover_title" }), style = MaterialTheme.typography.titleLarge)
+                                                        Text(text(when(tab) { LibraryTab.FAVORITES -> "favorites_title"; LibraryTab.DOWNLOADS -> "downloads_title"; else -> "discover_title" }), style = MaterialTheme.typography.titleMedium)
                                                         if (state.firmwareImportAvailable) OutlinedButton(
                                                             { send(AppActionKind.IMPORT_FIRMWARE) }, enabled = !state.busy
                                                         ) { Text(text("import_fwsc")) }
@@ -219,10 +223,38 @@ fun FlasherApp(backend: AppBackend) {
                                                     }
                                                 }
                                             }
-                                            if (entries.isEmpty()) item { Text(text("empty_title")); Text(text(when(tab) { LibraryTab.DOWNLOADS -> "empty_downloads"; LibraryTab.FAVORITES -> "empty_favorites"; else -> "empty_filter" })) }
-                                            items(entries, key = { it.key }) { entry ->
+                                            if (rows.isEmpty() && !state.busy) item {
+                                                val filtered = results.totalInTab > 0
+                                                val canManage = tab == LibraryTab.CATALOG && state.sourceManagementAvailable
+                                                Column(Modifier.fillMaxWidth().padding(16.dp),
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    Text(text(if (filtered) "empty_no_results" else "empty_title"),
+                                                        style = MaterialTheme.typography.titleSmall)
+                                                    Text(text(when {
+                                                        filtered -> "empty_filter_help"
+                                                        tab == LibraryTab.DOWNLOADS -> "empty_downloads"
+                                                        tab == LibraryTab.FAVORITES -> "empty_favorites"
+                                                        canManage -> "empty_catalog_help"
+                                                        else -> "refresh_button"
+                                                    }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                                    if (filtered) TextButton({
+                                                        focus.clearFocus()
+                                                        query = ""
+                                                        categoryName = FirmwareCategory.ALL.name
+                                                        sourceFilter = ""
+                                                        modelFilter = ""
+                                                        favoritesOnly = false
+                                                        downloadedOnly = false
+                                                    }) { Text(text("clear_filters")) }
+                                                    else if (canManage) TextButton({ sources = true }) { Text(text("catalog_sources")) }
+                                                }
+                                            }
+                                            items(rows, key = { it.groupKey }) { row ->
+                                                val entry = row.primary
                                                 OutlinedCard(
-                                                    onClick = { focus.clearFocus(); detailId = entry.key },
+                                                    onClick = { focus.clearFocus(); detailGroup = row.groupKey; detailId = entry.key },
                                                     modifier = Modifier.fillMaxWidth(),
                                                     colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
                                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -244,6 +276,15 @@ fun FlasherApp(backend: AppBackend) {
                                                             Cover(entry, state.offline, backend, state.catalog?.source(entry), compact = true)
                                                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                                                 SourceBadge(entry, state)
+                                                                if (row.offers.size > 1) {
+                                                                    val others = row.offers.filter { it.key != entry.key }
+                                                                    val count = others.map { it.sourceId }.distinct().count { it != entry.sourceId }
+                                                                    val labels = listOfNotNull(
+                                                                        if (count > 0) text("other_source_count", count) else text("package_offers"),
+                                                                        if (others.any { it.key in state.favorites }) "★" else null,
+                                                                        if (others.any { it.key in savedByKey }) text("offer_saved") else null)
+                                                                    Text(labels.joinToString(" · "), style = MaterialTheme.typography.labelMedium)
+                                                                }
                                                                 if (entry.author.isNotBlank()) Text(entry.author,
                                                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -258,7 +299,7 @@ fun FlasherApp(backend: AppBackend) {
                                                                 val description = if (entry.stock) text("stock_description") else entry.shortDescription
                                                                 if (description.isNotBlank()) Text(description, style = MaterialTheme.typography.bodySmall,
                                                                     maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                                val saved = state.downloads.singleOrNull { it.entry.key == entry.key }
+                                                                val saved = savedByKey[entry.key]
                                                                 if (saved != null) {
                                                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                                                     Text(text("saved_version", saved.entry.version) + if (state.catalog?.entries?.any { it.key == entry.key && it.sha256 != saved.entry.sha256 } == true) text("update_badge") else "",
@@ -272,7 +313,12 @@ fun FlasherApp(backend: AppBackend) {
                                             item {
                                                 val shownSources = state.catalog?.sources.orEmpty().filter { it.active && (sourceFilter.isEmpty() || it.id == sourceFilter) }
                                                 shownSources.forEach { source ->
-                                                    TextButton({ send(AppActionKind.OPEN_LINK, if (source.id == "awesome-fm1") "https://github.com/ekim-pl/awesome-fm1" else source.url) }) { Text("${source.name} ↗") }
+                                                    TextButton({ send(AppActionKind.OPEN_LINK, when (source.id) {
+                                                        "awesome-fm1" -> "https://github.com/ekim-pl/awesome-fm1"
+                                                        CatalogSource.AWESOME_MUTANT, CatalogSource.MUTANT -> "https://mutant.cloud/"
+                                                        CatalogSource.AWESOME_TFH, CatalogSource.HUB -> "https://thefirmwarehub.com/"
+                                                        else -> source.url
+                                                    }) }) { Text("${source.name} ↗") }
                                                 }
                                             }
                                         }
@@ -305,12 +351,34 @@ fun FlasherApp(backend: AppBackend) {
                 }
             }
         }
-        val entry = (if (tab == LibraryTab.DOWNLOADS) state.downloads.map { it.entry } + state.catalog?.entries.orEmpty() else state.catalog?.entries.orEmpty() + state.downloads.map { it.entry }).firstOrNull { it.key == detailId }
+        val detailRow = detailId?.let { results.rows.firstOrNull { row -> row.groupKey == detailGroup } }
+        val entry = detailRow?.offers?.firstOrNull { it.key == detailId }
+        // A refresh may replace the bytes under the same source key. Require a fresh selection.
+        LaunchedEffect(detailId, entry) { if (entry == null) detailId = null }
         if (entry != null) {
-            val saved = state.downloads.singleOrNull { it.entry.key == entry.key }
+            val saved = savedByKey[entry.key]
             val latest = state.catalog?.entries?.singleOrNull { it.key == entry.key }
             val retired = state.catalog?.removed(entry) == true
             AppDialog(title(entry, language), { detailId = null }, text("close")) {
+                if (detailRow.offers.size > 1) {
+                    Text(text("package_offers"), style = MaterialTheme.typography.labelLarge)
+                    val aliases = detailRow.offers.groupingBy { it.sourceId }.eachCount()
+                    detailRow.offers.forEach { offer ->
+                        val name = sourceName(offer, state)
+                        val labels = listOfNotNull(
+                            if (offer == detailRow.primary) text("preferred_offer") else null,
+                            if (aliases.getValue(offer.sourceId) > 1) offer.id else null,
+                            if (offer.key in state.favorites) "★" else null,
+                            if (offer.key in savedByKey) text("offer_saved") else null)
+                        FilterChip(selected = entry.key == offer.key, onClick = { detailId = offer.key },
+                            label = {
+                                Column {
+                                    Text(listOf(name, title(offer, language), offer.version).filter { it.isNotBlank() }.joinToString(" · "))
+                                    if (labels.isNotEmpty()) Text(labels.joinToString(" · "), style = MaterialTheme.typography.labelSmall)
+                                }
+                            })
+                    }
+                }
                 Cover(entry, state.offline, backend, state.catalog?.source(entry))
                 Text("${entry.author} · ${entry.version}")
                 SourceBadge(entry, state)
@@ -318,7 +386,14 @@ fun FlasherApp(backend: AppBackend) {
                 if (retired) Text(text("package_retired"), color = MaterialTheme.colorScheme.error)
                 if (saved != null) Text(text("local_version", saved.entry.version, "${saved.bytes / 1024} KiB"))
                 TextButton({ send(AppActionKind.FAVORITE, entry.key) }, enabled = !state.busy) { Text(text(if (entry.key in state.favorites) "favorite_remove" else "favorite_add")) }
-                if (entry.sourceId != CatalogSource.LOCAL) Button({ send(AppActionKind.DOWNLOAD, latest!!.key) }, enabled = !state.busy && !state.offline && latest != null && state.catalog?.canDownload(latest) == true) { Text(text(if (saved != null) "download_again_version" else "download_version", latest?.version ?: entry.version)) }
+                if (entry.sourceId != CatalogSource.LOCAL) {
+                    val block = latest?.let { state.catalog?.downloadBlock(it) }
+                    Button({ latest?.let { send(AppActionKind.DOWNLOAD, it.key, it.sha256) } },
+                        enabled = !state.busy && !state.offline && latest != null && block == null) {
+                        Text(text(if (saved != null) "download_again_version" else "download_version", latest?.version ?: entry.version))
+                    }
+                    if (block != null) Text(resolveCoreText(block, language), style = MaterialTheme.typography.bodySmall)
+                }
                 if (saved != null) {
                     Button({ send(AppActionKind.USE, entry.key); detailId = null; tabName = if (state.fleetAvailable) LibraryTab.DEVICES.name else LibraryTab.FLASHER.name }, enabled = !state.busy && !retired) { Text(text("use_to_flash")) }
                     TextButton({ send(AppActionKind.REMOVE, entry.key); detailId = null }, enabled = !state.busy && !FleetPolicy.pinned(state.jobs, entry.key)) { Text(text("remove_local")) }
