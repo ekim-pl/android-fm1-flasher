@@ -58,13 +58,20 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         return bitmap.asImageBitmap()
     }
 
+    private data class Viewport(val width: Int, val scale: Float, val landscape: Boolean = false)
+    private val viewport = androidx.compose.runtime.mutableStateOf<Viewport?>(null)
+    private val coverCalls = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
     private fun scenario(block: () -> Unit) {
         val backend = object : AppBackend {
             override val state = snapshot
             override fun perform(action: AppAction) { actions += action }
             override fun saveBrowse(filters: BrowseFilters) = Unit
             override fun document(name: String) = ""
-            override suspend fun artwork(entry: CatalogEntry) = previewCover(entry)
+            override suspend fun artwork(entry: CatalogEntry): androidx.compose.ui.graphics.ImageBitmap? {
+                coverCalls.merge(entry.key, 1, Int::plus)
+                return previewCover(entry)
+            }
         }
         val previous = ViewRootForTest.onViewCreatedCallback
         instrumentation.runOnMainSync { ViewRootForTest.onViewCreatedCallback = { roots += it } }
@@ -74,9 +81,18 @@ class InstallReviewUiTest : InstrumentationTestCase() {
             val preview = (instrumentation as InstrumentationTestRunner).arguments?.getString("ekimPreview")
             instrumentation.runOnMainSync {
                 activity.setContent {
-                    if (preview == null) activity.AndroidContent(backend)
-                    else CompositionLocalProvider(LocalDensity provides Density(activity.resources.displayMetrics.widthPixels / 440f)) {
-                        activity.AndroidContent(backend)
+                    val size = viewport.value ?: preview?.let { Viewport(440, 1f) }
+                    if (size == null) activity.AndroidContent(backend)
+                    else {
+                        val density = Density(activity.resources.displayMetrics.widthPixels.toFloat() / size.width, size.scale)
+                        CompositionLocalProvider(LocalDensity provides density) {
+                            if (!size.landscape) activity.AndroidContent(backend)
+                            else androidx.compose.ui.layout.Layout(content = { activity.AndroidContent(backend) }) { children, constraints ->
+                                val height = (390 * density.density).toInt()
+                                val child = children.single().measure(androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth, height))
+                                layout(constraints.maxWidth, constraints.maxHeight) { child.place(0, 0) }
+                            }
+                        }
                     }
                 }
             }
@@ -114,6 +130,34 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         fail("Missing $label")
     }
 
+    fun testResponsiveLibrary() {
+        val widths = listOf(320, 390, 440, 599, 600, 840)
+        viewport.value = Viewport(widths.first(), 2f)
+        scenario {
+            widths.forEachIndexed { index, width ->
+                val scale = listOf(2f, 1.5f, 1f)[index % 3]
+                val lang = listOf("pl", "en", "zh-Hans")[index % 3]
+                instrumentation.runOnMainSync {
+                    viewport.value = Viewport(width, scale, width == 840)
+                    snapshot.value = snapshot.value.copy(language = lang, appearance = if (index % 2 == 0) "LIGHT" else "DARK")
+                }
+                await(listOf("Pakiety firmware", "Firmware packages", "固件包")[index % 3])
+                val labels = listOf("Urządzenia", "Devices", "设备")
+                await(labels[index % 3])
+                var validTab = false
+                instrumentation.runOnMainSync {
+                    val nodes = roots.filter { it.view.isAttachedToWindow }.flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
+                    val tab = nodes.firstOrNull { it.config.getOrNull(SemanticsProperties.Text)?.any { text ->
+                        text.text == labels[index % 3]
+                    } == true && it.config.contains(SemanticsProperties.Selected) }
+                    val minPixels = instrumentation.targetContext.resources.displayMetrics.widthPixels * 48f / width - 1
+                    validTab = tab != null && tab.boundsInRoot.width >= minPixels && tab.boundsInRoot.height >= minPixels
+                }
+                assertTrue("Navigation at $width dp and $scale", validTab)
+            }
+        }
+    }
+
     fun testLibraryDeviceStates() = scenario {
         await("M-VAVE FM-1")
         snapshot.value = snapshot.value.copy(fleet = emptyList())
@@ -129,6 +173,7 @@ class InstallReviewUiTest : InstrumentationTestCase() {
             await("ChoralRoot")
             preview(theme)
         }
+        assertEquals(1, coverCalls[offers.first().key])
     }
 
     private fun review() {

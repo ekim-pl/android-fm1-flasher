@@ -73,7 +73,8 @@ internal fun InstallReview(target: ReviewTarget, state: AppSnapshot, language: S
     )
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically) {
             listOf("ekim_device", "ekim_package", "ekim_summary").forEachIndexed { index, key ->
                 if (index > 0) HorizontalDivider(Modifier.weight(.35f).padding(horizontal = 3.dp))
                 Row(Modifier.weight(if (index == 2) 1.55f else 1.2f), verticalAlignment = Alignment.CenterVertically) {

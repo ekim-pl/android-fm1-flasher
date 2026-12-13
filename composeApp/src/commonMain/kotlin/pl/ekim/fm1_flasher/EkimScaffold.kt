@@ -48,8 +48,10 @@ internal fun EkimHeader(name: String, settings: String, backLabel: String? = nul
                 withStyle(SpanStyle(color = LocalEkim.current.green)) { append(" " + name.substringAfter(' ', "")) }
             }
         }, Modifier.weight(1f), fontSize = if (backLabel == null) 19.sp else 16.sp, letterSpacing = (-.8).sp, fontWeight = FontWeight.ExtraBold)
-        Image(painterResource(Res.drawable.ekim_logo), null, Modifier.width(55.dp))
-        VerticalDivider(Modifier.padding(start = 14.dp).height(23.dp))
+        if (androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.5f) {
+            Image(painterResource(Res.drawable.ekim_logo), null, Modifier.width(55.dp))
+            VerticalDivider(Modifier.padding(start = 14.dp).height(23.dp))
+        }
         EkimIconButton(EkimIcon.Settings, settings, onClick = open)
     }
 }
