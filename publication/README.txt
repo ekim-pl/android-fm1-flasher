@@ -1,11 +1,12 @@
-FM-1 Flasher 0.14.1 — base versionCode 52
+FM-1 Flasher 0.14.2 — base versionCode 53
 Application ID: pl.ekim.fm1_flasher. Android 14+; target/compile SDK 36.
 Languages: English, Polish, Simplified Chinese. Publisher: Ekim (ekim-pl).
 
 EXPERIMENTAL NIGHTLY
-Version 0.14.1 brings full-page firmware posters, inline choices, source
+Version 0.14.2 opens https://ekim-pl.github.io/ when you tap the Ekim logo
+on Android or iPhone. Version 0.14.1 introduced full-page firmware posters, inline choices, source
 priority and Awesome Mutant to the shared ekiM interface. The experimental
-iPhone build (52) is unsigned and needs local signing before installation.
+iPhone build (53) is unsigned and needs local signing before installation.
 It supports public catalogs, FWSC imports, FM-1 queues and DX7 bank files.
 See docs/ios/iphone.md for installation and hardware acceptance steps.
 
@@ -31,7 +32,7 @@ and separate results for memory verification and instrument restart.
 
 After merging the tested source, dispatch from main with
   gh workflow run android-nightly.yml --ref main
-The workflow publishes 0.14.1-nightly.N with versionCode 1000000 + N and
+The workflow publishes 0.14.2-nightly.N with versionCode 1000000 + N and
 triggers GitHub Pages to update the signed F-Droid Nightly repository.
 Nightly includes test Firebase and shares the stable application ID. Back up
 local data before switching channels. Returning to stable may require uninstalling.
