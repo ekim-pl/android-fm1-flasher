@@ -68,7 +68,11 @@ Thank you to **Julius Vitkauskas** for [M-Flasher](https://github.com/jvitkauska
 
 Thank you to [Quixotic7](https://github.com/Quixotic7/MvaveFM1Unbricker) for the FM-1 V15 recovery reference and to [KingParamount](https://github.com/KingParamount/fm1-factory-presets) for recovering the factory DX7 banks. The [CC0 dedication](https://github.com/KingParamount/fm1-factory-presets/blob/04b34cabd69745cf3a549af588619108e2866c0d/LICENCE.md) covers the recovery work alone. The original voice parameters have separate origins.
 
-Thanks to the contributors to [Awesome FM-1](https://github.com/ekim-pl/awesome-fm1), [The Firmware Hub](https://thefirmwarehub.com/) and [Mutant Cloud](https://mutant.cloud/) for maintaining firmware catalogs, and to the [Inter](third_party/Inter-OFL.txt) project for the typeface.
+Thank you to **Sven (zvenson)** and the contributors to [The Firmware Hub](https://thefirmwarehub.com/) for maintaining the firmware catalog, and to **David Konsumer (konsumer)** and the [Mutant Cloud](https://mutant.cloud/) team for publishing the FM-1 and SMK-37 catalog.
+
+Thank you to [M-VAVE](https://open.m-vave.com/) for publishing OPEN and factory firmware, to [2bbb](https://github.com/2bbb/fm1-firmware-collection) and [aroum](https://github.com/aroum/fm1-custom-fw) for curating directories of community projects, and to the [Inter](third_party/Inter-OFL.txt) team for the typeface.
+
+Thanks to the firmware authors, maintainers, testers and musicians in the FM-1 and SMK-37 community who share releases, document fixes and help others get started.
 
 ## Privacy and more information
 

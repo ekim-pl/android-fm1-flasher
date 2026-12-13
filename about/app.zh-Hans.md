@@ -50,7 +50,11 @@
 
 感谢 [Quixotic7](https://github.com/Quixotic7/MvaveFM1Unbricker) 提供 FM-1 V15 恢复参考，感谢 [KingParamount](https://github.com/KingParamount/fm1-factory-presets) 恢复出厂 DX7 音色库。[CC0 声明](https://github.com/KingParamount/fm1-factory-presets/blob/04b34cabd69745cf3a549af588619108e2866c0d/LICENCE.md)仅涵盖恢复工作，不包括原始音色参数。
 
-感谢 [Awesome FM-1](https://github.com/ekim-pl/awesome-fm1)、[The Firmware Hub](https://thefirmwarehub.com/) 和 [Mutant Cloud](https://mutant.cloud/) 的贡献者维护固件目录，也感谢 [Inter](../third_party/Inter-OFL.txt) 项目提供字体。
+感谢 **Sven (zvenson)** 和 [The Firmware Hub](https://thefirmwarehub.com/) 团队维护固件目录，感谢 **David Konsumer (konsumer)** 和 [Mutant Cloud](https://mutant.cloud/) 团队发布 FM-1 和 SMK-37 固件包目录。
+
+感谢 [M-VAVE](https://open.m-vave.com/) 发布 OPEN 和出厂固件，感谢 [2bbb](https://github.com/2bbb/fm1-firmware-collection) 和 [aroum](https://github.com/aroum/fm1-custom-fw) 整理社区项目，也感谢 [Inter](../third_party/Inter-OFL.txt) 团队提供字体。
+
+感谢 FM-1 和 SMK-37 社区的固件作者、维护者、测试者和音乐人分享版本、记录解决方法并帮助新用户。
 
 ## SMK-37 Pro 和 Elite 实验支持
 

@@ -50,7 +50,11 @@ Dziękujemy **Juliusowi Vitkauskasowi** za [M-Flasher](https://github.com/jvitka
 
 Dziękujemy [Quixotic7](https://github.com/Quixotic7/MvaveFM1Unbricker) za opis odzyskiwania FM-1 z wersją V15 oraz [KingParamount](https://github.com/KingParamount/fm1-factory-presets) za odzyskanie fabrycznych banków DX7. [Deklaracja CC0](https://github.com/KingParamount/fm1-factory-presets/blob/04b34cabd69745cf3a549af588619108e2866c0d/LICENCE.md) obejmuje wyłącznie pracę nad odzyskaniem banków. Nie obejmuje parametrów brzmień.
 
-Dziękujemy twórcom [Awesome FM-1](https://github.com/ekim-pl/awesome-fm1), [The Firmware Hub](https://thefirmwarehub.com/) i [Mutant Cloud](https://mutant.cloud/) za prowadzenie katalogów firmware oraz zespołowi [Inter](../third_party/Inter-OFL.txt) za krój pisma.
+Dziękujemy **Svenowi (zvenson)** i zespołowi [The Firmware Hub](https://thefirmwarehub.com/) za prowadzenie katalogu firmware oraz **Davidowi Konsumerowi (konsumer)** i zespołowi [Mutant Cloud](https://mutant.cloud/) za udostępnianie katalogu paczek dla FM-1 i SMK-37.
+
+Dziękujemy [M-VAVE](https://open.m-vave.com/) za udostępnienie firmware OPEN i wersji fabrycznych, [2bbb](https://github.com/2bbb/fm1-firmware-collection) i [aroum](https://github.com/aroum/fm1-custom-fw) za prowadzenie zbiorów projektów społeczności, a zespołowi [Inter](../third_party/Inter-OFL.txt) za krój pisma.
+
+Dziękujemy twórcom i opiekunom firmware, testerom i muzykom ze społeczności FM-1 i SMK-37 za publikowanie nowych wersji, opisywanie rozwiązań i pomoc początkującym.
 
 ## Eksperymentalna obsługa SMK-37 Pro i Elite
 
