@@ -30,7 +30,7 @@ Open **Devices → Instrument tools**. Choose **Install firmware**, **Back up**,
 
 Normal ROM firmware changes keep the current bootloader. Full restore includes the saved bootloader by default. Choose **Keep current bootloader** to exclude it. Check the UID and factory changes before restoring. Bootloader options include the board-specific 3.1 build, a custom .boot and stock boot from a compatible FWSC. A failed boot write may require hardware repair. Physical testing remains pending.
 
-In **Settings → Firmware sources → Source color**, choose one of eight colors or Automatic for each source. The dot beside the source name marks its firmware in the library, downloaded packages and package details. Colors are stored on this device and can be changed offline.
+In **Settings → Firmware sources → Details → Source color**, choose one of eight colors or Automatic for each source. The dot beside the source name marks its firmware in the library, downloaded packages and package details. Colors are stored on this device and can be changed offline.
 
 ## Privacy and licenses
 

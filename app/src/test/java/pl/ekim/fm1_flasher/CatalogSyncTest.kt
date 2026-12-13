@@ -181,6 +181,16 @@ class CatalogSyncTest {
         }
     }
 
+    @Test fun mutantPreviewUsesImageFieldAndRespectsArtworkGrants() {
+        val url = "https://mutant.cloud/shots/sample.png?v=123"
+        val source = CatalogSource.androidDefaults(8).single { it.id == CatalogSource.MUTANT }
+        assertEquals(url, parseMutant(mutantRow().put("image", url)).single().cardUrl)
+        assertTrue(source.permitsArtwork(url))
+        assertFalse(source.permitsArtwork("https://mutant.cloud/private/sample.png"))
+        assertFalse(source.permitsArtwork("https://other.example/poster.png"))
+        assertNull(parseMutant(mutantRow().put("image", "http://example.org/a.png")).single().cardUrl)
+    }
+
     @Test fun mutantOffersWithoutPublisherLinksCanOpenTheirOriginalListing() {
         assertEquals("https://mutant.cloud/sample", parseMutant(mutantRow()).single().sourceUrl)
         assertEquals("", parseMutant(mutantRow().put("entry", "../wrong")).single().sourceUrl)

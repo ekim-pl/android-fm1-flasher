@@ -88,7 +88,8 @@ data class CatalogSource(
                 mirror(AWESOME_MUTANT, "Awesome FM-1 Mutant Cloud", "mutant/catalog.json").copy(
                     provider = CatalogProviderType.JSON_URL),
                 CatalogSource(MUTANT, "Mutant Cloud", MUTANT_URL,
-                    builtin = true, intervalHours = 24, provider = CatalogProviderType.JSON_URL),
+                    builtin = true, intervalHours = 24, provider = CatalogProviderType.JSON_URL,
+                    artworkScopes = setOf("https://mutant.cloud/shots/")),
                 mirror(AWESOME_UNSTABLE, "Awesome Unstable", "third-party/catalog.json").copy(enabled = false),
                 mvaveOpen.copy(name = "M-VAVE Open", enabled = false),
                 hub.copy(enabled = false),

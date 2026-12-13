@@ -28,25 +28,6 @@ internal fun SourceSettings(state: AppSnapshot, language: String, backend: AppBa
             SourceEditor(state, language, backend, editor, { id -> adding = false; editorId = id }) { adding = false; editorId = null }
         }
     } else SettingsPage(text("catalog_sources"), text("back"), close, listScroll, state.busy, resolveCoreText(state.status, language)) {
-        state.banks?.let { banks ->
-            SettingsCard(text("dx_banks")) {
-                var url by remember { mutableStateOf("") }
-                Text(text("dx_help"))
-                OutlinedTextField(url, { url = it.trim().take(2048) }, label = { Text("HTTPS · JSON") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
-                OutlinedButton({ backend.bank(BankAction(BankOp.REFRESH_SOURCE, url)) },
-                    enabled = !state.busy && !state.offline && url.startsWith("https://")) { Text(text("dx_add")) }
-                banks.sources.forEach { address ->
-                    Text(address)
-                    FlowRow {
-                        TextButton({ backend.bank(BankAction(BankOp.REFRESH_SOURCE, address)) },
-                            enabled = !state.busy && !state.offline) { Text(text("dx_sync")) }
-                        TextButton({ backend.bank(BankAction(BankOp.REMOVE_SOURCE, address)) },
-                            enabled = !state.busy) { Text(text("dx_remove")) }
-                    }
-                }
-            }
-        }
         if (state.sourceManagementAvailable) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SourceNote(text("source_priority_help"))
@@ -185,7 +166,7 @@ internal fun SourceSettings(state: AppSnapshot, language: String, backend: AppBa
         return
     }
     SettingsPage(text(if (source == null) "source_add" else "source_edit"), text("back"), back, busy = state.busy, status = resolveCoreText(state.status, language)) {
-        Text(text("source_review"))
+        SourceNote(text("source_review"))
         SettingsCard(text("catalog_sources")) {
             if (source?.builtin == true) Text("${text("provider_type")}: ${source.provider.id}")
             else SettingOptions(text("provider_type"), providerName, listOf(CatalogProviderType.REPO_URL, CatalogProviderType.PKG_URL, CatalogProviderType.JSON_URL).map { it.name to text("provider_${it.name.lowercase()}") }, enabled = !state.busy) { submitted = false; providerName = it }
