@@ -25,7 +25,7 @@ class InstallReviewUiTest : InstrumentationTestCase() {
     )
     private val actions = mutableListOf<AppAction>()
     private val snapshot = MutableStateFlow(AppSnapshot(initialized = true, busy = false, language = "pl",
-        status = AppText.Plain(""), fleetAvailable = true, fleet = listOf(device),
+        status = AppText.Plain(""), banks = BankLibraryView(), fleetAvailable = true, fleet = listOf(device),
         ports = listOf(port), target = port, identity = device.identity, chip = device.chip,
         catalog = Catalog(offers, "", 0, true), ready = entry,
         favorites = setOf(offers[0].key, offers[2].key),
@@ -105,29 +105,42 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         }
     }
 
-    private fun await(label: String, click: Boolean = false, double: Boolean = false) {
-        repeat(60) {
+    private fun await(label: String, click: Boolean = false, double: Boolean = false, menu: Boolean = false) {
+        repeat(120) {
             instrumentation.waitForIdleSync()
             var found = false
             instrumentation.runOnMainSync {
-                val nodes = roots.filter { it.view.isAttachedToWindow }
-                    .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+                val windows = roots.filter { it.view.isAttachedToWindow }
+                    .map { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+                val nodes = windows.lastOrNull { window -> window.any { it.config.contains(SemanticsProperties.IsDialog) } }
+                    ?: windows.flatten()
                 val matching = nodes.filter { node ->
-                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true
+                    (!menu || !node.config.contains(SemanticsProperties.Selected)) &&
+                        node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true
                 }
-                found = if (click) matching.any { node ->
-                    val tap = node.config.getOrNull(SemanticsActions.OnClick)?.action ?: return@any false
-                    tap().also { if (double) tap() }
+                // A disabled dialog action can have the same label as the button behind it.
+                // Wait for that action instead of falling through to the underlying screen.
+                val button = matching.lastOrNull { it.config.getOrNull(SemanticsActions.OnClick)?.action != null }
+                found = if (!click) matching.isNotEmpty()
+                else if (button == null || button.config.contains(SemanticsProperties.Disabled)) false
+                else {
+                    val tap = button.config[SemanticsActions.OnClick].action
+                    tap?.invoke()?.also { if (double) tap() } == true
                 }
-                    else matching.isNotEmpty()
-                if (!found && it > 5) nodes.firstNotNullOfOrNull {
+                if (!found && matching.isEmpty() && it > 8) nodes.firstNotNullOfOrNull {
                     it.config.getOrNull(SemanticsActions.ScrollBy)?.action
                 }?.invoke(0f, 280f)
             }
             if (found) return
             Thread.sleep(60)
         }
-        fail("Missing $label")
+        var visible = emptyList<String>()
+        instrumentation.runOnMainSync {
+            visible = roots.filter { it.view.isAttachedToWindow }
+                .flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
+                .mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text }
+        }
+        fail("Missing $label in $visible")
     }
 
     fun testResponsiveLibrary() {
@@ -155,6 +168,157 @@ class InstallReviewUiTest : InstrumentationTestCase() {
                 }
                 assertTrue("Navigation at $width dp and $scale", validTab)
             }
+        }
+    }
+
+    fun testDetectedLoaderAndIncompatibleDevice() {
+        snapshot.value = snapshot.value.copy(fleet = listOf(device.copy(identity = null, model = null)), offline = true)
+        scenario {
+            await("Urządzenia", true)
+            await("Odczytaj instrument")
+            snapshot.value = snapshot.value.copy(fleet = listOf(device.copy(
+                identity = FirmwareIdentity("ota-SMK-37 Pro", "900"), model = null)))
+            await("Wykryto bootloader. To połączenie pozwala tylko na odczyt.")
+            snapshot.value = snapshot.value.copy(fleet = listOf(device.copy(
+                identity = FirmwareIdentity("SMK-37 Elite", "016"), model = InstrumentModel.SMK37_ELITE)))
+            await("Paczka jest przeznaczona dla innego modelu instrumentu.")
+            assertTrue(actions.isEmpty())
+        }
+    }
+
+    fun testUpdateThenWithdrawalInOpenDetails() {
+        val latest = entry.copy(version = "V16", sha256 = "2".repeat(64))
+        snapshot.value = snapshot.value.copy(catalog = Catalog(listOf(latest), "", 0, true))
+        scenario {
+            await(entry.name, true)
+            await("Pobierz ponownie · V16")
+            snapshot.value = snapshot.value.copy(catalog = Catalog(emptyList(), "", 0, true,
+                removedKeys = setOf(entry.key)))
+            await("Usunięty z ostatniego katalogu — zapis zablokowany.")
+            assertTrue(actions.isEmpty())
+        }
+    }
+
+    fun testAsynchronousUseKeepsRequestedOffer() {
+        val old = entry.copy(sourceId = "other", name = "Other")
+        snapshot.value = snapshot.value.copy(ready = old, downloads = listOf(LocalPackage(old, 0, 1000),
+            LocalPackage(entry, 1, 1000)))
+        scenario {
+            await(entry.name, true)
+            await("Użyj do flashowania", true)
+            assertEquals(AppAction(AppActionKind.USE, entry.key), actions.single())
+            await("Szczegóły")
+            snapshot.value = snapshot.value.copy(ready = entry)
+            await("Przed instalacją", true)
+            await("Dodaj do planu", true)
+            assertEquals(AppAction(AppActionKind.QUEUE_ADD, device.id, entry.key), actions.last())
+        }
+    }
+
+    fun testPortableSameBytesWithUpdatedDescription() {
+        snapshot.value = snapshot.value.copy(fleetAvailable = false, fleet = emptyList(),
+            ready = entry.copy(description = "New description"))
+        scenario {
+            await("Flasher", true)
+            await("Przed instalacją", true)
+            await("Przejdź do potwierdzenia", true)
+            await("Zainstaluj na tym urządzeniu", true, double = true)
+            assertEquals(listOf(AppAction(AppActionKind.FLASH, port.id, entry.sha256)), actions)
+        }
+    }
+
+    fun testFavoriteFromInactiveSourceStillHasDetails() {
+        snapshot.value = snapshot.value.copy(fleetAvailable = false, fleet = emptyList(),
+            catalog = Catalog(emptyList(), "", 0, false, knownEntries = offers))
+        scenario {
+            await("Więcej", true)
+            await("Ulubione", true, menu = true)
+            await("ChoralRoot", true)
+            await("★ W ulubionych · usuń")
+            assertTrue(actions.isEmpty())
+        }
+    }
+
+    fun testBankEditSurvivesSettings() {
+        val bank = BankRef("id", "Test bank", "123", "abc", "", "", 1)
+        snapshot.value = snapshot.value.copy(banks = BankLibraryView(local = listOf(bank),
+            voices = mapOf(bank.id to List(32) { "Voice $it" })))
+        scenario {
+            await("Banki DX7", true)
+            await("Edytuj kopię", true)
+            await("Kopiuj brzmienie", true)
+            await("• 01 · Voice 0")
+            await("Ustawienia", true)
+            await("← Wróć", true)
+            await("• 01 · Voice 0")
+        }
+    }
+
+    fun testUpdateNoticeOpensOnlyAvailableChannel() {
+        val nightly = AppUpdate(AppUpdateChannel.NIGHTLY, AppUpdateStatus.AVAILABLE, "0.14.0")
+        viewport.value = Viewport(440, 1f)
+        snapshot.value = snapshot.value.copy(appUpdate = nightly)
+        fun openChannel(label: String) {
+            val width = requireNotNull(viewport.value).width
+            val minSize = 48f * instrumentation.targetContext.resources.displayMetrics.widthPixels / width - 1
+            var bounds = androidx.compose.ui.geometry.Rect.Zero
+            repeat(80) {
+                var clicked = false
+                instrumentation.runOnMainSync {
+                    val button = roots.filter { it.view.isAttachedToWindow }
+                        .flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
+                        .singleOrNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true }
+                        ?: return@runOnMainSync
+                    bounds = button.boundsInRoot
+                    if (bounds.width >= minSize && bounds.height >= minSize) {
+                        clicked = button.config[SemanticsActions.OnClick].action!!.invoke()
+                    }
+                }
+                if (clicked) return
+                Thread.sleep(60)
+            }
+            fail("$label at $width dp has bounds $bounds, expected at least $minSize px")
+        }
+        scenario {
+            for (theme in listOf("LIGHT", "DARK")) {
+                snapshot.value = snapshot.value.copy(appearance = theme)
+                await("Nowa wersja aplikacji")
+                await("0.14.0 · GitHub nightly")
+                preview(theme)
+            }
+            assertTrue(actions.isEmpty())
+            openChannel("Otwórz nightly na GitHubie")
+            assertEquals(listOf(AppAction(AppActionKind.APP_UPDATE_OPEN)), actions)
+            viewport.value = Viewport(320, 2f)
+            snapshot.value = snapshot.value.copy(appUpdate = nightly.copy(channel = AppUpdateChannel.FDROID))
+            await("0.14.0 · F-Droid")
+            openChannel("Otwórz w F-Droid")
+            assertEquals(List(2) { AppAction(AppActionKind.APP_UPDATE_OPEN) }, actions)
+            snapshot.value = snapshot.value.copy(offline = true)
+            repeat(80) {
+                var hidden = false
+                instrumentation.runOnMainSync {
+                    hidden = roots.filter { it.view.isAttachedToWindow }
+                        .flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
+                        .none { it.config.getOrNull(SemanticsProperties.Text)?.any { text ->
+                            text.text == "Nowa wersja aplikacji"
+                        } == true }
+                }
+                if (hidden) return@scenario
+                Thread.sleep(60)
+            }
+            fail("Update banner still visible offline")
+        }
+    }
+
+    fun testLandscapeWithNoticesKeepsListReachable() {
+        viewport.value = Viewport(840, 2f, true)
+        snapshot.value = snapshot.value.copy(status = AppText.Plain("Zażółć gęślą jaźń 固件库 FM‑1 ".repeat(6)),
+            undoAvailable = true, appUpdate = AppUpdate(AppUpdateChannel.NIGHTLY, AppUpdateStatus.AVAILABLE, "2.0"))
+        scenario {
+            await("Pakiety firmware")
+            await("Filtry", true)
+            await("Wyczyść filtry")
         }
     }
 
@@ -218,7 +382,23 @@ class InstallReviewUiTest : InstrumentationTestCase() {
             await("Urządzenia", true)
             await("Wymuś instalację (nieznana zgodność)", true)
             await("Rozumiem ryzyko i chcę wymusić instalację.")
+            var disabled = false
+            instrumentation.runOnMainSync {
+                val nodes = roots.filter { it.view.isAttachedToWindow }.flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
+                disabled = nodes.any { it.config.contains(SemanticsProperties.Disabled) &&
+                    it.config.getOrNull(SemanticsProperties.Text)?.any { text ->
+                        text.text == "Wymuś instalację (nieznana zgodność)"
+                    } == true }
+                nodes.single { it.config.contains(SemanticsProperties.ToggleableState) &&
+                    it.config.contains(SemanticsProperties.ContentDescription) }
+                    .config[SemanticsActions.OnClick].action!!.invoke()
+            }
+            assertTrue(disabled)
             assertTrue(actions.isEmpty())
+            await("Wymuś instalację (nieznana zgodność)", true)
+            await("Dodaj do planu", true, double = true)
+            assertEquals(listOf(AppAction(AppActionKind.QUEUE_ADD, device.id, unknown.key,
+                forceUnknown = true, confirmedHash = unknown.sha256)), actions)
         }
     }
 
@@ -230,7 +410,13 @@ class InstallReviewUiTest : InstrumentationTestCase() {
             await("Przejdź do potwierdzenia", true)
             await("Zainstaluj na tym urządzeniu")
             snapshot.value = snapshot.value.copy(target = null, identity = null, ports = emptyList())
-            await("Flasher")
+            await("Wybierz port USB MIDI…")
+            var dialogOpen = true
+            instrumentation.runOnMainSync {
+                dialogOpen = roots.filter { it.view.isAttachedToWindow }.flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
+                    .any { it.config.contains(SemanticsProperties.IsDialog) }
+            }
+            assertFalse(dialogOpen)
             assertTrue(actions.isEmpty())
         }
     }
