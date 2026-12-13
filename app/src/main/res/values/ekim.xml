@@ -21,4 +21,6 @@
     <string name="ekim_warning">Keep USB connected and the app open during installation.</string>
     <string name="ekim_technical">Technical details</string>
     <string name="ekim_continue">Continue to confirmation</string>
+    <string name="ekim_ambiguous">Multiple MIDI ports detected. Waiting for one unambiguous connection.</string>
+    <string name="ekim_transferred">Transfer complete · awaiting verification</string>
 </resources>

@@ -21,4 +21,6 @@
     <string name="ekim_warning">写入时请保持 USB 连接并让应用处于打开状态。</string>
     <string name="ekim_technical">技术详情</string>
     <string name="ekim_continue">继续确认</string>
+    <string name="ekim_ambiguous">检测到多个 MIDI 端口。正在等待唯一连接。</string>
+    <string name="ekim_transferred">传输已完成 · 尚未确认</string>
 </resources>

@@ -190,6 +190,35 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         }
     }
 
+    fun testChangedPlanClosesSmkApproval() {
+        val smk = device.copy(identity = FirmwareIdentity("SMK-37 Elite", "016"))
+        val pair = listOf(smk, device.copy(id = "two", endpoint = Endpoint(2, "second", 1)))
+        val jobs = pair.map { FlashJob("job-${it.id}", it.id, it.alias, it.endpoint!!, entry.key, entry.sha256,
+            entry.name, entry.version, it.identity!!, it.chip) }
+        snapshot.value = snapshot.value.copy(fleet = pair, jobs = jobs)
+        scenario {
+            await("Zadania", true)
+            await("Zainstaluj na 2 instrumentach", true)
+            await("Potwierdź model i kopię zapasową")
+            snapshot.value = snapshot.value.copy(jobs = listOf(jobs[0].copy(hash = "changed"), jobs[1]))
+            await("Plan nie odpowiada bieżącym połączeniom lub paczkom. Usuń dotknięte zadania, ponownie odczytaj instrumenty i ułóż plan.")
+            var approvalOpen = true
+            instrumentation.runOnMainSync {
+                approvalOpen = roots.filter { it.view.isAttachedToWindow }.flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
+                    .any { it.config.getOrNull(SemanticsProperties.Text)?.any { text ->
+                        text.text == "Sprawdzono modele i zapisano kopie"
+                    } == true }
+            }
+            assertFalse(approvalOpen)
+            assertTrue(actions.isEmpty())
+            snapshot.value = snapshot.value.copy(jobs = jobs)
+            await("Zainstaluj na 2 instrumentach", true)
+            await("Sprawdzono modele i zapisano kopie", true, double = true)
+            val token = FleetPolicy.token(jobs)
+            assertEquals(listOf(AppAction(AppActionKind.QUEUE_START, token, confirmedHash = token)), actions)
+        }
+    }
+
     private fun preview(theme: String) {
         val run = (instrumentation as InstrumentationTestRunner).arguments?.getString("ekimPreview")
         if (run != null) {

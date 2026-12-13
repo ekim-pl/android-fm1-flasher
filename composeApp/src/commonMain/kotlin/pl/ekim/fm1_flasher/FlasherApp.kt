@@ -151,7 +151,7 @@ fun FlasherApp(backend: AppBackend) {
                                                     { tabName = LibraryTab.FLASHER.name }, { tabName = MIDI_TOOLS_ROUTE })
                                             }
                                         }
-                                        LibraryTab.TASKS -> TaskScreen(state, language, backend::perform, { tabName = LibraryTab.DEVICES.name })
+                                        LibraryTab.TASKS -> TaskScreen(state, language, backend, { tabName = LibraryTab.DEVICES.name })
                                         LibraryTab.CATALOG, LibraryTab.FAVORITES, LibraryTab.DOWNLOADS -> {
                                             val results = remember(state.catalog, state.downloads, state.favorites, filters, tab) {
                                                 CatalogBrowser.results(state.catalog, state.downloads, state.favorites, filters, tab)

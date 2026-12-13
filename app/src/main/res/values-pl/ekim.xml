@@ -21,4 +21,6 @@
     <string name="ekim_warning">Podczas zapisu zostaw kabel USB podłączony i aplikację otwartą.</string>
     <string name="ekim_technical">Szczegóły techniczne</string>
     <string name="ekim_continue">Przejdź do potwierdzenia</string>
+    <string name="ekim_ambiguous">Wykryto kilka portów MIDI. Oczekiwanie na jednoznaczne połączenie.</string>
+    <string name="ekim_transferred">Transmisja zakończona · bez potwierdzenia</string>
 </resources>
