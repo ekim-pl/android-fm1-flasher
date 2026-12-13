@@ -218,7 +218,7 @@ internal fun FirmwareLibraryScreen(
 }
 
 @Composable
-private fun LibraryChip(label: String, active: Boolean, click: () -> Unit) {
+internal fun LibraryChip(label: String, active: Boolean, click: () -> Unit) {
     val palette = LocalEkim.current
     Surface(selected = active, onClick = click, shape = CircleShape,
         color = if (active) palette.lime else Color.Transparent,

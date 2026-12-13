@@ -132,9 +132,7 @@ fun FlasherApp(backend: AppBackend) {
                                         if (state.progress < 0) LinearProgressIndicator(Modifier.fillMaxWidth())
                                         else LinearProgressIndicator(progress = { state.progress / 100f }, modifier = Modifier.fillMaxWidth())
                                     }
-                                    val status = resolveCoreText(state.status, language)
-                                    if (status.isNotBlank()) Text(status, Modifier.fillMaxWidth().heightIn(max = 80.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
-                                        style = MaterialTheme.typography.bodySmall)
+                                    OperationStatus(resolveCoreText(state.status, language))
                                     if (state.undoAvailable) Row(Modifier.padding(horizontal = 16.dp)) {
                                         TextButton({ send(AppActionKind.UNDO_REMOVE) }, enabled = !state.busy) { Text(text("fleet_undo_remove")) }
                                     }
@@ -160,8 +158,8 @@ fun FlasherApp(backend: AppBackend) {
                                                 val countLabel = if (results.entries.size == results.totalInTab) text("results_count", results.entries.size)
                                                     else text("filtered_results_count", results.entries.size, results.totalInTab)
                                                 FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    FilterChip(!bankMode, { bankMode = false }, { Text(if (bankMode) text("tools_region_firmware") else countLabel) })
-                                                    FilterChip(bankMode, { bankPort = null; bankMode = true }, { Text(text("dx_banks")) })
+                                                    LibraryChip(if (bankMode) text("tools_region_firmware") else countLabel, !bankMode) { bankMode = false }
+                                                    LibraryChip(text("dx_banks"), bankMode) { bankPort = null; bankMode = true }
                                                 }
                                             }
                                             if (bankMode && state.banks != null) BankLibraryScreen(state, language, backend, bankPort)

@@ -3,7 +3,7 @@ package pl.ekim.fm1_flasher
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -59,4 +59,14 @@ internal fun StatusNotice(text: String, tone: NoticeTone) {
             Text(text, style = MaterialTheme.typography.bodyMedium)
         }
     }
+}
+
+// A short status should not take focus as an independent scrolling area.
+@Composable
+internal fun OperationStatus(text: String?) {
+    if (text.isNullOrBlank()) return
+    var overflow by remember(text, androidx.compose.ui.platform.LocalDensity.current) { mutableStateOf(false) }
+    val scroll = if (overflow) Modifier.verticalScroll(rememberScrollState()) else Modifier
+    Text(text, Modifier.fillMaxWidth().heightIn(max = 80.dp).then(scroll).padding(horizontal = 16.dp, vertical = 6.dp),
+        style = MaterialTheme.typography.bodySmall, onTextLayout = { if (it.didOverflowHeight) overflow = true })
 }
