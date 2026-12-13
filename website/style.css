@@ -95,3 +95,10 @@ header .project-nav a + a::before { content: '·'; display: inline-block; margin
 /* Captured app screens, with full-resolution image links. */
 main img { max-width: 100%; height: auto; }
 body[data-page="documentation.html"] main img { max-width: min(100%, 320px); border-radius: 16px; }
+
+/* Wrapped Japanese navigation should not start a row with a separator. */
+@media (max-width: 760px) {
+  html:lang(ja) header .project-nav { column-gap: 1.2rem; }
+  html:lang(ja) header .project-nav a + a::before { content: none; }
+  html:lang(ja) main h1 { text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.25; }
+}

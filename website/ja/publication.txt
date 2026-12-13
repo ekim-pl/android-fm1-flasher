@@ -1,0 +1,79 @@
+FM-1 Flasher 0.14.1 — 基本 versionCode 52
+アプリケーション ID：pl.ekim.fm1_flasher。Android 14 以降、target/compile SDK 36。
+言語：英語、ポーランド語、簡体字中国語、日本語。発行者：Ekim（ekim-pl）。
+
+試験版ナイトリー
+バージョン 0.14.1 では共通の ekiM インターフェースに全画面のファームウェアポスター、
+画面内での選択、ソースの優先順位、Awesome Mutant を導入しました。
+試験用 iPhone ビルド（52）は未署名のためインストール前にローカルで署名する必要があります。
+公開カタログ、FWSC のインポート、FM-1 キュー、DX7 バンクファイルに対応します。
+インストールと実機試験の手順は docs/ios/iphone.md を参照してください。
+
+Android 0.14.0 では共通の ekiM インターフェースにライト／ダークテーマ、
+DX7 バンク専用タブ、ライブラリ件数表示、言語とテーマのドロップダウン、
+更新アイコンを導入しました。Awesome FM-1 と Mutant Cloud ソースも含まれます。
+
+以前のバージョン
+Android 0.13.2 では書き込み履歴と診断ログの保存期間に1時間と1日を追加しました。
+各ドロップダウンには確認付きの手動消去ボタンがあります。従来の Android Views 画面を廃止し、
+起動中のタブ選択も修正しました。
+
+Android 0.13.1 ではスクロール中もファームウェア件数を表示します。検索や絞り込み時は
+現在のタブの一致件数と総数を表示します。カタログ項目のダウンロード済みコピーは重複計上しません。
+
+Android 0.13.0 ではオフラインの DX7 バンク管理、音色編集、A～D セット、コミュニティカタログを
+追加しました。FM-1 V016 の USB MIDI バンク転送は実機試験待ちの試験機能です。
+docs/dx7-verification.md を参照してください。ROM ツールにはファームウェアのプレビュー、
+Linux とのバックアップ交換、m-bootloader 3.1、メモリ検証と楽器の再起動の個別結果が含まれます。
+
+テスト済みのソースをマージ後、main から実行します。
+  gh workflow run android-nightly.yml --ref main
+ワークフローは versionCode 1000000 + N で 0.14.1-nightly.N を公開し、
+GitHub Pages を起動して署名済み F-Droid Nightly リポジトリを更新します。
+ナイトリーにはテスト用 Firebase が含まれ、安定版とアプリケーション ID を共有します。
+切り替える前に端末のデータをバックアップしてください。安定版に戻すにはアンインストールが必要な場合があります。
+公開成果物とチェックサム：
+https://github.com/ekim-pl/android-fm1-flasher/releases
+前回のリリース検証：qa/0.10.1.txt。
+過去の報告は当時の成果物と記録された検査にのみ適用されます。
+
+配布形態
+- Debug：テスト用 Firebase と継続使用する開発者証明書を使った署名済み開発用 APK。
+- F-Droid：Firebase と Google Play 開発者サービスを含まない署名済みリリース APK。
+  GitHub での公開は公式 F-Droid カタログへの掲載を意味しません。
+  設定すると Pages で署名済みインデックスを公開できます。fdroid/repository.md を参照してください。
+- Google Play：本番 Firebase を含む署名済み AAB。内部テストへのアップロードと本番への昇格は
+  別々のワークフローで、既存バンドルの来歴を使います。
+Firebase 搭載版の利用統計は初期設定で有効です。設定で無効にできます。
+全配布版のアプリケーション ID は同じで、切り替えには互換性のある署名が必要です。
+このリリースに iOS バイナリはありません。対応する iOS メタデータは開発準備用です。
+
+ビルドと公開
+JDK 17、Android SDK 36、Build Tools 35.0.0、同梱の Gradle ラッパーを使います。
+  python3 tools/sync-resources.py --check
+  ./gradlew :shared:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+本番ビルドでは固定した V15/V16 の統合テストも実行します。MIGRATION.md を参照してください。
+別途承認された安定版の公開では、信頼できる API34/36 の CI 結果を待ちます。
+VERSION_NAME に Gradle の versionName を設定し、テスト済みコミットに変更不可の
+v$VERSION_NAME タグを作成して main から実行します。
+  gh workflow run android-release.yml --ref main -f tag="v${VERSION_NAME:?}"
+統合ワークフローが3種類すべてをビルドし、debug と F-Droid の APK をマニフェスト、
+SHA256SUMS とともに公開します。Play AAB は Actions 成果物に残ります。
+同じ検証済み AAB を google-play-upload.yml と promote-production.yml でアップロード・昇格します。
+入力と復旧の詳細は github-actions.txt を参照してください。
+公開状況はこのファイルではなく GitHub と Play の実行結果で確認します。
+
+文書とストア用素材
+試験機能については docs/dx7-banks.md と docs/rom-parity.md を参照してください。
+about/app*.md は同梱のオフライン説明文、about/README*.md はサイト用です。
+プライバシー文書は Markdown、Android リソース、静的 HTML の間で同期します。
+fastlane/metadata/android/{en-US,pl-PL,zh-CN}/ にストア掲載情報と過去の変更履歴があります。
+既存の画面例は 0.10.0 当時のもので、新規撮影ではありません。
+website/requirements.txt を使用し、scripts/build_site.py と scripts/check_site.py で
+サイトをビルド・検証します。デプロイ元は main です。
+
+検証の範囲
+所有者によると従来の機能は動作しています。新たに有効になった書き込み操作は模擬フラッシュと
+UI で確認していますが、実機の書き込み・起動試験は未完了です。チップとブートローダーの
+組み合わせごとに検証してください。ストアの入力フォーム、署名の継続性、必要な場合の実機での
+connectedDevice サービス動画は CI とは別です。test-checklist.txt と play-console.json を参照してください。

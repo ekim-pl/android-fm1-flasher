@@ -12,7 +12,7 @@ class CatalogTest {
     }]}"""
 
     @Test fun developerGuidesContainValidMatchingCatalogExamples() {
-        val paths = listOf("../website/developers.md", "../website/pl/developers.md", "../website/zh-CN/developers.md")
+        val paths = listOf("../website/developers.md", "../website/pl/developers.md", "../website/zh-CN/developers.md", "../website/ja/developers.md")
         val examples = paths.map { path -> File(path).readText().substringAfter("```json\n").substringBefore("\n```") }
         assertTrue(examples.all { it == examples.first() })
         val source = CatalogSource("example", "Example", "https://firmware.example.com/catalog.json")

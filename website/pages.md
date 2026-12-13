@@ -2,7 +2,7 @@
 
 The site publishes the Android user guide, firmware source instructions and project policies.
 
-The website, documentation and privacy policy are built from this repository. Every page is available in English, Polish and Simplified Chinese, including navigation, publishing instructions and license translations. The **Polski**, **English** and **简体中文** links switch to the same page in another language.
+The website, documentation and privacy policy are built from this repository. Every page is available in English, Polish, Simplified Chinese and Japanese, including navigation, publishing instructions and license translations. The **English**, **Polski**, **简体中文** and **日本語** links switch to the same page in another language.
 
 ## First deployment
 
@@ -18,10 +18,11 @@ If the `github-pages` environment restricts deployment branches, allow the proje
 - `en/`: the English website, also served at the site root for existing links.
 - `pl/`: the complete Polish website.
 - `zh-CN/`: the complete Simplified Chinese website.
+- `ja/`: the complete Japanese website.
 
 Each language has a home page, technical guide, About page, privacy policy, license, publication materials, Google Play setup guide and website deployment guide. The language switcher keeps the page you are reading. Navigation, accessibility labels, titles, descriptions and footers follow the selected language.
 
-Existing links such as `documentation.html`, `about/pl.html` and `privacy/en/` remain available. The public policy URLs `privacy/pl/`, `privacy/en/` and `privacy/zh-CN/` can still be used in Play Console.
+Existing links such as `documentation.html`, `about/pl.html` and `privacy/en/` remain available. The public policy URLs `privacy/pl/`, `privacy/en/`, `privacy/zh-CN/` and `privacy/ja/` can still be used in Play Console.
 
 ## Local build
 
@@ -42,13 +43,13 @@ CI reads source links from `GITHUB_SERVER_URL`, `GITHUB_REPOSITORY` and `GITHUB_
 
 - `docs/user-guide.md`, `website/index.md` and `website/pages.md`: the English detailed guide, home page and deployment guide. Existing website links to `README.md` still resolve to the detailed guide.
 - `publication/README.txt` and `publication/github-actions.txt`: English publication and Google Play guides.
-- `website/pl/` and `website/zh-CN/`: complete website translations, including license and privacy-policy text.
+- `website/pl/`, `website/zh-CN/` and `website/ja/`: complete website translations, including license and privacy-policy text.
 - `about/README*.md`: localized website About documents; `about/app*.md` is bundled in the app.
 - `PRIVACY_POLICY.md`: the English privacy policy. Keep website translations consistent with the static copies in `publication/privacy/` and app resources.
 - `LICENSE.md`: the original English license. Website translations are provided for understanding; the original remains authoritative.
 - `website/style.css`: shared styling.
 
-Update all three website versions when changing shared content. Missing page translations fail the build instead of silently showing English. The link checker verifies each page's language and language-switching targets as well as files and anchors.
+Update all four website versions when changing shared content. Missing page translations fail the build instead of silently showing English. The link checker verifies each page's language and language-switching targets as well as files and anchors.
 
 Repository documentation is in English. App About documents, app resources and store listings intentionally retain all supported languages.
 

@@ -3,6 +3,7 @@
 
 from html.parser import HTMLParser
 from pathlib import Path
+import posixpath
 import re
 from urllib.parse import unquote, urlsplit
 
@@ -17,6 +18,8 @@ class Document(HTMLParser):
         self.ids = set()
         self.duplicate_ids = set()
         self.links = []
+        self.canonicals = []
+        self.alternates = []
         self.html_language = None
         self.language = None
         self.page = None
@@ -33,6 +36,10 @@ class Document(HTMLParser):
             if attrs['id'] in self.ids:
                 self.duplicate_ids.add(attrs['id'])
             self.ids.add(attrs['id'])
+        if tag == 'link' and attrs.get('rel') == 'canonical':
+            self.canonicals.append(attrs.get('href'))
+        if tag == 'link' and attrs.get('rel') == 'alternate':
+            self.alternates.append((attrs.get('hreflang'), attrs.get('href')))
         if tag == 'html':
             self.html_language = attrs.get('lang')
         elif tag == 'body':
@@ -71,16 +78,26 @@ def check():
         errors.append('index.html: default language must be English')
     for path, document in documents.items():
         language, page = expected[path]
-        prefix = str(path.relative_to(ROOT))
+        prefix = path.relative_to(ROOT).as_posix()
         if re.search(r'pl\.ekim\.[a-z0-9.-]*multiplatform', path.read_text(encoding='utf-8'), re.IGNORECASE):
             errors.append(f'{prefix}: outdated application identifier')
         if (document.html_language != LANGUAGES[language]['html']
                 or document.language != language or document.page != page):
             errors.append(f'{prefix}: wrong page language or identity')
+        directory = posixpath.dirname(prefix) or '.'
+        canonical = posixpath.relpath(f'{language}/{page}', directory)
+        if document.canonicals != [canonical]:
+            errors.append(f'{prefix}: expected canonical {canonical}, found {document.canonicals}')
+        alternates = {(ui['html'], posixpath.relpath(f'{code}/{page}', directory))
+                      for code, ui in LANGUAGES.items()}
+        if len(document.alternates) != len(alternates) or set(document.alternates) != alternates:
+            errors.append(f'{prefix}: incorrect alternate links: {document.alternates}')
         if document.duplicate_ids:
             errors.append(f'{prefix}: duplicate anchors: {document.duplicate_ids}')
         if not ''.join(document.main_text).strip():
             errors.append(f'{prefix}: empty translated content')
+        if [link['data-language'] for link in document.language_links] != list(LANGUAGES):
+            errors.append(f'{prefix}: wrong language menu order')
         if [link.get('aria-label') for link in document.language_links] != [LANGUAGES[code]['name'] for code in LANGUAGES]:
             errors.append(f'{prefix}: incorrect language menu labels')
         selected = [link['data-language'] for link in document.language_links
@@ -94,7 +111,7 @@ def check():
             target = (path.parent / unquote(urlsplit(link['href']).path)).resolve()
             if code not in LANGUAGES or target != ROOT / code / page:
                 errors.append(f'{prefix}: language switch does not preserve page: {link["href"]}')
-            elif link.get('hreflang') != LANGUAGES[code]['html']:
+            elif any(link.get(attr) != LANGUAGES[code]['html'] for attr in ('lang', 'hreflang')):
                 errors.append(f'{prefix}: wrong language hint')
         for link in document.links:
             url = urlsplit(link)
@@ -116,7 +133,7 @@ def check():
         if len(bodies) != len(LANGUAGES):
             errors.append(f'{page}: repeated content instead of a translation')
     assert not errors, '\n'.join(errors)
-    print(f'Checked {len(documents)} HTML pages: links, anchors, translations and language switching')
+    print(f'Checked {len(documents)} HTML pages: links, anchors, translations, canonical URLs, alternates and language switching')
 
 
 if __name__ == '__main__':

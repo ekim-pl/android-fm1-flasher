@@ -178,7 +178,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             if (updatePrefs.getBoolean("failed", false)) AppUpdate(channel, AppUpdateStatus.UNAVAILABLE)
             else appRelease?.view(channel, installedPackage.longVersionCode, installedSigners) ?: AppUpdate(channel)
         }
-        state.value = state.value.copy(initialized = true, language = resources.configuration.locales[0].language.let { if (it in listOf("pl", "zh")) it else "en" },
+        state.value = state.value.copy(initialized = true, language = resources.configuration.locales[0].language.let { if (it in listOf("pl", "zh", "ja")) it else "en" },
             appBuild = AppBuildInfo(installedPackage.versionName ?: BuildConfig.VERSION_NAME, BuildConfig.APP_BUILD_KIND, BuildConfig.APP_BUILD_DATE),
             appUpdate = appUpdate,
             appearance = prefs.getString("appearance", "SYSTEM") ?: "SYSTEM", browse = BrowseFilters(
@@ -451,7 +451,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
                 startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE, "fm1-${if (next.recoveryBackups.any { it.id == action.id && it.dataOnly }) "user-data" else "backup"}-${action.id}.zip"), 61)
             }
             AppActionKind.LANGUAGE -> {
-                require(action.id in listOf("en", "pl", "zh")); state.value = state.value.copy(language = action.id)
+                require(action.id in listOf("en", "pl", "zh", "ja")); state.value = state.value.copy(language = action.id)
                 AppLanguage.choose(this, if (action.id == "zh") "zh-Hans" else action.id)
             }
             AppActionKind.APPEARANCE -> {

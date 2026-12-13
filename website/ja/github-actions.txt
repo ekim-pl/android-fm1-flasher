@@ -1,0 +1,160 @@
+GitHub Actions — 0.12.0 / versionCode 45
+
+操作
+ワークフローは手動で実行できます。ビルドと公開は workflow_call にも対応し、統合ワークフローも
+同一の処理を利用します。マージ後に Actions -> workflow -> Run workflow を選びます。
+リリース操作ではブランチに main を選び、既存の安定版タグを別に入力します。タグの作成だけでは
+リリースされません。Google Play 本番に自動公開するワークフローはありません。
+
+「アプリについて」にはインストールしたパッケージのバージョン、配布版またはビルド種別、
+ビルド日（UTC）が表示されます。ローカルでも CI でも Gradle が設定します。
+F-Droid は -Pfm1FdroidUpdates=true、Play は -Pfm1GooglePlayBuild=true、
+ナイトリーは -Pfm1NightlyCode で識別します。
+
+ワークフロー
+android-debug.yml — 開発用デバッグ APK（テスト用 Firebase）
+  versionName に一致する安定版またはプレビューのタグは任意です。空欄なら選択したコミットを使います。
+  環境は android-debug。プレビュータグの例は v0.12.0-preview.1 です。
+  ファームウェアを取得せず合成データのテストと lint を実行し、テスト用 Firebase と
+  継続使用する開発者署名鍵でビルドします。成果物は android-debug-<tag> または android-debug-dev。公開しません。
+
+android-pr-debug.yml — プルリクエストの各リビジョン用デバッグ APK
+  作成、プッシュ、再オープン時に PR の正確な先頭コミットをビルドします。APK とインストール後の
+  バージョンは <latest-stable-version>-req-<PR number>.<first 12 commit characters> です。
+  ダウンロードを有効にするには Actions 変数 PR_DEBUG_AGE_RECIPIENTS に開発者の公開 age 受信者を
+  1行に1つずつ設定します。アップロードされるのは暗号化した .apk.age のみです。
+  実行結果の Artifacts から取得し、ローカルで復号します。
+    age --decrypt -i developer.agekey -o preview.apk <downloaded-file.apk.age>
+  age の秘密鍵は開発者が保管します。受信者が未設定ならビルドを検証しアップロードを省略します。
+  プレビューは標準の CI デバッグ署名と別 ID（pl.ekim.fm1_flasher.preview）を使い、
+  リリース版やナイトリーと共存できます。次の CI で鍵が変わると再インストールが必要な場合があります。
+
+android-nightly.yml — GitHub の公開ナイトリープレリリース
+  デフォルトブランチで毎晩または手動で実行します。android-debug とその署名環境を再利用し、
+  検証済み APK、debug-manifest.json、SHA256SUMS を毎回別の nightly-<versionCode> タグで公開します。
+  versionCode は 1000000 にビルド番号を加えた値です。定期実行は初期プレビュー後の番号3から始まります。
+  この範囲はナイトリー専用です。デバッグ版は署名鍵が一致すれば更新を案内します。
+  起動中の確認は初期設定で15分ごとです。ビルド時に :app:assembleDebug に
+  -Pfm1DebugAppUpdateMinutes=30 などを付けて変更できます。
+
+fdroid-release.yml — F-Droid 署名済み APK
+  安定版タグ必須。環境は fdroid-release。模擬フラッシュで公式 V15/V16 の統合テストを行い、
+  解析なしでテストと lint を実行します。Firebase と Google Play 開発者サービスへの依存を拒否し、
+  DEX、APK 識別情報、固定した署名証明書を検査します。成果物は android-fdroid-<tag> です。
+
+fdroid.yml — F-Droid 検証（未署名、Firebase なし）
+  署名用シークレット不要の従来の CI 方式による手動検証です。未署名 APK を作成し、配布はしません。
+  過去の publication/fdroid/pl.ekim.fm1_flasher.yml は公開には使いません。
+
+google-play.yml — Google Play 本番 AAB ビルド
+  安定版タグは任意で、空欄なら選択したコミットを使います。環境は google-play。
+  本番 Firebase の AAB をビルドし、署名を PLAY_UPLOAD_CERT_SHA256 と照合します。
+  成果物は android-play-<tag> または android-play-dev。タグ付きは公式 V15/V16 統合テスト必須です。
+  アップロードは行いません。タグなしブランチでは合成データで検証します。
+
+android-publish.yml — 既存 Android APK の公開
+  入力は tag、fdroid_run_id、任意の debug_run_id。debug_run_id を空欄にすれば
+  debug と Play に依存せず F-Droid だけを公開します。実行 ID は異なってもよく、単独ビルドまたは
+  統合 android-release を指定できます。生成元ジョブの成功が必要です。コミット、タグ、バージョン、
+  配布種別、証明書メタデータ、SHA-256 を検証します。Debug と F-Droid は同じ versionCode が必要です。
+  Play の成果物や署名用シークレットは不要です。下書きを作成し、選択した APK、マニフェスト、
+  SHA256SUMS を添付して公開します。同一マニフェストに紐付く下書きだけ再開できます。
+  同一ファイルの再公開では変更せず、公開済みリリースの置換は拒否します。
+
+google-play-upload.yml — 既存 AAB を Google Play にアップロード（内部）
+  入力は tag、単独 Play ビルドまたは統合リリースの run_id。環境は google-play-upload。
+  既存 AAB を取得・検証し、再ビルドせず内部テストにアップロードします。必要なのは Play サービス
+  アカウントの認証情報だけです。失敗時は同じ入力で再試行します。すでに versionCode が受理された場合、
+  重複が拒否されることがあるので再試行前に Play Console で確認します。初回のアプリ作成や
+  手動アップロードが必要な場合があります。
+
+promote-production.yml — Google Play 本番
+  入力は内部テスト済みの version_code、tag、生成元の run_id。既存バンドルと統合テストの来歴を
+  検証してから昇格します。環境は google-play-production。ビルドや再アップロードは行いません。
+
+android-release.yml — Android リリース（debug、F-Droid、Google Play）
+  安定版タグ v<versionName> が必須です。準備済みのリリースの再ビルドを防ぐため既存の公開版や
+  下書きを拒否します。タグを単一コミットに解決し、3つの独立したビルドを並列実行してすべて成功後に
+  APK を公開します。AAB は成果物として残ります。Play へのアップロードは google-play-upload.yml で別途実行します。
+
+実行例
+完全なリリース
+  gh workflow run android-release.yml --ref main -f tag=v0.12.0
+単独ビルド
+  gh workflow run android-debug.yml --ref main -f tag=v0.12.0
+  gh workflow run fdroid-release.yml --ref main -f tag=v0.12.0
+  gh workflow run google-play.yml --ref main -f tag=v0.12.0
+F-Droid 単独の緊急修正（実際のビルド実行 ID を使用）
+  gh workflow run android-publish.yml --ref main -f tag=v0.12.0 -f fdroid_run_id=456
+開発ブランチの試験デバッグ版（公開なし）
+  gh workflow run android-debug.yml --ref preview-branch
+単独の公開または公開失敗からの復旧（実際の実行 ID を使用）
+  gh workflow run android-publish.yml --ref main -f tag=v0.12.0 -f debug_run_id=123 -f fdroid_run_id=456
+既存 AAB のアップロード（実際の実行 ID を使用）
+  gh workflow run google-play-upload.yml --ref main -f tag=v0.12.0 -f run_id=789
+実行 ID は Actions または gh run list で確認します。統合リリース内の再利用ジョブは親の実行 ID を
+共有します。失敗ジョブだけ再実行すると成功済みビルドを保持できます。統合処理を新規実行すると全種別を再ビルドします。
+
+環境とシークレット
+android-debug:
+  FIREBASE_TEST_ANDROID_JSON; ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+  ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD; DEBUG_APP_CERT_SHA256.
+  実在するテスト用 Firebase プロジェクトと継続使用する開発者キーストアを使います。
+fdroid-release:
+  ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
+  ANDROID_KEY_PASSWORD; FDROID_APP_CERT_SHA256. Firebase 認証情報は不要です。
+google-play:
+  FIREBASE_PRODUCTION_ANDROID_JSON; ANDROID_KEYSTORE_BASE64,
+  ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD;
+  PLAY_UPLOAD_CERT_SHA256. アップロード鍵であり、Play のアプリ署名鍵と同じとは限りません。
+google-play-upload と google-play-production:
+  各環境に GOOGLE_PLAY_SERVICE_ACCOUNT_JSON を設定します。署名キーストアは不要です。
+4つの ANDROID_* は環境ごとに異なる値を設定できます。リポジトリ全体に重複登録せず環境シークレットを
+使います。デプロイ制限の対象はワークフローで選択したブランチです。ステップでチェックアウトする
+タグ欄には適用されません。Debug は開発ブランチでも利用できます。本番署名とアップロードは main で
+実行します。署名鍵は成果物に含めず、一時キーストアと Firebase 設定は失敗時にも削除します。
+鍵の生成とバックアップは fdroid/signing.md を参照してください。
+
+成果物の識別と復旧
+各配布成果物はビルドファイル、manifest.json、SHA256SUMS の3点です。マニフェストにはパッケージ、
+versionName、versionCode、ソースコミット、タグ、配布種別、生成元の実行 ID と試行番号、
+証明書とバイナリの SHA-256 を記録します。ツールはアプリのソースとは別にワークフローのコミットから
+チェックアウトします。本番ソースタグには firmwareIntegrationTest タスクとテスト用マニフェストが必要です。
+タグは変更禁止です。タグが移動すると旧コミットの成果物の公開・アップロードは拒否されます。
+ブランチのみのビルドは安定版として公開できません。更新時は versionCode を単調増加させます。
+F-Droid と Play は別々の日程とバージョンで公開できます。手動プレビューは Actions 成果物に残ります。
+マニフェストとチェックサムは信頼できるビルドの成功を補完します。APK/AAB の署名や署名済み
+F-Droid インデックスの代用にはなりません。成果物の保存は90日、レポートは14日です。
+再ビルドなしで復旧するには成果物が残っている必要があります。リリース APK と鍵は別途保管してください。
+ビルドの並行実行は実行ごとに分離され、異なるタグ同士は干渉しません。同一タグの公開は直列化し、
+Play の変更処理は別グループを共有します。GitHub 標準の待ち行列は永続的な FIFO ではなく、
+新しい待機要求が古いものを置換することがあります。実行結果を監視し、必要に応じて再試行します。
+
+テストデータと CI
+通常の CI、開発者デバッグ版（GitHub プレリリースを含む）、未署名 F-Droid 検証には再現可能な
+合成パッケージとカタログを使います。ファームウェアのダウンロードや
+FM1_FIXTURE_ARCHIVE_URL/SHA256 リポジトリ変数は不要です。
+
+タグ付き Google Play と署名済み F-Droid ビルドには公式 V15/V16 も必要です。
+  python3 scripts/release_fixtures.py prepare
+  ./gradlew --no-daemon -Pfm1Analytics=false :app:firmwareIntegrationTest
+  python3 scripts/release_fixtures.py verify-integration
+通常の testDebugUnitTest/testReleaseUnitTest には含まれません。パッケージの欠落、変更、取得不能は
+明示的に失敗します。バージョン管理した scripts/firmware-fixtures.json で製品識別情報、HTTPS 配布元、
+SHA-256 を固定します。V15 は m-vave/fm1_open の固定コミットから取得します。ベンダーの V16 URL は
+変わる場合があります。変更時は自動で新しいデータを受け入れず、代替ファイルを調査してマニフェスト変更を
+レビューします。ファームウェアバイナリはコミットせず、アプリやリリース成果物でも再配布しません。
+
+統合テストは両方の実パッケージの解析、両対応チップ ID での模擬フラッシュ上の V15 復旧、
+保護データの保持、V15 専用復旧での V16 拒否を検証します。実機 USB 転送と起動は対象外です。
+本番マニフェストにテスト済みコミットと両パッケージのハッシュを埋め込み、証拠が欠けるか一致しない場合、
+公開、Play アップロード、昇格を拒否します。後の本番昇格に備えて生成元 Actions 成果物を保管してください。
+
+合成データの検証でもテストスイートの欠落、空、失敗、スキップを拒否します。
+  python3 scripts/release_fixtures.py verify
+android-ci.yml は従来の Android テストとコンパイル確認に加え、署名用シークレットなしで
+単体テストと actionlint によりリリースツールを検証します。
+
+PAGES と F-DROID リポジトリ
+Pages ワークフローは署名済み F-Droid インデックスと APK をサイトと同時に公開できます。
+設定、署名鍵のバックアップ、リリース更新は fdroid/repository.md を参照してください。

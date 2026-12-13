@@ -144,29 +144,34 @@ class InstallReviewUiTest : InstrumentationTestCase() {
     }
 
     fun testResponsiveLibrary() {
-        val widths = listOf(320, 390, 440, 599, 600, 840)
-        viewport.value = Viewport(widths.first(), 2f)
+        val cases = listOf(
+            "pl" to Viewport(320, 2f), "en" to Viewport(390, 1.5f), "zh-Hans" to Viewport(440, 1f),
+            "pl" to Viewport(599, 2f), "en" to Viewport(600, 1.5f), "zh-Hans" to Viewport(840, 1f, true),
+            "ja" to Viewport(320, 2f), "ja" to Viewport(390, 1.5f)
+        )
+        viewport.value = cases.first().second
         scenario {
-            widths.forEachIndexed { index, width ->
-                val scale = listOf(2f, 1.5f, 1f)[index % 3]
-                val lang = listOf("pl", "en", "zh-Hans")[index % 3]
+            cases.forEachIndexed { index, (lang, size) ->
+                val config = android.content.res.Configuration(instrumentation.targetContext.resources.configuration)
+                config.setLocale(java.util.Locale.forLanguageTag(lang))
+                val context = instrumentation.targetContext.createConfigurationContext(config)
+                val label = context.getString(R.string.fleet_devices)
                 instrumentation.runOnMainSync {
-                    viewport.value = Viewport(width, scale, width == 840)
+                    viewport.value = size
                     snapshot.value = snapshot.value.copy(language = lang, appearance = if (index % 2 == 0) "LIGHT" else "DARK")
                 }
-                await(listOf("Pakiety firmware", "Firmware packages", "固件包")[index % 3])
-                val labels = listOf("Urządzenia", "Devices", "设备")
-                await(labels[index % 3])
+                await(context.getString(R.string.ekim_packages))
+                await(label)
                 var validTab = false
                 instrumentation.runOnMainSync {
                     val nodes = roots.filter { it.view.isAttachedToWindow }.flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
                     val tab = nodes.firstOrNull { it.config.getOrNull(SemanticsProperties.Text)?.any { text ->
-                        text.text == labels[index % 3]
+                        text.text == label
                     } == true && it.config.contains(SemanticsProperties.Selected) }
-                    val minPixels = instrumentation.targetContext.resources.displayMetrics.widthPixels * 48f / width - 1
+                    val minPixels = instrumentation.targetContext.resources.displayMetrics.widthPixels * 48f / size.width - 1
                     validTab = tab != null && tab.boundsInRoot.width >= minPixels && tab.boundsInRoot.height >= minPixels
                 }
-                assertTrue("Navigation at $width dp and $scale", validTab)
+                assertTrue("Navigation for $lang at $size", validTab)
             }
         }
     }
@@ -375,19 +380,29 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         assertTrue(actions.isEmpty())
     }
 
-    fun testUnknownChipRequiresExplicitAcknowledgement() {
+    fun testUnknownChipRequiresExplicitAcknowledgement() = checkUnknownChip("pl")
+
+    fun testJapaneseUnknownChipAtLargeFont() {
+        viewport.value = Viewport(320, 1.5f)
+        checkUnknownChip("ja")
+    }
+
+    private fun checkUnknownChip(language: String) {
+        val config = android.content.res.Configuration(instrumentation.targetContext.resources.configuration)
+        config.setLocale(java.util.Locale.forLanguageTag(language))
+        val context = instrumentation.targetContext.createConfigurationContext(config)
         val unknown = entry.copy(chip = "unknown")
-        snapshot.value = snapshot.value.copy(ready = unknown, downloads = listOf(LocalPackage(unknown, 1, 1000)))
+        snapshot.value = snapshot.value.copy(language = language, ready = unknown, downloads = listOf(LocalPackage(unknown, 1, 1000)))
         scenario {
-            await("Urządzenia", true)
-            await("Wymuś instalację (nieznana zgodność)", true)
-            await("Rozumiem ryzyko i chcę wymusić instalację.")
+            await(context.getString(R.string.fleet_devices), true)
+            await(context.getString(R.string.force_unknown), true)
+            await(context.getString(R.string.force_unknown_ack))
             var disabled = false
             instrumentation.runOnMainSync {
                 val nodes = roots.filter { it.view.isAttachedToWindow }.flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
                 disabled = nodes.any { it.config.contains(SemanticsProperties.Disabled) &&
                     it.config.getOrNull(SemanticsProperties.Text)?.any { text ->
-                        text.text == "Wymuś instalację (nieznana zgodność)"
+                        text.text == context.getString(R.string.force_unknown)
                     } == true }
                 nodes.single { it.config.contains(SemanticsProperties.ToggleableState) &&
                     it.config.contains(SemanticsProperties.ContentDescription) }
@@ -395,8 +410,8 @@ class InstallReviewUiTest : InstrumentationTestCase() {
             }
             assertTrue(disabled)
             assertTrue(actions.isEmpty())
-            await("Wymuś instalację (nieznana zgodność)", true)
-            await("Dodaj do planu", true, double = true)
+            await(context.getString(R.string.force_unknown), true)
+            await(context.getString(R.string.fleet_add), true, double = true)
             assertEquals(listOf(AppAction(AppActionKind.QUEUE_ADD, device.id, unknown.key,
                 forceUnknown = true, confirmedHash = unknown.sha256)), actions)
         }

@@ -261,18 +261,18 @@ class FleetUiTest : InstrumentationTestCase() {
         try {
             instrumentation.runOnMainSync { activity.setContent { FlasherApp(backend) } }
             click("Tasks")
-            for (language in listOf("en", "pl", "zh")) {
+            for (language in listOf("en", "pl", "zh", "ja")) {
                 instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(language = language) }
-                val label = mapOf("en" to "Install on 2 instruments", "pl" to "Zainstaluj na 2 instrumentach", "zh" to "在 2 台乐器上安装").getValue(language)
+                val label = mapOf("en" to "Install on 2 instruments", "pl" to "Zainstaluj na 2 instrumentach", "zh" to "在 2 台乐器上安装", "ja" to "2 台の楽器にインストール").getValue(language)
                 click(label)
                 assertEquals(AppAction(AppActionKind.QUEUE_START, FleetPolicy.token(jobs)), actions.last())
             }
-            assertEquals(3, actions.count { it.kind == AppActionKind.QUEUE_START })
+            assertEquals(4, actions.count { it.kind == AppActionKind.QUEUE_START })
             // The iPhone backend requires a separate approval bound to the current plan.
             instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(isIos = true) }
-            val install = "在 2 台乐器上安装"
+            val install = "2 台の楽器にインストール"
             click(install)
-            assertEquals(3, actions.size)
+            assertEquals(4, actions.size)
             var approved = false
             for (attempt in 1..60) {
                 instrumentation.waitForIdleSync()
@@ -297,7 +297,7 @@ class FleetUiTest : InstrumentationTestCase() {
                 instrumentation.waitForIdleSync()
                 var disabled = false
                 instrumentation.runOnMainSync {
-                    disabled = find("在 2 台乐器上安装")?.config?.contains(SemanticsProperties.Disabled) == true
+                    disabled = find("2 台の楽器にインストール")?.config?.contains(SemanticsProperties.Disabled) == true
                 }
                 if (disabled) return
                 Thread.sleep(80)
@@ -337,7 +337,7 @@ class FleetUiTest : InstrumentationTestCase() {
         }
         try {
             instrumentation.runOnMainSync { activity.setContent { FlasherApp(backend) } }
-            for (language in listOf("en", "pl", "zh")) {
+            for (language in listOf("en", "pl", "zh", "ja")) {
                 instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(language = language) }
                 val config = android.content.res.Configuration(instrumentation.targetContext.resources.configuration).apply {
                     setLocale(java.util.Locale.forLanguageTag(if (language == "zh") "zh-Hans" else language))
@@ -407,7 +407,7 @@ class FleetUiTest : InstrumentationTestCase() {
         }
         try {
             instrumentation.runOnMainSync { activity.setContent { FlasherApp(backend) } }
-            for (language in listOf("en", "pl", "zh")) {
+            for (language in listOf("en", "pl", "zh", "ja")) {
                 instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(language = language) }
                 val config = android.content.res.Configuration(instrumentation.targetContext.resources.configuration).apply {
                     setLocale(java.util.Locale.forLanguageTag(if (language == "zh") "zh-Hans" else language))

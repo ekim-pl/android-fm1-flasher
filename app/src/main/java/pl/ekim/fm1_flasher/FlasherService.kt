@@ -17,6 +17,15 @@ import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
+internal fun Context.flashNotification(text: AppText): Notification {
+    val localized = AppLanguage.wrap(this)
+    val open = PendingIntent.getActivity(this, 0, Intent(this, ComposeActivity::class.java),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    return Notification.Builder(this, "flash").setSmallIcon(R.drawable.ic_app)
+        .setContentTitle(localized.s(R.string.notification_title))
+        .setContentText(localized.resolve(text)).setContentIntent(open).setOngoing(true).build()
+}
+
 data class UiState(
     val bankProgress: BankProgress? = null,
     val banks: BankLibraryView? = null,
@@ -193,7 +202,7 @@ class FlasherService : Service() {
     fun observe(listener: (UiState) -> Unit) {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel("flash", AppLanguage.wrap(this).s(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW))
-        if (state.flashing) getSystemService(NotificationManager::class.java).notify(1, notification(state.status))
+        if (state.flashing) getSystemService(NotificationManager::class.java).notify(1, flashNotification(state.status))
         listeners += listener; listener(state)
     }
     fun unobserve(listener: (UiState) -> Unit) { listeners -= listener }
@@ -208,7 +217,7 @@ class FlasherService : Service() {
         if (state.status == text && state.progress == progress) return
         recordEvent((text as? AppText.Resource)?.key ?: "STATUS", "${resolve(text)}; progress=$progress")
         update { it.copy(status = text, progress = progress, logs = (it.logs + text).takeLast(100)) }
-        if (state.flashing) getSystemService(NotificationManager::class.java).notify(1, notification(text))
+        if (state.flashing) getSystemService(NotificationManager::class.java).notify(1, flashNotification(text))
     }
 
     private fun failureText(failure: Throwable, fallback: Int): AppText {
@@ -731,7 +740,7 @@ class FlasherService : Service() {
             }
             check(plan.all { job -> FleetPolicy.ready(job, fleet.devices.singleOrNull { it.id == job.deviceId }) }) { failed(msg("fleet_plan_changed")) }
             monitor.stop()
-            startForeground(1, notification(msg(R.string.flash_preparing)))
+            startForeground(1, flashNotification(msg(R.string.flash_preparing)))
             stopQueue = false
             update { it.copy(busy = true, flashing = true, queueRunning = true, queueStopping = false) }
             execute {
@@ -871,7 +880,7 @@ class FlasherService : Service() {
         val expected = checkNotNull(state.identity)
         monitor.stop()
         val wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fm1:open-backup")
-        startForeground(1, notification(msg(if (restore) "smk_restore_open" else "tools_reading")))
+        startForeground(1, flashNotification(msg(if (restore) "smk_restore_open" else "tools_reading")))
         try {
             wake.acquire(13 * 60_000L)
             midi.open(target).use { link ->
@@ -1046,7 +1055,7 @@ class FlasherService : Service() {
                 pending.deviceName != device.deviceName || pending.deviceId != device.deviceId || pending.epoch != usbEpoch(device.deviceName))) {
             status(msg("tools_write_unavailable")); return START_NOT_STICKY
         }
-        try { monitor.stop(); startForeground(1, notification(msg("tools_reading"))) }
+        try { monitor.stop(); startForeground(1, flashNotification(msg("tools_reading"))) }
         catch (failure: Exception) { status(failureText(failure, R.string.recovery_failed)); return START_NOT_STICKY }
         val epoch = usbEpoch(device.deviceName)
         val generation = romGeneration
@@ -1223,7 +1232,7 @@ class FlasherService : Service() {
                 plan.deviceName != device.deviceName || plan.deviceId != device.deviceId))) {
             status(msg(R.string.recovery_changed)); stopSelf(); return START_NOT_STICKY
         }
-        try { startForeground(1, notification(msg(R.string.recovery_starting))) }
+        try { startForeground(1, flashNotification(msg(R.string.recovery_starting))) }
         catch (failure: RuntimeException) {
             status(failureText(failure, R.string.flash_result_unknown)); stopSelf(); return START_NOT_STICKY
         }
@@ -1317,13 +1326,6 @@ class FlasherService : Service() {
             return chosen
         }
         failed(msg(R.string.reconnect_timeout))
-    }
-
-    private fun notification(text: AppText): Notification {
-        val open = PendingIntent.getActivity(this, 0, Intent(this, ComposeActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        return Notification.Builder(this, "flash").setSmallIcon(R.drawable.ic_app)
-            .setContentTitle(AppLanguage.wrap(this).s(R.string.notification_title))
-            .setContentText(AppLanguage.wrap(this).resolve(text)).setContentIntent(open).setOngoing(true).build()
     }
 
     override fun onDestroy() {

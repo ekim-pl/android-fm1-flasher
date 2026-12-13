@@ -20,6 +20,46 @@ class SettingsUiTest : InstrumentationTestCase() {
         failure?.let { throw it }
     }
 
+    fun testJapaneseAppLocaleAcrossLaunches() {
+        val context = instrumentation.targetContext
+        val locales = context.getSystemService(android.app.LocaleManager::class.java)
+        val original = locales.applicationLocales
+        fun launch() = instrumentation.startActivitySync(Intent(context, ComposeActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as ComposeActivity
+        fun checkLaunch(expected: String, chooseJapanese: Boolean = false) {
+            val activity = launch()
+            try {
+                assertEquals(expected, activity.state.value.language)
+                if (expected == "ja") {
+                    assertEquals("設定", activity.getString(R.string.settings))
+                    assertEquals("about/app.ja.md", activity.getString(R.string.about_document))
+                    val extras = context.flashNotification(msg("flash_progress", 42)).extras
+                    assertEquals("FM‑1 · 選択した機器を更新中", extras.getCharSequence(android.app.Notification.EXTRA_TITLE))
+                    assertEquals("ステップ 2/2 · パッケージの 42% を送信済み。ケーブルを抜かないでください。",
+                        extras.getCharSequence(android.app.Notification.EXTRA_TEXT))
+                }
+            } finally {
+                onMain {
+                    if (chooseJapanese) activity.perform(AppAction(AppActionKind.LANGUAGE, "ja"))
+                    activity.finish()
+                }
+                instrumentation.waitForIdleSync()
+            }
+        }
+        try {
+            locales.applicationLocales = android.os.LocaleList.forLanguageTags("en")
+            checkLaunch("en", chooseJapanese = true)
+            assertEquals("ja", locales.applicationLocales[0].language)
+            checkLaunch("ja")
+            locales.applicationLocales = android.os.LocaleList.forLanguageTags("pl")
+            checkLaunch("pl")
+            locales.applicationLocales = android.os.LocaleList.forLanguageTags("ja-JP")
+            checkLaunch("ja")
+        } finally {
+            locales.applicationLocales = original
+        }
+    }
+
     fun testAppearanceSurvivesRecreationAndSystemChange() {
         val context = instrumentation.targetContext
         var activity = instrumentation.startActivitySync(Intent(context, ComposeActivity::class.java)
@@ -100,6 +140,9 @@ class SettingsUiTest : InstrumentationTestCase() {
             onMain { activity.setContent { FlasherApp(backend) } }
             assertPage()
             onMain {
+                val logo = nodes().single { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Ekim") == true }
+                assertTrue(logo.config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(AppAction(AppActionKind.OPEN_LINK, "https://ekim-pl.github.io/"), actions.last())
                 val tabs = nodes().filter { it.config.contains(SemanticsProperties.Selected) }
                 val first = tabs.first { it.config.getOrNull(SemanticsProperties.Text)?.any { text ->
                     text.text in setOf("Library", "Devices", "Tasks")
@@ -107,12 +150,20 @@ class SettingsUiTest : InstrumentationTestCase() {
                 assertEquals(true, first.config.getOrNull(SemanticsProperties.Selected))
                 assertTrue(first.config[SemanticsProperties.Text].any { it.text == "Library" })
             }
-            for (language in listOf("en", "pl", "zh")) {
+            for (language in listOf("en", "pl", "zh", "ja")) {
                 onMain { backend.state.value = backend.state.value.copy(language = language) }
                 val config = android.content.res.Configuration(instrumentation.targetContext.resources.configuration).apply { setLocale(java.util.Locale.forLanguageTag(if (language == "zh") "zh-Hans" else language)) }
                 val context = instrumentation.targetContext.createConfigurationContext(config)
                 fun t(key: String) = context.getString(context.resources.getIdentifier(key, "string", context.packageName))
                 click(t("settings")); assertPage()
+                if (language == "ja") {
+                    click(t("privacy_title"))
+                    assertPage()
+                    onMain { assertTrue(nodes().any { node ->
+                        node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == t("privacy_body") } == true
+                    }) }
+                    back()
+                }
                 click(t("history_retention"))
                 click(t("history_unlimited")); assertEquals(AppAction(AppActionKind.HISTORY_RETENTION, "unlimited"), actions.last())
                 click(t("history_retention"))
@@ -145,6 +196,11 @@ class SettingsUiTest : InstrumentationTestCase() {
                     } == true })
                 }
                 click(t("language_title"))
+                if (language == "en") {
+                    click("日本語")
+                    assertEquals(AppAction(AppActionKind.LANGUAGE, "ja"), actions.last())
+                    click(t("language_title"))
+                }
                 click("Polski")
                 assertEquals(AppAction(AppActionKind.LANGUAGE, "pl"), actions.last())
                 click(t("appearance_title"))
