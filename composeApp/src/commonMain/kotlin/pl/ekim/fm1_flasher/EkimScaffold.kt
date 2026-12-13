@@ -67,7 +67,7 @@ internal fun BrandMark(size: Int) {
 @Composable
 internal fun EkimNavigation(tabs: List<LibraryTab>, selected: LibraryTab, wide: Boolean,
     language: String, onSelect: (LibraryTab) -> Unit) {
-    val direct = tabs.filter { it in listOf(LibraryTab.CATALOG, LibraryTab.DEVICES, LibraryTab.TASKS, LibraryTab.FLASHER) }
+    val direct = tabs.filter { it in listOf(LibraryTab.CATALOG, LibraryTab.BANKS, LibraryTab.DEVICES, LibraryTab.TASKS, LibraryTab.FLASHER) }
     val extra = tabs - direct.toSet()
     val destinations = if (extra.isEmpty()) direct else direct + null
     var expanded by remember { mutableStateOf(false) }
@@ -91,11 +91,12 @@ internal fun EkimNavigation(tabs: List<LibraryTab>, selected: LibraryTab, wide: 
                 val ink = if (active) palette.green else MaterialTheme.colorScheme.onSurfaceVariant
                 EkimGlyph(when (tab) {
                     LibraryTab.CATALOG -> EkimIcon.Library
+                    LibraryTab.BANKS -> EkimIcon.Keyboard
                     LibraryTab.DEVICES, LibraryTab.FLASHER -> EkimIcon.Device
                     LibraryTab.TASKS -> EkimIcon.Tasks
                     else -> EkimIcon.More
                 }, ink)
-                Text(label(tab), color = ink, textAlign = TextAlign.Center,
+                Text(label(tab), color = ink, textAlign = TextAlign.Center, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelMedium, fontSize = 11.sp)
             }
             if (tab == null) DropdownMenu(expanded, { expanded = false }) {
@@ -107,7 +108,7 @@ internal fun EkimNavigation(tabs: List<LibraryTab>, selected: LibraryTab, wide: 
         }
     }
     val margin = if (wide) Modifier.padding(start = 10.dp).width(106.dp)
-        else Modifier.padding(horizontal = 18.dp, vertical = 8.dp).fillMaxWidth()
+        else Modifier.padding(horizontal = if (destinations.size > 3) 10.dp else 18.dp, vertical = 8.dp).fillMaxWidth()
     Surface(margin, MaterialTheme.shapes.extraLarge, shadowElevation = 6.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         if (wide) Column(Modifier.verticalScroll(rememberScrollState()).padding(6.dp)) {

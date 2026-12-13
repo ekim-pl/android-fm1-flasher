@@ -37,7 +37,9 @@ class ComposeCatalogUpdatesTest : InstrumentationTestCase() {
         fun awaitCount(label: String) {
             repeat(80) {
                 var found = false
-                instrumentation.runOnMainSync { found = find(label) != null }
+                instrumentation.runOnMainSync {
+                    found = nodes().any { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true }
+                }
                 if (found) return
                 Thread.sleep(50)
             }

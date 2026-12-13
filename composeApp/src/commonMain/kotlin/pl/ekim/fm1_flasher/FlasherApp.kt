@@ -35,11 +35,11 @@ fun FlasherApp(backend: AppBackend) {
                 !latest.usbRecovery || latest.target?.id != action.id || latest.identity?.isSmkOpen != true)) return
         backend.perform(action)
     }
-    var bankPort by remember { mutableStateOf<String?>(null) }
-    var bankMode by rememberSaveable { mutableStateOf(false) }
+    var bankPort by rememberSaveable { mutableStateOf<String?>(null) }
     var tabName by rememberSaveable { mutableStateOf(LibraryTab.CATALOG.name) }
     val midiTools = tabName == MIDI_TOOLS_ROUTE
-    val tab = if (midiTools) LibraryTab.DEVICES else runCatching { LibraryTab.valueOf(tabName) }.getOrDefault(LibraryTab.CATALOG)
+    val requestedTab = if (midiTools) LibraryTab.DEVICES else runCatching { LibraryTab.valueOf(tabName) }.getOrDefault(LibraryTab.CATALOG)
+    val tab = if (requestedTab == LibraryTab.BANKS && state.banks == null) LibraryTab.CATALOG else requestedTab
     var review by remember { mutableStateOf<ReviewTarget?>(null) }
     val screenState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     var settings by rememberSaveable { mutableStateOf(false) }
@@ -85,8 +85,20 @@ fun FlasherApp(backend: AppBackend) {
         InstrumentModel.entries.firstOrNull { it.name == modelFilter })
     LaunchedEffect(filters) { backend.saveBrowse(filters) }
     LaunchedEffect(state.experimental) { if (!state.experimental && tab == LibraryTab.LOGGER) tabName = LibraryTab.CATALOG.name }
-    val tabs = if (state.fleetAvailable) listOf(LibraryTab.CATALOG, LibraryTab.DEVICES, LibraryTab.TASKS)
-        else LibraryTab.entries.filter { it !in listOf(LibraryTab.DEVICES, LibraryTab.TASKS) && (it != LibraryTab.LOGGER || state.experimental) }
+    val tabs = buildList {
+        add(LibraryTab.CATALOG)
+        if (state.banks != null) add(LibraryTab.BANKS)
+        if (state.fleetAvailable) {
+            add(LibraryTab.DEVICES)
+            add(LibraryTab.TASKS)
+        } else {
+            add(LibraryTab.FLASHER)
+            add(LibraryTab.FAVORITES)
+            add(LibraryTab.DOWNLOADS)
+            if (state.experimental) add(LibraryTab.LOGGER)
+            add(LibraryTab.ABOUT)
+        }
+    }
     EkimTheme(state.appearance) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             BoxWithConstraints(Modifier.ekimBackdrop(LocalEkim.current.dark).safeDrawingPadding()) {
@@ -112,6 +124,7 @@ fun FlasherApp(backend: AppBackend) {
                         val selectTab: (LibraryTab) -> Unit = {
                             review = null
                             focus.clearFocus()
+                            if (it == LibraryTab.BANKS && tab != it) bankPort = null
                             tabName = it.name
                         }
                         state.appUpdate?.takeIf {
@@ -150,7 +163,7 @@ fun FlasherApp(backend: AppBackend) {
                                             MidiDeviceToolsScreen(state, language, ::toolAction, { tabName = LibraryTab.DEVICES.name },
                                                 { dialog = text("app_log") to AppText.Joined(state.logs, "\n\n") },
                                                 { tabName = LibraryTab.FLASHER.name },
-                                                { bankPort = it; bankMode = true; tabName = LibraryTab.CATALOG.name })
+                                                { bankPort = it; tabName = LibraryTab.BANKS.name })
                                         } else {
                                             screenState.SaveableStateProvider("fleet") {
                                                 FleetScreen(state, language, backend::perform, { review = it },
@@ -159,20 +172,14 @@ fun FlasherApp(backend: AppBackend) {
                                             }
                                         }
                                         LibraryTab.TASKS -> TaskScreen(state, language, backend, { tabName = LibraryTab.DEVICES.name })
+                                        LibraryTab.BANKS -> screenState.SaveableStateProvider("banks") {
+                                            BankLibraryScreen(state, language, backend, bankPort)
+                                        }
                                         LibraryTab.CATALOG, LibraryTab.FAVORITES, LibraryTab.DOWNLOADS -> {
                                             val results = remember(state.catalog, state.downloads, state.favorites, filters, tab) {
                                                 CatalogBrowser.results(state.catalog, state.downloads, state.favorites, filters, tab)
                                             }
-                                            if (state.banks != null) {
-                                                val countLabel = if (results.entries.size == results.totalInTab) text("results_count", results.entries.size)
-                                                    else text("filtered_results_count", results.entries.size, results.totalInTab)
-                                                FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    LibraryChip(if (bankMode) text("tools_region_firmware") else countLabel, !bankMode) { bankMode = false }
-                                                    LibraryChip(text("dx_banks"), bankMode) { bankPort = null; bankMode = true }
-                                                }
-                                            }
-                                            if (bankMode && state.banks != null) BankLibraryScreen(state, language, backend, bankPort)
-                                            else FirmwareLibraryScreen(state, language, backend, tab, results, filters, { next ->
+                                            FirmwareLibraryScreen(state, language, backend, tab, results, filters, { next ->
                                                 query = next.query
                                                 categoryName = next.category.name
                                                 sortName = next.sort.name

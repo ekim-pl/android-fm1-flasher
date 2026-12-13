@@ -70,9 +70,12 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
         visible && (query.isBlank() || listOfNotNull(ref?.name, ref?.provenance, entry?.name, entry?.author, entry?.tags)
             .any { it.contains(query, true) } || (ref != null && view.matches(ref, query).isNotEmpty()))
     }
+    val matchingSets = if (filter == 3) view.sets.filter { it.name.contains(query, true) } else emptyList()
+    val shownCount = filtered.size + matchingSets.size
+    val totalCount = rows.size + if (filter == 3) view.sets.size else 0
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Text(t("banks"), style = MaterialTheme.typography.headlineSmall)
+            LibraryHeading(t("banks"), shownCount, totalCount, t("banks") + " $shownCount / $totalCount")
             if (view.catalogError) StatusNotice(t("catalog_error"), NoticeTone.Error)
             OutlinedTextField(query, { select(filter, it) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(t("search")) })
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -144,7 +147,7 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
                 }
             }
         }
-        if (filter == 3) view.sets.filter { it.name.contains(query, true) }.forEach { set ->
+        matchingSets.forEach { set ->
             item(key = set.id) {
                 EkimCard {
                     Text(set.name, style = MaterialTheme.typography.titleMedium)
@@ -156,7 +159,7 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
                 }
             }
         }
-        if (filtered.isEmpty()) item { Text(t("none")) }
+        if (shownCount == 0) item { Text(t("none")) }
         filtered.forEach { (ref, entry) ->
             val key = entry?.key ?: ref!!.id
             val rowId = ref?.id ?: key

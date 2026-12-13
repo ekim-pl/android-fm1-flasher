@@ -70,3 +70,18 @@ internal fun OperationStatus(text: String?) {
     Text(text, Modifier.fillMaxWidth().heightIn(max = 80.dp).then(scroll).padding(horizontal = 16.dp, vertical = 6.dp),
         style = MaterialTheme.typography.bodySmall, onTextLayout = { if (it.didOverflowHeight) overflow = true })
 }
+
+@Composable
+internal fun LibraryHeading(title: String, visible: Int, total: Int, description: String) {
+    val palette = LocalEkim.current
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, Modifier.align(Alignment.CenterVertically).semantics { heading() },
+            style = MaterialTheme.typography.headlineLarge)
+        Surface(Modifier.align(Alignment.CenterVertically).clearAndSetSemantics { contentDescription = description },
+            shape = androidx.compose.foundation.shape.CircleShape, color = palette.mint, contentColor = palette.green) {
+            Text(if (visible == total) visible.toString() else "$visible / $total",
+                Modifier.padding(horizontal = 11.dp, vertical = 5.dp), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}

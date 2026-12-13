@@ -51,11 +51,13 @@ internal fun FirmwareLibraryScreen(
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(horizontal = 22.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp)) {
             item {
-                Text(t(when (tab) {
+                LibraryHeading(t(when (tab) {
                     LibraryTab.DOWNLOADS -> "tab_downloads"
                     LibraryTab.FAVORITES -> "tab_favorites"
                     else -> "fleet_library"
-                }), style = type.headlineLarge, modifier = Modifier.semantics { heading() })
+                }), results.entries.size, results.totalInTab,
+                    if (results.entries.size == results.totalInTab) t("results_count", results.entries.size)
+                    else t("filtered_results_count", results.entries.size, results.totalInTab))
                 Spacer(Modifier.height(16.dp))
                 when {
                     online.size > 1 -> DeviceSummaryCard(t("fleet_devices"), t("ekim_connected"),
@@ -129,14 +131,7 @@ internal fun FirmwareLibraryScreen(
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(t("ekim_packages"), style = type.titleMedium)
-                        if (state.banks == null) {
-                            val count = if (results.entries.size == results.totalInTab) results.entries.size.toString()
-                                else "${results.entries.size}/${results.totalInTab}"
-                            Text(count, Modifier.padding(top = 3.dp), color = colors.onSurfaceVariant, style = type.bodySmall)
-                        }
-                    }
+                    Text(t("ekim_packages"), Modifier.weight(1f), style = type.titleMedium)
                     TextButton({ expanded = !expanded }) {
                         EkimGlyph(EkimIcon.Sort, colors.onSurfaceVariant, 16)
                         Text(t(filters.sort.labelKey), style = type.labelMedium, color = colors.onSurfaceVariant)
