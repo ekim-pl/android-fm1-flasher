@@ -58,6 +58,29 @@ Use JDK 17, Android SDK 36 and Build Tools 35.0.0. From the repository root run:
 
 The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. [Build and test commands](docs/user-guide.md#building-and-testing) · [Architecture](MIGRATION.md)
 
+### Test FM-1 firmware on a computer
+
+With Python 3.8+ installed, run the following from the repository root. The optional installer downloads [fm1-emu 0.6.0](https://github.com/joakimeriksson/fm1-emu/releases/tag/v0.6.0), verifies SHA-256 and installs both tools in `emu/`. It supports Linux (x86-64 and ARM64), macOS (Intel and Apple silicon) and Windows (x86-64). The archive is cached in `build/fm1-emu/` for offline reinstalls.
+
+```sh
+python3 scripts/install_fm1_emu.py
+cd emu
+./fm1-emu --version
+```
+
+From inside `emu/`, use a trusted FM-1 package. Replace the sample path with your own file, or run `python3 scripts/release_fixtures.py prepare` from the repository root to download the project test packages.
+
+```sh
+# Run a short CPU test
+./fm1-emu --fwsc ../build/firmware-fixtures/v16.fwsc --ms 20 --quiet
+# Capture the display after three emulated seconds in work/lcd.ppm
+./fm1-live --fwsc ../build/firmware-fixtures/v16.fwsc --shot 3000 --lcd-only
+# Open the interactive synth
+./fm1-live --fwsc ../build/firmware-fixtures/v16.fwsc
+```
+
+On Windows use `py -3` for Python and append `.exe` to the program names. See `emu/README.txt` for desktop dependencies. These tools run firmware locally. Testing Android USB detection, installation and recovery still requires hardware.
+
 ## Project manifesto
 
 FM-1 Flasher is independent, open source and free of charge. Its source code and development decisions will remain open to public review.

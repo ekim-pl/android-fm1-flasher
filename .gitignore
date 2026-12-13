@@ -40,3 +40,6 @@ iosApp/DerivedData/
 
 # Local F-Droid signing files, repository and Python environment
 /fdroid/
+
+# Local FM-1 emulator and test output
+/emu/
