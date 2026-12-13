@@ -22,6 +22,14 @@ class AndroidPopularityTest {
         CatalogResponse(status, body)
     }
 
+    @Test fun unavailableOnlineStateSkipsOptionalRequest() {
+        val client = AndroidPopularity(PopularityCache({ null }, {}), { error("settings unavailable") }) { _, _, _, _ ->
+            throw AssertionError("Unexpected ranking request")
+        }
+        client.refresh(1, null, CatalogSource.androidDefaults(8))
+        assertSame(PopularityIndex.EMPTY, client.cached())
+    }
+
     @Test fun onlyFullOnlineAwesomeSyncFetchesOnce() {
         val sources = CatalogSource.androidDefaults(8)
         val client = adapter()

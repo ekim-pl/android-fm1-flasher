@@ -35,7 +35,7 @@ class AndroidPopularity internal constructor(
     fun cached() = cache.cached()
 
     fun refresh(now: Long, sourceId: String?, sources: List<CatalogSource>) {
-        cache.refreshForSync(now, sourceId, sources, online()) {
+        cache.refreshForSync(now, sourceId, sources, online) {
             val response = get(PopularityIndex.URL, PopularityIndex.LIMIT, { it == PopularityIndex.URL }, online)
             check(response.code == 200 && online())
             response.bytes

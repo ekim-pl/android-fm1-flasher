@@ -237,7 +237,7 @@ internal class PortableSources(
                 edit(source.id) { it.copy(error = reason) }
             }
         }
-        popularity.refreshForSync(time, id, read().map { it.source }, online()) {
+        popularity.refreshForSync(time, id, read().map { it.source }, online) {
             http.getExact(PopularityIndex.URL, PopularityIndex.LIMIT)
         }
         return cached()

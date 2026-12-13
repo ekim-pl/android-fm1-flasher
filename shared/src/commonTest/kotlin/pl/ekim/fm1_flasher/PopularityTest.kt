@@ -43,6 +43,20 @@ class PopularityTest {
         assertFails { PopularityIndex.parse((fixture + " ".repeat(2097152)).encodeToByteArray()) }
     }
 
+    @Test fun onlyActiveBuiltinAwesomeSourcesQualifyIndividually() {
+        for (source in CatalogSource.androidDefaults(8)) {
+            var calls = 0
+            val cache = PopularityCache({ null }, {})
+            val active = source.copy(enabled = true)
+            for (candidate in listOf(active.copy(deleted = true), active.copy(builtin = false), source.copy(enabled = false), active)) {
+                cache.refreshForSync(1, null, listOf(candidate), { true }) { calls++; fixture.encodeToByteArray() }
+                if (candidate != active) assertEquals(0, calls)
+            }
+            val expected = source.id in setOf("awesome-fm1", "awesome-tfh", "awesome-mutant", "awesome-unstable")
+            assertEquals(if (expected) 1 else 0, calls, source.id)
+        }
+    }
+
     @Test fun retainsLastGood() {
         var disk: ByteArray? = null
         var fail = false
