@@ -82,6 +82,12 @@ FM1_BUNDLE_INTEGRATION=1 python3 -m unittest discover -s scripts -p 'test_*.py'
 
 The last command includes real locally signed AAB fixtures and needs Java 17 and the Android SDK. It never uploads an artifact. Test counts and hardware results belong in the report for the tested commit; a passing simulation does not establish physical acceptance.
 
+## Android X/Y MIDI controller
+
+The experimental FM-1 shortcut opens a MIDI-only panel session. The shared Compose pad maps touch positions to 7-bit coordinates. `XyBank` defines the firmware-specific parameter names and output ranges. Android persists the channel, map and two CC numbers locally. The panel worker sends both axes on first contact and suppresses repeated values after scaling. X/Y does not open a second MIDI connection or require a screen protocol. The iPhone backend has no panel service.
+
+See the [controller guide](docs/user-guide.md#xy-midi-controller) and [verification results](docs/verification.md).
+
 ## iOS build boundary
 
 The manual `FM-1 iOS` workflow uses the base XcodeGen project without Firebase. It validates Debug for a physical device and tests on an ARM64 simulator before exposing an unsigned IPA. See [Linux installation](docs/ios/iphone.md), [acceptance evidence](docs/ios/acceptance.md) and [private release gates](docs/ios/release.md).

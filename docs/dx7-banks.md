@@ -1,40 +1,38 @@
-# Banki DX7 w Android FM-1 Flasher
+# DX7 banks in FM-1 Flasher
 
-## Bez instrumentu
+## Organize sounds offline
 
-1. Otwórz zakładkę **Banki DX7** z ikoną klawiatury między Biblioteką a Urządzeniami. Wybierz pojedynczy SYX, jawny import **DX7 packed BIN** (16 384 bajty) albo ZIP A–D. Po imporcie aplikacja korzysta z prywatnej kopii. Pełne obrazy ROM i archiwa OPEN mają osobne ścieżki.
-2. Pobierz wybrany bank z katalogu, aby zobaczyć jego 32 głosy i wyszukiwać je offline. Numer pozycji odróżnia powtarzające się nazwy. W szczegółach porównaj SHA-256, rewizję i pochodzenie. Gwiazdka oznacza ulubiony wpis.
-3. Przypisz banki do A–D, wpisz nazwę i wybierz **Zapisz nowy zestaw**. Możesz użyć tego samego pliku wiele razy. W **Moich kopiach** wybierz **Użyj zestawu**, aby zmienić przypisania i zapisać osobną wersję. Pod każdą literą zobaczysz numery pozycji różniących się od otwartego zestawu. Kreska oznacza identyczne brzmienia.
-4. Wyeksportuj pojedynczy SYX lub cały ZIP przez systemowy wybór pliku. Zapisz poza aplikacją i sprawdź ponowny import. Odinstalowanie usuwa prywatną bibliotekę. ZIP zawiera A.syx–D.syx oraz manifest.json ze schematem 1, nazwą i mapą slots z polami file i sha256. Limit po rozpakowaniu wynosi 64 KiB.
-5. **Przywróć fabryczne brzmienia** przygotowuje wskazaną literę lub komplet w telefonie. [Dane KingParamount](https://github.com/KingParamount/fm1-factory-presets/tree/04b34cabd69745cf3a549af588619108e2866c0d/banks) pobierane są na żądanie. [Deklaracja CC0](https://github.com/KingParamount/fm1-factory-presets/blob/04b34cabd69745cf3a549af588619108e2866c0d/LICENCE.md) dotyczy wkładu autora w odzyskanie danych. Nie zakładaj identyczności wszystkich rewizji fabrycznych. [Manifest i sumy](../app/src/main/assets/dx7-catalog.json) obejmują też BIN testowy.
+1. Open **DX7 banks** between Library and Devices. Import a SYX bank, explicitly choose **DX7 packed BIN** for 16,384 bytes or import an A–D ZIP. The app keeps a private copy. Full ROM images and OPEN archives use separate tools.
+2. Download a bank to search its 32 voices offline. Slot numbers distinguish identical names. Check the SHA-256, revision and source in Details. Star favorites to find them later.
+3. Assign banks to A–D, name the set and choose **Save new set**. You can reuse one bank. In **My copies**, open **Use set** to change assignments and save another version. Each letter shows the changed slots. A dash means the sounds match.
+4. Export a SYX or ZIP outside the app and test reimport. Uninstalling removes the private library. A ZIP contains A.syx through D.syx and manifest.json with schema 1, a name and a slots map containing file and sha256. The uncompressed limit is 64 KiB.
+5. **Restore factory voices** prepares one letter or the full set on the phone. The app fetches [KingParamount's recovered banks](https://github.com/KingParamount/fm1-factory-presets/tree/04b34cabd69745cf3a549af588619108e2866c0d/banks) on demand. The [CC0 declaration](https://github.com/KingParamount/fm1-factory-presets/blob/04b34cabd69745cf3a549af588619108e2866c0d/LICENCE.md) covers the recovery contribution. Factory revisions may differ. The [catalog and hashes](../app/src/main/assets/dx7-catalog.json) also include a test BIN.
 
-## Eksperymentalny USB MIDI
+## Edit a copy and add community banks
 
-Włącz funkcje eksperymentalne i podłącz jeden FM-1 z fabrycznym V016. Skrót w narzędziach MIDI otwiera bibliotekę. Zapisz edycje na panelu. SYX obejmuje 32 zapisane głosy DX7. Dodatkowe obwiednie, FX, partie, sekwencje, aranżacje i ustawienia globalne wymagają odrębnej kopii. **Reset banku przywraca ostatni import.**
+Select **Edit copy** on a local bank. Choose the source bank, voice and destination. Each copy replaces one 128-byte record. Undo reverses the last change. **Save as new bank** keeps both originals. Closing the editor discards unsaved work.
 
-- Aby zachować stan, wybierz kopię jednej litery lub A–D. Włącz odbiór w telefonie, poczekaj na komunikat i wykonaj Bank Export dla tej litery na FM-1. Przed zapisem aplikacja wymaga nowej kopii A–D. Prywatne pliki trafiają do files/banks, a eksport do wybranego miejsca. Odczyt kontrolny obejmuje manifest i wszystkie cztery pliki.
-- Przygotuj przypisania. Wybierz **Zrób kopię A–D i pokaż plan**. Porównaj litery, wersje, skróty i zmiany. Każdy zmieniony bank zastępuje pozycje 01–32. Identyczne banki są pomijane. Zgoda w telefonie obejmuje wyłącznie pokazany plan.
-- Po zatwierdzeniu wyeksportuj ponownie bieżący bank dla sprawdzenia stanu sprzed zapisu. Gdy stan się zgadza, aplikacja wysyła jeden SYX na kanale o numerze pola 0. Na panelu wybierz i zapisz właściwy cel. W telefonie wskaż rzeczywiście wybraną literę. Poczekaj na otwarcie nowego wejścia i ręcznie uruchom eksport kontrolny. Potwierdź jego pochodzenie wyłącznie po własnym eksporcie. W razie wątpliwości lub możliwego echa przerwij.
-- Wysłanie, deklaracja operatora i zgodność 4096 bajtów są osobnymi wynikami. Standardowy SYX nie potwierdza fizycznej litery. Przy błędzie sprawdź A–D. Wybierz zachowaną kopię i przygotuj nowy plan. Brak automatycznego wznowienia, powtórki, restartu i cofania.
+Add a public HTTPS JSON manifest in source settings and refresh manually. Follow the [built-in catalog](../app/src/main/assets/dx7-catalog.json), using SYX records only. Use numeric `schema` 1 and a `banks` array of up to 256 entries. Each needs a unique `id`, plus `name`, `author`, `tags`, `revision`, `format` set to `syx`, numeric `size` 4104, `url`, `origin`, `license` and lowercase hexadecimal `sha256`.
 
-## Odbiór fizyczny pozostaje otwarty
+Host files in or below the manifest directory on the same server. Credentials, queries, fragments and percent encoding are rejected. Downloads do not reuse firmware credentials. The manifest limit is 256 KiB. Change the revision when bytes change. A failed refresh keeps the last valid catalog. Removing a source preserves downloads. Editing and synchronization do not open MIDI.
 
-Zastosuj telefon USB Host lub dedykowany emulator z przekazanym MIDI. Filtr ROM 4c4a:8057 nie przekazuje MIDI. Wyłącz monitor i inne klienty, w tym ALSA. Przed każdą uzgodnioną próbą przedstaw operatorowi profil, litery, ryzyko, lokalizację sprawdzonej kopii oraz plan powrotu. Uzyskaj wyraźną zgodę. Zgoda na test firmware’u nie obejmuje banków.
+## Experimental USB MIDI
 
-1. Zabezpiecz pełny obraz poza urządzeniem. Wyeksportuj dwukrotnie A–D. Dla każdej litery porównaj parę przez `python3 automations/banks.py pierwszy.syx drugi.syx`. Kod 0 oznacza zgodność, 1 wskazuje pozycje różniące się, 2 błąd.
-2. Na dedykowanym V016 przeprowadź próbę rozpoznawalnego banku, potwierdź cel na panelu, porównaj eksport i trzy pozostałe banki, sprawdź trwałość po restarcie i odsłuch. Przywróć własny bank nowym planem. Porównaj A–D.
-3. W osobnej próbie sprawdź kolejność i odsłuch 128 odzyskanych głosów, eksport po restarcie oraz stan innych parametrów. Zbadaj każdą różnicę przed przyjęciem wyjątków normalizacji. Odtwórz i ponownie porównaj komplet operatora.
+Use one FM-1 with factory V016. Enable experimental features and save edits on the instrument. A SYX contains 32 saved DX7 voices. Back up additional envelopes, effects, parts, sequences, arrangements and global settings separately. **Bank reset restores the last import.** iPhone supports receiving banks. Sending a bank to the instrument requires Android.
 
-[Raport weryfikacji](dx7-verification.md) · [Plan i checklista](superpowers/plans/2026-12-12-banki-dx7.md)
+1. Choose one bank or A–D. Start reception on the phone and wait for the prompt before running **Bank Export** for each requested letter on the FM-1. Writing requires a fresh A–D backup. Export an independent copy and verify the manifest and all four files.
+2. Prepare assignments and choose **Back up A–D and show plan**. Compare letters, versions, digests and changed slots. Each changed bank replaces slots 01–32. Identical banks are skipped. Approval covers only the displayed plan.
+3. After approval, export the current bank again to verify its state. If it matches, Android sends one SYX with channel field 0. Select and save the correct target on the FM-1. Report the actual letter on the phone. Wait for the new input to open and manually export again. Only confirm a fresh export you initiated.
+4. Sending, reporting a letter and matching 4,096 voice bytes are separate results. Standard SYX cannot prove the physical letter. If verification fails, inspect all four banks and prepare a new plan from the backup. There is no automatic retry, resume, reboot or rollback.
 
-## Edycja i źródła społecznościowe
+## Echo and hardware checks
 
-Na karcie lokalnego banku wybierz **Edytuj kopię**. Wskaż bank źródłowy, głos i pozycję docelową. Każde kopiowanie zastępuje cały rekord 128 bajtów. Możesz cofnąć ostatnią zmianę. **Zapisz jako nowy bank** pozostawia oba oryginały w bibliotece. Zamknięcie edytora porzuca niezapisane zmiany.
+An exact copy of the transmitted frame can be a delayed echo even after the port reopens. The app stops with an unverified result and retains the backup. This can also happen with a genuine export using the same header and payload. Do not change the channel to bypass the check.
 
-W ustawieniach źródeł dodaj publiczny adres HTTPS manifestu JSON. Synchronizacja jest ręczna. Format pokazuje [wbudowany katalog](../app/src/main/assets/dx7-catalog.json). W źródle zewnętrznym użyj tylko rekordów SYX, bez rekordu packed. Wymagany jest obiekt z liczbowym `schema` równym 1 i tablicą `banks` od 0 do 256 elementów. Każdy element zawiera unikalne `id`, `name`, `author`, `tags`, `revision`, `format` równy `syx`, liczbowy `size` równy 4104, `url`, `origin`, `license` i małe litery szesnastkowe w `sha256`.
+Physical acceptance is pending. Use a USB Host phone or an emulator with MIDI passthrough. The ROM filter `4c4a:8057` does not forward MIDI. Close competing clients and monitors. Agree on the profile, letters, risks, verified backup and recovery plan with the owner before any write. Firmware testing alone does not authorize bank changes.
 
-Pliki muszą znajdować się w katalogu manifestu lub niżej na tym samym serwerze. Adresy z poświadczeniami, zapytaniami, fragmentami albo kodowaniem procentowym są odrzucane. Pobrania nie korzystają z logowania do źródeł firmware’u. Limit manifestu wynosi 256 KiB. Nowe bajty wymagają zmiany rewizji. Błędne odświeżenie pozostawia ostatni poprawny katalog. Usunięcie źródła nie usuwa pobranych banków. Synchronizacja i edycja nie otwierają MIDI.
+1. Store a full image separately and export each letter twice. Run `python3 automations/banks.py first.syx second.syx` for each pair. Exit codes 0, 1 and 2 mean match, changed slots and error respectively.
+2. On a dedicated V016 device, check a recognizable bank, confirm the target, compare all four exports and verify playback after restart. Restore the original bank through a new plan and compare A–D.
+3. Separately check all 128 recovered voices in order, playback, persistence and unrelated settings. Investigate every difference before allowing normalization. Restore and compare the owner's full set.
 
-## Ograniczenie weryfikacji echa
-
-Wysyłka używa ramki z polem kanału 0. Jeżeli po ponownym otwarciu portu odpowiedź jest bitowo identyczna z wysłaną ramką, nawet ręczna deklaracja nie pozwala wykluczyć opóźnionego echa. Wynik to **Brak weryfikacji**. Aplikacja przerywa serię i pozostawia kopię. Dotyczy to również poprawnego eksportu o identycznym nagłówku i treści. Nie zmieniaj ręcznie kanału dla obejścia tego warunku. Wymaga on dalszego odbioru na urządzeniu. Dla rozróżnialnej ramki aplikacja porównuje dokładnie 4096 bajtów brzmień.
+[Verification and limitations](verification.md)

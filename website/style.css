@@ -94,4 +94,4 @@ header .project-nav a + a::before { content: '·'; display: inline-block; margin
 
 /* Captured app screens, with full-resolution image links. */
 main img { max-width: 100%; height: auto; }
-body[data-page="documentation.html"] main img { max-width: min(100%, 320px); border-radius: 16px; }
+body[data-page="documentation.html"] main img[src*="assets/screenshots/"] { max-width: min(100%, 320px); border-radius: 16px; }

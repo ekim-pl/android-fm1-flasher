@@ -1,4 +1,17 @@
-GitHub Actions — 0.12.0 / versionCode 45
+GitHub Actions — FM-1 Flasher 0.15.1 / base versionCode 56
+
+NIGHTLY 52
+Android 0.15.1-nightly.52 uses versionCode 1000052. The iPhone project uses
+0.15.1 (58). Nightly is a prerelease. Stable tags and run IDs below are
+examples and do not indicate that a stable 0.15.1 release exists.
+
+ios-build.yml — Experimental unsigned iPhone app
+  Run FM-1 iOS on the same main commit as Android nightly. After the device
+  build, simulator tests and artifact verification succeed, download the
+  fm1-ios-<SHA>-<attempt> artifact within seven days. Check the source,
+  run, attempt, version, build and SHA-256 before attaching the unsigned IPA,
+  its matching .ipa.sha256 file and ios-build.json to the matching nightly.
+  Keep Android SHA256SUMS separate. This does not submit to the App Store.
 
 OPERATION
 Workflows support manual dispatch. Build and publication workflows also support
@@ -16,7 +29,7 @@ builds. F-Droid uses -Pfm1FdroidUpdates=true and Play uses
 WORKFLOWS
 android-debug.yml — Developer debug APK (test Firebase)
   Optional stable/preview tag matching versionName; empty uses the selected workflow
-  commit. Environment android-debug. Preview tags may use v0.12.0-preview.1.
+  commit. Environment android-debug. Preview tags may use v0.15.1-preview.1.
   Runs synthetic tests/lint without downloading firmware, builds with test Firebase
   and a persistent developer signing key.
   Artifact android-debug-<tag>, or android-debug-dev. No publication.
@@ -96,19 +109,19 @@ android-release.yml — Android release (debug, F-Droid, Google Play)
 
 EXAMPLES
 Complete release:
-  gh workflow run android-release.yml --ref main -f tag=v0.12.0
+  gh workflow run android-release.yml --ref main -f tag=v0.15.1
 Standalone builds:
-  gh workflow run android-debug.yml --ref main -f tag=v0.12.0
-  gh workflow run fdroid-release.yml --ref main -f tag=v0.12.0
-  gh workflow run google-play.yml --ref main -f tag=v0.12.0
+  gh workflow run android-debug.yml --ref main -f tag=v0.15.1
+  gh workflow run fdroid-release.yml --ref main -f tag=v0.15.1
+  gh workflow run google-play.yml --ref main -f tag=v0.15.1
 Independent F-Droid hotfix (use its actual build run ID):
-  gh workflow run android-publish.yml --ref main -f tag=v0.12.0 -f fdroid_run_id=456
+  gh workflow run android-publish.yml --ref main -f tag=v0.15.1 -f fdroid_run_id=456
 Experimental debug from a development branch (no public release):
   gh workflow run android-debug.yml --ref preview-branch
 Publish standalone or recover failed publication (use actual run IDs):
-  gh workflow run android-publish.yml --ref main -f tag=v0.12.0 -f debug_run_id=123 -f fdroid_run_id=456
+  gh workflow run android-publish.yml --ref main -f tag=v0.15.1 -f debug_run_id=123 -f fdroid_run_id=456
 Upload existing AAB (use actual run ID):
-  gh workflow run google-play-upload.yml --ref main -f tag=v0.12.0 -f run_id=789
+  gh workflow run google-play-upload.yml --ref main -f tag=v0.15.1 -f run_id=789
 Find run IDs via Actions or gh run list. Individual reusable jobs inside a combined
 release share the parent's run ID. Re-run failed jobs can preserve successful
 builds; a fresh invocation of the orchestrator rebuilds all variants.

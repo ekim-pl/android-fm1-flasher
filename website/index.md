@@ -2,12 +2,20 @@
 
 <span id="fm-1-flasher-for-android"></span>
 
+Manage firmware for the M-VAVE FM-1 on Android 14+ or try the experimental iPhone build.
+
 Download firmware in **Library** or choose **Import FWSC file…** to save a local package. Android checks the package contents and keeps a private copy for offline installation. SMK-37 Pro and Elite imports must match an official V016 or OPEN V01 package for that model.
 
 Android 14+ offers experimental support for **SMK-37 Pro and Elite**. See the [installation and recovery guide](../docs/user-guide.md#experimental-smk-37-pro-and-elite).
 
 
 [Ekim](https://ekim-pl.github.io/) · [Read the current guide](../docs/user-guide.md) · [About](../about/README.md) · [Acknowledgements](../about/README.md#acknowledgements) · [Release history](https://github.com/ekim-pl/android-fm1-flasher/releases)
+
+## Nightly 52 · 0.15.1
+
+[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000052/fm1-flasher-0.15.1-nightly.52-debug.apk) · [Unsigned iPhone IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000052/fm1-flasher-0.15.1-ios-unsigned.ipa) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/nightly-1000052)
+
+The Android build requires Android 14+ and includes the experimental X/Y controller. On iOS 15+, [sign the IPA locally](../docs/ios/iphone.md) before installation.
 
 ## Getting started
 
@@ -16,11 +24,19 @@ Android 14+ offers experimental support for **SMK-37 Pro and Elite**. See the [i
 ## Devices · Library · Tasks
 
 - **DX7 banks** lets you organize sounds and import or export bank files.
-- **Devices:** read each instrument, name it and assign its own downloaded firmware.
-- **Library:** search multiple sources, keep favorites and use verified local packages offline.
-- **Tasks:** review one plan, install sequentially and keep individual results. Stop after the current instrument without interrupting its write.
+- **Devices** lets you read each instrument, name it and assign its own downloaded firmware.
+- **Library** lets you search multiple sources, keep favorites and use verified local packages offline.
+- **Tasks** lets you review one plan, install sequentially and keep individual results. Stop after the current instrument without interrupting its write.
 
 <!-- end-quick-start -->
+
+## Play two parameters with one finger
+
+On Android, enable **Experimental features** and open **Devices → Touch panel → X/Y · MIDI CC** for your FM-1. Choose a firmware map and two controls, then drag across the grid. The last values stay in place when you lift your finger.
+
+[![Landscape X/Y pad with MIDI channel, axis assignments and live values](../assets/xy/controller.png)](../docs/user-guide.md#xy-midi-controller)
+
+[Configure the X/Y controller](../docs/user-guide.md#xy-midi-controller) · [Check firmware support](../docs/user-guide.md#usb-touch-panel) · [Test results](../docs/verification.md)
 
 ## Returning after a restart
 
@@ -30,7 +46,7 @@ Use data cables and stable power; a powered hub is recommended. The app cannot c
 
 ## Experimental iPhone build
 
-For iPhone (iOS 15+), choose an [experimental Nightly release](https://github.com/ekim-pl/android-fm1-flasher/releases) with an unsigned IPA. Sign it locally before installation. Testing on a physical iPhone and FM-1 is still pending. Keep the app open during FM-1 transfers. SMK-37 installation and USB ROM recovery require Android.
+For iPhone (iOS 15+), choose an [experimental Nightly release](https://github.com/ekim-pl/android-fm1-flasher/releases) with an unsigned IPA. Follow the [iPhone installation guide](../docs/ios/iphone.md) to verify and sign it locally. The USB touch panel and X/Y controller require Android. Testing on a physical iPhone and FM-1 is still pending. Keep the app open during FM-1 transfers. SMK-37 installation and USB ROM recovery require Android.
 
 ## For developers
 
@@ -42,10 +58,11 @@ To join Awesome FM-1, fork the repository, add a short project proposal and open
 
 ## Documentation
 
-- [Several instruments through a hub](../docs/user-guide.md#multiple-fm1-devices-on-a-hub)
+- [Several instruments through a hub](../docs/user-guide.md#multiple-instruments-on-a-hub)
 - [Build and tests](../docs/user-guide.md#building-and-testing)
 - [Architecture and platform boundaries](../MIGRATION.md)
-- [Release notes and APKs](https://github.com/ekim-pl/android-fm1-flasher/releases)
+- [DX7 banks and backups](../docs/dx7-banks.md)
+- [Release notes and downloads](https://github.com/ekim-pl/android-fm1-flasher/releases)
 - [Publication status and workflow limitations](../publication/README.txt)
 - [Building this website](pages.md)
 

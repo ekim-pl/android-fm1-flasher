@@ -1,7 +1,7 @@
-# Firebase Analytics — 0.10.1
+# Firebase Analytics on Android
 
-Android version 0.10.1 uses versionCode 41.
-The normal Android build and base iOS project contain no Firebase SDK and show no analytics prompt.
+Android 0.15.1 uses base versionCode 56. Nightly 52 uses versionCode 1000052 and test Firebase. The F-Droid stable build and unsigned iPhone build exclude Firebase.
+Local Android builds exclude Firebase unless analytics are explicitly enabled.
 
 ## Architecture and behavior
 

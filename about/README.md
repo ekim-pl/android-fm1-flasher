@@ -4,6 +4,10 @@ An independent firmware manager for **M-VAVE FM-1**. Android organizes several i
 
 Download firmware in **Library** or choose **Import FWSC file…** to save a local package. Android checks the package contents and keeps a private copy for offline installation. SMK-37 Pro and Elite imports must match an official V016 or OPEN V01 package for that model.
 
+## X/Y MIDI controller
+
+On Android, enable **Experimental features** and choose **Devices → Touch panel → X/Y · MIDI CC** for an FM-1. [Assign a parameter to each axis](../docs/user-guide.md#xy-midi-controller) and control both with one finger. The experimental iPhone build supports library and MIDI tasks but has no touch panel.
+
 ## Your instruments
 
 Read each instrument in **Devices**, give it a name in **Details**, choose its memory type from known hardware information and select a downloaded package. **Add to plan** keeps that device and package together. Names and colors help organize the workspace; they are not proof of physical identity.
@@ -36,7 +40,7 @@ Background catalog checks are optional and initially off. Some providers fetch f
 
 ## Tools and platforms
 
-Settings provides English, Polish and Simplified Chinese, light/dark/system themes, offline mode, About and privacy. Experimental features start off. Enabling them exposes MIDI Logger and recovery tools. The receive-only logger pauses for connection/flashing.
+Settings provides English, Polish and Simplified Chinese, light/dark/system themes, offline mode, About and privacy. Experimental features start off. On Android they include the touch panel, X/Y controller, MIDI Logger and recovery tools. The receive-only logger pauses for connection/flashing.
 
 Enable **Settings → Experimental features** for flash diagnostics, a sector map, full backups, backup import and MIDI logging. ROM operations require exactly one supported instrument in download mode. MBOOT diagnostics and backups require a selected MIDI device with a supported bootloader.
 
@@ -70,7 +74,7 @@ In **Settings → Clear downloaded firmware**, confirm once to delete all downlo
 You can add an HTTPS catalog, a GitHub releases repository or a direct FWSC URL. The first matching source in priority order supplies each library entry. Open the entry to choose another offer. Source editing supports Basic, Bearer, API-key headers and OAuth 2.0 (browser PKCE or Client Credentials). Credentials are encrypted locally. Manual package compatibility applies only to its SHA-256. Both platforms support public catalogs. Authenticated sources and scheduled background checks require Android.
 
 
-Completed task history is kept for 30 days by default; Settings lets you change retention or clear completed history. Queued/running jobs, backups and unresolved-session evidence are protected. Diagnostic log retention is configurable to 7, 14 or 30 days. Expired logs are removed when logs are written or accessed; an unused app cleans up on its next activity. Manual log clearing removes retained daily files, not exported copies.
+Completed task history is kept for 30 days by default; Settings lets you change retention or clear completed history. Queued/running jobs, backups and unresolved-session evidence are protected. Choose one hour, one day, or 7, 14 or 30 days for diagnostic logs. Expired logs are removed when logs are written or accessed; an unused app cleans up on its next activity. Manual log clearing removes retained daily files, not exported copies.
 
 ## Acknowledgements
 

@@ -1,60 +1,60 @@
-# Porównanie widoków ekiM
+# ekiM interface comparison
 
-[Raport odbioru](../ekim-ui-verification.md) · [Plan](../superpowers/plans/2026-12-13-ekim-ui.md)
+[Acceptance report](../ekim-ui-verification.md) · [Design plan](../superpowers/plans/2026-12-13-ekim-ui.md)
 
-Po prawej są zrzuty emulatora API 34 wykonane podczas testów `InstallReviewUiTest`. Aplikacja używa wspólnego Compose i testowego backendu z rozpoznanym FM-1, czterema ofertami i dwiema lokalnymi paczkami. Język polski, tekst 100%, szerokość 440 dp. Zegar i pasek gestów rysuje Android. Nazwy i okładki są danymi testowymi. Wiersz oryginalnego firmware pokazuje ikonę zastępczą.
+The right column shows API 34 emulator screenshots from InstallReviewUiTest. The shared Compose interface used a test backend with one identified FM-1, four offers and two local packages. The historical screenshots use Polish, 100% font scaling and a 440 dp screen. Android draws the clock and gesture bar. Names and covers are fixtures. The factory firmware entry uses a placeholder icon.
 
-### Biblioteka, motyw ciemny
+### Library, dark theme
 
-| Wzorzec | Compose, Android 14 |
+| Reference | Compose, Android 14 |
 |---|---|
-| [![Wzorzec ciemny](../../design/ui-concepts/png/ekim/biblioteka-ciemny.png)](../../design/ui-concepts/png/ekim/biblioteka-ciemny.png) | [![Render ciemny](biblioteka-ciemny.png)](biblioteka-ciemny.png) |
+| [![Reference dark](../../design/ui-concepts/png/ekim/biblioteka-ciemny.png)](../../design/ui-concepts/png/ekim/biblioteka-ciemny.png) | [![Render dark](biblioteka-ciemny.png)](biblioteka-ciemny.png) |
 
-### Biblioteka, motyw jasny
+### Library, light theme
 
-| Wzorzec | Compose, Android 14 |
+| Reference | Compose, Android 14 |
 |---|---|
-| [![Wzorzec jasny](../../design/ui-concepts/png/ekim/biblioteka-jasny.png)](../../design/ui-concepts/png/ekim/biblioteka-jasny.png) | [![Render jasny](biblioteka-jasny.png)](biblioteka-jasny.png) |
+| [![Reference light](../../design/ui-concepts/png/ekim/biblioteka-jasny.png)](../../design/ui-concepts/png/ekim/biblioteka-jasny.png) | [![Render light](biblioteka-jasny.png)](biblioteka-jasny.png) |
 
-### Przed instalacją, motyw ciemny
+### Installation review, dark theme
 
-| Wzorzec | Compose, Android 14 |
+| Reference | Compose, Android 14 |
 |---|---|
-| [![Wzorzec ciemny](../../design/ui-concepts/png/ekim/instalacja-ciemny.png)](../../design/ui-concepts/png/ekim/instalacja-ciemny.png) | [![Render ciemny](instalacja-ciemny.png)](instalacja-ciemny.png) |
+| [![Reference dark](../../design/ui-concepts/png/ekim/instalacja-ciemny.png)](../../design/ui-concepts/png/ekim/instalacja-ciemny.png) | [![Render dark](instalacja-ciemny.png)](instalacja-ciemny.png) |
 
-### Przed instalacją, motyw jasny
+### Installation review, light theme
 
-| Wzorzec | Compose, Android 14 |
+| Reference | Compose, Android 14 |
 |---|---|
-| [![Wzorzec jasny](../../design/ui-concepts/png/ekim/instalacja-jasny.png)](../../design/ui-concepts/png/ekim/instalacja-jasny.png) | [![Render jasny](instalacja-jasny.png)](instalacja-jasny.png) |
+| [![Reference light](../../design/ui-concepts/png/ekim/instalacja-jasny.png)](../../design/ui-concepts/png/ekim/instalacja-jasny.png) | [![Render light](instalacja-jasny.png)](instalacja-jasny.png) |
 
-## Jak porównałem obrazy
+## Measurement method
 
-Oryginały zachowują pełną wysokość. Przy pomiarze podzieliłem współrzędne przez szerokość obrazu w pikselach i pomnożyłem przez 440. Wzorzec ma 1320 × 2700 px, a emulator 1080 × 2400 px, czyli około 440 × 978 dp. Położenie elementów treści mierzyłem względem góry karty instrumentu, nawigację względem dołu obszaru aplikacji. Paski systemowe, dodatkowa wysokość okna i antyaliasing wpływają na porównanie pikseli.
+Both originals retain their full height. Coordinates were divided by the image width in pixels and multiplied by 440. The reference measures 1320 × 2700 px and the emulator measures 1080 × 2400 px, approximately 440 × 978 dp. Content positions are relative to the top of the instrument card. Navigation is relative to the bottom of the app area. System bars, window height and antialiasing affect pixel comparisons.
 
-| Pomiar w dp | Wzorzec | Compose |
+| Measurement in dp | Reference | Compose |
 |---|---:|---:|
-| Wysokość karty instrumentu, oba widoki i motywy | 117,0 | 116,9 |
-| Od góry karty do pierwszej paczki, Biblioteka ciemna | 283,6 | 283,2 |
-| Wysokość pierwszej paczki, Biblioteka ciemna | 79,0 | 79,0 |
-| Od góry karty do limonkowego przycisku w obu podsumowaniach | 523,0 | 522,7 |
+| Instrument card height across screens and themes | 117.0 | 116.9 |
+| Top of card to first package in dark Library | 283.6 | 283.2 |
+| First package height in dark Library | 79.0 | 79.0 |
+| Top of card to lime button on both review screens | 523.0 | 522.7 |
 
-Pomiary oparto na ciągłych odcinkach koloru panelu przy x = 209 dp oraz przycisku przy x = 60 dp. Te próbki mieszczą się w 4 dp. Nie stanowią pomiaru wszystkich odstępów. W Bibliotece po pierwszym porównaniu usunięto nadmiarowy odstęp przed listą, wyrównano pole wyszukiwania i dodano tło ikony pobierania. W podsumowaniu skorygowano odsunięcie nagłówka i sekcji kontroli.
+Measurements used continuous panel color at x = 209 dp and button color at x = 60 dp. These samples were within 4 dp. They cover selected distances only. The first comparison led to a smaller list gap, aligned search field, download icon background and adjusted review header and control insets.
 
-## Świadome różnice
+## Intentional differences
 
-- Najnowsza decyzja o nawigacji dodaje czwartą pozycję z klawiaturą i plakietkę licznika przy tytule. Dolny panel ma dzięki temu mniejsze marginesy boczne. Przewijanie pozwala dotrzeć do ostatniej pozycji także przy większym tekście.
-- Inter, znak fali i logo są lokalne. W miejscu zdjęcia producenta jest własny rysunek panelu FM-1. Cień zależy od renderera Compose. Na jasnym ekranie dolna krawędź kart jest wyraźniejsza niż we wzorcu.
-- Widoczne są też nieaktywne serca i osobne odświeżanie. Etykieta połączenia nie sugeruje numeru portu, którego nie potwierdził backend.
-- Android umieszcza zadanie w planie. W trybie pojedynczym przycisk prowadzi do potwierdzenia. Stan lokalny opisuje obecność pliku. Ponowny odczyt bajtów nie wynika z porównania metadanych.
+- The fourth tab uses a keyboard icon. A count badge appears by the title. Narrower side margins and scrolling keep the last item accessible at larger text sizes.
+- Inter, the waveform and the logo are local assets. A custom FM-1 illustration replaces the manufacturer photo. Compose shadows depend on the renderer. Card edges are stronger in light mode.
+- Inactive hearts and a separate refresh action remain visible. Connection labels omit unconfirmed port numbers.
+- Android adds a task to the plan. Single-device mode opens confirmation. Local status means a file exists. Comparing metadata alone does not reread the bytes.
 
-## Android 16 po integracji katalogu
+## Android 16 after catalog integration
 
-Dodatkowe zrzuty z emulatora API 36 mają 1080 × 2340 px. Ustawienia to PL, 440 dp i tekst 100%. Test używa osobnych skrótów SHA-256 dla czterech różnych paczek, aby grupowanie ofert zachowało cztery wiersze.
+Additional API 36 captures measure 1080 × 2340 px at 440 dp and 100% text in Polish. Four distinct SHA-256 values keep the four offers separate.
 
-| Ekran | Jasny | Ciemny |
+| Screen | Light | Dark |
 |---|---|---|
-| Biblioteka | [PNG](api36/biblioteka-jasny.png) | [PNG](api36/biblioteka-ciemny.png) |
-| Przed instalacją | [PNG](api36/instalacja-jasny.png) | [PNG](api36/instalacja-ciemny.png) |
+| Library | [PNG](api36/biblioteka-jasny.png) | [PNG](api36/biblioteka-ciemny.png) |
+| Installation review | [PNG](api36/instalacja-jasny.png) | [PNG](api36/instalacja-ciemny.png) |
 
-Po normalizacji karta instrumentu ma 116,9 dp w obu widokach i motywach. Pierwszy wiersz ciemnej Biblioteki ma 79,0 dp. Od górnej krawędzi karty do przycisku w obu podsumowaniach jest 522,7 dp. Różnice względem API 34 w położeniu całej treści wynikają z innej wysokości okna i pasków systemu.
+Normalized card height was 116.9 dp across both screens and themes. The first dark Library row measured 79.0 dp. Both review buttons started 522.7 dp from the top of the card. Window height and system bars account for the overall offset from API 34.

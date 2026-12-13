@@ -66,8 +66,10 @@ DISTRIBUTIONS
 - Google Play: signed AAB with production Firebase; upload to internal testing and
   promotion to production use separate workflows and existing bundle provenance.
 Firebase-enabled builds default to usage statistics on, with a Settings opt-out.
-All distributions use the same application ID; switching requires compatible signing.
-There is no iOS binary in this release. Matching iOS metadata is development groundwork.
+The three Android distributions share an application ID and require compatible
+signing for in-place upgrades. PR preview APKs have a separate application ID.
+- iPhone: a separate macOS workflow builds an unsigned IPA. Download it from
+  the matching Nightly release and sign locally. See docs/ios/iphone.md.
 
 BUILD AND PUBLICATION
 Use JDK 17, Android SDK 36, Build Tools 35.0.0 and the checked-in Gradle wrapper.
@@ -85,17 +87,17 @@ promote-production.yml. Detailed inputs/recovery: github-actions.txt.
 Publication status is established by GitHub/Play results, not by this source file.
 
 DOCUMENTATION AND STORE MATERIALS
-See docs/dx7-banks.md and docs/rom-parity.md for the experimental features.
+See docs/user-guide.md, docs/dx7-banks.md and docs/verification.md for experimental features.
 about/app*.md are bundled offline About documents; about/README.md serves the website.
 Privacy text is synchronized across Markdown, Android resources and static HTML.
 fastlane/metadata/android/{en-US,pl-PL,zh-CN}/ contains store listings and historical changelogs.
-Existing screenshots show 0.10.0; they are historical illustrations, not new captures.
+Store screenshots show 0.10.0. The X/Y guide shows 0.15.1 on an Android 14 emulator.
 Build and check the website with scripts/build_site.py and scripts/check_site.py
 using website/requirements.txt. Deployment occurs from main.
 
 VALIDATION BOUNDARIES
-The owner reports that previously available features work. Newly enabled write
-operations are covered by simulated flash tests and UI checks; physical write/boot
-acceptance is still outstanding. Verify each chip/bootloader combination separately.
+ROM trials covered one physical FM-1 and selected firmware combinations.
+Full Android reconnection, SMK-37 hardware, X/Y MIDI response and physical
+iPhone tests remain open. See docs/verification.md for scope and evidence.
 Store forms, signing continuity and any required physical connectedDevice service
 video remain separate from CI. See test-checklist.txt and play-console.json.

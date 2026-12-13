@@ -6,7 +6,7 @@ const compact = window.matchMedia('(max-width: 760px)').matches;
 window.gtranslateSettings = {
     default_language: source,
     native_language_names: true,
-    detect_browser_language: !preferred,
+    detect_browser_language: false,
     languages: [...new Set([
         source, 'en', 'pl', 'de', 'fr', 'it', 'es', 'pt', 'nl', 'el', 'ro',
         'uk', 'sk', 'cs', 'hu', 'tr', 'ja', 'ko', 'zh-CN', 'zh-TW'

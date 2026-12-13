@@ -1,14 +1,16 @@
 # FM-1 Flasher user guide
 
-Detailed instructions for the Android application: local firmware, offline use, firmware sources, sequential updates and experimental tools. Commands in this guide run from the repository root.
+Use this guide to set up Android, import firmware, manage several instruments and try experimental tools. For iOS, start with the [iPhone guide](ios/iphone.md). Run build commands from the repository root.
 
 Android supports MIDI installation tasks, a local library and experimental USB ROM tools. Check the physical model before choosing a package or a backup.
 
-[Project README](../README.md) · [Privacy](../PRIVACY_POLICY.md)
+[Project overview](../README.md) · [Privacy](../PRIVACY_POLICY.md)
 
-**Contents:** [Getting started](#getting-started) · [Local files and offline use](#local-files-and-offline-use) · [Firmware sources](#library-and-sources) · [Several instruments](#multiple-instruments-on-a-hub) · [USB touch panel](#usb-touch-panel) · [SMK-37 setup and recovery](#experimental-smk-37-pro-and-elite) · [Full-flash backups](#full-flash-backups) · [Experimental tools](#settings-and-experimental-tools) · [Build and tests](#building-and-testing)
+**Contents:** [Getting started](#getting-started) · [Local files and offline use](#local-files-and-offline-use) · [Firmware sources](#library-and-sources) · [Several instruments](#multiple-instruments-on-a-hub) · [USB touch panel](#usb-touch-panel) · [X/Y controller](#xy-midi-controller) · [DX7 banks](#dx7-banks) · [iPhone](#ios-development) · [SMK-37 setup and recovery](#experimental-smk-37-pro-and-elite) · [Full-flash backups](#full-flash-backups) · [Experimental tools](#settings-and-experimental-tools) · [Build and tests](#building-and-testing)
 
 ## Platform support
+
+**0.15.1 · Nightly 52** · [Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000052/fm1-flasher-0.15.1-nightly.52-debug.apk) · [Unsigned iPhone IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000052/fm1-flasher-0.15.1-ios-unsigned.ipa) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/nightly-1000052)
 
 Android requires version 14 or later, USB Host/OTG and MIDI. For iPhone, see the [experimental build](#ios-development).
 
@@ -117,9 +119,11 @@ A lost neighbor, hub reset, changed attachment generation, contradictory serial 
 
 Saved names and model labels survive restart. A process restart or an untrusted disconnect invalidates the live binding. Pair only devices with matching models. Read and physically identify the instrument again, remove affected pending jobs, then use **Saved instruments → Assign this saved name**. Pairing resets the old memory-type selection; choose it again before rebuilding the plan.
 
+<span id="panel-dotykowy-usb"></span>
+
 ## USB touch panel
 
-Android 14+ · Experimental. Enable experimental features in Settings. Open **Devices → Touch panel** on the connected instrument card. If the model is unknown, select the physical model. Check the USB path before selecting the two MIDI directions. **To instrument** sends from the phone and **From instrument** receives the screen and MIDI. On a hub, names alone may be ambiguous. A flasher port named Private may not carry the display. Select **Connect** and allow USB access.
+On Android 14 or later, enable **Experimental features** in Settings. Open **Devices → Touch panel** on the connected instrument card. If the model is unknown, select the physical model. Check the USB path before selecting the two MIDI directions. **To instrument** sends from the phone and **From instrument** receives the screen and MIDI. On a hub, names alone may be ambiguous. A flasher port named Private may not carry the display. For the [X/Y controller](#xy-midi-controller), use its shortcut instead of **Connect**. For other modes select the protocol, press **Connect** and allow USB access. Auto tries v2 and then v1 for three seconds each. If you rotate the phone during a USB permission request, reconnect.
 
 | Instrument and firmware | Selection | Evidence |
 | --- | --- | --- |
@@ -128,21 +132,39 @@ Android 14+ · Experimental. Enable experimental features in Settings. Open **De
 | FM‑1 fm1-base, SMK‑37 Pro or Elite FRASIL 3.4.1 and 3.5 | fm1-base / FRASIL with mirror enabled | Source and replay tests. SMK supports a subset of controls |
 | FM‑1 V016, SMK‑37 Pro or Elite V016 or OPEN V01 | MIDI only with your own confirmed bindings | Device response untested. No built-in remote mapping |
 
-No combination has been verified on physical instruments in this release. See [protocol sources and vectors](big-screen/protocol.md) and [verification report in Polish](big-screen-verification.md). A firmware version alone never enables remote buttons. Only confirm a remote profile that matches the installed firmware. Actions such as SAVE may change instrument data.
+A physical FM-1 running FOMAJAM 0.1.12 streamed a static LCD image over Big Screen v2 to an Android emulator. AURA-1 0.0.3 gave no display response. See [hardware and emulator results](verification.md#usb-panel). A firmware version alone never enables remote buttons. Only confirm a remote profile that matches the installed firmware. Actions such as SAVE may change instrument data.
 
-**Display only** means the LCD is available. Enlarge it, pinch to zoom, drag and use Fit to return. The image does not send controls. With remote input enabled, hold GLO while dragging SELECT vertically or use −/+ for a single step. **Release** ends active contacts. Disconnect before switching instruments. After unplugging, select the new attachment and both ports again. A cable removal can prevent a final Note Off from reaching the instrument.
-
-On FM-1, select **X/Y · MIDI CC** after choosing the ports to open the touch controller directly in MIDI only mode. No profile is required. Drag right to increase X and up to increase Y. Values stay in place when you lift your finger. **Settings** saves one MIDI channel (1–16) and two distinct CC numbers (0–119) on this phone. The defaults are channel 1, X CC74 and Y CC71. Select the map matching your firmware and engine before choosing the two parameters. The initial map is [Open 303](https://midi.guide/d/m-vave/fm1-community/) (cutoff and resonance). Changing maps keeps the CC numbers and updates their names and ranges. For [factory effects](https://www.boog.ie/guides/fm-1/effects), choose V15 FX or V16 FX and match the channel to Effect Ch on the instrument. The pad scales each axis to the effect’s MIDI range. Select MIDI CC · 0–127 for unrestricted values with custom firmware. Maps only affect the controller and never switch the instrument’s engine.
+**Display only** means the LCD is available. Enlarge it, pinch to zoom, drag and use Fit to return. The image does not send controls. A sent message does not confirm that the instrument acted on it. With remote input enabled, hold GLO while dragging SELECT vertically or use −/+ for a single step. **Release** ends active contacts. Disconnect before switching instruments. After unplugging, select the new attachment and both ports again. A cable removal can prevent a final Note Off from reaching the instrument.
 
 For **MIDI only**, select **MIDI profiles**, enter a profile name and firmware variant, then choose a control. Set the channel and message manually or select **MIDI Learn**, play a note or move a controller, and apply the proposal. Set velocity or range as appropriate. Relative CC uses two’s complement. Readback is optional and does not send messages back. **Save and use** activates the mapping locally. Choose a saved profile explicitly after reconnecting. If the display times out, check both ports, retry with the known protocol or switch to MIDI only. No account, update or network connection is required for the panel.
 
-### Panel dotykowy USB
+### X/Y MIDI controller
 
-1. W ustawieniach włącz funkcje eksperymentalne. W **Urządzeniach** na karcie podłączonego instrumentu wybierz **Panel dotykowy**. Jeśli model nie został odczytany, wskaż go ręcznie. Sprawdź ścieżkę USB i oba kierunki. **Do instrumentu** oznacza wyjście telefonu, **Z instrumentu** odbiera obraz i MIDI. Port Private może służyć wyłącznie flasherowi.
-2. Wybierz protokół, dotknij **Połącz** i zaakceptuj dostęp USB. Auto sprawdza v2 i v1 po trzy sekundy. Dla fm1-base lub FRASIL włącz mirror w instrumencie i wskaż ten profil. Potwierdź zdalne sterowanie tylko dla zgodnego firmware’u. SAVE może zmienić dane instrumentu.
-3. **Tylko obraz** pozwala powiększyć LCD, przesuwać go i dopasować do okna. Obraz nie wysyła gestów. Przy sterowaniu przytrzymaj GLO i przeciągnij SELECT w pionie lub wykonaj krok przyciskiem −/+. Dotyk, stan LED, odczyt MIDI i ostatnia wysyłka są niezależne. „Wysłano” nie potwierdza zmiany w urządzeniu.
-4. W trybie **Tylko MIDI** otwórz profile MIDI. Podaj nazwę i wariant firmware’u, wybierz kontrolkę, kanał i typ wiadomości. W **MIDI Learn** zagraj nutę albo porusz kontrolerem i zastosuj propozycję. Sprawdź zakres lub velocity, opcjonalnie włącz odczyt zwrotny. **Zapisz i użyj** zapisuje profil lokalnie. Dodawaj kolejne przypisania do tego samego profilu. Po ponownym połączeniu jawnie wybierz zapisany profil.
-5. **Zwolnij** kończy gesty telefonu. Wybierz **Rozłącz** przed powrotem do flashera. Po braku odpowiedzi sprawdź oba kierunki, użyj innego protokołu lub wybierz MIDI. Po wypięciu przewodu wybierz urządzenie ponownie. Gdy kabel został wyrwany w czasie gry, telefon nie może dostarczyć Note Off. Sprawdź stan instrumentu przed dalszą grą. Po obrocie podczas pytania o USB ponów połączenie.
+The FM-1 controller is experimental in [Android 0.15.1 Nightly 52](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/nightly-1000052). It uses standard MIDI Control Change messages. No display protocol or saved panel profile is required.
+
+1. Enable **Experimental features** in Settings. Connect your FM-1 and open **Devices → Touch panel**. Select FM-1 if the model is unknown.
+2. Select both MIDI directions for the same instrument. Choose **X/Y · MIDI CC** and grant USB access. If already connected in **MIDI only**, tap **X/Y**.
+3. Open **Settings**. Select your firmware and engine from the menu at the top right. This changes the parameter names and ranges on the phone. It keeps both CC numbers and leaves the instrument’s firmware and engine unchanged.
+4. Set one receive channel (1–16) for both axes. Choose two different parameters by name or enter CC numbers from 0 to 119. **OK** saves the map, channel and numbers on this phone. **Cancel** discards your edits.
+
+[![Landscape settings with channel 1, X set to Cutoff and Y to Resonance on Open 303](../assets/xy/settings.png)](../assets/xy/settings.png)
+
+| Map | Suggested starting point |
+| --- | --- |
+| Open · 303 (default) | On channel 1, try X Cutoff (CC74) and Y Resonance (CC71) on a 303 track. |
+| Open · FM, PSG, Pluck, 808 / Sampler | Match the track input channel. CC74 is Noise on PSG and Brightness on Pluck. |
+| V15 · FX | Match **Effect Ch** on the instrument. Try Filter Cutoff (CC2) and Filter Q (CC3). |
+| V16 · FX | Match **Effect Ch**. Use Filter Cutoff (CC72) and Filter Q (CC73). CC74 switches reverb on or off. |
+| V15 · Note or V16 · Note | Use the note channel for modulation and sustain. V16 also offers volume and expression. |
+| MIDI CC · 0–127 | Enter your own CC numbers and use the full value range on both axes. |
+
+For the factory FX maps, the pad scales values to the selected control. For example, cutoff runs from 0 to 107 and Q from 0 to 10. See the [factory FX chart](https://www.boog.ie/guides/fm-1/effects) and [Open V14+ MIDI map](https://midi.guide/d/m-vave/fm1-community/).
+
+[![Touch position on the X/Y grid with live channel and CC values](../assets/xy/controller.png)](../assets/xy/controller.png)
+
+Touch sends both values. Drag right to increase X and up to increase Y. Only changed values are sent during the drag. Lifting your finger holds the last position. The readouts show outgoing values, without feedback from the FM-1.
+
+If you hear no change, check the selected output port, the channel, the active engine and whether the effect is enabled. Recheck both assignments after switching maps. **Back** returns to the MIDI panel. Select **Disconnect** before moving to another instrument.
 
 ## Instrument colors
 
@@ -174,7 +196,7 @@ The tool reads the entire **1 MiB flash memory twice** and saves a backup only i
 
 **Import backup** accepts current and older Android ZIPs, Linux BIN and JSON files selected together, and raw 1 MiB BIN files for inspection. Select just the original Linux JSON to repair an earlier import with missing JEDEC. The SHA-256 must match. A new record retains the corrected metadata and the original stays intact. [Review the restore rules](#experimental-flash-inspection-and-writing) before writing.
 
-The backup and recovery logic has unit tests with simulated flash memory. Physical recovery remains unverified; a saved backup does not guarantee that the app can restore an instrument to its previous state.
+The backup and recovery logic has unit tests with simulated flash memory. One [FM-1 restore](verification.md#rom-and-backups) was tested. A saved backup cannot guarantee recovery on another board or after a failure.
 
 ## Settings and experimental tools
 
@@ -213,13 +235,13 @@ See [implementation and reproducible test commands](../MIGRATION.md), [acceptanc
 
 ## iOS development
 
-For iPhone (iOS 15+), choose an [experimental Nightly release](https://github.com/ekim-pl/android-fm1-flasher/releases) with an unsigned IPA. Sign it locally before installation. Testing on a physical iPhone and FM-1 is still pending. See the [installation guide](https://github.com/ekim-pl/android-fm1-flasher/blob/main/docs/ios/iphone.md). Keep the app in the foreground during FM-1 updates. You can import FWSC files, use saved packages offline and receive DX7 banks over MIDI. Writing DX7 banks to the instrument, USB ROM recovery and authenticated sources require Android.
+For iPhone (iOS 15+), choose an [experimental Nightly release](https://github.com/ekim-pl/android-fm1-flasher/releases) with an unsigned IPA. Sign it locally before installation. Testing on a physical iPhone and FM-1 is still pending. See the [installation guide](ios/iphone.md). Keep the app in the foreground during FM-1 updates. You can import FWSC files, use saved packages offline and receive DX7 banks over MIDI. Writing DX7 banks to the instrument, USB ROM recovery and authenticated sources require Android.
 
 ## Privacy and attribution
 
 No application account or advertising; optional Firebase builds provide default-on statistics with a Settings opt-out (see [analytics setup](../docs/ANALYTICS.md)); optional source authentication uses the account or service credentials you configure. The library, names, observed serials, memory selections and task history are local. External catalog/artwork/download servers receive connection metadata; instrument identities are not attached to those requests. See the [privacy policy](../PRIVACY_POLICY.md).
 
-App code: [MIT](../LICENSE.md). Original metadata from [Awesome FM-1](https://github.com/ekim-pl/awesome-fm1) and the [The Firmware Hub](https://thefirmwarehub.com) firmware list are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Firmware retains its own licenses. See the [acknowledgements](../about/README.md#acknowledgements). Dependency licenses and attribution are in [third_party](../third_party/README.md). Contact: [ekim.pl@gmail.com](mailto:ekim.pl@gmail.com).
+App code: [MIT](../LICENSE.md). Original metadata from [Awesome FM-1](https://github.com/ekim-pl/awesome-fm1) and [The Firmware Hub](https://thefirmwarehub.com) firmware list are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Firmware retains its own licenses. See the [acknowledgements](../about/README.md#acknowledgements). Dependency licenses and attribution are in [third_party](../third_party/README.md). Contact: [ekim.pl@gmail.com](mailto:ekim.pl@gmail.com).
 
 
 ## Forced installation when compatibility is unknown
@@ -234,6 +256,8 @@ License links in About open a full-screen **License** page. The header and syste
 
 ## Screenshots
 
+The store images below show Android 0.10.0. For the current controller, see [X/Y setup and screenshots](#xy-midi-controller).
+
 [![Library — search, source colors and firmware cards](../fastlane/metadata/android/en-US/images/phoneScreenshots/01.png)](../fastlane/metadata/android/en-US/images/phoneScreenshots/01.png)
 
 [![Devices — no instrument connected](../fastlane/metadata/android/en-US/images/phoneScreenshots/02.png)](../fastlane/metadata/android/en-US/images/phoneScreenshots/02.png)
@@ -241,11 +265,11 @@ License links in About open a full-screen **License** page. The header and syste
 [![Tasks — an empty installation plan](../fastlane/metadata/android/en-US/images/phoneScreenshots/03.png)](../fastlane/metadata/android/en-US/images/phoneScreenshots/03.png)
 
 
-Completed task history is kept for 30 days by default; Settings lets you change retention or clear completed history. Queued/running jobs, backups and unresolved-session evidence are protected. Diagnostic log retention is configurable to 7, 14 or 30 days. Expired logs are removed when logs are written or accessed; an unused app cleans up on its next activity. Manual log clearing removes retained daily files, not exported copies.
+Completed task history is kept for 30 days by default; Settings lets you change retention or clear completed history. Queued/running jobs, backups and unresolved-session evidence are protected. Diagnostic log retention can be set to one hour, one day, or 7, 14 or 30 days. Expired logs are removed when logs are written or accessed; an unused app cleans up on its next activity. Manual log clearing removes retained daily files, not exported copies.
 
 ## Experimental flash inspection and writing
 
-Enable **Settings → Experimental features** and open **Devices → Instrument tools**. Keep the phone powered and connect a single test instrument with a data cable. Allow USB access when prompted. Physical acceptance is pending on all models.
+Enable **Settings → Experimental features** and open **Devices → Instrument tools**. Keep the phone powered and connect a single test instrument with a data cable. Allow USB access when prompted. Hardware coverage is [limited to specific FM-1 checks](verification.md#rom-and-backups).
 
 1. Choose its MIDI port, checking the port even for an unrecognized name, or connect it directly in ROM mode. The MIDI route waits for the selected device to leave and one new download endpoint to stabilize. Disconnect other instruments if the selection is ambiguous.
 2. Select **Install firmware** and a phone file or library entry. The app copies local firmware to its private library. ROM can use a valid flash image without a catalog, an OTA payload or a functioning installed application. A catalog conflict is shown for review. Known withdrawals remain blocked. The MIDI task queue still requires the OTA checks, including the correct SMK model.

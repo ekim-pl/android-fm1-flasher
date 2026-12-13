@@ -1,6 +1,6 @@
 # Project website on GitHub Pages
 
-The site publishes the Android user guide, firmware source instructions and project policies.
+The site publishes the Android and iPhone guides, DX7 bank instructions, verification results, firmware source instructions and project policies.
 
 Edit the English documentation once. GTranslate Globe offers 19 language choices including the English original. The three privacy policies remain separate static documents.
 
@@ -11,11 +11,11 @@ Edit the English documentation once. GTranslate Globe offers 19 language choices
 3. In **Actions → GitHub Pages → Run workflow**, select the default branch. Subsequent changes to that branch deploy automatically.
 4. The published site is [ekim-pl.github.io/android-fm1-flasher](https://ekim-pl.github.io/android-fm1-flasher/). Forks usually use `https://LOGIN.github.io/REPOSITORY/`; check the deployment summary or **Settings → Pages**.
 
-If the `github-pages` environment restricts deployment branches, allow the project's default branch. The workflow builds pull requests and other branches. It deploys from the default branch. It needs no application secrets or Google Play access.
+If the `github-pages` environment restricts deployment branches, allow the project's default branch. The workflow builds pull requests and other branches. It deploys from the default branch. Documentation alone needs no signing secrets. Publishing the signed F-Droid repositories requires their configured keys and credentials.
 
 ## Languages and stable addresses
 
-Use the same page URL for every language. Choose the globe in the header to change languages. On first visit the widget checks the browser language. If translation is unavailable, use your browser’s Translate command. Check model names, warnings and recovery instructions against the English original.
+Use the same page URL for every language. Choose the globe in the header to change languages. New visitors see English by default. The widget remembers an explicit language choice. If translation is unavailable, use your browser’s Translate command. Check model names, warnings and recovery instructions against the English original.
 
 Legacy Polish and Simplified Chinese links request Polish or Simplified Chinese from the widget. They contain the complete English page for visitors without JavaScript. Historical section links are maintained in `scripts/site_sections.py`.
 
@@ -38,7 +38,8 @@ CI reads source links from `GITHUB_SERVER_URL`, `GITHUB_REPOSITORY` and `GITHUB_
 
 ## Editing content
 
-- `docs/user-guide.md`, `website/index.md` and `website/pages.md`: the English detailed guide, home page and deployment guide. Existing website links to `README.md` still resolve to the detailed guide.
+- `docs/user-guide.md`, `website/index.md` and `website/pages.md`: the English detailed guide, home page and deployment guide. Links to the project README resolve to the home page.
+- `docs/ios/iphone.md`, `docs/dx7-banks.md` and `docs/verification.md` supply the installation, bank and test pages. The controller screenshots are in `assets/xy/`.
 - `publication/README.txt` and `publication/github-actions.txt`: English publication and Google Play guides.
 - `about/README.md` supplies the website About page. The apps bundle `about/app*.md`.
 - Keep `PRIVACY_POLICY.md`, `website/pl/privacy.md` and `website/zh-CN/privacy.md` consistent with the policies in `publication/privacy/` and app resources.
@@ -49,4 +50,4 @@ The checker verifies links, anchors, widget placement and privacy language switc
 
 ## Sharing deployment with an F-Droid repository
 
-GitHub Pages has one active site deployment per repository. When configured, the Pages workflow builds `fdroid/repo/` in `build/site/` before uploading the Pages artifact. The website and APK repository must deploy together: an APK-only workflow would replace the website, and a website-only deployment would remove the APK repository. The Pages workflow can include the signed repository when configured; see the repository setup guide in publication/fdroid/repository.md.
+GitHub Pages has one active site deployment per repository. When configured, the Pages workflow builds `fdroid/repo/` in `build/site/` before uploading the Pages artifact. Deploy the website and APK repositories together. A partial deployment would remove the omitted content. The workflow can also build `fdroid-nightly/repo/`. See the [repository setup guide](../publication/fdroid/repository.md).

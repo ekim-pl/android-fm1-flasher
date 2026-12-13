@@ -29,10 +29,11 @@ LANGUAGES = {
         'description': 'Update M-VAVE FM-1 firmware over USB MIDI on Android or try the experimental iPhone build. Guides, documentation and privacy.',
         'titles': {
             'index.html': 'FM-1 Flasher — firmware over USB MIDI',
+            'iphone.html': 'iPhone installation', 'dx7.html': 'DX7 banks', 'verification.html': 'Verification and limits',
             'documentation.html': 'Technical guide', 'about.html': 'About the app',
             'privacy.html': 'Privacy policy', 'license.html': 'MIT License',
             'publication.html': 'Publication materials',
-            'github-actions.html': 'GitHub Actions and Google Play',
+            'github-actions.html': 'GitHub Actions and distribution',
             'pages.html': 'Website deployment', 'developers.html': 'For firmware developers',
             'commonmark-license.html': 'CommonMark — BSD-2-Clause license',
         },
@@ -60,6 +61,9 @@ PAGES = {
     'developers.html': {'en': 'website/developers.md'},
     'index.html': {'en': 'website/index.md'},
     'documentation.html': {'en': 'docs/user-guide.md'},
+    'iphone.html': {'en': 'docs/ios/iphone.md'},
+    'dx7.html': {'en': 'docs/dx7-banks.md'},
+    'verification.html': {'en': 'docs/verification.md'},
     'about.html': {'en': 'about/README.md'},
     'privacy.html': {'en': 'PRIVACY_POLICY.md', 'pl': 'website/pl/privacy.md', 'zh-CN': 'website/zh-CN/privacy.md'},
     'license.html': {'en': 'LICENSE.md'},
@@ -69,8 +73,8 @@ PAGES = {
     'commonmark-license.html': {'en': 'third_party/commonmark-LICENSE.txt'},
 }
 SOURCE_PAGES = {source: page for page, translations in PAGES.items() for source in translations.values()}
-# Preserve existing README links to the detailed English guide and its anchors.
-SOURCE_PAGES['README.md'] = 'documentation.html'
+# The project overview is the website equivalent of the root README.
+SOURCE_PAGES['README.md'] = 'index.html'
 POLICY_PATHS = {'en': 'privacy.html', 'pl': 'privacy-pl.html', 'zh-CN': 'privacy-zh-CN.html'}
 
 
@@ -91,6 +95,8 @@ ALIASES.update({
 ASSETS = {
     **{str(path.relative_to(ROOT)): 'assets/screenshots/' + str(path.relative_to(ROOT / 'fastlane/metadata/android'))
        for path in sorted((ROOT / 'fastlane/metadata/android').glob('*/images/phoneScreenshots/*.png'))},
+    'assets/xy/controller.png': 'assets/xy/controller.png',
+    'assets/xy/settings.png': 'assets/xy/settings.png',
     'assets/icon.svg': 'assets/icon.svg',
     'assets/readme-cover.png': 'assets/readme-cover.png',
     'assets/github-social-preview.png': 'assets/github-social-preview.png',
@@ -115,7 +121,10 @@ class Links(Treeprocessor):
             if source in ASSETS:
                 element.set('src', relative(ASSETS[source], self.output))
                 element.set('loading', 'lazy')
-                if source.startswith('fastlane/metadata/android/'):
+                if source.startswith('assets/xy/'):
+                    element.set('width', '2400')
+                    element.set('height', '1080')
+                elif source.startswith('fastlane/metadata/android/'):
                     element.set('width', '1080')
                     element.set('height', '2400')
         for element in tree.iter('a'):

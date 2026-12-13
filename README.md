@@ -14,6 +14,24 @@ FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. S
 
 [Ekim](https://ekim-pl.github.io/) · [Download an APK](https://github.com/ekim-pl/android-fm1-flasher/releases) · [User guide](docs/user-guide.md)
 
+## Nightly 52 · 0.15.1
+
+[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000052/fm1-flasher-0.15.1-nightly.52-debug.apk) · [Unsigned iPhone IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000052/fm1-flasher-0.15.1-ios-unsigned.ipa) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/nightly-1000052)
+
+The Android build requires Android 14+ and includes the experimental X/Y controller. On iOS 15+, [sign the IPA locally](docs/ios/iphone.md) before installation.
+
+## X/Y MIDI controller for FM-1
+
+Move one finger to adjust two parameters over USB MIDI. You can use it without installing firmware or setting up a remote display.
+
+1. Connect the FM-1 with a USB data cable and enable **Settings → Experimental features**.
+2. Open **Devices → Touch panel**, check both MIDI ports and choose **X/Y · MIDI CC**.
+3. In **Settings**, select the map for your firmware, set the channel and choose a parameter for each axis. Tap **OK**.
+
+![FM-1 X/Y pad in landscape with the last touch at CC74 value 89 and CC71 value 80](assets/xy/controller.png)
+
+[Parameter maps and setup](docs/user-guide.md#xy-midi-controller) · [Test results](docs/verification.md)
+
 ## Install firmware over MIDI
 
 1. **Library** — Download a package from its details or choose **Import FWSC file…** to open a local file. Android checks its contents and keeps a private copy for offline use.
@@ -22,13 +40,15 @@ FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. S
 
 Back up instrument data before updating over MIDI. MIDI updates can change settings and do not automatically create a backup.
 
-For one connected instrument, enable **Experimental features** and open **Devices → Instrument tools → Install firmware**. Choose a local FWSC or a saved package, review the ROM plan and confirm once. Android saves a verified full backup automatically. [ROM instructions](docs/user-guide.md#experimental-flash-inspection-and-writing) · [Verification report in Polish](docs/rom-parity.md)
+## Install firmware over ROM (experimental)
+
+For one connected instrument, enable **Experimental features** and open **Devices → Instrument tools → Install firmware**. Choose a local FWSC or a saved package, review the ROM plan and confirm once. Android saves a verified full backup automatically. [ROM instructions](docs/user-guide.md#experimental-flash-inspection-and-writing) · [Verification and limitations](docs/verification.md#rom-and-backups)
 
 ## Supported instruments
 
 | Instrument | Android support |
 | --- | --- |
-| FM-1 | MIDI installation and queue, experimental ROM firmware, backup, restore and bootloader tools. |
+| FM-1 | MIDI updates and queue, experimental USB touch panel, X/Y controller, ROM installation, backup, restore and bootloader tools. |
 | MiniFM | Experimental ROM plans in the FM-1 family. Check the physical model before changing the reported model. |
 | SMK-37 Pro and Elite | Official V016 ↔ OPEN V01 MIDI packages for each model, OPEN MIDI archives and experimental ROM plans in the SMK family. Physical acceptance is pending. |
 
@@ -38,7 +58,7 @@ For one connected instrument, enable **Experimental features** and open **Device
 
 For iPhone (iOS 15+), choose an [experimental Nightly release](https://github.com/ekim-pl/android-fm1-flasher/releases) with an unsigned IPA. Sign it locally before installation. Testing on a physical iPhone and FM-1 is still pending.
 
-The [iPhone guide](docs/ios/iphone.md) covers installation from Linux and the first checks. See [test results and outstanding hardware checks](docs/ios/acceptance.md). The iOS app uses the Devices, Library and Tasks screens. It can queue several FM-1 instruments over Core MIDI and update them one at a time. Keep the app in the foreground. Start with one instrument and verify its identity again after reconnecting.
+The [iPhone guide](docs/ios/iphone.md) covers installation from Linux and the first checks. See [test results and outstanding hardware checks](docs/verification.md#iphone). The iOS app uses the Devices, Library and Tasks screens. It can queue several FM-1 instruments over Core MIDI and update them one at a time. Keep the app in the foreground. Start with one instrument and verify its identity again after reconnecting.
 
 The iPhone library supports public firmware sources, local FWSC import and offline use. DX7 tools manage banks, receive MIDI dumps and share files. MBOOT diagnostics and backup export are read-only. SMK-37 support covers catalog browsing and identity checks. SMK-37 installation, DX7 writes to the instrument, USB ROM recovery, authenticated sources and scheduled background checks remain Android features.
 
@@ -120,6 +140,6 @@ Questions, feedback or beta testing: [ekim.pl@gmail.com](mailto:ekim.pl@gmail.co
 
 ## Screenshots
 
-Screenshots are included in the [user guide](docs/user-guide.md#screenshots). Captured from version 0.10.0 on Android 16.
+The [X/Y screenshots](docs/user-guide.md#xy-midi-controller) show 0.15.1 on an Android 14 emulator. The older [store screenshots](docs/user-guide.md#screenshots) below show 0.10.0 on Android 16.
 
 [<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01.png" width="270" alt="FM-1 Flasher firmware library">](fastlane/metadata/android/en-US/images/phoneScreenshots/01.png)
