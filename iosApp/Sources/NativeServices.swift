@@ -17,7 +17,7 @@ final class NativeStorage: NSObject, IosStorage {
         guard target.path.hasPrefix(root.standardizedFileURL.path + "/") else { throw nativeError("Invalid storage path") }
         return target
     }
-    func read(path: String, limit: Int32) throws -> IosBytes {
+    func readFile(path: String, limit: Int32) throws -> IosBytes {
         let file = try url(path)
         if !FileManager.default.fileExists(atPath: file.path) { return IosBytes(value: nil) }
         let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max
@@ -35,7 +35,7 @@ final class NativeStorage: NSObject, IosStorage {
         let file = try url(path)
         if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
     }
-    func size(path: String) throws -> IosSize {
+    func fileSize(path: String) throws -> IosSize {
         let file = try url(path)
         if !FileManager.default.fileExists(atPath: file.path) { return IosSize(value: nil) }
         return IosSize(value: KotlinLong(value: Int64(try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0)))

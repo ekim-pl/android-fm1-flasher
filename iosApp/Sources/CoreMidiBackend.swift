@@ -331,7 +331,7 @@ private final class CoreMidiConnection: NSObject, IosMidi {
         }
     }
 
-    func receive(timeoutMs: Int64) throws -> IosBytes {
+    func receivePacket(timeoutMs: Int64) throws -> IosBytes {
         condition.lock(); defer { condition.unlock() }
         let deadline = Date(timeIntervalSinceNow: Double(timeoutMs) / 1000)
         while queue.isEmpty && failure == nil && !closed {

@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import FM1Compose
 
 extension NativeAppHost {
-    func pick(extensions: [String], limit: Int32) throws -> IosSelection {
+    func pickFile(extensions: [String], limit: Int32) throws -> IosSelection {
         guard !Thread.isMainThread, limit > 0 else { throw nativeError("Invalid file request") }
         let request = DocumentRequest()
         guard let url = try request.choose(in: self) else { return IosSelection(value: nil) }
