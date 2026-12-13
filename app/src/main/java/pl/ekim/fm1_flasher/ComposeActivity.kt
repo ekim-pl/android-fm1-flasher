@@ -83,6 +83,16 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         override fun press(pointer: Long, control: ControlId) = session.input { press(pointer, control) }
         override fun release(pointer: Long) = session.input { release(pointer) }
         override fun releaseAll() = session.releaseAll()
+        private val xyPrefs by lazy { getSharedPreferences("xy_midi", MODE_PRIVATE) }
+        override var xyMapping: XyMapping
+            get() = XyMapping(xyPrefs.getInt("channel", 1), xyPrefs.getInt("x", 74), xyPrefs.getInt("y", 71),
+                XyBank.entries.find { it.name == xyPrefs.getString("bank", null) } ?: XyBank.OPEN_303)
+            set(value) {
+                xyPrefs.edit().putInt("channel", value.channel).putInt("x", value.xCc)
+                    .putInt("y", value.yCc).putString("bank", value.bank.name).apply()
+            }
+        override fun sendXy(mapping: XyMapping, point: XyPoint, previous: XyPoint?) =
+            session.input { sendXy(mapping, point, previous) }
         override fun send(action: PanelAction) = session.input(action)
         override fun learn(enabled: Boolean, control: ControlId?) = session.input { learn(enabled, control) }
         override fun applyProfile(profile: PanelMidiProfile?) = session.input { applyProfile(profile) }

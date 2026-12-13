@@ -60,6 +60,8 @@ class TouchPanelUiTest : InstrumentationTestCase() {
             panelState.value = panelState.value.copy(learned = if (enabled) PanelBinding(MidiType.NOTE, 16, 64) else null)
         }
         override fun applyProfile(profile: PanelMidiProfile?) { panelState.value = panelState.value.copy(profile = profile) }
+        override var xyMapping = XyMapping()
+        override fun sendXy(mapping: XyMapping, point: XyPoint, previous: XyPoint?) { events += "xy" }
         override fun send(action: PanelAction) { events += "send" }
     }
     private val app = object : AppBackend {
@@ -164,6 +166,55 @@ class TouchPanelUiTest : InstrumentationTestCase() {
             val node = checkNotNull(find(label))
             assertTrue(node.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString(value)))
         }
+    }
+
+    fun testXyLandscapeHeader() {
+        wide = true
+        withScreen {
+            click("Touch panel")
+            click("X/Y · MIDI CC")
+            waitFor("MIDI X/Y")
+            instrumentation.runOnMainSync {
+                val settings = checkNotNull(find("Settings", true)).boundsInRoot
+                for (label in listOf("X   CC74   64", "Y   CC71   64")) {
+                    val readout = checkNotNull(find(label)).boundsInRoot
+                    assertTrue(readout.center.y in settings.top..settings.bottom)
+                    assertTrue(readout.right <= settings.left)
+                }
+            }
+        }
+    }
+
+    fun testXyParameterSelection() {
+        wide = true
+        withScreen {
+            click("Touch panel")
+            click("X/Y · MIDI CC")
+            click("Settings")
+            click("Open · 303")
+            click("V16 · FX")
+            click("Reverb On/Off")
+            click("CC72 · Filter Cutoff")
+            click("Filter Type")
+            click("CC73 · Filter Q")
+            click("OK")
+            waitFor("X   CC72   54")
+            assertEquals(XyMapping(1, 72, 73, XyBank.V16_FX), fake.xyMapping)
+        }
+    }
+
+    fun testXyShortcutAndSettings() = withScreen {
+        click("Touch panel")
+        click("X/Y · MIDI CC")
+        waitFor("MIDI X/Y")
+        assertEquals("MIDI", events.last())
+        click("Settings")
+        fill("X · CC (0–119)", "11")
+        click("OK")
+        waitFor("X   CC11   64")
+        assertEquals(XyMapping(1, 11, 71), fake.xyMapping)
+        click("Back")
+        click("Disconnect")
     }
 
     fun testMidiLearnAndProfile() = withScreen {

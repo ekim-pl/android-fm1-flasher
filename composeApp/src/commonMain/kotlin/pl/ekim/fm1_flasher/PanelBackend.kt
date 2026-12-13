@@ -34,6 +34,8 @@ interface PanelBackend {
     fun press(pointer: Long, control: ControlId)
     fun release(pointer: Long)
     fun releaseAll()
+    var xyMapping: XyMapping
+    fun sendXy(mapping: XyMapping, point: XyPoint, previous: XyPoint?)
     fun send(action: PanelAction)
     fun learn(enabled: Boolean, control: ControlId? = null)
     fun applyProfile(profile: PanelMidiProfile?)

@@ -57,12 +57,14 @@ internal fun TouchPanelScreen(host: PanelBackend, device: FleetDevice, language:
     var details by remember { mutableStateOf(false) }
     var zoom by rememberSaveable { mutableStateOf(false) }
     var full by rememberSaveable { mutableStateOf(false) }
+    var xy by rememberSaveable { mutableStateOf(false) }
     var editor by rememberSaveable { mutableStateOf(false) }
     var section by rememberSaveable { mutableIntStateOf(0) }
     var release by remember { mutableIntStateOf(0) }
     fun releaseAll() { release++; host.releaseAll() }
     fun back() {
         when {
+            xy -> xy = false
             editor -> editor = false
             zoom -> zoom = false
             full -> full = false
@@ -71,7 +73,11 @@ internal fun TouchPanelScreen(host: PanelBackend, device: FleetDevice, language:
     }
     BackHandler { back() }
     LaunchedEffect(off) {
-        if (off) { editor = false; zoom = false; full = false; details = false }
+        if (off) { xy = false; editor = false; zoom = false; full = false; details = false }
+    }
+    if (active && xy && state.mode == PanelMode.MIDI && model == InstrumentModel.FM1) {
+        XyPad(host, language, ::back)
+        return
     }
     if (active && editor && state.mode == PanelMode.MIDI) {
         PanelMappingScreen(host, selected, language) { editor = false }
@@ -122,6 +128,9 @@ internal fun TouchPanelScreen(host: PanelBackend, device: FleetDevice, language:
                 Text(if (active) status else device.displayAlias, style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (active && state.mode == PanelMode.MIDI && model == InstrumentModel.FM1) {
+                FilledTonalButton({ releaseAll(); xy = true }) { Text("X/Y") }
+            }
             if (active) FilledTonalButton({ details = true }, contentPadding = PaddingValues(10.dp)) {
                 Text("USB ${route?.to?.portNumber ?: ""} ↕")
             }
@@ -151,6 +160,12 @@ internal fun TouchPanelScreen(host: PanelBackend, device: FleetDevice, language:
                     }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = route != null && mode in modes) {
                         Text(t("connect"))
                     }
+                    if (model == InstrumentModel.FM1) OutlinedButton({
+                        if (route != null) {
+                            xy = true
+                            host.connect(selected, route, PanelMode.MIDI)
+                        }
+                    }, Modifier.fillMaxWidth(), enabled = route != null) { Text("X/Y · MIDI CC") }
                 }
             }
             return@Column

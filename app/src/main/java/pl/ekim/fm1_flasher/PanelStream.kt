@@ -93,13 +93,29 @@ internal class PanelStream(
         }
     }
 
+    private fun sendBytes(bytes: ByteArray) {
+        write(bytes)
+        if (bytes.size in 2..3) {
+            if (echoes.size == 128) echoes.removeFirst()
+            echoes.add(now to bytes)
+        }
+    }
+
+    fun sendXy(mapping: XyMapping, point: XyPoint, previous: XyPoint?) {
+        if (mode != PanelMode.MIDI || device.model != InstrumentModel.FM1) return
+        fun cc(number: Int, value: Int) =
+            sendBytes(byteArrayOf((0xb0 + mapping.channel - 1).toByte(), number.toByte(), value.toByte()))
+        fun axis(number: Int, position: Int, last: Int?) {
+            val value = mapping.bank.output(number, position)
+            if (last == null || value != mapping.bank.output(number, last)) cc(number, value)
+        }
+        axis(mapping.xCc, point.x, previous?.x)
+        axis(mapping.yCc, point.y, previous?.y)
+    }
+
     private fun transmit(packets: List<PanelPacket>) {
         for ((action, bytes) in packets) {
-            write(bytes)
-            if (bytes.size in 2..3) {
-                if (echoes.size == 128) echoes.removeFirst()
-                echoes.add(now to bytes)
-            }
+            sendBytes(bytes)
             state = state.copy(sent = action)
         }
     }
