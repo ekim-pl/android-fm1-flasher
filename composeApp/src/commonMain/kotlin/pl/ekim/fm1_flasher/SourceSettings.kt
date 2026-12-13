@@ -67,7 +67,7 @@ internal fun SourceSettings(state: AppSnapshot, language: String, backend: AppBa
                     Text(text("source_next", if (source.nextAttemptAt == 0L) text("source_never") else formatCatalogTime(source.nextAttemptAt)), style = MaterialTheme.typography.bodySmall)
                     val hosts = state.catalog?.knownEntries.orEmpty().filter { it.sourceId == source.id }.flatMap { listOfNotNull(it.directUrl, it.cardUrl) }.map { it.substringAfter("://").substringBefore('/') }.distinct().sorted()
                     Text(text("source_domains", hosts.joinToString(", ").ifEmpty { "—" }), style = MaterialTheme.typography.bodySmall)
-                    source.error?.let { Text(text("source_error_retained", source.name, it), color = MaterialTheme.colorScheme.error) }
+                    source.error?.let { StatusNotice(text("source_error_retained", source.name, it), NoticeTone.Error) }
                     OutlinedButton({ send(AppActionKind.SOURCE_CHECK, source.id) }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy && !state.offline) { Text(text("source_check")) }
                     OutlinedButton({ editorId = source.id }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy) { Text(text("source_edit")) }
                     if (!source.builtin) TextButton({ removing = source }, enabled = !state.busy) { Text(text("source_remove")) }
@@ -75,7 +75,7 @@ internal fun SourceSettings(state: AppSnapshot, language: String, backend: AppBa
             }
         } }
         if (state.sourceManagementAvailable) {
-            Button({ adding = true }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy) { Text(text("source_add")) }
+            PrimaryAction(text("source_add"), !state.busy) { adding = true }
             TextButton({ send(AppActionKind.SOURCE_RESTORE) }, enabled = !state.busy) { Text(text("sources_restore")) }
             Text(text("source_unsigned"), style = MaterialTheme.typography.bodySmall)
         }
@@ -168,16 +168,18 @@ internal fun SourceSettings(state: AppSnapshot, language: String, backend: AppBa
             }
             if (auth != HttpAuthMethod.NONE) Text(text("auth_secret_help"), style = MaterialTheme.typography.bodySmall)
             if (submitted) {
-                state.sourceError?.let { Text(resolveCoreText(it, language), color = MaterialTheme.colorScheme.error) }
-                if (!state.busy && state.savedSourceId != null && state.sourceError == null) Text(text("source_saved"))
+                state.sourceError?.let { StatusNotice(resolveCoreText(it, language), NoticeTone.Error) }
+                if (!state.busy && state.savedSourceId != null && state.sourceError == null) StatusNotice(text("source_saved"), NoticeTone.Success)
             }
-            Button({
+            val focus = androidx.compose.ui.platform.LocalFocusManager.current
+            PrimaryAction(text("source_save"), !state.busy) {
+                focus.clearFocus()
                 submitted = true
                 backend.perform(AppAction(AppActionKind.SOURCE_SAVE, source?.id.orEmpty(), source = SourceConfiguration(name, url, hours.toIntOrNull() ?: 0, scopes(packages), scopes(artwork), provider,
                     HttpCredentials(auth, if (auth == HttpAuthMethod.BASIC) username else "", if (auth != HttpAuthMethod.OAUTH2 && auth != HttpAuthMethod.NONE) secret else "", if (auth == HttpAuthMethod.API_KEY) header else "X-API-Key",
                         if (auth == HttpAuthMethod.OAUTH2) OAuthConfiguration(OAuthGrant.valueOf(grantName), clientId, authorizationUrl, tokenUrl, scope, OAuthClientAuth.valueOf(clientAuthName)) else OAuthConfiguration(),
                         if (auth == HttpAuthMethod.OAUTH2) clientSecret else ""), if (provider in listOf(CatalogProviderType.REPO_URL, CatalogProviderType.PKG_URL)) chipOverrides else emptyMap())))
-            }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy) { Text(text("source_save")) }
+            }
         }
     }
 }

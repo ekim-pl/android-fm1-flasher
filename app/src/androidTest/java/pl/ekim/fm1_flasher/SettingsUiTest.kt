@@ -114,7 +114,7 @@ class SettingsUiTest : InstrumentationTestCase() {
                 onMain { backend.state.value = backend.state.value.copy(busy = true) }
                 var clearDisabled = false
                 for (attempt in 0 until 50) {
-                    instrumentation.waitForIdleSync(); Thread.sleep(60)
+                    Thread.sleep(60)
                     onMain {
                         val clear = nodes().lastOrNull { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == t("history_clear") } == true && it.config.getOrNull(SemanticsActions.OnClick) != null }
                         clearDisabled = clear?.config?.contains(SemanticsProperties.Disabled) == true
@@ -133,6 +133,18 @@ class SettingsUiTest : InstrumentationTestCase() {
                     val field = nodes().first { it.config.getOrNull(SemanticsActions.SetText) != null }
                     assertTrue(field.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("Draft source")))
                 }
+                click(t("source_save"))
+                assertEquals("Draft source", actions.last().source?.name)
+                onMain {
+                    backend.state.value = backend.state.value.copy(appearance = "DARK",
+                        sourceError = AppText.Plain("Invalid test URL"))
+                }
+                assertPage()
+                onMain {
+                    assertTrue(nodes().any { it.config.getOrNull(SemanticsProperties.EditableText)?.text == "Draft source" })
+                    assertTrue(nodes().any { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "Invalid test URL" } == true })
+                    backend.state.value = backend.state.value.copy(appearance = "LIGHT", sourceError = null)
+                }
                 click(t("provider_package_policies")); assertPage()
                 back(); assertPage()
                 back(); assertPage()
@@ -150,7 +162,7 @@ class SettingsUiTest : InstrumentationTestCase() {
                 }
                 var openedLicense = false
                 for (attempt in 0 until 50) {
-                    instrumentation.waitForIdleSync(); Thread.sleep(60)
+                    Thread.sleep(60)
                     onMain {
                         val all = roots.filter { it.view.isAttachedToWindow }
                             .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false) }

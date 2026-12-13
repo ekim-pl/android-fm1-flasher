@@ -225,11 +225,23 @@ fun FlasherApp(backend: AppBackend) {
 
 internal fun title(entry: CatalogEntry, language: String) = if (entry.stock) resolveCoreText(msg("stock_name"), language) else entry.name
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun Choice(label: String, current: String, choices: List<Pair<String, String>>, select: (String) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember(enabled) { mutableStateOf(false) }
     Box(modifier) {
-        OutlinedButton({ expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Column { Text(label, style = MaterialTheme.typography.labelSmall); Text(current) } }
-        DropdownMenu(expanded, { expanded = false }) { choices.forEach { (id, value) -> DropdownMenuItem(text = { Text(value) }, onClick = { expanded = false; select(id) }) } }
+        OutlinedButton({ expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.labelMedium)
+                Text(current, style = MaterialTheme.typography.bodyMedium)
+            }
+            ExposedDropdownMenuDefaults.TrailingIcon(expanded)
+        }
+        DropdownMenu(expanded, { expanded = false }) {
+            choices.forEach { (id, value) ->
+                DropdownMenuItem(text = { Text(value) }, onClick = { expanded = false; select(id) })
+            }
+        }
     }
 }
 @Composable internal fun AppDialog(title: String, dismiss: () -> Unit, close: String, content: @Composable ColumnScope.() -> Unit) {
