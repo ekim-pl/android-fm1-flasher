@@ -1,6 +1,6 @@
 # Implementation and verification
 
-Current architecture of the Android 0.14.3 source tree (version code 54). Experimental unsigned iPhone builds are available through GitHub Releases. Physical device testing is pending. For operation instructions see the [user guide](docs/user-guide.md). Build results describe a particular commit/artifact, not every later change with the same version number: see the [publication audit](docs/reviews/2026-11-16-publication-audit.txt) and [repair plan](docs/reviews/2026-11-16-publication-repair-plan.txt). Historical reports under `publication/qa` remain unchanged.
+Current architecture of the Android 0.15.0 source tree (version code 55). Experimental unsigned iPhone builds are available through GitHub Releases. Physical device testing is pending. For operation instructions see the [user guide](docs/user-guide.md). Build results describe a particular commit/artifact, not every later change with the same version number: see the [publication audit](docs/reviews/2026-11-16-publication-audit.txt) and [repair plan](docs/reviews/2026-11-16-publication-repair-plan.txt). Historical reports under `publication/qa` remain unchanged.
 
 ## Modules and entry points
 

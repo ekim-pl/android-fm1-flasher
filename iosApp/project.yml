@@ -46,8 +46,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: '1'
         OTHER_LDFLAGS: '$(inherited) -framework FM1Compose'
-        MARKETING_VERSION: '0.14.3'
-        CURRENT_PROJECT_VERSION: '56'
+        MARKETING_VERSION: '0.15.0'
+        CURRENT_PROJECT_VERSION: '57'
     preBuildScripts:
       - name: Build Kotlin framework
         script: |

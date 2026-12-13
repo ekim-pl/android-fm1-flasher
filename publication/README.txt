@@ -1,8 +1,13 @@
-FM-1 Flasher 0.14.3 — base versionCode 54
+FM-1 Flasher 0.15.0 — base versionCode 55
 Application ID: pl.ekim.fm1_flasher. Android 14+; target/compile SDK 36.
 Languages: English, Polish, Simplified Chinese. Publisher: Ekim (ekim-pl).
 
 EXPERIMENTAL NIGHTLY
+Version 0.15.0 adds an experimental USB touch panel on Android. Enable
+Experimental features, open Devices and select Touch panel. The available
+functions depend on the firmware. FOMAJAM 0.1.12 supports display only
+over Big Screen v2. The USB panel is unavailable on iPhone.
+
 Version 0.14.3 adds Popularity sorting for filtered firmware groups on Android
 and iPhone. The last valid ranking and sort preference survive offline restarts.
 Package details now show a square cover and a source dropdown with color markers.
@@ -14,7 +19,7 @@ recovery tools, DX7 banks and the interface font.
 
 Version 0.14.1 introduced full-page firmware posters, inline choices, source
 priority and Awesome Mutant to the shared ekiM interface.
-The experimental iPhone build 0.14.3 (56) is unsigned and needs local signing before installation.
+The experimental iPhone build 0.15.0 (57) is unsigned and needs local signing before installation.
 It supports public catalogs, FWSC imports, FM-1 queues and DX7 bank files.
 See docs/ios/iphone.md for installation and hardware acceptance steps.
 
@@ -40,7 +45,7 @@ and separate results for memory verification and instrument restart.
 
 After merging the tested source, dispatch from main with
   gh workflow run android-nightly.yml --ref main
-The workflow publishes 0.14.3-nightly.N with versionCode 1000000 + N and
+The workflow publishes 0.15.0-nightly.N with versionCode 1000000 + N and
 triggers GitHub Pages to update the signed F-Droid Nightly repository.
 Nightly includes test Firebase and shares the stable application ID. Back up
 local data before switching channels. Returning to stable may require uninstalling.
