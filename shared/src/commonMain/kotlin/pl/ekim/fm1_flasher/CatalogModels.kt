@@ -33,6 +33,7 @@ data class CatalogEntry(
 data class Catalog(val entries: List<CatalogEntry>, val updated: String, val fetchedAt: Long, val fresh: Boolean,
     val sources: List<CatalogSource> = emptyList(), val knownEntries: List<CatalogEntry> = entries,
     val removedKeys: Set<String> = emptySet(),
+    val popularity: PopularityIndex = PopularityIndex.EMPTY,
 ) {
     fun source(entry: CatalogEntry) = sources.singleOrNull { it.id == entry.sourceId }
     fun downloadBlock(entry: CatalogEntry, now: Long = epochMillis()): AppText? = when {
