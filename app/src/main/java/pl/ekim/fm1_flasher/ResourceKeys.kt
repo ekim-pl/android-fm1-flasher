@@ -432,6 +432,7 @@ internal val androidResourceKeys = mapOf(
     R.string.sort_newest to "sort_newest",
     R.string.sort_author to "sort_author",
     R.string.sort_downloaded to "sort_downloaded",
+    R.string.sort_popularity to "sort_popularity",
     R.string.tab_catalog to "tab_catalog",
     R.string.tab_favorites to "tab_favorites",
     R.string.tab_downloads to "tab_downloads",

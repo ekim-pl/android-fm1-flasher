@@ -80,4 +80,38 @@ class CatalogBrowserTest {
         assertEquals(6, CatalogBrowser.results(catalog, emptyList(), emptySet(), BrowseFilters(), LibraryTab.CATALOG).totalInTab)
         assertEquals(true, catalog.conflicting(fm))
     }
+
+    @Test fun popularityOrdersVisiblePrimary() {
+        val zero = """"demo/zero":{"stars":0,"downloads":0,"forks":0,"score":0,"observedAt":"2026-12-13T04:00:00Z"},"""
+        val index = PopularityIndex.parse(PopularityTest.fixture.replace("\"repositories\": {", "\"repositories\": {$zero").encodeToByteArray())
+        val sources = listOf("first", "second").map { CatalogSource(it, it, "https://example.org/$it", enabled = true) }
+        val high = CatalogEntry("high", "Z", "", "", "", "old/alpha", null, null, "a".repeat(64),
+            "FM-1_900", "new", false, sourceId = "first", directUrl = "https://example.org/package")
+        val low = high.copy(sourceId = "second", repo = "demo/zero")
+        val mid = low.copy(id = "mid", name = "Y", repo = "demo/beta", sha256 = "b".repeat(64))
+        val measured = low.copy(id = "zero", name = "B", sha256 = "c".repeat(64))
+        val missing = low.copy(id = "missing", name = "A", repo = "", sha256 = "d".repeat(64))
+        val tie = mid.copy(id = "tie", sha256 = "e".repeat(64))
+        val catalog = Catalog(listOf(missing, tie, measured, low, mid, high), "", 0, true, sources, popularity = index)
+        val filters = BrowseFilters(sort = FirmwareSort.POPULARITY)
+        fun browse(data: Catalog = catalog, f: BrowseFilters = filters, tab: LibraryTab = LibraryTab.CATALOG) =
+            CatalogBrowser.entries(data, listOf(LocalPackage(low, 1, 1), LocalPackage(mid, 2, 1)),
+                setOf(low.key, mid.key), f, tab)
+        assertEquals(listOf(high, mid, tie, measured, missing), browse())
+        val reversed = listOf(mid, tie, measured, low, missing)
+        assertEquals(reversed, browse(catalog.copy(sources = sources.reversed())))
+        assertEquals(reversed, browse(f = filters.copy(sourceId = "second")))
+        assertEquals(listOf(mid, low), browse(tab = LibraryTab.FAVORITES))
+        assertEquals(listOf(mid, low), browse(tab = LibraryTab.DOWNLOADS))
+        assertEquals(emptyList(), browse(f = filters.copy(query = "absent")))
+        val empty = catalog.copy(popularity = PopularityIndex.EMPTY)
+        assertEquals(browse(f = BrowseFilters()), browse(empty))
+        for (sort in listOf(FirmwareSort.NAME, FirmwareSort.NEWEST, FirmwareSort.AUTHOR, FirmwareSort.DOWNLOADED)) {
+            val f = filters.copy(sort = sort)
+            assertEquals(browse(empty, f), browse(f = f))
+            fun offers(rows: List<CatalogEntry>) = rows.associate { it.key to
+                Triple(it.sha256, it.directUrl, catalog.downloadBlock(it, 1)) }
+            assertEquals(offers(browse(f = f)), offers(browse()))
+        }
+    }
 }

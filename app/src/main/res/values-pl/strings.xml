@@ -16,6 +16,7 @@
     <string name="sort_newest">Najnowsze wydania</string>
     <string name="sort_author">Autor A–Z</string>
     <string name="sort_downloaded">Ostatnio pobrane</string>
+    <string name="sort_popularity">Popularność</string>
     <string name="tab_catalog">Katalog</string>
     <string name="tab_favorites">Ulubione</string>
     <string name="tab_downloads">Pobrane</string>

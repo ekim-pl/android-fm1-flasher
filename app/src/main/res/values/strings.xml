@@ -16,6 +16,7 @@
     <string name="sort_newest">Latest releases</string>
     <string name="sort_author">Author A–Z</string>
     <string name="sort_downloaded">Recently downloaded</string>
+    <string name="sort_popularity">Popularity</string>
     <string name="tab_catalog">Catalog</string>
     <string name="tab_favorites">Favorites</string>
     <string name="tab_downloads">Downloads</string>

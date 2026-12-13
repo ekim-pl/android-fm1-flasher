@@ -65,4 +65,15 @@ class CatalogBrowserTest {
         assertEquals(listOf("a"), CatalogBrowser.updates(latest, saved).map { it.id })
         assertTrue(CatalogBrowser.updates(null, saved).isEmpty())
     }
+
+    @Test fun popularityOrdersVisiblePrimary() {
+        val data = """{"schemaVersion":1,"algorithmVersion":1,"updated":"2026-12-13T04:00:00Z",
+            "repositories":{"demo/a":{"stars":0,"downloads":null,"forks":0,"score":0,
+            "observedAt":"2026-12-13T04:00:00Z"}},"aliases":{}}"""
+        val ranked = a.copy(repo = "Demo/A")
+        val rows = CatalogBrowser.entries(catalog.copy(entries = listOf(b, ranked, c),
+            popularity = PopularityIndex.parse(data.encodeToByteArray())), emptyList(), emptySet(),
+            BrowseFilters(sort = FirmwareSort.POPULARITY), LibraryTab.CATALOG)
+        assertEquals(listOf(ranked, b, c), rows)
+    }
 }

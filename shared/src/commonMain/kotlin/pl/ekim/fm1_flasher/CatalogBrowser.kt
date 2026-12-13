@@ -7,7 +7,7 @@ enum class FirmwareCategory(val key: String?, val labelKey: String) {
     DEV("dev", "category_dev"), STOCK("stock", "category_stock"), OTHER("other", "category_other");
 }
 
-enum class FirmwareSort(val labelKey: String) { NAME("sort_name"), NEWEST("sort_newest"), AUTHOR("sort_author"), DOWNLOADED("sort_downloaded") }
+enum class FirmwareSort(val labelKey: String) { NAME("sort_name"), NEWEST("sort_newest"), AUTHOR("sort_author"), DOWNLOADED("sort_downloaded"), POPULARITY("sort_popularity") }
 enum class LibraryTab(val labelKey: String, val icon: String, val analyticsScreen: AnalyticsScreen) {
     DEVICES("fleet_devices", "▤", AnalyticsScreen.DEVICES),
     TASKS("fleet_tasks", "⇅", AnalyticsScreen.TASKS),
@@ -91,6 +91,9 @@ object CatalogBrowser {
             FirmwareSort.AUTHOR -> compareBy<Row> { it.primary.author.lowercase() }.then(byName)
             FirmwareSort.NEWEST -> compareByDescending<Row> { it.primary.dateMillis }.then(byName)
             FirmwareSort.DOWNLOADED -> compareByDescending<Row> { it.downloadedAt }.then(byName)
+            FirmwareSort.POPULARITY -> compareByDescending<Row> {
+                catalog?.popularity?.lookup(it.primary.repo)?.score ?: -1.0
+            }.then(byName)
         }
         return Results(rows.sortedWith(order), groups.size)
     }

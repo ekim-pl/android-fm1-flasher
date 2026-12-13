@@ -16,6 +16,7 @@
     <string name="sort_newest">最新版本</string>
     <string name="sort_author">作者 A–Z</string>
     <string name="sort_downloaded">最近下载</string>
+    <string name="sort_popularity">热门程度</string>
     <string name="tab_catalog">目录</string>
     <string name="tab_favorites">收藏</string>
     <string name="tab_downloads">已下载</string>
