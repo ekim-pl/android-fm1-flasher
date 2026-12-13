@@ -51,7 +51,10 @@ func nativeError(_ text: String) -> NSError { NSError(domain: "FM1", code: 1, us
 func nativeData(_ bytes: KotlinByteArray) -> Data { Data((0..<Int(bytes.size)).map { UInt8(bitPattern: bytes.get(index: Int32($0))) }) }
 
 /// Download delegates bound every redirect and streamed chunk, including responses without Content-Length.
-final class NativeHttp: NSObject, HttpClient {
+final class NativeHttp: NSObject, ExactHttpClient {
+    func fetchExact(url: String, limit: Int32) throws -> KotlinByteArray {
+        try BoundedDownload(limit: Int(limit), artworkOnly: false, exact: url).fetch(url)
+    }
     func get(url: String, limit: Int32, artworkOnly: Bool) throws -> KotlinByteArray {
         let download = BoundedDownload(limit: Int(limit), artworkOnly: artworkOnly)
         return try download.fetch(url)
@@ -60,14 +63,25 @@ final class NativeHttp: NSObject, HttpClient {
 private final class BoundedDownload: NSObject, URLSessionDataDelegate, URLSessionTaskDelegate {
     private let limit: Int
     private let artworkOnly: Bool
+    private let exact: String?
     private let done = DispatchSemaphore(value: 0)
     private var bytes = Data()
     private var failure: Error?
     private var redirects = 0
-    init(limit: Int, artworkOnly: Bool) { self.limit = limit; self.artworkOnly = artworkOnly }
+    init(limit: Int, artworkOnly: Bool, exact: String? = nil) {
+        self.limit = limit
+        self.artworkOnly = artworkOnly
+        self.exact = exact
+    }
     private func permitted(_ url: URL?) -> Bool {
         guard let url, url.scheme == "https", url.user == nil, url.password == nil, url.fragment == nil,
               url.port == nil || url.port == 443, let host = url.host?.lowercased() else { return false }
+        if let exact {
+            return url == URL(string: exact) && url.query == nil && host != "localhost" &&
+                !host.hasSuffix(".localhost") && !host.hasSuffix(".local") &&
+                !host.contains(":") && host.contains(".") &&
+                host.split(separator: ".").contains { Int($0) == nil }
+        }
         let allowed = artworkOnly ? ["thefirmwarehub.com"] : ["thefirmwarehub.com", "api.github.com", "github.com", "raw.githubusercontent.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"]
         return allowed.contains(host) ||
             (!artworkOnly && host == "open.m-vave.com" && url.path.hasPrefix("/releases/smk37/"))
@@ -77,6 +91,7 @@ private final class BoundedDownload: NSObject, URLSessionDataDelegate, URLSessio
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 20; configuration.timeoutIntervalForResource = 60
         configuration.httpCookieStorage = nil; configuration.urlCache = nil
+        configuration.urlCredentialStorage = nil
         let queue = OperationQueue(); queue.maxConcurrentOperationCount = 1
         let session = URLSession(configuration: configuration, delegate: self, delegateQueue: queue)
         defer { session.invalidateAndCancel() }
@@ -90,7 +105,11 @@ private final class BoundedDownload: NSObject, URLSessionDataDelegate, URLSessio
     }
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
         redirects += 1
-        guard redirects <= 5, permitted(request.url) else {
+        guard exact == nil, redirects <= 5, permitted(request.url),
+              task.originalRequest?.url?.host?.lowercased() == "github.com",
+              task.originalRequest?.url?.path.contains("/releases/download/") == true,
+              let target = request.url?.host?.lowercased(),
+              ["release-assets.githubusercontent.com", "objects.githubusercontent.com"].contains(target) else {
             failure = nativeError("Redirect blocked"); completionHandler(nil); task.cancel(); return
         }
         completionHandler(request)
@@ -155,7 +174,7 @@ final class NativeAppHost: NSObject, AppHost {
             presenter.present(share, animated: true)
         }
     }
-    private func presenter() -> UIViewController? {
+    func presenter() -> UIViewController? {
         let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
         var controller = windows.first(where: { $0.isKeyWindow })?.rootViewController
         while let presented = controller?.presentedViewController { controller = presented }

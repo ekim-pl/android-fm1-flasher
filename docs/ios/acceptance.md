@@ -44,3 +44,21 @@ W końcowej próbie Gradle ponowiono zadania JVM, metadanych i Androida z `--rer
 Wybrano [macos-15 ARM64 z Xcode 26.0.1 i SDK 26.0](https://github.com/actions/runner-images/blob/main/images/macos/macos-15-arm64-Readme.md), zgodnie z [tabelą Kotlin 2.2.21](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) i [minimum Apple](https://developer.apple.com/support/upcoming-requirements/). Wersja AGP w repozytorium wykracza poza zakres z tabeli Kotlin. Nie stwierdzono potrzeby globalnej aktualizacji. Zachowano [integrację frameworka z fazą Xcode](https://kotlinlang.org/docs/multiplatform/multiplatform-direct-integration.html). Zweryfikowano SHA akcji z tagami checkout v6.1.0, setup-java v5.7.0, setup-android v3.2.2 i upload-artifact v6.0.0. Po zmianie obrazu ponownie sprawdź dostępność narzędzi.
 
 Wpisuj każdy przyszły przebieg oddzielnie. W prywatnym rejestrze powiąż datę, kanał, URL, SHA źródła, wersję/build, sumę konkretnej paczki, telefon i system, przewód, zasilanie, model, wynik oczekiwany, rzeczywisty oraz ostatni potwierdzony etap. Oddziel sumy przed i po podpisaniu oraz po przetworzeniu przez Apple. Nie zapisuj w repozytorium identyfikatorów urządzeń, surowych logów ani materiałów konta.
+
+## Rozszerzenie funkcji iPhone’a — próby do wykonania
+
+Powyższe wyniki dotyczą wcześniejszego zakresu. Dla rozszerzonej wersji zapisz nowy SHA i osobny wynik każdego kroku z [instrukcji dla iPhone’a](iphone.md). Poniższe próby na iPhonie pozostają niewykonane.
+
+| Zakres | Oczekiwany wynik |
+| --- | --- |
+| Źródła i biblioteka | Domyślne katalogi, własne publiczne źródła, filtry, import FWSC, zgodność według SHA-256, cofnięcie usunięcia i restart offline. |
+| Core MIDI | Odrębne porty kilku FM-1, ponowna identyfikacja, zachowanie nazw i historii, podgląd kolejki. Pierwszą zatwierdzoną aktualizację sprawdź osobno na jednym FM-1. |
+| DX7 | Wybór i anulowanie pliku, import SYX/BIN/ZIP, eksport SYX/ZIP, odbiór MIDI bez zapisu do instrumentu. |
+| MBOOT | Odczyt diagnostyki, weryfikacja dwóch odczytów i CRC32, eksport ZIP oraz niezależne sprawdzenie SHA-256 obrazu. |
+| SMK-37 | Przeglądanie katalogu i odczyt tożsamości bez możliwości instalacji. |
+
+### Weryfikacja lokalna rozszerzenia z 13 grudnia 2026
+
+W drzewie roboczym opartym na `15fb08b` przeszło 156 testów wspólnych na JVM, 244 testy jednostkowe Androida, 18 testów narzędzi iOS oraz 6 testów Swift na Linuksie. Symulacja dwóch FM-1 o tej samej nazwie wymagała czterech osobnych potwierdzeń portów. Druga próba potwierdziła, że po przejściu w tło kolejka pozostawia drugi instrument bez zmian. Sprawdzono też utratę miejsca na historię, zmianę wersji drugiego urządzenia przed startem i migrację nieprawidłowego katalogu.
+
+Kompilacja bibliotek Kotlin dla iOS ARM64 i symulatora ARM64 oraz analiza składni Swift nie sprawdzają linkowania z SDK Apple. Do weryfikacji pozostają kompilacja w Xcode, instalacja, interfejs UIKit, działanie Core MIDI i próby z fizycznym sprzętem.

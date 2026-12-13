@@ -73,7 +73,7 @@ import androidx.compose.ui.unit.dp
                             Text(t("refresh_ports"))
                         }
                     }
-                    if (target != null) {
+                    if (target != null && (state.usbRecovery || target == port)) {
                         Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
                             color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -82,7 +82,7 @@ import androidx.compose.ui.unit.dp
                             }
                         }
                     }
-                    if (identity != null) {
+                    if (identity != null && state.usbRecovery) {
                         Choice(t("flash_chip_label"), t(state.chip.labelKey), FlashChip.entries.map { it.name to t(it.labelKey) },
                             { send(AppAction(AppActionKind.CHIP, it)) }, enabled = !state.busy)
                     }
@@ -91,13 +91,15 @@ import androidx.compose.ui.unit.dp
         }
         item {
             OutlinedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp)) { MidiBackupTools(state, language, send) }
+                Column(Modifier.padding(18.dp)) {
+                    MidiBackupTools(if (state.usbRecovery || port == target) state else state.copy(target = null, diagnostics = null, tools = null), language, send)
+                }
             }
         }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(logs) { Text(t("connection_log")) }
-                if (state.experimental) TextButton(romTools) { Text(t("device_tools")) }
+                if (state.usbRecovery && state.experimental) TextButton(romTools) { Text(t("device_tools")) }
             }
         }
     }

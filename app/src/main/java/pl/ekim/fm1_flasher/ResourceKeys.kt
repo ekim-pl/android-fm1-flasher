@@ -656,6 +656,7 @@ internal val androidResourceKeys = mapOf(
     R.string.ios_flash_confirmation to "ios_flash_confirmation",
     R.string.ios_chip_help to "ios_chip_help",
     R.string.ios_experimental_help to "ios_experimental_help",
+    R.string.ios_fleet_help to "ios_fleet_help",
     R.string.ios_about to "ios_about",
     R.string.ios_privacy_summary to "ios_privacy_summary",
     R.string.ios_privacy_body to "ios_privacy_body",

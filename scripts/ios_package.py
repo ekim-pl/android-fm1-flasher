@@ -53,7 +53,7 @@ def validate_app(app: Path, platform: str, archs: set[str]) -> None:
 def validate_resources(app):
     for name in ("Info.plist", "FM1Flasher", "about/app.md", "third_party/README.md",
                  "third_party/m-flasher-LICENSE.txt", "PrivacyInfo.xcprivacy",
-                 "LICENSE.md", "FM1BuildDate.txt", "Assets.car"):
+                 "LICENSE.md", "dx7-catalog.json", "mvave-open.json", "FM1BuildDate.txt", "Assets.car"):
         path = app / name
         if not path.is_file() or not path.stat().st_size:
             raise ValueError(f"Missing or empty {name}")

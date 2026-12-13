@@ -24,7 +24,7 @@ func kotlinBytes(_ data: [UInt8]) -> KotlinByteArray {
 
 /// Enumerates paired endpoints of hardware entities. Ambiguous entities are omitted;
 /// names are display labels, never evidence that two endpoints are the same FM-1.
-final class CoreMidiBackend: NSObject, ProbeBackend, PassiveMidiBackend {
+final class CoreMidiBackend: NSObject, ProbeBackend, PassiveMidiBackend, BankInput {
     private struct Pair: Equatable {
         let source: MIDIEndpointRef
         let destination: MIDIEndpointRef
@@ -215,6 +215,14 @@ final class CoreMidiBackend: NSObject, ProbeBackend, PassiveMidiBackend {
     }
 
     func open(port: ProbePort) throws -> any MidiConnection {
+        try open(port: port, dx7: false)
+    }
+
+    func openBank(port: ProbePort) throws -> any MidiConnection {
+        try open(port: port, dx7: true)
+    }
+
+    private func open(port: ProbePort, dx7: Bool) throws -> any MidiConnection {
         try midiCheck(clientStatus, "Create MIDI client")
         let id = port.id
         lock.lock()
@@ -223,7 +231,7 @@ final class CoreMidiBackend: NSObject, ProbeBackend, PassiveMidiBackend {
             throw NSError(domain: "FM1.CoreMIDI", code: 1, userInfo: [NSLocalizedDescriptionKey: "MIDI port changed. Refresh and select it again."])
         }
         lock.unlock()
-        let connection = try CoreMidiConnection(client: client, id: id, source: pair.source, destination: pair.destination, generation: pair.generation) { [weak self] in
+        let connection = try CoreMidiConnection(client: client, id: id, source: pair.source, destination: pair.destination, generation: pair.generation, dx7: dx7) { [weak self] in
             guard let self else { return false }
             self.lock.lock(); defer { self.lock.unlock() }
             return self.enumerate()[id] == pair
@@ -256,12 +264,14 @@ private final class CoreMidiConnection: NSObject, MidiConnection {
         unregister = { ports.remove(id) }
     }
     // Only Core MIDI's serial input callback accesses the assembler.
-    private lazy var assembler = SysExAssembler(dx7: false) { [weak self] packet in
+    private let dx7: Bool
+    private lazy var assembler = SysExAssembler(dx7: dx7) { [weak self] packet in
         self?.enqueue(packet)
         return KotlinUnit()
     }
 
-    init(client: MIDIClientRef, id: Int32, source: MIDIEndpointRef, destination: MIDIEndpointRef, generation: Int64, alive: @escaping () -> Bool) throws {
+    init(client: MIDIClientRef, id: Int32, source: MIDIEndpointRef, destination: MIDIEndpointRef, generation: Int64, dx7: Bool, alive: @escaping () -> Bool) throws {
+        self.dx7 = dx7
         self.alive = alive
         self.source = source
         self.destination = destination

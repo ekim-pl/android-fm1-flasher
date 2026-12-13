@@ -284,11 +284,12 @@
     <string name="refresh_ports">刷新 MIDI 端口</string>
     <string name="ios_flash_confirmation">FM-1：%1$s · %2$s\n%3$s %4$s（%5$s）\n%6$s\nSHA-256 %7$s\n\n请核对设备、闪存类型和哈希值。更新可能会清除数据。请确认已有备份和恢复方案，并确保稳定供电。请保持应用在前台，不要拔掉 USB。每次重启后，请手动确认新端口。此版本尚未在实体 FM-1 上验证。</string>
     <string name="ios_chip_help">请在安装前确认闪存类型。若不确定，读取版本后请停止操作。</string>
-    <string name="ios_experimental_help">启用 MIDI 监视器和本地日志设置。应用离开前台后，监视器将停止运行。</string>
-    <string name="ios_about">FM-1 Flasher\n在[固件库](app://library)中从 The Firmware Hub 下载固件。通过 USB MIDI 连接一台 M-VAVE FM-1，然后[读取版本](app://devices)。\n\n## 许可证\n[MIT](../LICENSE.md) · [第三方声明](../third_party/README.md) · [m-flasher](../third_party/m-flasher-LICENSE.txt) · [联系](mailto:ekim.pl@gmail.com)</string>
+    <string name="ios_experimental_help">启用 MIDI 监视器、日志管理和 DX7 接收。进入后台会停止监视和接收。</string>
+    <string name="ios_fleet_help">通过 USB MIDI 连接一台或多台 FM-1。连接多台设备时请使用带电源的 USB-C 集线器。加入队列前请识别每台设备并核对端口。</string>
+    <string name="ios_about">FM-1 Flasher\n在[固件库](app://library)中浏览公共源或导入固件和 DX7 音色库。[识别设备](app://devices)并检查 FM-1 更新队列。\n\n## 许可证\n[MIT](../LICENSE.md) · [第三方声明](../third_party/README.md) · [m-flasher](../third_party/m-flasher-LICENSE.txt) · [联系](mailto:ekim.pl@gmail.com)</string>
     <string name="ios_privacy_summary">固件库和日志保存在本机。下载服务器会接收连接信息。</string>
-    <string name="ios_privacy_body">此 iOS 版本不包含分析 SDK，也无需应用账号。固件库、设置、收藏、会话记录和操作日志保存在本机。应用会请求 iOS 将这些文件排除在备份之外。卸载应用可能会删除这些文件。\n\n联网下载目录、图片和固件时，The Firmware Hub 和 GitHub 服务器会收到请求地址、IP 地址和连接元数据。离线模式会阻止新的下载。USB MIDI 通信仅在本地进行。日志不会自动上传。分享导出的副本前，请检查其中的设备名称和 MIDI 数据。\n\n联系方式：ekim.pl@gmail.com</string>
-    <string name="ios_platform_limits">在 iOS 上，每次重启后请确认同一设备的新 MIDI 端口，并在更新期间保持应用打开。USB ROM 恢复和闪存检测需要 Android。</string>
+    <string name="ios_privacy_body">此版本不包含分析 SDK，也无需应用账号。固件库、音色库、设置、设备别名、任务历史和日志保存在本机。应用会请求 iOS 将这些文件排除在备份之外。卸载应用可能会删除这些文件。\n\n公共源、图片和下载服务器会收到请求地址、IP 地址和连接元数据。离线模式会阻止新的下载。MIDI 通信仅在本地进行。仅在你要求时分享文件。分享前请检查日志。完整备份包含闪存内容、设备 UID 和芯片密钥，请妥善保管。\n\n联系方式：ekim.pl@gmail.com</string>
+    <string name="ios_platform_limits">请保持应用打开，每次重启后确认是同一台设备。仅支持安装 FM-1 固件。MBOOT 诊断和备份为只读操作。USB ROM 恢复需要 Android。</string>
     <string name="about_privacy_summary">无需账户且无广告。Firebase 构建默认收集使用统计，可在“设置 → 使用统计”中关闭。固件库和乐器信息保存在设备上。</string>
     <string name="about_privacy_action">阅读隐私政策</string>
     <string name="force_unknown">强制安装（兼容性未知）</string>

@@ -18,6 +18,10 @@ targets:
         buildPhase: resources
       - path: PrivacyInfo.xcprivacy
         buildPhase: resources
+      - path: ../app/src/main/assets/dx7-catalog.json
+        buildPhase: resources
+      - path: ../app/src/main/assets/mvave-open.json
+        buildPhase: resources
       - path: ../about
         type: folder
         buildPhase: resources
@@ -60,12 +64,14 @@ targets:
         basedOnDependencyAnalysis: false
     dependencies:
       - sdk: CoreMIDI.framework
+      - sdk: libz.tbd
   FM1FlasherTests:
     type: bundle.unit-test
     platform: iOS
     sources:
       - path: Tests
       - path: Sources/SessionLifecycle.swift
+      - path: Sources/DocumentReader.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: pl.ekim.fm1-flasher.tests

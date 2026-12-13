@@ -9,6 +9,16 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicLong
 
 class PortableContinuityTest {
+    @Test fun diagnosticsRequireCurrentPortAndExpireOnDetach() = runBlocking {
+        val f = Fixture(); f.connect()
+        f.action(AppActionKind.TOOLS_MIDI_INFO)
+        assertEquals("MIDI", f.idle().diagnostics?.transport)
+        f.midi.generation.incrementAndGet()
+        f.action(AppActionKind.PORTS_REFRESH)
+        assertNull(f.idle().diagnostics)
+        f.assertNoUpgrade()
+    }
+
     @Test fun changedPackageAfterSelectionSendsNoBlocks() = runBlocking {
         val f = Fixture(); f.connect()
         val updated = updatedPackage()
@@ -75,9 +85,10 @@ class PortableContinuityTest {
     }
 
     private class Storage : AppStorage {
+        @Volatile var failHistory = false
         private val files = mutableMapOf<String, ByteArray>()
         @Synchronized override fun read(path: String, limit: Int) = files[path]?.also { check(it.size <= limit) }?.copyOf()
-        @Synchronized override fun write(path: String, bytes: ByteArray) { files[path] = bytes.copyOf() }
+        @Synchronized override fun write(path: String, bytes: ByteArray) { check(!failHistory || path != "fleet.json"); files[path] = bytes.copyOf() }
         @Synchronized override fun remove(path: String) { files.remove(path) }
         @Synchronized override fun size(path: String) = files[path]?.size?.toLong()
         @Synchronized override fun list(path: String) = files.keys.filter { it.startsWith("$path/") && '/' !in it.removePrefix("$path/") }.map { it.removePrefix("$path/") }
@@ -86,7 +97,7 @@ class PortableContinuityTest {
     /** Events change continuity without changing the endpoint number, name or firmware version. */
     private class Midi : ProbeBackend, PassiveMidiBackend {
         val generation = AtomicLong(1)
-        @Volatile var stage = 0
+        private val stages = mutableMapOf<Int, Int>()
         @Volatile var silent = false
         @Volatile var beforeOpen: (() -> Unit)? = null
         @Volatile var afterClose: (() -> Unit)? = null
@@ -96,13 +107,16 @@ class PortableContinuityTest {
         val rejectedLinks = AtomicLong()
         override val midiLog = MidiLog()
         override val monitorRunning = false
-        override fun devices() = listOf(ProbePort(7, "Same physical endpoint label", generation.get()))
+        var peerChanged = false
+        var peers = emptyList<ProbePort>()
+        override fun devices() = listOf(ProbePort(7, "Same physical endpoint label", generation.get())) + peers
         override fun open(port: ProbePort): MidiConnection {
             beforeOpen?.also { beforeOpen = null }?.invoke()
             check(port in devices()) { "Stale port selection" }
             opened += port
             return object : MidiConnection {
-                override val endpoint = Endpoint(port.id, "coremidi:7:7", port.generation)
+                private val stage = stages[port.id] ?: 0
+                override val endpoint = Endpoint(port.id, "coremidi:${port.id}:${port.id}", port.generation)
                 private val queue = ArrayDeque<ByteArray>()
                 private var closed = false
                 private var upgraded = false
@@ -113,7 +127,12 @@ class PortableContinuityTest {
                 override fun send(bytes: ByteArray) {
                     checkAlive()
                     sent += port.generation to bytes.copyOf()
-                    if (!silent && bytes.contentEquals(Protocol.identityQuery)) queue += identity(when (stage) {
+                    if (bytes.contentEquals(Protocol.frame(0x12, byteArrayOf()))) {
+                        val info = "MBOOT".encodeToByteArray() + byteArrayOf(1,1,0,0,0) +
+                            Protocol.little(FlashLayout.SIZE.toLong(), 4) + ByteArray(14) + "1.0".encodeToByteArray() + byteArrayOf(0)
+                        queue += Protocol.frame(0x12, info)
+                    }
+                    if (!silent && bytes.contentEquals(Protocol.identityQuery)) queue += identity(if (port.id == 8 && peerChanged) "FM-1_016" else when (stage) {
                         0 -> "FM-1_015"; 1 -> "ota-FM-1_015"; else -> "FM-1_900"
                     })
                     if (bytes.contentEquals(Protocol.upgrade)) {
@@ -131,7 +150,11 @@ class PortableContinuityTest {
                 override fun close() {
                     if (closed) return
                     closed = true
-                    if (upgraded) { stage++; generation.incrementAndGet() }
+                    if (upgraded) {
+                        stages[port.id] = stage + 1
+                        if (port.id == 7) generation.incrementAndGet()
+                        else peers = peers.map { if (it == port) it.copy(generation = it.generation + 1) else it }
+                    }
                     afterClose?.also { afterClose = null }?.invoke()
                 }
             }
@@ -189,6 +212,120 @@ class PortableContinuityTest {
         suspend fun candidate(generation: Long) = withTimeout(15000) {
             backend.state.first { it.awaitingPort && it.candidates.singleOrNull()?.id == "7:$generation" }
         }
+    }
+
+    private suspend fun queueTwo(f: Fixture): List<FlashJob> {
+        f.idle()
+        f.midi.peers = listOf(ProbePort(8, "Same physical endpoint label", 1))
+        f.action(AppActionKind.PORTS_REFRESH)
+        val devices = f.idle().fleet
+        assertEquals(2, devices.size)
+        devices.forEach { device ->
+            f.action(AppActionKind.CONNECT, "${device.endpoint!!.id}:1")
+            f.action(AppActionKind.DEVICE_CHIP, device.id, "OLD")
+            f.action(AppActionKind.QUEUE_ADD, device.id, f.entry.key)
+        }
+        val jobs = f.idle().jobs
+        assertEquals(2, jobs.size)
+        return jobs
+    }
+
+    @Test fun twoIdenticallyNamedInstrumentsRequireFourDistinctReconnections() = runBlocking {
+        val f = Fixture()
+        val jobs = queueTwo(f)
+        val token = FleetPolicy.token(jobs)
+        f.backend.perform(AppAction(AppActionKind.QUEUE_START, token, confirmedHash = token))
+        for (port in listOf("7:2", "7:3", "8:2", "8:3")) {
+            withTimeout(5000) { f.backend.state.first { it.awaitingPort && it.candidates.singleOrNull()?.id == port } }
+            f.backend.perform(AppAction(AppActionKind.RECONNECT, port))
+        }
+        val end = f.idle()
+        assertEquals(listOf(JobOutcome.CONFIRMED, JobOutcome.CONFIRMED), end.jobs.map { it.outcome })
+        assertEquals(jobs.map { it.deviceId }.toSet(), end.fleet.map { it.id }.toSet())
+        assertTrue(end.fleet.all { it.endpoint?.generation == 3L && it.identity?.version == "900" })
+    }
+
+    @Test fun backgroundStopsQueueBeforeTheSecondDevice() = runBlocking {
+        val f = Fixture()
+        val token = FleetPolicy.token(queueTwo(f))
+        f.backend.perform(AppAction(AppActionKind.QUEUE_START, token, confirmedHash = token))
+        f.candidate(2)
+        f.backend.foreground(false)
+        f.backend.foreground(true)
+        f.backend.perform(AppAction(AppActionKind.RECONNECT, "7:2"))
+        f.candidate(3)
+        f.action(AppActionKind.RECONNECT, "7:3")
+        assertEquals(listOf(JobOutcome.CONFIRMED, JobOutcome.QUEUED), f.idle().jobs.map { it.outcome })
+        assertEquals(2, f.midi.sent.count { it.second.contentEquals(Protocol.upgrade) })
+    }
+
+    @Test fun samePortWithChangedPeerFirmwareAbortsBeforeFirstWrite() = runBlocking {
+        val f = Fixture(AtomicLong())
+        val jobs = queueTwo(f)
+        f.action(AppActionKind.REMOVE, f.entry.key)
+        assertEquals(1, f.idle().downloads.size)
+        val token = FleetPolicy.token(jobs)
+        f.action(AppActionKind.QUEUE_START, token)
+        f.assertNoUpgrade()
+        f.midi.peerChanged = true
+        f.backend.perform(AppAction(AppActionKind.QUEUE_START, token, confirmedHash = token))
+        assertFalse(f.idle().queueRunning)
+        f.assertNoUpgrade()
+    }
+
+    @Test fun fleetPinsPackagesRequiresConfirmationAndRejectsChangedPeerBeforeFirstWrite() = runBlocking {
+        val f = Fixture()
+        val jobs = queueTwo(f)
+        f.action(AppActionKind.REMOVE, f.entry.key)
+        assertEquals(1, f.idle().downloads.size)
+        val token = FleetPolicy.token(jobs)
+        f.action(AppActionKind.QUEUE_START, token)
+        f.assertNoUpgrade()
+        f.midi.peers = listOf(f.midi.peers.single().copy(generation = 2))
+        f.backend.perform(AppAction(AppActionKind.QUEUE_START, token, confirmedHash = token))
+        assertFalse(f.idle().queueRunning)
+        f.assertNoUpgrade()
+        assertTrue(f.idle().jobs.all { it.outcome == JobOutcome.QUEUED })
+    }
+
+    @Test fun fullHistoryStorageDoesNotAbortMidiOrLeaveRunningJob() = runBlocking {
+        val f = Fixture(); f.connect()
+        val device = f.idle().fleet.single()
+        f.action(AppActionKind.QUEUE_ADD, device.id, f.entry.key)
+        val token = FleetPolicy.token(f.idle().jobs)
+        f.backend.perform(AppAction(AppActionKind.QUEUE_START, token, confirmedHash = token))
+        f.candidate(2)
+        f.storage.failHistory = true
+        f.backend.perform(AppAction(AppActionKind.RECONNECT, "7:2"))
+        f.candidate(3)
+        f.action(AppActionKind.RECONNECT, "7:3")
+        val end = f.idle()
+        assertEquals(2, f.midi.sent.count { it.second.contentEquals(Protocol.upgrade) })
+        assertEquals(JobOutcome.UNCONFIRMED, end.jobs.single().outcome)
+        assertEquals(msg("fleet_storage_error"), end.status)
+        assertFalse(end.queueRunning)
+    }
+
+    @Test fun queuedJobRequiresBothManualReconnectsAndStoresHistory() = runBlocking {
+        val f = Fixture(); f.connect()
+        val device = f.idle().fleet.single()
+        f.action(AppActionKind.DEVICE_ALIAS, device.id, "Stage")
+        f.action(AppActionKind.DEVICE_CHIP, device.id, "OLD")
+        f.action(AppActionKind.QUEUE_ADD, device.id, f.entry.key)
+        val token = FleetPolicy.token(f.idle().jobs)
+        assertTrue(token.isNotBlank())
+        f.backend.perform(AppAction(AppActionKind.QUEUE_START, token, confirmedHash = token))
+        f.candidate(2)
+        f.backend.perform(AppAction(AppActionKind.RECONNECT, "7:2"))
+        f.candidate(3)
+        f.action(AppActionKind.RECONNECT, "7:3")
+        val end = f.idle()
+        assertEquals(JobOutcome.CONFIRMED, end.jobs.single().outcome)
+        assertEquals("Stage", end.fleet.single().alias)
+        assertEquals(3L, end.fleet.single().endpoint!!.generation)
+        assertFalse(end.queueRunning)
+        f.action(AppActionKind.HISTORY_CLEAR)
+        assertTrue(f.idle().jobs.isEmpty())
     }
 
     @Test fun refreshKeepsContinuousPortButRevokesRecycledIdAndName() = runBlocking {

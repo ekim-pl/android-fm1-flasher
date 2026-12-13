@@ -70,18 +70,22 @@ class PortableAppBackendTest {
         override fun openLink(url: String) = Unit
         override fun exportText(name: String, text: String) = Unit
     }
-    @Test fun historyActionsReportUnsupportedWithoutChangingPortableState() = runBlocking {
+    @Test fun historyActionsPersistWithoutRestoringLiveAttachments() = runBlocking {
         val storage = Storage(); val midi = Midi()
         val http = object : HttpClient { override fun get(url: String, limit: Int, artworkOnly: Boolean): ByteArray = error("No network") }
         FirmwareRepository(storage, http, ::epochMillis).saveSettings(LibrarySettings(offline = true))
         val backend = PortableAppBackend(midi, midi, storage, http, Host())
         withTimeout(5000) { backend.state.first { it.initialized && !it.busy } }
-        assertFalse(backend.state.value.fleetAvailable)
+        assertTrue(backend.state.value.fleetAvailable)
         for (action in listOf(AppAction(AppActionKind.HISTORY_RETENTION, "7"), AppAction(AppActionKind.HISTORY_CLEAR))) {
             backend.perform(action)
-            assertEquals(msg("ios_platform_limits"), backend.state.value.status)
-            assertEquals(30L * 86_400_000, backend.state.value.historyRetentionMillis)
+            withTimeout(5000) { backend.state.first { !it.busy } }
+            assertEquals(7L * 86_400_000, backend.state.value.historyRetentionMillis)
         }
+        val restored = PortableAppBackend(midi, midi, storage, http, Host())
+        val state = withTimeout(5000) { restored.state.first { it.initialized && !it.busy } }
+        assertEquals(7L * 86_400_000, state.historyRetentionMillis)
+        assertNull(state.fleet.single().identity)
     }
 
     @Test fun logRetentionPersistsAndRejectsInvalidPeriods() = runBlocking {
@@ -113,7 +117,7 @@ class PortableAppBackendTest {
         FirmwareRepository(storage, http, ::epochMillis).saveSettings(LibrarySettings(offline = true))
         val backend = PortableAppBackend(midi, midi, storage, http, Host())
         suspend fun idle(instance: PortableAppBackend) = withTimeout(5000) { instance.state.first { it.initialized && !it.busy } }
-        idle(backend); assertFalse(backend.state.value.sourceManagementAvailable)
+        idle(backend); assertTrue(backend.state.value.sourceManagementAvailable)
         backend.perform(AppAction(AppActionKind.SOURCE_COLOR, CatalogSource.HUB, "BLUE")); idle(backend)
         assertEquals(SourceColor.BLUE, backend.state.value.sourceColors[CatalogSource.HUB])
         val restored = PortableAppBackend(midi, midi, storage, http, Host()); idle(restored)

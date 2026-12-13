@@ -1,0 +1,154 @@
+package pl.ekim.fm1_flasher
+
+import kotlin.test.*
+
+class PortableSourcesTest {
+    private val files = mutableMapOf<String, ByteArray>()
+    private val storage = object : AppStorage {
+        override fun read(path: String, limit: Int) = files[path]?.also { check(it.size <= limit) }
+        override fun write(path: String, bytes: ByteArray) { files[path] = bytes }
+        override fun remove(path: String) { files.remove(path) }
+        override fun size(path: String) = files[path]?.size?.toLong()
+        override fun list(path: String) = files.keys.filter { it.startsWith("$path/") }.map { it.substringAfterLast('/') }
+    }
+    private val requests = mutableListOf<String>()
+    private val network = mutableMapOf<String, ByteArray>()
+    private val raw = testPackage()
+    private val hash = FirmwarePackage.sha256(raw)
+    private var time = FirmwareRepository.DAY * 5
+    private val url = "https://example.org/catalog.json"
+    private val pkg = "https://example.org/pkg/demo.fwsc"
+    private val json = """{"firmwares":[{"id":"demo","name":"Example","sha256":"$hash","product":"FM-1_900","chip":"new","pkg":"pkg/demo.fwsc","card":"/cover.png"}]}""".encodeToByteArray()
+    private fun repository() = FirmwareRepository(storage, object : HttpClient {
+        override fun get(url: String, limit: Int, artworkOnly: Boolean): ByteArray {
+            requests += url
+            return network.getValue(url).also { check(it.size <= limit) }
+        }
+    }, { time }, multiSource = true)
+
+    @Test fun defaultsAndIndependentSnapshotsSurviveOfflineRestart() {
+        val repo = repository()
+        val defaults = CatalogSource.androidDefaults(8).filter { it.active }
+        assertEquals(defaults.map { it.id }, repo.cached()!!.sources.filter { it.active }.map { it.id })
+        network[defaults.first().url] = json
+        val catalog = repo.refresh()
+        assertEquals(defaults.map { it.url }, requests)
+        val entry = catalog.entries.single()
+        assertEquals("awesome-fm1/demo", entry.key)
+        assertTrue(catalog.canDownload(entry, time))
+        time += FirmwareRepository.DAY
+        network.clear()
+        assertEquals(entry, repo.refresh().entries.single())
+        assertFalse(repository().cached()!!.canDownload(entry, time))
+        repo.saveSettings(LibrarySettings(offline = true))
+        val before = requests.size
+        assertFails { repository().refresh() }
+        assertEquals(before, requests.size)
+    }
+
+    @Test fun customScopesWithdrawalAndHistory() {
+        val repo = repository()
+        network[url] = json
+        network[pkg] = raw
+        val id = repo.saveSource("", "Example", url, 8, emptySet(), emptySet(), CatalogProviderType.JSON_URL, emptyMap())
+        assertFalse(repo.cached()!!.sources.single { it.id == id }.active)
+        repo.enableSource(id, true)
+        val entry = repo.checkSource(id, false).entries.single()
+        assertEquals(pkg, entry.directUrl)
+        assertFalse(repo.cached()!!.canDownload(entry, time))
+        assertFails { repo.download(entry) }
+        assertFalse(pkg in requests)
+        repo.saveSource(id, "Example", url, 8, setOf("https://example.org/pkg/"), emptySet(), CatalogProviderType.JSON_URL, emptyMap())
+        repo.checkSource(id, true)
+        repo.download(entry)
+        assertEquals(hash, repository().load(entry.key).second.sha256)
+        network[url] = """{"firmwares":[]}""".encodeToByteArray()
+        repo.checkSource(id, true)
+        repo.removeSource(id)
+        assertTrue(entry.key in repository().cached()!!.removedKeys)
+        assertFails { repository().load(entry.key) }
+    }
+
+    @Test fun directPackageRequiresExactHashAndExplicitPolicy() {
+        val repo = repository()
+        network[pkg] = raw
+        val id = repo.saveSource("", "Direct", pkg, 1, emptySet(), emptySet(), CatalogProviderType.PKG_URL, emptyMap())
+        repo.enableSource(id, true)
+        val entry = repo.checkSource(id, false).entries.single()
+        assertEquals("unknown", entry.chip)
+        repo.download(entry)
+        repo.saveSource(id, "Direct", pkg, 1, emptySet(), emptySet(), CatalogProviderType.PKG_URL, mapOf(hash to "old"))
+        assertEquals("old", repository().load(entry.key).first.entry.chip)
+        network[pkg] = raw.copyOf().also { it[1]++ }
+        assertFails { repo.download(entry) }
+        assertEquals(hash, repository().load(entry.key).second.sha256)
+    }
+
+    @Test fun githubChecksAssetOriginBeforeReadingAndUsesReleaseIdentity() {
+        val repo = repository()
+        val id = repo.saveSource("", "Git", "https://github.com/Test/Repo.git", 1, emptySet(), emptySet(), CatalogProviderType.REPO_URL, emptyMap())
+        repo.enableSource(id, true)
+        val api = "https://api.github.com/repos/test/repo/releases?per_page=100&page=1"
+        val release = "https://github.com/test/repo/releases/download/v1/test.fwsc"
+        fun body(target: String) = """[{"tag_name":"v1","assets":[{"id":123,"name":"test.fwsc","size":${raw.size},"browser_download_url":"$target"}]}]""".encodeToByteArray()
+        network[api] = body(pkg)
+        assertTrue(repo.checkSource(id, true).entries.isEmpty())
+        assertEquals(listOf(api), requests)
+        network[api] = body(release)
+        network[release] = raw
+        val entry = repo.checkSource(id, true).entries.single()
+        repo.download(entry)
+        assertEquals(hash, repo.load(entry.key).second.sha256)
+    }
+
+    @Test fun malformedHubKeysCannotRemoveAPackageFromAnotherSource() {
+        val repo = repository()
+        val entry = CatalogEntry("demo", "Example", "", "", "1", "", null, null, hash, "FM-1_900", "old",
+            false, sourceId = CatalogSource.awesome.id)
+        repo.save(entry, raw)
+        repo.saveSettings(LibrarySettings(selectedId = entry.key))
+        repo.remove("firmwarehub/${entry.key}")
+        assertEquals(entry.key, repo.settings().selectedId)
+        assertEquals(entry, repo.load(entry.key).first.entry)
+    }
+
+    @Test fun mixedLegacyHubCacheKeepsBudgetAndRecoversOnNextDueRefresh() {
+        files["catalog.json"] = json.decodeToString().replace("]}", """,{"id":"incomplete"}]}""").encodeToByteArray()
+        files["catalog-fetched.txt"] = (time - FirmwareRepository.DAY).toString().encodeToByteArray()
+        files["catalog-attempt.txt"] = time.toString().encodeToByteArray()
+        val repo = repository()
+        val cached = repo.cached()!!
+        val hub = cached.sources.single { it.active }
+        assertEquals(CatalogSource.HUB, hub.id)
+        assertEquals(time, hub.attemptedAt)
+        assertFalse(hub.snapshot)
+        assertTrue(cached.knownEntries.isEmpty())
+        repo.saveSource("", "Example", url, 8, emptySet(), emptySet(), CatalogProviderType.JSON_URL, emptyMap())
+        network[hub.url] = json
+        assertTrue(repository().refresh().entries.isEmpty())
+        assertTrue(requests.isEmpty())
+        time += FirmwareRepository.DAY
+        assertEquals("demo", repository().refresh().entries.single().id)
+        assertEquals(listOf(hub.url), requests)
+        assertTrue(repository().cached()!!.sources.single { it.active }.snapshot)
+    }
+
+    @Test fun previousHubBudgetAndCachedLibrarySurviveMigration() {
+        files["catalog.json"] = json
+        files["catalog-fetched.txt"] = time.toString().encodeToByteArray()
+        val repo = repository()
+        assertEquals(CatalogSource.HUB, repo.refresh().entries.single().sourceId)
+        repo.checkSource(CatalogSource.HUB, true)
+        assertTrue(requests.isEmpty())
+        repo.restoreSources()
+        assertEquals(3, repository().cached()!!.sources.count { it.active })
+        assertEquals(CatalogSource.HUB, repository().cached()!!.knownEntries.single().sourceId)
+    }
+
+    @Test fun rejectsUnsafeEndpointsAndHubAliases() {
+        for (address in listOf("https://user:pass@example.org/f", "http://example.org", "https://localhost/", "https://127.0.0.1/f", "https://thefirmwarehub.com/catalog.json")) {
+            assertFails { repository().saveSource("", "Example", address, 8, emptySet(), emptySet(), CatalogProviderType.JSON_URL, emptyMap()) }
+        }
+        assertTrue(requests.isEmpty())
+    }
+}

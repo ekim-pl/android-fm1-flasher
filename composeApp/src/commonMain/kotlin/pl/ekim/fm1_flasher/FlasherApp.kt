@@ -71,7 +71,7 @@ fun FlasherApp(backend: AppBackend) {
     var sortName by rememberSaveable { mutableStateOf(state.browse.sort.name) }
     var downloadedOnly by rememberSaveable { mutableStateOf(state.browse.downloadedOnly) }
     var favoritesOnly by rememberSaveable { mutableStateOf(state.browse.favoritesOnly) }
-    val phonePrivacy = !state.fleetAvailable && !state.analyticsAvailable
+    val phonePrivacy = !state.usbRecovery && !state.analyticsAvailable
     val privacyKey = if (phonePrivacy) "ios_privacy_body" else "privacy_body"
     fun openDocumentOrLink(url: String) {
         val name = url.removePrefix("../")
@@ -292,7 +292,7 @@ fun FlasherApp(backend: AppBackend) {
                                 }
                                 LibraryTab.LOGGER -> LoggerScreen(state, language, backend)
                                 LibraryTab.ABOUT -> AboutScreen(
-                                    if (state.fleetAvailable) backend.document(text("about_document")) else text("ios_about"), text("tab_about"), state.appBuild, language,
+                                    if (state.usbRecovery) backend.document(text("about_document")) else text("ios_about"), text("tab_about"), state.appBuild, language,
                                     if (!state.usbRecovery) text("ios_platform_limits") else null,
                                     text("privacy_title"), text(if (phonePrivacy) "ios_privacy_summary" else "about_privacy_summary"), text("about_privacy_action"),
                                     { dialog = text("privacy_title") to msg(privacyKey) }, ::openDocumentOrLink)

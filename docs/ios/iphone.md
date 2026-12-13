@@ -41,10 +41,21 @@ sudo apt install ./iloader-linux-amd64.deb
 
 ## 4. Odbiór bez instrumentu
 
-Najpierw uruchom online. Hub ogranicza próby odświeżania do jednej na dobę, także po błędzie pierwszego połączenia. Sprawdź wersję i datę, nawigację, obrót, krawędzie ekranu, motyw, PL/EN/ZH i licencje. Pobierz zgodny pakiet FM-1 z Hub, dodaj do ulubionych i wybierz go w bibliotece. Włącz tryb offline, wyłącz sieć, zamknij aplikację i ponownie uruchom. Sprawdź lokalny pakiet, ulubione, motyw i dostępność interfejsu bez MIDI. Powtórz po odnowieniu podpisu. Nie ma lokalnego importu FWSC, kolejki ani odzyskiwania USB ROM.
+1. Uruchom aplikację online. Sprawdź wersję i datę, nawigację między urządzeniami, biblioteką i zadaniami, obrót, krawędzie ekranu, motyw, PL/EN/ZH i licencje.
+2. W ustawieniach źródeł sprawdź domyślnie aktywne Awesome FM-1, Awesome M-VAVE i Awesome The Firmware Hub. Awesome Unstable, M-VAVE Open i The Firmware Hub są początkowo wyłączone. Bezpośredni Hub ogranicza próby odświeżania do jednej na dobę, także po błędzie. Możesz dodać publiczny katalog HTTPS w formacie JSON, repozytorium wydań GitHub lub bezpośredni adres FWSC. W tej wersji nie ma logowania do źródeł ani harmonogramu w tle.
+3. Pobierz pakiet FM-1, dodaj go do ulubionych i sprawdź filtry źródła oraz modelu. W bibliotece otwórz lokalny FWSC z aplikacji Pliki. Porównaj SHA-256. Nazwa pliku nie potwierdza typu pamięci. Przy nieznanej zgodności instalacja pozostaje zablokowana. Sprawdź usunięcie pojedynczego pakietu i cofnięcie tej operacji w bieżącej sesji.
+4. Włącz tryb offline, wyłącz sieć, zamknij aplikację i ponownie uruchom. Sprawdź lokalne pakiety, ulubione, motyw i dostępność interfejsu bez MIDI. Powtórz po odnowieniu podpisu.
+5. W bibliotece DX7 sprawdź import banku SYX, zestawu BIN i archiwum ZIP. Zapisz bank SYX i zestaw ZIP przez arkusz udostępniania, następnie otwórz je ponownie. Sprawdź także anulowanie wyboru pliku.
 
 ## 5. Jeden FM-1
 
 Przy stabilnym zasilaniu połącz instrument przewodem danych, w razie potrzeby przez zasilany koncentrator. Zanotuj przewód i zasilanie. Odśwież porty, wybierz urządzenie i odczytaj model oraz wersję. Porównaj z niezależnym odczytem. **Wyłącznie poza zapisem** powtórz odłączenie, ponowne wykrycie, wybór i odczyt trzy razy. Sprawdź zatrzymanie monitora w tle i powrót bez duplikatów. Niejednoznaczność lub brak MIDI kończy próbę.
 
 Dopiero po osobnej decyzji właściciela, zabezpieczeniu danych i potwierdzeniu możliwości odzyskania, typu pamięci, modelu, źródła, wersji i SHA-256 pakietu właściciel może zatwierdzić pojedynczą aktualizację. Zachowaj zasilanie, połączenie i pierwszy plan. Po restarcie ręcznie potwierdź aktualny port. Sprawdź oddzielnie dostępność bootloadera w CoreMIDI. Nie wymuszaj zgodności. Nie testuj awarii na sprzęcie. Brak końcowej tożsamości albo portu oznacza wynik niepotwierdzony. Nie ponawiaj zapisu bez diagnostyki. Porównaj wersję docelową z wynikiem i kolejnym niezależnym odczytem. Sprawdź powrót automatycznego usypiania.
+
+## 6. Dodatkowe próby na sprzęcie
+
+- **Kilka FM-1.** Po sprawdzeniu pojedynczego urządzenia użyj zasilanego koncentratora. Rozpoznaj każdy instrument osobno, nadaj mu nazwę, potwierdź pamięć i przypisz właściwy pakiet. Przejrzyj kolejkę bez uruchamiania. Po ponownym uruchomieniu aplikacji wymagany jest nowy odczyt tożsamości. Zadania oczekujące zostają anulowane, a przerwane w trakcie zapisu mają wynik niepotwierdzony. Nie przerywaj zapisu w celu sprawdzenia tego zachowania.
+- **Kolejka.** Dopiero po spełnieniu warunków z punktu 5 dla każdego instrumentu można zatwierdzić cały plan. Aplikacja aktualizuje jeden FM-1 naraz na pierwszym planie. Przy ponownym połączeniu upewnij się, że potwierdzasz właściwy port. W razie wątpliwości nie zgaduj.
+- **MBOOT.** Jeśli zgodny bootloader jest już widoczny przez Core MIDI, sprawdź odczyt informacji i eksport kopii ZIP. Aplikacja porównuje dwa odczyty całej pamięci, CRC32 urządzenia i ponowną identyfikację. Zapisz archiwum w bezpiecznym miejscu i sprawdź sumę SHA-256 obrazu. Na iPhonie nie ma przywracania kopii ani dostępu do USB ROM.
+- **DX7 i SMK-37.** W funkcjach eksperymentalnych sprawdź odbiór banku MIDI. Zapis banku do instrumentu jest niedostępny. Dla SMK-37 Pro i Elite sprawdź tylko przeglądanie katalogu i odczyt tożsamości. Instalacja firmware SMK-37 pozostaje niedostępna.

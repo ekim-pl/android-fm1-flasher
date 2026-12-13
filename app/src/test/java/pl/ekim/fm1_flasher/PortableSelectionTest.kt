@@ -7,15 +7,73 @@ import org.junit.Test
 import java.util.concurrent.ConcurrentHashMap
 
 class PortableSelectionTest {
-    @Test fun phoneCatalogOnlyOffersHubFm1Packages() = runBlocking {
+    @Test fun phoneMigratesHubLibraryAndAllowsOtherModelsForBrowsing() = runBlocking {
         val storage = Storage()
         val http = Http(raw)
         repository(storage, http).saveSettings(LibrarySettings(offline = true))
         cache(storage, listOf(entry, other.copy(product = "SMK-37 Pro_016")))
         val state = idle(backend(storage, http))
-        assertEquals(listOf(entry.key), state.catalog!!.entries.map { it.key })
+        assertEquals(setOf(entry.key, other.key), state.catalog!!.entries.map { it.key }.toSet())
         assertFalse(state.firmwareImportAvailable)
-        assertFalse(state.fleetAvailable)
+        assertTrue(state.fleetAvailable)
+        assertTrue(state.sourceManagementAvailable)
+    }
+
+    @Test fun downloadedChipReflectsCatalogPolicyAtStartup() = runBlocking {
+        val store = Storage()
+        val http = Http(raw)
+        repository(store, http).apply {
+            saveSettings(LibrarySettings(offline = true))
+            save(entry.copy(chip = "unknown"), raw)
+        }
+        cache(store, listOf(entry.copy(chip = "old")))
+        assertEquals("old", idle(backend(store, http)).downloads.single().entry.chip)
+    }
+
+    @Test fun offlineImportUndoAndBankRoundTripUseNativeFiles() = runBlocking {
+        val store = Storage()
+        val http = Http(raw)
+        repository(store, http).saveSettings(LibrarySettings(offline = true))
+        val data = Dx7Bank.fromPacked(ByteArray(4096)).syx()
+        var exported: ByteArray? = null
+        val files = object : AppHost by Host(), PortableFiles {
+            override fun pick(extensions: List<String>, limit: Int) =
+                if ("fwsc" in extensions) PickedFile("my.fwsc", raw) else PickedFile("my.syx", data)
+            override fun exportFile(name: String, data: ByteArray) { exported = data }
+        }
+        val midi = Midi()
+        val app = PortableAppBackend(midi, midi, store, http, files)
+        assertTrue(idle(app).firmwareImportAvailable)
+        app.perform(AppAction(AppActionKind.IMPORT_FIRMWARE))
+        val imported = idle(app).downloads.single().entry
+        assertEquals(CatalogSource.LOCAL, imported.sourceId)
+        app.perform(AppAction(AppActionKind.REMOVE, imported.key))
+        assertTrue(idle(app).undoAvailable)
+        app.perform(AppAction(AppActionKind.UNDO_REMOVE))
+        assertEquals(imported.key, idle(app).downloads.single().entry.key)
+        app.bank(BankAction(BankOp.SYX))
+        val bank = idle(app).banks!!.local.single()
+        app.bank(BankAction(BankOp.EXPORT, bank.id))
+        idle(app)
+        assertArrayEquals(data, exported)
+        assertEquals(0, http.requests)
+    }
+
+    @Test fun publicSourcesAndScopedFavoritesPersistOffline() = runBlocking {
+        val store = Storage()
+        val http = Http(raw)
+        repository(store, http).saveSettings(LibrarySettings(offline = true))
+        val app = backend(store, http)
+        assertEquals(CatalogSource.androidDefaults(8).filter { it.active }.map { it.id },
+            idle(app).catalog!!.sources.filter { it.active }.map { it.id })
+        app.perform(AppAction(AppActionKind.SOURCE_ENABLE, CatalogSource.HUB, "true"))
+        assertTrue(idle(app).catalog!!.sources.single { it.id == CatalogSource.HUB }.active)
+        app.perform(AppAction(AppActionKind.FAVORITE, "awesome-fm1/demo"))
+        assertEquals(setOf("awesome-fm1/demo"), idle(app).favorites)
+        val restored = idle(backend(store, http))
+        assertEquals(setOf("awesome-fm1/demo"), restored.favorites)
+        assertTrue(restored.catalog!!.sources.single { it.id == CatalogSource.HUB }.active)
+        assertEquals(0, http.requests)
     }
 
     private class Storage : AppStorage {

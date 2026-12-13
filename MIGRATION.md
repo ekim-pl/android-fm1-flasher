@@ -9,9 +9,9 @@ Current architecture of the Android 0.12.0 source tree (version code 45). Apple 
 | `shared` | Protocol, firmware integrity/parser, compatibility, catalog/source models, shared repository, flash session, reconnect gate, fleet/job models and policy, bounded MIDI log |
 | `composeApp` | Shared Compose UI, three-language resource dictionary, Devices/Library/Tasks screens, source settings, About/privacy, portable iOS controller |
 | `app` | Android `ComposeActivity`, `FlasherService`, MIDI/USB attachment tracking, persistent fleet store, SQLite library/sources, WorkManager, foreground execution and raw USB recovery |
-| `iosApp` | Swift/Core MIDI/network/storage/lifecycle adapters for `PortableAppBackend`; no Android fleet/queue adapter |
+| `iosApp` | Swift Core MIDI, network, storage, document picker, sharing and lifecycle adapters for `PortableAppBackend` |
 
-Android starts `ComposeActivity` and notifications return there. `fleetAvailable` selects the Android workspace; the portable host keeps the earlier single-instrument navigation. Normal Android writes enter the service through `QUEUE`. Recovery uses separate `RECOVERY_*` actions.
+Android starts `ComposeActivity` and notifications return there. Both hosts use the Devices, Library and Tasks workspace. The portable controller manages its own fleet and queue. Normal Android writes enter the service through `QUEUE`. Recovery uses separate `RECOVERY_*` actions.
 
 The Android ID is `pl.ekim.fm1_flasher`; the Kotlin/Android namespace remains `pl.ekim.fm1_flasher`. The Swift bundle ID is `pl.ekim.fm1-flasher`. Changing the package namespace is not necessary to update the installed fork. Updates require a matching signing certificate.
 
@@ -86,7 +86,9 @@ The last command includes real locally signed AAB fixtures and needs Java 17 and
 
 The manual `FM-1 iOS` workflow uses the base XcodeGen project without Firebase. It validates Debug for a physical device and tests on an ARM64 simulator before exposing an unsigned IPA. See [Linux installation](docs/ios/iphone.md), [acceptance evidence](docs/ios/acceptance.md) and [private release gates](docs/ios/release.md).
 
-The portable controller supports the prior Hub repository, one selected FM-1, shared transfer engine, explicit reconnect, local journal, preferences and logger. It does not implement Android's fleet queue, multi-source SQLite scheduler or raw USB ROM transport. It requests finite background time and disables automatic screen sleep during a session; keep the app foregrounded.
+On iOS, `PortableFleet` stores remembered devices and task history in `fleet.json`. Restoring a saved name never restores trust in a port. A restart marks running work unconfirmed and cancels pending work. The foreground FM-1 queue checks the approved plan, current endpoint generation, instrument identity and package hash before transfer. The app requests finite background time and disables automatic screen sleep during a session. Keep it foregrounded. SMK-37 support covers browsing and identification only.
+
+`PortableFiles` connects the shared library to the iOS document picker and share sheet. Local FWSC imports validate the package and resolve compatibility by digest. A filename cannot establish chip compatibility. A single removal can be undone during the session. DX7 supports local files, sets, sources and MIDI reception, with file export and no instrument writes. MBOOT diagnostics and full backup export require a reachable MIDI bootloader. The backup checks two complete reads, device CRC32 and identity before export. Raw USB ROM access and restore remain Android-specific.
 
 On a suitable macOS/Xcode development host with JDK 17, Android SDK and XcodeGen installed:
 
@@ -145,6 +147,6 @@ The public `shared.CatalogProvider` interface separates endpoint/response decodi
 
 Source configuration stores nonsecret authentication metadata and an authentication revision. `SourceCredentialStore` encrypts credentials, tokens and pending PKCE state with Android Keystore AES-GCM and source-ID associated data. HTTP Basic, Bearer, custom API-key headers and OAuth 2.0 are supported. OAuth supports S256 browser PKCE and Client Credentials, client_secret_basic/client_secret_post, refresh tokens, single-use state with a ten-minute expiry, and the exact callback `pl.ekim.fm1-flasher://oauth/callback`. Token POSTs refuse redirects. Resource authorization is confined to the configured source origin; GitHub uses api.github.com, and CDN redirects receive no source credentials. Background/catalog/artwork token refresh is serialized; compare-and-write prevents stale exchanges from restoring deleted or replaced credentials. Deferred browser callbacks are encrypted with the original state expiry and survive Activity recreation or process restart before state consumption. Process-local claims prevent duplicate dispatch. A terminal failed handoff clears the matching attempt and requires fresh login; interruption after state consumption never replays token exchange. Error bodies and callback codes are not copied into logs. A singleton Android operation logger serializes foreground/background diagnostic writes.
 
-The shared contracts and settings compile as iOS Kotlin metadata. The new provider transport, Keystore authentication and OAuth callback adapters are Android implementations; the existing portable Apple backend still uses its prior Hub path. Native iOS provider/authentication parity and a real OAuth issuer are not claimed by emulator fixture tests.
+`PortableSources` uses the same built-in defaults as Android, with public HTTPS JSON catalogs, GitHub releases and direct FWSC sources. The portable repository persists source snapshots and attempt times in private files. Refresh runs while the app is in use. The Android SQLite scheduler, Keystore credentials and OAuth callbacks have no iOS counterpart in this build.
 
 Protocol references: [GitHub releases](https://docs.github.com/en/rest/releases/releases), [GitHub assets](https://docs.github.com/en/rest/releases/assets), [OAuth 2.0](https://www.rfc-editor.org/rfc/rfc6749), [PKCE](https://www.rfc-editor.org/rfc/rfc7636).
