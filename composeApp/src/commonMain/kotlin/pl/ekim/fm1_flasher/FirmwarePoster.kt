@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun FirmwarePoster(entry: CatalogEntry, image: ImageBitmap?) {
-    Surface(Modifier.fillMaxWidth().heightIn(max = 320.dp).aspectRatio(16f / 9f),
+    Surface(Modifier.widthIn(max = 256.dp).fillMaxWidth().aspectRatio(1f),
         shape = MaterialTheme.shapes.large, color = Color(0xFF112333)) {
         if (image != null) {
             Image(image, entry.name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)

@@ -49,7 +49,7 @@ internal data class ReviewTarget(
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun InstallReview(target: ReviewTarget, state: AppSnapshot, language: String,
+internal fun InstallReview(target: ReviewTarget, state: AppSnapshot, backend: AppBackend, language: String,
     back: () -> Unit, submit: () -> Unit) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val type = MaterialTheme.typography
@@ -93,7 +93,7 @@ internal fun InstallReview(target: ReviewTarget, state: AppSnapshot, language: S
             target.identity.instrumentModel == InstrumentModel.FM1, connected = true)
         EkimCard {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                BrandMark(60)
+                Cover(entry, state.offline, backend, state.catalog?.source(entry), compact = true)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(t("ekim_selected").uppercase(), color = palette.cyan, style = type.labelSmall)
                     Text(title(entry, language), style = type.titleSmall)

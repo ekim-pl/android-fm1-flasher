@@ -191,7 +191,7 @@ fun FlasherApp(backend: AppBackend) {
                         Row(Modifier.weight(1f)) {
                             if (wide) EkimNavigation(tabs, tab, true, language, selectTab)
                             Column(Modifier.weight(1f)) {
-                                if (reviewing != null) InstallReview(reviewing, state, language, { review = null }) {
+                                if (reviewing != null) InstallReview(reviewing, state, backend, language, { review = null }) {
                                     if (review == reviewing && reviewing.current(backend.state.value)) {
                                         review = null
                                         backend.perform(reviewing.action())
@@ -306,9 +306,10 @@ internal fun title(entry: CatalogEntry, language: String) = if (entry.stock) res
     }
 }
 @Composable internal fun Cover(entry: CatalogEntry, offline: Boolean, backend: AppBackend, source: CatalogSource?, compact: Boolean = false) {
-    val image by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, entry.key, entry.sha256, entry.cardUrl, offline, source) {
-        value = null
-        try { value = backend.artwork(entry) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { value = null }
+    val image by key(entry.key, entry.sha256, entry.cardUrl) {
+        produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, offline, source) {
+            try { value = backend.artwork(entry) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { value = null }
+        }
     }
     val bitmap = image
     if (!compact) FirmwarePoster(entry, bitmap)

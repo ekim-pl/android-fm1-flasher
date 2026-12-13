@@ -233,11 +233,29 @@ class ComposeCatalogUpdatesTest : InstrumentationTestCase() {
             }
             fail("Unexpected UI for $label")
         }
+        fun checkMenu(first: String, second: String, selected: String) {
+            await("Package offers", click = true)
+            await(second)
+            instrumentation.runOnMainSync {
+                val items = roots.filter { it.view.isAttachedToWindow }
+                    .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+                    .filter { it.config.contains(SemanticsProperties.Selected) }
+                    .sortedBy { it.positionInRoot.y }
+                    .map { it.config[SemanticsProperties.Text].first().text to it.config[SemanticsProperties.Selected] }
+                assertEquals(listOf(first to (first == selected), second to (second == selected)), items)
+            }
+        }
+        val amber = "The Firmware Hub · Amber · 1"
+        val cobalt = "Extra · Cobalt · 1"
         try {
             instrumentation.runOnMainSync { activity.setContent { FlasherApp(backend) } }
             await("Firmware (1)")
             await("Amber", click = true)
-            await("Extra · Cobalt · 1")
+            await("Package offers")
+            await("Extra · Cobalt · 1", absent = true)
+            checkMenu(amber, cobalt, amber)
+            instrumentation.runOnMainSync { activity.onBackPressedDispatcher.onBackPressed() }
+            await("Extra · Cobalt · 1", absent = true)
             val positions = mutableMapOf<String, Float>()
             var isDialog = false
             // The semantics tree can appear a frame before measurement and placement.
@@ -264,9 +282,14 @@ class ComposeCatalogUpdatesTest : InstrumentationTestCase() {
             instrumentation.runOnMainSync { activity.onBackPressedDispatcher.onBackPressed() }
             await("Firmware (1)")
             await("Amber", click = true)
+            await("Package offers", click = true)
             await("Extra · Cobalt · 1", click = true)
+            await("Extra · Cobalt · 1", absent = true)
             await("★ Favorited · remove")
             backend.state.value = backend.state.value.copy(catalog = catalog.copy(sources = sources.reversed()))
+            checkMenu(cobalt, amber, cobalt)
+            await(cobalt, click = true)
+            await(cobalt, absent = true)
             await("★ Favorited · remove", click = true)
             await("Download again · 1", click = true)
             await("Remove local package", click = true)
@@ -282,7 +305,9 @@ class ComposeCatalogUpdatesTest : InstrumentationTestCase() {
             backend.state.value = backend.state.value.copy(catalog = catalog)
             await("Firmware (1)")
             await("Amber", click = true)
+            await("Package offers", click = true)
             await("Extra · Cobalt · 1", click = true)
+            await("Extra · Cobalt · 1", absent = true)
             await("Use for flashing", click = true)
             assertEquals(AppActionKind.USE, sent.last().kind)
             assertEquals(alternate.key, sent.last().id)

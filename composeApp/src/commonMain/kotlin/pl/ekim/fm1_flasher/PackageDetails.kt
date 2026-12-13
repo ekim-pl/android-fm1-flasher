@@ -6,11 +6,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.selection.SelectionContainer
 
 internal fun AppSnapshot.downloadAllowed(entry: CatalogEntry) =
@@ -35,33 +34,18 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
     val pinned = FleetPolicy.pinned(state.jobs, key)
     var technical by remember(key) { mutableStateOf(false) }
     SettingsPage(t("source_details_show"), t("back"), close, busy = state.busy) {
-        key(entry.key, entry.sha256) { Cover(entry, state.offline, backend, state.catalog?.source(entry)) }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Cover(entry, state.offline, backend, state.catalog?.source(entry))
+        }
         Text(title(entry, language), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
         Text(listOf(entry.author, entry.version).filter(String::isNotBlank).joinToString(" · "),
             style = MaterialTheme.typography.titleSmall)
-        SourceBadge(entry, state)
+        if (row != null && row.offers.size > 1) {
+            OfferDropdown(row, entry, state, language, select)
+        } else SourceBadge(entry, state)
         val description = if (entry.stock) t("stock_description") else entry.description
         if (description.isNotBlank()) MarkdownText(description) { send(AppActionKind.OPEN_LINK, it) }
         else Text(entry.product)
-        if (row != null && row.offers.size > 1) {
-            Text(t("package_offers"), style = MaterialTheme.typography.labelLarge)
-            val aliases = row.offers.groupingBy { it.sourceId }.eachCount()
-            row.offers.forEach { offer ->
-                val name = state.sourceLabel(offer)
-                val labels = listOfNotNull(
-                    if (offer == row.primary) t("preferred_offer") else null,
-                    if (aliases.getValue(offer.sourceId) > 1) offer.id else null,
-                    if (offer.key in state.favorites) "★" else null,
-                    if (state.downloads.any { it.entry.key == offer.key }) t("offer_saved") else null)
-                FilterChip(selected = entry.key == offer.key, onClick = { select(offer.key) },
-                    modifier = Modifier.fillMaxWidth(), label = {
-                        Column {
-                            Text(listOf(name, title(offer, language), offer.version).filter { it.isNotBlank() }.joinToString(" · "))
-                            if (labels.isNotEmpty()) Text(labels.joinToString(" · "), style = MaterialTheme.typography.labelSmall)
-                        }
-                    })
-            }
-        }
         if (retired) StatusNotice(t("package_retired"), NoticeTone.Error)
         if (pinned) StatusNotice(t("fleet_package_pinned"), NoticeTone.Info)
         if (saved != null) {
@@ -102,6 +86,53 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
         }
         if (saved != null) TextButton({ send(AppActionKind.REMOVE); close() }, enabled = !state.busy && !pinned) {
             Text(t("remove_local"), color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable
+private fun OfferDropdown(row: CatalogBrowser.Row, entry: CatalogEntry, state: AppSnapshot,
+    language: String, select: (String) -> Unit) {
+    fun t(name: String) = resolveCoreText(msg(name), language)
+    var expanded by remember(row.groupKey, entry.key) { mutableStateOf(false) }
+    val aliases = row.offers.groupingBy { it.sourceId }.eachCount()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val width = maxWidth
+        OutlinedButton({ expanded = !expanded }, Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(t("package_offers"), style = MaterialTheme.typography.labelMedium)
+                SourceBadge(entry, state)
+                if (aliases.getValue(entry.sourceId) > 1) Text(entry.id, style = MaterialTheme.typography.bodySmall)
+            }
+            ExposedDropdownMenuDefaults.TrailingIcon(expanded)
+        }
+        if (expanded) androidx.compose.ui.backhandler.BackHandler { expanded = false }
+        DropdownMenu(expanded, onDismissRequest = { expanded = false }, modifier = Modifier.width(width)) {
+            // CatalogBrowser already orders offers by source priority, independently of selection.
+            row.offers.forEach { offer ->
+                val chosen = entry.key == offer.key
+                val hints = listOfNotNull(
+                    if (offer == row.primary) t("preferred_offer") else null,
+                    if (aliases.getValue(offer.sourceId) > 1) offer.id else null,
+                    if (offer.key in state.favorites) "★" else null,
+                    if (state.downloads.any { it.entry.key == offer.key }) t("offer_saved") else null
+                )
+                DropdownMenuItem(
+                    modifier = Modifier.semantics { selected = chosen },
+                    text = {
+                        Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(listOf(state.sourceLabel(offer), title(offer, language), offer.version)
+                                .filter(String::isNotBlank).joinToString(" · "))
+                            if (hints.isNotEmpty()) Text(hints.joinToString(" · "),
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    },
+                    trailingIcon = if (chosen) ({ EkimGlyph(EkimIcon.Check, LocalEkim.current.green) }) else null,
+                    onClick = { expanded = false; select(offer.key) }
+                )
+            }
         }
     }
 }
