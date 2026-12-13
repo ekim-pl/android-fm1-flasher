@@ -58,7 +58,7 @@ footer p { flex: 1 1 350px; margin: 0; }
 header .languages { gap: 1rem; align-items: center; }
 header .languages a { font-size: 22px; line-height: 1; text-decoration: none; }
 header .languages a[aria-current="true"] { opacity: 1; }
-header .languages a:not([aria-current="true"]) { opacity: .65; }
+header .languages > a:not([aria-current="true"]) { opacity: .65; }
 header .project-nav a { color: var(--muted); text-decoration: none; }
 header .project-nav a:hover, .header-github:hover { color: var(--accent); }
 .header-github { color: var(--muted); }
@@ -95,3 +95,18 @@ header .project-nav a + a::before { content: '·'; display: inline-block; margin
 /* Captured app screens, with full-resolution image links. */
 main img { max-width: 100%; height: auto; }
 body[data-page="documentation.html"] main img { max-width: min(100%, 320px); border-radius: 16px; }
+
+/* Keep the browser translation hint available if the CDN is blocked. */
+.gtranslate_wrapper { line-height: 0; }
+.gtranslate_wrapper .gglobe { opacity: 1; }
+.gtranslate_wrapper:empty, .gtranslate_wrapper:not(:empty):not(.unavailable) + .translation-help { display: none; }
+.translation-help { color: var(--muted); font-size: .8rem; }
+.gglobe:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 50%; }
+header .languages .gsatelite { background: var(--panel); border-radius: 50%; box-shadow: 0 0 0 3px var(--bg); }
+.gtranslate_wrapper .gsatelites { position: absolute; top: 0; left: 0; }
+@media (max-width: 760px) {
+  /* Keep the smaller globe easy to tap without changing its orbit geometry. */
+  .gtranslate_wrapper .gglobe { position: relative; }
+  .gtranslate_wrapper .gglobe::before { content: ""; position: absolute; inset: -6px; }
+  .gtranslate_wrapper .gsatelite.gt-current-lang img { transform: none; box-shadow: 0 0 0 2px var(--accent); }
+}

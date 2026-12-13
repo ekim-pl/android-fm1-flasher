@@ -12,7 +12,7 @@
 
 FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. Save packages on the phone, assign one to each connected instrument and install them one at a time over USB OTG. Android 0.12.0 (version code 45) also includes experimental support for **SMK-37 Pro and Elite**.
 
-[Download an APK](https://github.com/ekim-pl/android-fm1-flasher/releases) · [User guide](docs/user-guide.md) · [Polski](website/pl/documentation.md) · [简体中文](website/zh-CN/documentation.md)
+[Download an APK](https://github.com/ekim-pl/android-fm1-flasher/releases) · [User guide](docs/user-guide.md) · [Polski](https://ekim-pl.github.io/android-fm1-flasher/pl/documentation.html) · [简体中文](https://ekim-pl.github.io/android-fm1-flasher/zh-CN/documentation.html)
 
 ## Install firmware over MIDI
 
@@ -68,7 +68,7 @@ Thank you to **Julius Vitkauskas** for [M-Flasher](https://github.com/jvitkauska
 
 No app account or advertising. The library, device names and task history stay on your phone. Firebase-enabled builds collect usage statistics by default; turn them off in **Settings → Usage statistics**. External firmware services receive connection metadata. [Privacy policy](PRIVACY_POLICY.md).
 
-[Detailed user guide](docs/user-guide.md) · [Project website](https://ekim-pl.github.io/android-fm1-flasher/) · [Polski](website/pl/documentation.md) · [简体中文](website/zh-CN/documentation.md) · [Development and tests](MIGRATION.md) · [Dependency licenses](third_party/README.md)
+[Detailed user guide](docs/user-guide.md) · [Project website](https://ekim-pl.github.io/android-fm1-flasher/) · [Polski](https://ekim-pl.github.io/android-fm1-flasher/pl/documentation.html) · [简体中文](https://ekim-pl.github.io/android-fm1-flasher/zh-CN/documentation.html) · [Development and tests](MIGRATION.md) · [Dependency licenses](third_party/README.md)
 
 Questions, feedback or beta testing: [ekim.pl@gmail.com](mailto:ekim.pl@gmail.com).
 

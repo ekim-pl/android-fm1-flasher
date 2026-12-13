@@ -68,7 +68,7 @@ Publication status is established by GitHub/Play results, not by this source fil
 
 DOCUMENTATION AND STORE MATERIALS
 See docs/dx7-banks.md and docs/rom-parity.md for the experimental features.
-about/app*.md are bundled offline About documents; about/README*.md serve the website.
+about/app*.md are bundled offline About documents; about/README.md serves the website.
 Privacy text is synchronized across Markdown, Android resources and static HTML.
 fastlane/metadata/android/{en-US,pl-PL,zh-CN}/ contains store listings and historical changelogs.
 Existing screenshots show 0.10.0; they are historical illustrations, not new captures.

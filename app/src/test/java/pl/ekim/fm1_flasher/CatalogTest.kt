@@ -11,12 +11,10 @@ class CatalogTest {
       "sha256":"${"a".repeat(64)}","product":"FM-1_900","chip":"new"
     }]}"""
 
-    @Test fun developerGuidesContainValidMatchingCatalogExamples() {
-        val paths = listOf("../website/developers.md", "../website/pl/developers.md", "../website/zh-CN/developers.md")
-        val examples = paths.map { path -> File(path).readText().substringAfter("```json\n").substringBefore("\n```") }
-        assertTrue(examples.all { it == examples.first() })
+    @Test fun developerGuideContainsValidCatalogExample() {
+        val example = File("../website/developers.md").readText().substringAfter("```json\n").substringBefore("\n```")
         val source = CatalogSource("example", "Example", "https://firmware.example.com/catalog.json")
-        val entry = CatalogParser.parse(examples.first(), source).first.single()
+        val entry = CatalogParser.parse(example, source).first.single()
         assertEquals("https://firmware.example.com/releases/example.fwsc", entry.directUrl)
         assertEquals("unknown", entry.chip)
         assertEquals("FM-1_001", entry.product)

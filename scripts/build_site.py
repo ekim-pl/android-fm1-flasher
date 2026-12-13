@@ -12,6 +12,8 @@ import markdown
 from markdown.treeprocessors import Treeprocessor
 from markdown.extensions import Extension
 
+from site_sections import SECTIONS
+
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'build/site'
@@ -40,15 +42,7 @@ LANGUAGES = {
         'releases': 'Wydania', 'license': 'Licencja', 'independent': 'Aplikacja na Androida do przeglądania firmware i aktualizowania M-VAVE FM-1 przez USB MIDI. Firmware i grafiki należą do ich autorów.',
         'awesome_text': 'Odkryj firmware, projekty i zasoby społeczności dla M-VAVE FM-1.', 'awesome_cta': 'Poznaj Awesome FM-1',
         'description': 'FM-1 Flasher dla Androida: aktualizacja M-VAVE FM-1 przez USB MIDI. Instrukcje, dokumentacja i prywatność.',
-        'titles': {
-            'index.html': 'FM-1 Flasher — firmware przez USB MIDI',
-            'documentation.html': 'Instrukcja techniczna', 'about.html': 'O aplikacji',
-            'privacy.html': 'Polityka prywatności', 'license.html': 'Licencja MIT',
-            'publication.html': 'Materiały publikacyjne',
-            'github-actions.html': 'GitHub Actions i Google Play',
-            'pages.html': 'Publikacja witryny', 'developers.html': 'Dla twórców firmware',
-            'commonmark-license.html': 'CommonMark — licencja BSD-2-Clause',
-        },
+        'titles': {'privacy.html': 'Polityka prywatności'},
     },
     'zh-CN': {
         'html': 'zh-Hans', 'name': '简体中文', 'skip': '跳转到正文',
@@ -57,38 +51,24 @@ LANGUAGES = {
         'releases': '发布版本', 'license': '许可证', 'independent': '一款用于浏览固件并通过 USB MIDI 更新 M-VAVE FM-1 的 Android 应用。固件和图像的权利归各自作者所有。',
         'awesome_text': '探索 M-VAVE FM-1 的社区固件、项目和资源。', 'awesome_cta': '探索 Awesome FM-1',
         'description': 'Android 版 FM-1 Flasher：通过 USB MIDI 更新 M-VAVE FM-1 固件。使用指南、技术文档与隐私政策。',
-        'titles': {
-            'index.html': 'FM-1 Flasher — USB MIDI 固件更新',
-            'documentation.html': '技术指南', 'about.html': '关于应用',
-            'privacy.html': '隐私政策', 'license.html': 'MIT 许可证',
-            'publication.html': '发布材料',
-            'github-actions.html': 'GitHub Actions 与 Google Play',
-            'pages.html': '网站部署', 'developers.html': '固件开发者指南',
-            'commonmark-license.html': 'CommonMark — BSD-2-Clause 许可证',
-        },
+        'titles': {'privacy.html': '隐私政策'},
     },
 }
 PAGES = {
-    'developers.html': {'en': 'website/developers.md', 'pl': 'website/pl/developers.md', 'zh-CN': 'website/zh-CN/developers.md'},
-    'index.html': {'en': 'website/index.md', 'pl': 'website/pl/index.md', 'zh-CN': 'website/zh-CN/index.md'},
-    'documentation.html': {'en': 'docs/user-guide.md', 'pl': 'website/pl/documentation.md', 'zh-CN': 'website/zh-CN/documentation.md'},
-    'about.html': {'en': 'about/README.md', 'pl': 'about/README.pl.md', 'zh-CN': 'about/README.zh-Hans.md'},
+    'developers.html': {'en': 'website/developers.md'},
+    'index.html': {'en': 'website/index.md'},
+    'documentation.html': {'en': 'docs/user-guide.md'},
+    'about.html': {'en': 'about/README.md'},
     'privacy.html': {'en': 'PRIVACY_POLICY.md', 'pl': 'website/pl/privacy.md', 'zh-CN': 'website/zh-CN/privacy.md'},
-    'license.html': {'en': 'LICENSE.md', 'pl': 'website/pl/license.md', 'zh-CN': 'website/zh-CN/license.md'},
-    'publication.html': {'en': 'publication/README.txt', 'pl': 'website/pl/publication.txt', 'zh-CN': 'website/zh-CN/publication.txt'},
-    'github-actions.html': {'en': 'publication/github-actions.txt', 'pl': 'website/pl/github-actions.txt', 'zh-CN': 'website/zh-CN/github-actions.txt'},
-    'pages.html': {'en': 'website/pages.md', 'pl': 'website/pl/pages.md', 'zh-CN': 'website/zh-CN/pages.md'},
-    'commonmark-license.html': {'en': 'third_party/commonmark-LICENSE.txt', 'pl': 'website/pl/commonmark-license.md', 'zh-CN': 'website/zh-CN/commonmark-license.md'},
+    'license.html': {'en': 'LICENSE.md'},
+    'publication.html': {'en': 'publication/README.txt'},
+    'github-actions.html': {'en': 'publication/github-actions.txt'},
+    'pages.html': {'en': 'website/pages.md'},
+    'commonmark-license.html': {'en': 'third_party/commonmark-LICENSE.txt'},
 }
 SOURCE_PAGES = {source: page for page, translations in PAGES.items() for source in translations.values()}
 # Preserve existing README links to the detailed English guide and its anchors.
 SOURCE_PAGES['README.md'] = 'documentation.html'
-EXPLICIT_LANGUAGES = {
-    source: language
-    for page in ('about.html', 'documentation.html')
-    for language, source in PAGES[page].items()
-}
-EXPLICIT_LANGUAGES['README.md'] = 'en'
 ALIASES = {page: ('en', page) for page in PAGES}
 ALIASES.update({
     'about/en.html': ('en', 'about.html'),
@@ -104,8 +84,9 @@ ASSETS = {
     'assets/icon.svg': 'assets/icon.svg',
     'assets/readme-cover.png': 'assets/readme-cover.png',
     'assets/github-social-preview.png': 'assets/github-social-preview.png',
+    'website/translate.js': 'assets/translate.js',
     'website/style.css': 'assets/style.css',
-    **{f'website/icons/{name}': f'assets/icons/{name}' for name in ('ekim.webp', 'awesome-fm1.svg', 'github.svg', 'youtube.svg', 'instagram.svg', 'discord.svg')},
+    **{f'website/icons/{name}': f'assets/icons/{name}' for name in ('ekim.webp', 'awesome-fm1.svg')},
     'third_party/commonmark-LICENSE.txt': 'licenses/commonmark.txt',
 }
 repository = os.environ.get('GITHUB_REPOSITORY', '')
@@ -135,7 +116,7 @@ class Links(Treeprocessor):
                 continue
             source = posixpath.normpath(posixpath.join(posixpath.dirname(self.source), url.path))
             page = SOURCE_PAGES.get(source)
-            language = EXPLICIT_LANGUAGES.get(source, self.language)
+            language = self.language if page == 'privacy.html' else 'en'
             if source == 'about':
                 page = 'about.html'
             elif source == 'publication':
@@ -173,6 +154,10 @@ class SiteLinks(Extension):
 
 
 def write_page(language, page, output):
+    # Old language URLs serve the English original even when scripts are blocked.
+    requested = language
+    if page != 'privacy.html':
+        language = 'en'
     ui = LANGUAGES[language]
     source = PAGES[page][language]
     title = ui['titles'][page]
@@ -183,16 +168,37 @@ def write_page(language, page, output):
         body = markdown.markdown(content, extensions=[
             'fenced_code', 'tables', 'toc', SiteLinks(source, output, language),
         ])
+    body = body.replace('<code>', '<code translate="no">').replace('<code class=', '<code translate="no" class=')
+    if requested != 'en':
+        for target, pl, zh in SECTIONS.get(page, []):
+            fragment = pl if requested == 'pl' else zh
+            if fragment and fragment != target:
+                alias = f'<span id="{fragment}"></span>'
+                if target == 'content':
+                    body = alias + body
+                else:
+                    heading = f'id="{target}">'
+                    assert heading in body, f'Missing section {target} in {page}'
+                    body = body.replace(heading, heading + alias, 1)
     languages = ''
     alternates = ''
-    flags = {'en': '🇬🇧', 'pl': '🇵🇱', 'zh-CN': '🇨🇳'}
-    for code in ('en', 'pl', 'zh-CN'):
-        target = relative(f'{code}/{page}', output)
-        html_language = LANGUAGES[code]['html']
-        current = ' aria-current="true"' if code == language else ''
-        languages += (f'<a data-language="{code}" href="{target}" lang="{html_language}" '
-                      f'hreflang="{html_language}" aria-label="{LANGUAGES[code]["name"]}" title="{LANGUAGES[code]["name"]}"{current}><span aria-hidden="true">{flags[code]}</span></a>')
-        alternates += f'<link rel="alternate" hreflang="{html_language}" href="{target}">\n'
+    if page != 'privacy.html':
+        preferred = requested if requested != 'en' else ''
+        languages = (
+            f'<div class="gtranslate_wrapper notranslate" translate="no" data-preferred="{preferred}"></div>'
+            '<span class="translation-help">Use your browser’s Translate option</span>'
+            f'<script defer src="{relative("assets/translate.js", output)}"></script>'
+            '<script defer src="https://cdn.gtranslate.net/widgets/latest/globe.js"></script>'
+        )
+    else:
+        flags = {'en': '🇬🇧', 'pl': '🇵🇱', 'zh-CN': '🇨🇳'}
+        for code in LANGUAGES:
+            target = relative(f'{code}/{page}', output)
+            html_language = LANGUAGES[code]['html']
+            current = ' aria-current="true"' if code == language else ''
+            languages += (f'<a data-language="{code}" href="{target}" lang="{html_language}" '
+                          f'hreflang="{html_language}" aria-label="{LANGUAGES[code]["name"]}" title="{LANGUAGES[code]["name"]}"{current}><span aria-hidden="true">{flags[code]}</span></a>')
+            alternates += f'<link rel="alternate" hreflang="{html_language}" href="{target}">\n'
     nav = ''.join(f'<a href="{relative(f"{language}/{target}", output)}">{ui[label]}</a>'
                   for target, label in [('documentation.html', 'guide'), ('developers.html', 'developers'), ('about.html', 'about'),
                                         ('privacy.html', 'privacy')])
@@ -226,13 +232,13 @@ def write_page(language, page, output):
 <link rel="icon" href="{relative('assets/icon.svg', output)}" type="image/svg+xml">
 <link rel="stylesheet" href="{relative('assets/style.css', output)}"></head>
 <body data-language="{language}" data-page="{page}"><a class="skip" href="#content">{ui['skip']}</a>
-<header><a class="brand" href="{relative(f'{language}/index.html', output)}"><img src="{relative('assets/icon.svg', output)}" alt="" width="48" height="48"><span class="brand-name">FM-1 <span>Flasher</span></span></a>
+<header><a class="brand" translate="no" href="{relative(f'{language}/index.html', output)}"><img src="{relative('assets/icon.svg', output)}" alt="" width="48" height="48"><span class="brand-name">FM-1 <span>Flasher</span></span></a>
 <nav class="languages" aria-label="{ui['languages']}">{languages}</nav>
 <nav class="project-nav" aria-label="{ui['navigation']}">{nav}</nav>
 <a class="header-github" href="{escape(repository_url or 'https://github.com/ekim-pl/android-fm1-flasher', quote=True)}" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1-4-2-6-2m12 4v-3c0-1 .1-1.5-.5-2 3-.3 6-1.5 6-6a4.5 4.5 0 0 0-1.2-3.1A4 4 0 0 0 19.2 3S18 2.6 15 4.5a14 14 0 0 0-6 0C6 2.6 4.8 3 4.8 3a4 4 0 0 0-.1 3.9A4.5 4.5 0 0 0 3.5 10c0 4.5 3 5.7 6 6-.5.5-.6 1-.5 2v3"/></svg></a></header>
 <main id="content">{body}</main>
 <section class="awesome-promo" aria-labelledby="awesome-title"><img src="{relative('assets/icons/awesome-fm1.svg', output)}" alt="" width="160" height="160"><div><h2 id="awesome-title">Awesome FM-1</h2><p>{ui['awesome_text']}</p><a class="awesome-cta" href="https://ekim-pl.github.io/awesome-fm1/">{ui['awesome_cta']} <span aria-hidden="true">→</span></a></div></section>
-<footer><span class="footer-brand"><img src="{relative('assets/icon.svg', output)}" alt="" width="28" height="28">FM-1 Flasher</span><p>{ui['independent']}</p>
+<footer><span class="footer-brand" translate="no"><img src="{relative('assets/icon.svg', output)}" alt="" width="28" height="28">FM-1 Flasher</span><p>{ui['independent']}</p>
 <nav class="footer-links" aria-label="Social links"><a class="personal-site" href="https://ekim-pl.github.io/" aria-label="Ekim"><img class="ekim-logo" src="{relative('assets/icons/ekim.webp', output)}" alt="" width="70" height="28"></a> <a href="https://github.com/ekim-pl" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1-4-2-6-2m12 4v-3c0-1 .1-1.5-.5-2 3-.3 6-1.5 6-6a4.5 4.5 0 0 0-1.2-3.1A4 4 0 0 0 19.2 3S18 2.6 15 4.5a14 14 0 0 0-6 0C6 2.6 4.8 3 4.8 3a4 4 0 0 0-.1 3.9A4.5 4.5 0 0 0 3.5 10c0 4.5 3 5.7 6 6-.5.5-.6 1-.5 2v3"/></svg></a> <a href="https://www.youtube.com/@ekim-pl" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3Z"/></svg></a> <a href="https://www.instagram.com/ekimpl/" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg></a> <a href="https://www.tiktok.com/@ekim_pl" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h3a5 5 0 0 0 5 5v3a8 8 0 0 1-5-1.7V16a6 6 0 1 1-6-6v3a3 3 0 1 0 3 3Z"/></svg></a> <a href="https://discord.com/users/1422549758785880215" aria-label="Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5a19 19 0 0 1 10 0l1-2m-11 2L6 3M7 5C4 6 2 11 2 17l5 3 2-3m8-12c3 1 5 6 5 12l-5 3-2-3M6 16a15 15 0 0 0 12 0"/><circle cx="8" cy="12" r="1"/><circle cx="16" cy="12" r="1"/></svg></a></nav></footer></body></html>
 '''
     destination = OUT / output
@@ -242,7 +248,7 @@ def write_page(language, page, output):
 
 def build():
     for page, translations in PAGES.items():
-        assert translations.keys() == LANGUAGES.keys(), f'Missing translation: {page}'
+        assert set(translations) == (set(LANGUAGES) if page == 'privacy.html' else {'en'})
         for source in translations.values():
             assert (ROOT / source).is_file(), f'Missing translation source: {source}'
     if OUT.exists():
@@ -258,7 +264,7 @@ def build():
     for output, (language, page) in ALIASES.items():
         write_page(language, page, output)
     (OUT / '.nojekyll').touch()
-    print(f'Built {len(PAGES)} pages in {len(LANGUAGES)} languages and {len(ALIASES)} compatibility pages in {OUT}')
+    print(f'Built {len(PAGES)} English pages with legacy URLs, localized privacy policies and {len(ALIASES)} compatibility pages in {OUT}')
 
 
 if __name__ == '__main__':

@@ -2,7 +2,7 @@
 
 The site publishes the Android user guide, firmware source instructions and project policies.
 
-The website, documentation and privacy policy are built from this repository. Every page is available in English, Polish and Simplified Chinese, including navigation, publishing instructions and license translations. The **Polski**, **English** and **简体中文** links switch to the same page in another language.
+Edit the English documentation once. GTranslate Globe offers 19 language choices including the English original. The three privacy policies remain separate static documents.
 
 ## First deployment
 
@@ -15,13 +15,11 @@ If the `github-pages` environment restricts deployment branches, allow the proje
 
 ## Languages and stable addresses
 
-- `en/`: the English website, also served at the site root for existing links.
-- `pl/`: the complete Polish website.
-- `zh-CN/`: the complete Simplified Chinese website.
+The root and `en/` serve the English original. Choose the globe in the header to change languages. On first visit the widget checks the browser language. If translation is unavailable, use your browser’s Translate command. Check model names, warnings and recovery instructions against the English original.
 
-Each language has a home page, technical guide, About page, privacy policy, license, publication materials, Google Play setup guide and website deployment guide. The language switcher keeps the page you are reading. Navigation, accessibility labels, titles, descriptions and footers follow the selected language.
+Old `pl/` and `zh-CN/` links request Polish or Simplified Chinese from the widget. They contain the complete English page for visitors without JavaScript. Historical section links are maintained in `scripts/site_sections.py`.
 
-Existing links such as `documentation.html`, `about/pl.html` and `privacy/en/` remain available. The public policy URLs `privacy/pl/`, `privacy/en/` and `privacy/zh-CN/` can still be used in Play Console.
+The site loads scripts from GTranslate. Translation can send page text to an external service and saves the language choice in browser storage. The privacy pages at `privacy/en/`, `privacy/pl/` and `privacy/zh-CN/` use a static language switcher and load no translation widget.
 
 ## Local build
 
@@ -42,15 +40,12 @@ CI reads source links from `GITHUB_SERVER_URL`, `GITHUB_REPOSITORY` and `GITHUB_
 
 - `docs/user-guide.md`, `website/index.md` and `website/pages.md`: the English detailed guide, home page and deployment guide. Existing website links to `README.md` still resolve to the detailed guide.
 - `publication/README.txt` and `publication/github-actions.txt`: English publication and Google Play guides.
-- `website/pl/` and `website/zh-CN/`: complete website translations, including license and privacy-policy text.
-- `about/README*.md`: localized website About documents; `about/app*.md` is bundled in the app.
-- `PRIVACY_POLICY.md`: the English privacy policy. Keep website translations consistent with the static copies in `publication/privacy/` and app resources.
-- `LICENSE.md`: the original English license. Website translations are provided for understanding; the original remains authoritative.
-- `website/style.css`: shared styling.
+- `about/README.md` supplies the website About page. The apps bundle `about/app*.md`.
+- Keep `PRIVACY_POLICY.md`, `website/pl/privacy.md` and `website/zh-CN/privacy.md` consistent with the policies in `publication/privacy/` and app resources.
+- `LICENSE.md` contains the authoritative English license.
+- `website/style.css` and `website/translate.js` control the shared styling and language selector.
 
-Update all three website versions when changing shared content. Missing page translations fail the build instead of silently showing English. The link checker verifies each page's language and language-switching targets as well as files and anchors.
-
-Repository documentation is in English. App About documents, app resources and store listings intentionally retain all supported languages.
+The checker verifies links, anchors, widget placement and privacy language switches. App resources and store listings retain their own translations.
 
 ## Sharing deployment with an F-Droid repository
 

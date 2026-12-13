@@ -4,7 +4,7 @@ Detailed instructions for the Android application: local firmware, offline use, 
 
 Android supports MIDI installation tasks, a local library and experimental USB ROM tools. Check the physical model before choosing a package or a backup.
 
-[Project README](../README.md) · [Polski](../website/pl/documentation.md) · [简体中文](../website/zh-CN/documentation.md) · [Privacy](../PRIVACY_POLICY.md)
+[Project README](../README.md) · [Polski](https://ekim-pl.github.io/android-fm1-flasher/pl/documentation.html) · [简体中文](https://ekim-pl.github.io/android-fm1-flasher/zh-CN/documentation.html) · [Privacy](../PRIVACY_POLICY.md)
 
 **Contents:** [Getting started](#getting-started) · [Local files and offline use](#local-files-and-offline-use) · [Firmware sources](#library-and-sources) · [Several instruments](#multiple-instruments-on-a-hub) · [SMK-37 setup and recovery](#experimental-smk-37-pro-and-elite) · [Full-flash backups](#full-flash-backups) · [Experimental tools](#settings-and-experimental-tools) · [Build and tests](#building-and-testing)
 
