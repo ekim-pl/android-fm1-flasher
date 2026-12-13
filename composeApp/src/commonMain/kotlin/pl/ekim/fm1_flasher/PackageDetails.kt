@@ -129,6 +129,7 @@ private fun OfferDropdown(row: CatalogBrowser.Row, entry: CatalogEntry, state: A
                                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     },
+                    leadingIcon = { ColorDot((state.sourceColors[offer.sourceId] ?: SourceColor.defaultFor(offer.sourceId)).argb) },
                     trailingIcon = if (chosen) ({ EkimGlyph(EkimIcon.Check, LocalEkim.current.green) }) else null,
                     onClick = { expanded = false; select(offer.key) }
                 )

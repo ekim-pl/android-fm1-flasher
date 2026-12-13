@@ -5,6 +5,7 @@ Languages: English, Polish, Simplified Chinese. Publisher: Ekim (ekim-pl).
 EXPERIMENTAL NIGHTLY
 Version 0.14.3 adds Popularity sorting for filtered firmware groups on Android
 and iPhone. The last valid ranking and sort preference survive offline restarts.
+Package details now show a square cover and a source dropdown with color markers.
 
 Version 0.14.2 opens https://ekim-pl.github.io/ when you tap the Ekim logo
 on Android or iPhone. About now credits the projects behind firmware catalogs,
@@ -12,7 +13,7 @@ recovery tools, DX7 banks and the interface font.
 
 Version 0.14.1 introduced full-page firmware posters, inline choices, source
 priority and Awesome Mutant to the shared ekiM interface.
-The experimental iPhone build 0.14.3 (54) is unsigned and needs local signing before installation.
+The experimental iPhone build 0.14.3 (55) is unsigned and needs local signing before installation.
 It supports public catalogs, FWSC imports, FM-1 queues and DX7 bank files.
 See docs/ios/iphone.md for installation and hardware acceptance steps.
 
