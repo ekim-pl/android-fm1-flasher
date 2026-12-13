@@ -156,7 +156,6 @@ final class CoreMidiBackend: NSObject, ProbeBackend, PassiveMidiBackend, BankInp
                 var timestampNs: Int64 = 0
                 let parser = MidiStreamParser { [weak self] bytes, annotation in
                     self?.midiLog.add(source: label, bytes: bytes, annotation: annotation, received: receivedNs, timestamp: timestampNs)
-                    return KotlinUnit()
                 }
                 monitorLock.lock(); monitorParsers.append(parser); monitorLock.unlock()
                 var input = MIDIPortRef()
@@ -241,13 +240,12 @@ final class CoreMidiBackend: NSObject, ProbeBackend, PassiveMidiBackend, BankInp
             try connection.checkContinuity()
         }
         catch { connection.close(); throw error }
-        return connection
+        return IosMidiAdapter(connection: connection)
     }
 }
 
-private final class CoreMidiConnection: NSObject, MidiConnection {
+private final class CoreMidiConnection: NSObject, IosMidi {
     let endpoint: Endpoint
-    var unitSerial: String? { nil }
     private let source: MIDIEndpointRef
     private let destination: MIDIEndpointRef
     private let alive: () -> Bool
@@ -267,7 +265,6 @@ private final class CoreMidiConnection: NSObject, MidiConnection {
     private let dx7: Bool
     private lazy var assembler = SysExAssembler(dx7: dx7) { [weak self] packet in
         self?.enqueue(packet)
-        return KotlinUnit()
     }
 
     init(client: MIDIClientRef, id: Int32, source: MIDIEndpointRef, destination: MIDIEndpointRef, generation: Int64, dx7: Bool, alive: @escaping () -> Bool) throws {
@@ -334,7 +331,7 @@ private final class CoreMidiConnection: NSObject, MidiConnection {
         }
     }
 
-    func receive(timeoutMs: Int64) throws -> KotlinByteArray? {
+    func receivePacket(timeoutMs: Int64) throws -> IosBytes {
         condition.lock(); defer { condition.unlock() }
         let deadline = Date(timeIntervalSinceNow: Double(timeoutMs) / 1000)
         while queue.isEmpty && failure == nil && !closed {
@@ -345,7 +342,7 @@ private final class CoreMidiConnection: NSObject, MidiConnection {
         if let failure { throw failure }
         try checkContinuity()
         guard !closed else { throw NSError(domain: "FM1.CoreMIDI", code: 3, userInfo: [NSLocalizedDescriptionKey: "MIDI connection closed"]) }
-        return queue.isEmpty ? nil : queue.removeFirst()
+        return IosBytes(value: queue.isEmpty ? nil : queue.removeFirst())
     }
 
     func close() {

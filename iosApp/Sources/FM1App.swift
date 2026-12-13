@@ -9,7 +9,9 @@ struct FM1App: App {
     init() {
         let midi = CoreMidiBackend()
         host = NativeAppHost(ports: midi.ports)
-        backend = PortableAppBackend(midi: midi, monitor: midi, storage: NativeStorage(), http: NativeHttp(), host: host, analyticsSink: NativeAnalytics())
+        backend = PortableAppBackend(midi: midi, monitor: midi,
+            storage: IosStorageAdapter(storage: NativeStorage()), http: NativeHttp(),
+            host: IosHostAdapter(host: host), analyticsSink: NativeAnalytics())
         host.backend = backend
     }
     var body: some Scene {

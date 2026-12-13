@@ -2,7 +2,7 @@ import Foundation
 import UIKit
 import FM1Compose
 
-final class NativeStorage: NSObject, AppStorage {
+final class NativeStorage: NSObject, IosStorage {
     private let root: URL
     override init() {
         root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("FM1Flasher", isDirectory: true)
@@ -17,14 +17,14 @@ final class NativeStorage: NSObject, AppStorage {
         guard target.path.hasPrefix(root.standardizedFileURL.path + "/") else { throw nativeError("Invalid storage path") }
         return target
     }
-    func read(path: String, limit: Int32) throws -> KotlinByteArray? {
+    func readFile(path: String, limit: Int32) throws -> IosBytes {
         let file = try url(path)
-        if !FileManager.default.fileExists(atPath: file.path) { return nil }
+        if !FileManager.default.fileExists(atPath: file.path) { return IosBytes(value: nil) }
         let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max
         guard limit > 0, size <= Int(limit) else { throw nativeError("Stored file exceeds size limit") }
         let bytes = try Data(contentsOf: file)
         guard bytes.count <= Int(limit) else { throw nativeError("Stored file changed while reading") }
-        return kotlinBytes(Array(bytes))
+        return IosBytes(value: kotlinBytes(Array(bytes)))
     }
     func write(path: String, bytes: KotlinByteArray) throws {
         let file = try url(path)
@@ -35,10 +35,10 @@ final class NativeStorage: NSObject, AppStorage {
         let file = try url(path)
         if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
     }
-    func size(path: String) throws -> KotlinLong? {
+    func fileSize(path: String) throws -> IosSize {
         let file = try url(path)
-        if !FileManager.default.fileExists(atPath: file.path) { return nil }
-        return KotlinLong(value: Int64(try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0))
+        if !FileManager.default.fileExists(atPath: file.path) { return IosSize(value: nil) }
+        return IosSize(value: KotlinLong(value: Int64(try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0)))
     }
     func list(path: String) throws -> [String] {
         let directory = try url(path)
@@ -129,7 +129,7 @@ private final class BoundedDownload: NSObject, URLSessionDataDelegate, URLSessio
     }
 }
 
-final class NativeAppHost: NSObject, AppHost {
+final class NativeAppHost: NSObject, IosFileHost {
     var systemLanguage: String { Locale.preferredLanguages.first ?? "en" }
     weak var backend: PortableAppBackend?
     private let ports: SessionPorts
