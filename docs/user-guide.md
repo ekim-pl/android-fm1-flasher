@@ -64,9 +64,9 @@ Treat all firmware sources, including built-in catalogs, as **untrusted third-pa
 
 Open **Settings → Firmware sources**:
 
-- Awesome FM-1, Awesome M-VAVE, Awesome The Firmware Hub and Awesome FM-1 Mutant Cloud are enabled by default.
+- Awesome FM-1, Awesome M-VAVE, Awesome The Firmware Hub and Awesome Mutant are enabled by default.
 - Use **Move up** and **Move down** to set priority, including while offline. Restoring defaults resets this order. Open **Details** to see a source’s address, download hosts, check schedule and color.
-- **Awesome FM-1 Mutant Cloud** loads package metadata from Awesome FM-1. **[Mutant Cloud](https://mutant.cloud/)** is optional. Its [catalog](https://mutant.cloud/catalog.json) loads directly from the service, with a default interval of 24 hours. The source settings show how many entries the app excluded by product or package size. GitHub releases matching the listed repository can be downloaded directly. Other hosts need an explicit package scope. Review the publisher before adding a scope.
+- **Awesome Mutant** loads package metadata from Awesome FM-1. **[Mutant Cloud](https://mutant.cloud/)** is optional. Its [catalog](https://mutant.cloud/catalog.json) loads directly from the service, with a default interval of 24 hours. The source settings show how many entries the app excluded by product or package size. GitHub releases matching the listed repository can be downloaded directly. Other hosts need an explicit package scope. Review the publisher before adding a scope.
 - Awesome Unstable contains unverified firmware. It starts disabled, along with M-VAVE Open and The Firmware Hub.
 - A custom source can use a supported HTTPS catalog, GitHub releases repository or direct FWSC URL, with a name, a 1–168 hour interval and the applicable package/artwork URL scopes. **Save** records the configuration; **Check now** is a separate action. Newly configured sources start disabled.
 - Scheduled refreshes follow the source interval, including after failed attempts. Release builds default to 8 hours and debug builds to 1 hour; each source keeps its configured interval. Manual checks in experimental mode can bypass the interval for sources other than The Firmware Hub, while server retry delays still apply. The Firmware Hub always keeps a 24-hour minimum. The source screen shows errors and the next allowed check.

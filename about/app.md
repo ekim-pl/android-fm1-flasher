@@ -20,7 +20,7 @@ After a planned restart, pair the returning instrument on its task card. Other c
 
 ## Sources and tools
 
-Awesome FM-1, Awesome M-VAVE, Awesome The Firmware Hub and Awesome FM-1 Mutant Cloud are enabled by default. Other sources can be configured in [Settings → Firmware sources](app://settings/sources). Offline mode uses saved packages and cannot discover new withdrawals. Hashes alone do not establish publisher authenticity. Optional source credentials are stored encrypted on the device.
+Awesome FM-1, Awesome M-VAVE, Awesome The Firmware Hub and Awesome Mutant are enabled by default. Other sources can be configured in [Settings → Firmware sources](app://settings/sources). Offline mode uses saved packages and cannot discover new withdrawals. Hashes alone do not establish publisher authenticity. Optional source credentials are stored encrypted on the device.
 
 Enable [Mutant Cloud](https://mutant.cloud/) to load its catalog directly. Move sources up or down to set priority. The library shows each package once, using the first matching source. Open its details to select a different offer. We filter and group original catalog metadata by [Awesome FM-1 contributors](https://github.com/ekim-pl/awesome-fm1) and the firmware list by [The Firmware Hub](https://thefirmwarehub.com/), both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 

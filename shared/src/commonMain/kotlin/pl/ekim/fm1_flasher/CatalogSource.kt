@@ -85,7 +85,7 @@ data class CatalogSource(
                 mirror("awesome-mvave", "Awesome M-VAVE", "official/mvave-open.json").copy(packageScopes = mvaveOpen.packageScopes),
                 mirror(AWESOME_TFH, "Awesome The Firmware Hub", "tfh/catalog.json").copy(
                     intervalHours = 24, packageScopes = setOf("https://thefirmwarehub.com/fw/"), artworkScopes = hub.artworkScopes),
-                mirror(AWESOME_MUTANT, "Awesome FM-1 Mutant Cloud", "mutant/catalog.json").copy(
+                mirror(AWESOME_MUTANT, "Awesome Mutant", "mutant/catalog.json").copy(
                     provider = CatalogProviderType.JSON_URL),
                 CatalogSource(MUTANT, "Mutant Cloud", MUTANT_URL,
                     builtin = true, intervalHours = 24, provider = CatalogProviderType.JSON_URL,
