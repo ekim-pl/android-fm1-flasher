@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
         .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable internal fun <T> ColorDropdown(
     label: String,
     selected: T,
@@ -28,9 +28,9 @@ import androidx.compose.ui.unit.dp
     onSelect: (T) -> Unit
 ) {
     var expanded by remember(enabled) { mutableStateOf(false) }
-    Box {
+    Column {
         TextButton(
-            onClick = { expanded = true },
+            onClick = { expanded = !expanded },
             enabled = enabled,
             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
         ) {
@@ -40,7 +40,8 @@ import androidx.compose.ui.unit.dp
             Spacer(Modifier.width(4.dp))
             ExposedDropdownMenuDefaults.TrailingIcon(expanded)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        if (expanded) {
+            androidx.compose.ui.backhandler.BackHandler { expanded = false }
             options.forEach { option ->
                 val isSelected = option == selected
                 DropdownMenuItem(

@@ -29,6 +29,14 @@ iosApp/DerivedData/
 *.pfx
 *.password
 .release-tools/
+*.p8
+*.mobileprovision
+*.certSigningRequest
+*.ipa
+*.xcarchive/
+*.dSYM/
+*.key
+*.pem
 
 # Local F-Droid signing files, repository and Python environment
 /fdroid/

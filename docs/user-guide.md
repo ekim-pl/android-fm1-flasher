@@ -18,7 +18,7 @@ The Android application ID is `pl.ekim.fm1_flasher`. English, Polish, Simplified
 
 Use **Library** for firmware. **DX7 banks** has its own keyboard tab between **Library** and **Devices** on supported hosts. The badge by each title shows how many items you can see. With a filter, **3 / 12** means three matches out of twelve. **Downloads** and **Favorites** can be combined. **All** clears these two filters. Use **Filters** to reset the other criteria.
 
-Open the gear to select **App language** and **App theme** from separate dropdowns. On wider screens the navigation panel moves to the side. In single-instrument mode **More** opens additional destinations. **Continue to confirmation** shows the final dialog for the selected instrument.
+Open the gear to select **App language** and **App theme** from separate expandable lists. On wider screens the navigation panel moves to the side. In single-instrument mode **More** opens additional destinations. **Continue to confirmation** shows the final dialog for the selected instrument.
 
 ## Getting started
 
@@ -56,7 +56,7 @@ Local files remain available while kept in app storage. Clearing downloaded firm
 
 A package appears once even when several sources list it. The library groups identical SHA-256 hashes for the same full product ID. Different builds and versions with different bytes remain separate. The first source matching all active filters supplies the row. The count compares matching packages with all distinct packages in this view. A source's own entry count still includes its individual offers.
 
-In the details, use **Package offers** to select the exact source for a download or a favorite. A star or saved label beside an alternative belongs to that offer. Changing priority preserves these choices. A blocked download never silently switches to another source.
+Tap a row to open the full firmware screen. The poster uses approved artwork when available. Otherwise the app draws a local pattern from the package hash and shows the model. The title, author, description when supplied and package actions follow the poster. Back returns to the same search and list position. Use **Package offers** to select the exact source for a download or a favorite. A star or saved label beside an alternative belongs to that offer. Changing priority preserves these choices. A blocked download never silently switches to another source.
 
 Package details show versions, source/author links, compatibility and SHA-256. Selecting a saved package returns to Devices; it does not write firmware. Ordinary removal has **Undo** during the current app session for a valid package. A package referenced by a queued or running job cannot be deleted or replaced: remove its pending task first. Favorites survive package removal.
 
@@ -64,9 +64,9 @@ Treat all firmware sources, including built-in catalogs, as **untrusted third-pa
 
 Open **Settings → Firmware sources**:
 
-- Awesome FM-1, Awesome M-VAVE, Awesome The Firmware Hub and Awesome FM-1 Mutant Cloud are enabled by default.
-- Use **Move up** and **Move down** to set priority, including while offline. Restoring defaults resets this order.
-- **Awesome FM-1 Mutant Cloud** loads package metadata from Awesome FM-1. **[Mutant Cloud](https://mutant.cloud/)** is optional. Its [catalog](https://mutant.cloud/catalog.json) loads directly from the service, with a default interval of 24 hours. The source settings show how many entries the app excluded by product or package size. GitHub releases matching the listed repository can be downloaded directly. Other hosts need an explicit package scope. Review the publisher before adding a scope.
+- Awesome FM-1, Awesome M-VAVE, Awesome The Firmware Hub and Awesome Mutant are enabled by default.
+- Use **Move up** and **Move down** to set priority, including while offline. Restoring defaults resets this order. Open **Details** to see a source’s address, download hosts, check schedule and color.
+- **Awesome Mutant** loads package metadata from Awesome FM-1. **[Mutant Cloud](https://mutant.cloud/)** is optional. Its [catalog](https://mutant.cloud/catalog.json) loads directly from the service, with a default interval of 24 hours. The source settings show how many entries the app excluded by product or package size. GitHub releases matching the listed repository can be downloaded directly. Other hosts need an explicit package scope. Review the publisher before adding a scope.
 - Awesome Unstable contains unverified firmware. It starts disabled, along with M-VAVE Open and The Firmware Hub.
 - A custom source can use a supported HTTPS catalog, GitHub releases repository or direct FWSC URL, with a name, a 1–168 hour interval and the applicable package/artwork URL scopes. **Save** records the configuration; **Check now** is a separate action. Newly configured sources start disabled.
 - Scheduled refreshes follow the source interval, including after failed attempts. Release builds default to 8 hours and debug builds to 1 hour; each source keeps its configured interval. Manual checks in experimental mode can bypass the interval for sources other than The Firmware Hub, while server retry delays still apply. The Firmware Hub always keeps a 24-hour minimum. The source screen shows errors and the next allowed check.
@@ -76,7 +76,7 @@ Open **Settings → Firmware sources**:
 
 Offline mode suppresses catalog, package and artwork network requests and pauses background checking. Saved packages can be flashed without a network request. Offline use cannot discover a withdrawal that has not yet reached the local catalog. Catalog declarations and hashes do not by themselves establish publisher authenticity.
 
-In **Settings → Firmware sources → Source color**, choose one of eight colors or Automatic for each source. The dot beside the source name marks its firmware in the library, downloaded packages and package details. Colors are stored on this device and can be changed offline.
+In **Settings → Firmware sources → Details → Source color**, choose one of eight colors or Automatic for each source. The dot beside the source name marks its firmware in the library, downloaded packages and package details. Colors are stored on this device and can be changed offline.
 
 ## Catalog providers and authentication
 
@@ -159,7 +159,7 @@ ROM tools read JEDEC automatically. The shared B36014 ID alone cannot distinguis
 
 ## Full-screen settings
 
-**Settings** is a full screen with Interface, Firmware library, Experimental features and Application cards. Language and theme use inline radio choices. Sources, source editing, per-package compatibility and privacy open as full pages. The header and system Back return one level; the original Library/Devices/Tasks tab and non-secret source drafts survive activity recreation. Password/token inputs are intentionally not saved in activity state. JEDEC appears in instrument details.
+**Settings** is a full screen with Interface, Firmware library, Experimental features and Application cards. Language and theme choices expand within the page. Sources, source editing, per-package compatibility and privacy open as full pages. The header and system Back return one level; the original Library/Devices/Tasks tab and non-secret source drafts survive activity recreation. Password/token inputs are intentionally not saved in activity state. JEDEC appears in instrument details.
 
 ## Diagnostics and storage cleanup
 

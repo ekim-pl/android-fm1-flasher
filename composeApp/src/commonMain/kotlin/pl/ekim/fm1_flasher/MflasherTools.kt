@@ -215,10 +215,12 @@ private fun addresses(ranges: List<IntRange>) = ranges.joinToString { range ->
             OpenRestore(state.target.id, language, send, idle)
             Text(t("smk_export_open_scope"), style = typography.bodySmall, color = colors.onSurfaceVariant)
         }
-        HorizontalDivider()
-        TextButton({ send(AppAction(AppActionKind.TOOLS_IMPORT)) }, enabled = idle) { Text(t("tools_import")) }
-        Text(t("tools_import_help"), style = typography.bodySmall, color = colors.onSurfaceVariant)
-        if (state.backups.isNotEmpty()) {
+        if (state.usbRecovery) {
+            HorizontalDivider()
+            TextButton({ send(AppAction(AppActionKind.TOOLS_IMPORT)) }, enabled = idle) { Text(t("tools_import")) }
+            Text(t("tools_import_help"), style = typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        if (state.usbRecovery && state.backups.isNotEmpty()) {
             HorizontalDivider()
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(t("tools_saved_backups"), Modifier.semantics { heading() }, style = typography.titleMedium)
@@ -243,7 +245,8 @@ private fun addresses(ranges: List<IntRange>) = ranges.joinToString { range ->
             }
         }
         state.tools?.let { view ->
-            Text(resolveCoreText(msg("tools_snapshot", view.backupId.take(8)), language), style = typography.titleMedium)
+            if (state.usbRecovery) Text(resolveCoreText(msg("tools_snapshot", view.backupId.take(8)), language), style = typography.titleMedium)
+            else SelectionContainer { Text("SHA-256: ${view.hash}", style = typography.bodySmall) }
             val analysis = view.analysis
             if (analysis != null) BackupHealth(analysis, language)
             else Text(t("tools_restore_data_help"), style = typography.bodyMedium)

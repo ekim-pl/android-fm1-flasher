@@ -206,15 +206,27 @@ class ComposeCatalogUpdatesTest : InstrumentationTestCase() {
         val activity = instrumentation.startActivitySync(Intent(instrumentation.targetContext, ComposeActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as ComposeActivity
         fun await(label: String, click: Boolean = false, absent: Boolean = false) {
-            repeat(100) {
+            repeat(200) { attempt ->
                 var ready = false
                 instrumentation.runOnMainSync {
-                    val node = roots.filter { it.view.isAttachedToWindow }
+                    val nodes = roots.filter { it.view.isAttachedToWindow }
                         .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
-                        .firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true ||
-                            n.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true }
-                    ready = if (absent) node == null else if (click)
-                        node?.config?.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true else node != null
+                    val node = nodes.firstOrNull { n ->
+                        (n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true ||
+                            n.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true) &&
+                            (!click || n.config.contains(SemanticsActions.OnClick))
+                    }
+                    ready = when {
+                        absent -> node == null
+                        node == null || node.size.height == 0 -> false
+                        click -> node.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true
+                        else -> true
+                    }
+                    // A small viewport can leave the first lazy row below the search controls.
+                    if (!ready && click && (label == "Amber" || label == "Cobalt") && attempt % 10 == 5) {
+                        nodes.firstOrNull { it.config.contains(SemanticsActions.ScrollBy) }
+                            ?.config?.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 340f)
+                    }
                 }
                 if (ready) return
                 Thread.sleep(50)
@@ -223,6 +235,33 @@ class ComposeCatalogUpdatesTest : InstrumentationTestCase() {
         }
         try {
             instrumentation.runOnMainSync { activity.setContent { FlasherApp(backend) } }
+            await("Firmware (1)")
+            await("Amber", click = true)
+            await("Extra · Cobalt · 1")
+            val positions = mutableMapOf<String, Float>()
+            var isDialog = false
+            // The semantics tree can appear a frame before measurement and placement.
+            // Wait for the page to lay out before comparing unclipped coordinates.
+            for (attempt in 0 until 100) {
+                instrumentation.runOnMainSync {
+                    positions.clear()
+                    val nodes = roots.filter { it.view.isAttachedToWindow }
+                        .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+                    isDialog = nodes.any { it.config.contains(SemanticsProperties.IsDialog) }
+                    nodes.filter { it.size.height > 0 }.forEach { node ->
+                        node.config.getOrNull(SemanticsProperties.Text)?.forEach { label ->
+                            positions[label.text] = node.positionInRoot.y
+                        }
+                    }
+                }
+                if (positions.values.distinct().size > 1 &&
+                    positions.keys.containsAll(listOf("FM-1", "Amber", primary.description))) break
+                Thread.sleep(50)
+            }
+            assertFalse("Firmware details must be a full screen", isDialog)
+            assertTrue("Poster must precede title: $positions", positions.getValue("FM-1") < positions.getValue("Amber"))
+            assertTrue("Title must precede description: $positions", positions.getValue("Amber") < positions.getValue(primary.description))
+            instrumentation.runOnMainSync { activity.onBackPressedDispatcher.onBackPressed() }
             await("Firmware (1)")
             await("Amber", click = true)
             await("Extra · Cobalt · 1", click = true)

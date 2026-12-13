@@ -42,9 +42,10 @@ import androidx.compose.ui.unit.dp
 ) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     var selected by rememberSaveable { mutableStateOf("") }
-    val target = state.target
-    val identity = state.identity
-    val port = state.ports.firstOrNull { it.id == selected } ?: target ?: state.ports.singleOrNull()
+    val port = state.ports.firstOrNull { it.id == selected } ?: state.target ?: state.ports.singleOrNull()
+    val current = if (state.isIos && port != state.target) state.copy(target = null, identity = null, diagnostics = null, tools = null) else state
+    val target = current.target
+    val identity = current.identity
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -79,19 +80,19 @@ import androidx.compose.ui.unit.dp
                         }
                     }
                 }
-                if (identity != null) {
+                if (identity != null && !state.isIos) {
                     Choice(t("flash_chip_label"), t(state.chip.labelKey), FlashChip.entries.map { it.name to t(it.labelKey) },
                         { send(AppAction(AppActionKind.CHIP, it)) }, enabled = !state.busy)
                 }
             }
         }
         item {
-            EkimCard { MidiBackupTools(state, language, send) }
+            EkimCard { MidiBackupTools(current, language, send) }
         }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(logs) { Text(t("connection_log")) }
-                if (state.experimental) TextButton(romTools) { Text(t("device_tools")) }
+                if (state.usbRecovery && state.experimental) TextButton(romTools) { Text(t("device_tools")) }
             }
         }
     }

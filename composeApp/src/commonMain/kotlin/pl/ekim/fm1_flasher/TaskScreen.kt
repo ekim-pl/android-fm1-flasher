@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
     val queued = state.jobs.filter { it.outcome == JobOutcome.QUEUED }
     val token = FleetPolicy.token(queued)
     val smkConfirmation = FleetPolicy.needsSmkConfirmation(queued)
+    val requiresConfirmation = state.isIos || smkConfirmation
     fun valid(snapshot: AppSnapshot) = queued.isNotEmpty() &&
         queued == snapshot.jobs.filter { it.outcome == JobOutcome.QUEUED } &&
         queued.all { job ->
@@ -30,11 +31,27 @@ import androidx.compose.ui.unit.dp
     fun start() {
         val latest = backend.state.value
         if (!enabled || latest.busy || latest.queueRunning || !valid(latest)) return
-        if (smkConfirmation && !confirmation) return
+        if (requiresConfirmation && !confirmation) return
         confirmation = false
-        backend.perform(AppAction(AppActionKind.QUEUE_START, token, confirmedHash = if (smkConfirmation) token else ""))
+        backend.perform(AppAction(AppActionKind.QUEUE_START, token, confirmedHash = if (requiresConfirmation) token else ""))
     }
-    if (confirmation && smkConfirmation && enabled) AlertDialog(
+    if (confirmation && state.isIos && enabled) AlertDialog(
+        onDismissRequest = { confirmation = false },
+        title = { Text(t("flash_confirm_title")) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                queued.forEach { job ->
+                    val portId = "${job.endpoint.id}:${job.endpoint.generation}"
+                    val label = state.ports.singleOrNull { it.id == portId }?.label ?: portId
+                    val entry = state.downloads.first { it.entry.key == job.packageKey && it.entry.sha256 == job.hash }.entry
+                    Text(t("ios_flash_confirmation", "${job.alias} · $label", job.expected, job.title, job.version,
+                        entry.product, t(job.chip.labelKey), job.hash))
+                }
+            }
+        },
+        confirmButton = { TextButton(::start) { Text(t("fleet_install_count", queued.size)) } },
+        dismissButton = { TextButton({ confirmation = false }) { Text(t("cancel")) } },
+    ) else if (confirmation && smkConfirmation && enabled) AlertDialog(
         onDismissRequest = { confirmation = false },
         title = { Text(t("smk_confirm_backup")) },
         text = { Text(t("smk_confirm_devices"), Modifier.verticalScroll(rememberScrollState())) },
@@ -72,7 +89,7 @@ import androidx.compose.ui.unit.dp
                     OutlinedButton({ backend.perform(AppAction(AppActionKind.QUEUE_STOP)) }, enabled = !state.queueStopping) { Text(t(if (state.queueStopping) "fleet_stopping" else "fleet_stop")) }
                     Text(t("fleet_stop_help"), style = MaterialTheme.typography.bodySmall)
                 } else PrimaryAction(t("fleet_install_count", queued.size), enabled) {
-                    if (smkConfirmation) confirmation = true else start()
+                    if (requiresConfirmation) confirmation = true else start()
                 }
             }
         }

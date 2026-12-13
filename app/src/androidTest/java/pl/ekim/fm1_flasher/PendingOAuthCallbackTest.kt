@@ -265,25 +265,42 @@ class PendingOAuthCallbackTest : InstrumentationTestCase() {
         assertTrue(context.bindService(Intent(context, FlasherService::class.java), connection, android.content.Context.BIND_AUTO_CREATE))
         var service: FlasherService? = null
         var original: Any? = null
-        fun waitUntil(check: () -> Boolean) {
+        fun waitUntil(stage: String, check: () -> Boolean) {
             val deadline = android.os.SystemClock.uptimeMillis() + 15_000
-            while (!check() && android.os.SystemClock.uptimeMillis() < deadline) Thread.sleep(50)
-            assertTrue("Timed out waiting for lifecycle/service", check())
+            do {
+                if (check()) return
+                Thread.sleep(50)
+            } while (android.os.SystemClock.uptimeMillis() < deadline)
+            fail("Timed out during $stage (bound=${service != null}, busy=${service?.state?.busy}, offline=${service?.state?.offline})")
         }
         try {
-            waitUntil { (serviceField.get(activity) as? FlasherService)?.state?.let { !it.busy && it.offline } == true }
-            service = serviceField.get(activity) as FlasherService
-            original = oauthField.get(service)
-            oauthField.set(service, manager)
+            // A previous activity can still hold the service. Its in-memory state may
+            // predate the database write, so synchronize through the real service API.
+            waitUntil("activity binding") {
+                instrumentation.runOnMainSync { service = serviceField.get(activity) as? FlasherService }
+                service != null
+            }
+            val bound = requireNotNull(service)
+            waitUntil("offline setup") {
+                var ready = false
+                instrumentation.runOnMainSync {
+                    val snapshot = bound.state
+                    if (!snapshot.busy && !snapshot.offline) bound.setOffline(true)
+                    ready = !snapshot.busy && snapshot.offline && serviceField.get(activity) === bound
+                }
+                ready
+            }
+            original = oauthField.get(bound)
+            oauthField.set(bound, manager)
             val uri = callback(manager.begin(source))
             instrumentation.runOnMainSync {
                 instrumentation.callActivityOnNewIntent(activity, Intent(Intent.ACTION_VIEW, uri))
             }
-            waitUntil { !service.state.busy && store.readOpaque("_oauth_callback") == null }
+            waitUntil("offline callback disposal") { !bound.state.busy && store.readOpaque("_oauth_callback") == null }
             assertNull(store.readOpaque("_oauth_pending"))
             assertEquals(0, calls.get())
-            instrumentation.runOnMainSync { service.setOffline(false) }
-            waitUntil { !service.state.busy && !service.state.offline }
+            instrumentation.runOnMainSync { bound.setOffline(false) }
+            waitUntil("return online") { !bound.state.busy && !bound.state.offline }
             instrumentation.runOnMainSync {
                 repeat(3) {
                     ComposeActivity::class.java.getDeclaredMethod("dispatchOAuthCallback").apply { isAccessible = true }.invoke(activity)
@@ -293,10 +310,10 @@ class PendingOAuthCallbackTest : InstrumentationTestCase() {
             assertEquals(0, calls.get())
             val fresh = callback(manager.begin(source))
             instrumentation.runOnMainSync { instrumentation.callActivityOnNewIntent(activity, Intent(Intent.ACTION_VIEW, fresh)) }
-            waitUntil { !service.state.busy && calls.get() == 1 }
+            waitUntil("fresh login") { !bound.state.busy && calls.get() == 1 }
             assertEquals("private-token", store.read(source.id)!!.secret)
-            assertFalse(service.state.logs.toString().contains("private-callback-code"))
-            assertFalse(service.state.logs.toString().contains("private-token"))
+            assertFalse(bound.state.logs.toString().contains("private-callback-code"))
+            assertFalse(bound.state.logs.toString().contains("private-token"))
         } finally {
             instrumentation.runOnMainSync {
                 if (service != null && original != null) oauthField.set(service, original)

@@ -1,9 +1,15 @@
-FM-1 Flasher 0.14.0 — base versionCode 51
+FM-1 Flasher 0.14.1 — base versionCode 52
 Application ID: pl.ekim.fm1_flasher. Android 14+; target/compile SDK 36.
 Languages: English, Polish, Simplified Chinese, Japanese. Publisher: Ekim (ekim-pl).
 
 EXPERIMENTAL NIGHTLY
-Android 0.14.0 introduces the shared ekiM interface with light and dark themes,
+Version 0.14.1 brings full-page firmware posters, inline choices, source
+priority and Awesome Mutant to the shared ekiM interface. The experimental
+iPhone build (52) is unsigned and needs local signing before installation.
+It supports public catalogs, FWSC imports, FM-1 queues and DX7 bank files.
+See docs/ios/iphone.md for installation and hardware acceptance steps.
+
+Android 0.14.0 introduced the shared ekiM interface with light and dark themes,
 a dedicated DX7 banks tab, library counters, language and theme dropdowns,
 and an update icon. It also includes Awesome FM-1 and Mutant Cloud sources.
 
@@ -25,7 +31,7 @@ and separate results for memory verification and instrument restart.
 
 After merging the tested source, dispatch from main with
   gh workflow run android-nightly.yml --ref main
-The workflow publishes 0.14.0-nightly.N with versionCode 1000000 + N and
+The workflow publishes 0.14.1-nightly.N with versionCode 1000000 + N and
 triggers GitHub Pages to update the signed F-Droid Nightly repository.
 Nightly includes test Firebase and shares the stable application ID. Back up
 local data before switching channels. Returning to stable may require uninstalling.

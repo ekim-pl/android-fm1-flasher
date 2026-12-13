@@ -9,11 +9,17 @@ import kotlinx.coroutines.sync.withLock
 internal expect fun decodeArtwork(bytes: ByteArray): ImageBitmap?
 
 /** Serial work deduplicates visible-card requests; disposable covers never evict firmware. */
-class ArtworkCache(private val storage: AppStorage, private val http: HttpClient, private val offline: () -> Boolean) {
+class ArtworkCache(private val storage: AppStorage, private val http: HttpClient,
+    private val catalog: () -> Catalog? = { null }, private val offline: () -> Boolean) {
     private val mutex = Mutex()
     private val memory = linkedMapOf<String, ImageBitmap>()
     suspend fun load(entry: CatalogEntry): ImageBitmap? = withContext(Dispatchers.Default) {
-        val url = entry.cardUrl?.takeIf { allowedUrl(it, true) } ?: return@withContext null
+        val url = entry.cardUrl ?: return@withContext null
+        fun permitted(): Boolean {
+            val current = catalog()
+            return if (current?.sources.isNullOrEmpty()) allowedUrl(url, true)
+            else current?.source(entry)?.let { it.active && it.permitsArtwork(url) } == true
+        }
         mutex.withLock {
             memory.remove(url)?.let { memory[url] = it; return@withLock it }
             val name = FirmwarePackage.sha256(url.encodeToByteArray())
@@ -22,8 +28,8 @@ class ArtworkCache(private val storage: AppStorage, private val http: HttpClient
             var image = bytes?.let { runCatching { decodeArtwork(it) }.getOrNull() }
             if (image == null) {
                 storage.remove(path)
-                if (offline()) return@withLock null
-                val downloaded = http.get(url, 2 * 1024 * 1024, true)
+                if (offline() || !permitted()) return@withLock null
+                val downloaded = http.getExact(url, 2 * 1024 * 1024)
                 image = decodeArtwork(downloaded) ?: return@withLock null
                 storage.write(path, downloaded)
             }

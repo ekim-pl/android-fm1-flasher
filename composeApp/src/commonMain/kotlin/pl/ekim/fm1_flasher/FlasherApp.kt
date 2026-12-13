@@ -49,7 +49,7 @@ fun FlasherApp(backend: AppBackend) {
     var settings by rememberSaveable { mutableStateOf(false) }
     var detailGroup by rememberSaveable { mutableStateOf<String?>(null) }
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
-    var dialog by remember { mutableStateOf<Pair<String, AppText>?>(null) }
+    var showLog by rememberSaveable { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf<Pair<AppAction, AppText>?>(null) }
     var sources by rememberSaveable { mutableStateOf(false) }
     var licenseDocument by rememberSaveable { mutableStateOf<String?>(null) }
@@ -81,7 +81,7 @@ fun FlasherApp(backend: AppBackend) {
             url == "app://devices" -> { settings = false; sources = false; tabName = (if (state.fleetAvailable) LibraryTab.DEVICES else LibraryTab.FLASHER).name }
             url == "app://tasks" -> { settings = false; sources = false; tabName = (if (state.fleetAvailable) LibraryTab.TASKS else LibraryTab.FLASHER).name }
             url == "app://settings/sources" -> { settings = true; sources = true }
-            name == "PRIVACY_POLICY.md" -> dialog = text("privacy_title") to msg("privacy_body")
+            name == "PRIVACY_POLICY.md" -> settingsPrivacy = true
             name == "LICENSE.md" || name.startsWith("third_party/") -> licenseDocument = name
             url.startsWith("https://") || url.startsWith("http://") || url.startsWith("mailto:") -> send(AppActionKind.OPEN_LINK, url)
         }
@@ -114,12 +114,40 @@ fun FlasherApp(backend: AppBackend) {
             BoxWithConstraints(Modifier.ekimBackdrop(LocalEkim.current.dark).safeDrawingPadding()) {
                 val wide = maxWidth >= 600.dp
                 when {
+                    detailId != null -> {
+                        val key = requireNotNull(detailId)
+                        val row = results.rows.firstOrNull { it.groupKey == detailGroup && it.offers.any { offer -> offer.key == key } }
+                        // A withdrawn local copy remains visible with installation blocked.
+                        val retired = state.downloads.any { it.entry.key == key && state.catalog?.removed(it.entry) == true }
+                        if (row == null && !retired) {
+                            if (!state.busy) LaunchedEffect(key) { detailId = null }
+                        } else PackageDetails(state, key, tab == LibraryTab.DOWNLOADS, language, backend,
+                            row = row, select = { detailId = it }, close = { detailId = null },
+                            use = {
+                                detailId = null
+                                requestedKey = key
+                                screenState.removeState("fleet")
+                                tabName = if (state.fleetAvailable) LibraryTab.DEVICES.name else LibraryTab.FLASHER.name
+                            })
+                    }
+                    recovery -> SettingsPage(text("recovery_title"), text("back"), { recovery = false }, busy = state.busy) {
+                        Text(text("recovery_help"))
+                        if (state.usbRecovery && state.experimental) {
+                            Button({ confirmation = AppAction(AppActionKind.RECOVERY_ENTER, state.target?.id.orEmpty()) to msg("recovery_enter_confirm", state.target?.label.orEmpty()) }, enabled = !state.busy && state.identity?.instrumentModel != null && state.identity?.isLoader == false) { Text(text("recovery_enter")) }
+                            Button({ send(AppActionKind.RECOVERY_BACKUP) }, enabled = !state.busy) { Text(text("recovery_backup")) }
+                            Button({ send(AppActionKind.RECOVERY_PREPARE) }, enabled = !state.busy) { Text(text("recovery_prepare")) }
+                            state.recovery?.let { plan -> Button({ confirmation = AppAction(AppActionKind.RECOVERY_WRITE, plan.token) to plan.confirmation }, enabled = !state.busy) { Text(text("recovery_write_plan")) } }
+                        }
+                    }
+                    showLog -> SettingsPage(text("app_log"), text("back"), { showLog = false }) {
+                        Text(resolveCoreText(AppText.Joined(state.logs, "\n\n"), language), style = MaterialTheme.typography.bodySmall)
+                    }
                     licenseDocument != null -> SettingsPage(text("license_title"), text("back"), { licenseDocument = null }) {
                         Text(backend.document(licenseDocument!!))
                     }
                     sources -> SourceSettings(state, language, backend) { sources = false }
                     settingsPrivacy -> SettingsPage(text("privacy_title"), text("back"), { settingsPrivacy = false }) {
-                        Text(text("privacy_body"))
+                        Text(text(if (state.isIos) "ios_privacy_body" else "privacy_body"))
                     }
                     settings -> SettingsScreen(state, language, settingsScroll, backend::perform,
                         { settings = false }, { sources = true }, { settingsPrivacy = true },
@@ -173,7 +201,7 @@ fun FlasherApp(backend: AppBackend) {
                                     when (tab) {
                                         LibraryTab.DEVICES -> if (midiTools) {
                                             MidiDeviceToolsScreen(state, language, ::toolAction, { tabName = LibraryTab.DEVICES.name },
-                                                { dialog = text("app_log") to AppText.Joined(state.logs, "\n\n") },
+                                                { showLog = true },
                                                 { tabName = LibraryTab.FLASHER.name },
                                                 { bankPort = it; tabName = LibraryTab.BANKS.name })
                                         } else {
@@ -204,17 +232,17 @@ fun FlasherApp(backend: AppBackend) {
                                         LibraryTab.FLASHER -> if (state.fleetAvailable) {
                                             DeviceToolsScreen(state, language, ::toolAction,
                                                 { recovery = true }, { tabName = MIDI_TOOLS_ROUTE },
-                                                { dialog = text("app_log") to AppText.Joined(state.logs, "\n\n") })
+                                                { showLog = true })
                                         } else {
                                             FlasherScreen(state, language, backend::perform, { review = it },
-                                                { dialog = text("app_log") to AppText.Joined(state.logs, "\n\n") })
+                                                { showLog = true })
                                         }
                                         LibraryTab.LOGGER -> LoggerScreen(state, language, backend)
                                         LibraryTab.ABOUT -> AboutScreen(
-                                            backend.document(text("about_document")), text("tab_about"), state.appBuild, language,
+                                            if (state.isIos) text("ios_about") else backend.document(text("about_document")), text("tab_about"), state.appBuild, language,
                                             if (!state.usbRecovery) text("ios_platform_limits") else null,
-                                            text("privacy_title"), text("about_privacy_summary"), text("about_privacy_action"),
-                                            { dialog = text("privacy_title") to msg("privacy_body") }, ::openDocumentOrLink)
+                                            text("privacy_title"), text(if (state.isIos) "ios_privacy_summary" else "about_privacy_summary"), text("about_privacy_action"),
+                                            { settingsPrivacy = true }, ::openDocumentOrLink)
                                     }
                                 }
                             }
@@ -224,31 +252,6 @@ fun FlasherApp(backend: AppBackend) {
                 }
             }
         }
-        detailId?.let { key ->
-            val row = results.rows.firstOrNull { it.groupKey == detailGroup && it.offers.any { offer -> offer.key == key } }
-            // A withdrawn local copy remains visible with installation blocked.
-            val retired = state.downloads.any { it.entry.key == key && state.catalog?.removed(it.entry) == true }
-            if (row == null && !retired) {
-                if (!state.busy) LaunchedEffect(key) { detailId = null }
-            } else PackageDetails(state, key, tab == LibraryTab.DOWNLOADS, language, backend,
-                row = row, select = { detailId = it }, close = { detailId = null },
-                use = {
-                    detailId = null
-                    requestedKey = key
-                    screenState.removeState("fleet")
-                    tabName = if (state.fleetAvailable) LibraryTab.DEVICES.name else LibraryTab.FLASHER.name
-                })
-        }
-        if (recovery) AppDialog(text("recovery_title"), { recovery = false }, text("close")) {
-            Text(text("recovery_help"))
-            if (state.usbRecovery && state.experimental) {
-                Button({ confirmation = AppAction(AppActionKind.RECOVERY_ENTER, state.target?.id.orEmpty()) to msg("recovery_enter_confirm", state.target?.label.orEmpty()) }, enabled = !state.busy && state.identity?.instrumentModel != null && state.identity?.isLoader == false) { Text(text("recovery_enter")) }
-                Button({ send(AppActionKind.RECOVERY_BACKUP) }, enabled = !state.busy) { Text(text("recovery_backup")) }
-                Button({ send(AppActionKind.RECOVERY_PREPARE) }, enabled = !state.busy) { Text(text("recovery_prepare")) }
-                state.recovery?.let { plan -> Button({ confirmation = AppAction(AppActionKind.RECOVERY_WRITE, plan.token) to plan.confirmation }, enabled = !state.busy) { Text(text("recovery_write_plan")) } }
-            }
-        }
-        dialog?.let { (heading, message) -> AppDialog(heading, { dialog = null }, text("close")) { Text(resolveCoreText(message, language)) } }
         fun currentApproval(action: AppAction, latest: AppSnapshot) = when (action.kind) {
             AppActionKind.RECOVERY_WRITE -> latest.usbRecovery && latest.experimental && latest.recovery?.token == action.id
             AppActionKind.RECOVERY_ENTER -> latest.usbRecovery && latest.experimental && latest.target?.id == action.id &&
@@ -273,11 +276,11 @@ fun FlasherApp(backend: AppBackend) {
 
 internal fun title(entry: CatalogEntry, language: String) = if (entry.stock) resolveCoreText(msg("stock_name"), language) else entry.name
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable internal fun Choice(label: String, current: String, choices: List<Pair<String, String>>, select: (String) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, selectedId: String? = null) {
     var expanded by remember(enabled) { mutableStateOf(false) }
-    Box(modifier) {
-        OutlinedButton({ expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+    Column(modifier) {
+        OutlinedButton({ expanded = !expanded }, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(label, style = MaterialTheme.typography.labelMedium)
@@ -285,8 +288,9 @@ internal fun title(entry: CatalogEntry, language: String) = if (entry.stock) res
             }
             ExposedDropdownMenuDefaults.TrailingIcon(expanded)
         }
-        DropdownMenu(expanded, { expanded = false }) {
-            choices.forEach { (id, value) ->
+        if (expanded) {
+            androidx.compose.ui.backhandler.BackHandler { expanded = false }
+            val option: @Composable (Pair<String, String>) -> Unit = { (id, value) ->
                 DropdownMenuItem(
                     text = { Text(value) },
                     modifier = if (selectedId != null) Modifier.semantics { selected = id == selectedId } else Modifier,
@@ -294,13 +298,13 @@ internal fun title(entry: CatalogEntry, language: String) = if (entry.stock) res
                     onClick = { expanded = false; select(id) }
                 )
             }
+            // Short lists scroll with the page. Bound long lists of devices and packages.
+            if (choices.size <= 12) choices.forEach { option(it) }
+            else LazyColumn(Modifier.fillMaxWidth().heightIn(max = 280.dp)) {
+                items(choices) { option(it) }
+            }
         }
     }
-}
-@Composable internal fun AppDialog(title: String, dismiss: () -> Unit, close: String, content: @Composable ColumnScope.() -> Unit) {
-    AlertDialog(onDismissRequest = dismiss, title = { Text(title) }, text = {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
-    }, confirmButton = { TextButton(dismiss) { Text(close) } })
 }
 @Composable internal fun Cover(entry: CatalogEntry, offline: Boolean, backend: AppBackend, source: CatalogSource?, compact: Boolean = false) {
     val image by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, entry.key, entry.sha256, entry.cardUrl, offline, source) {
@@ -308,13 +312,8 @@ internal fun title(entry: CatalogEntry, language: String) = if (entry.stock) res
         try { value = backend.artwork(entry) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { value = null }
     }
     val bitmap = image
-    if (bitmap != null) Image(
-        bitmap, entry.name,
-        modifier = if (compact) Modifier.size(54.dp).clip(MaterialTheme.shapes.small) else Modifier.fillMaxWidth().height(160.dp),
-        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-    )
-    else if (compact) BrandMark(54)
-    else Box(Modifier.fillMaxWidth().heightIn(min = 100.dp), contentAlignment = Alignment.Center) {
-        BrandMark(68)
-    }
+    if (!compact) FirmwarePoster(entry, bitmap)
+    else if (bitmap == null) BrandMark(54)
+    else Image(bitmap, entry.name, Modifier.size(54.dp).clip(MaterialTheme.shapes.small),
+        contentScale = androidx.compose.ui.layout.ContentScale.Fit)
 }

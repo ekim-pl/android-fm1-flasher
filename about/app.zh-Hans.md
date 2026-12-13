@@ -20,7 +20,7 @@
 
 ## 来源和工具
 
-默认启用 Awesome FM-1、Awesome M-VAVE、Awesome The Firmware Hub 和 Awesome FM-1 Mutant Cloud。可在[设置 → 固件来源](app://settings/sources)中配置其他来源。离线模式使用已保存的软件包，无法发现新的撤回信息。哈希值本身不能证明发布者身份。可选的来源凭据在设备上加密保存。
+默认启用 Awesome FM-1、Awesome M-VAVE、Awesome The Firmware Hub 和 Awesome Mutant。可在[设置 → 固件来源](app://settings/sources)中配置其他来源。离线模式使用已保存的软件包，无法发现新的撤回信息。哈希值本身不能证明发布者身份。可选的来源凭据在设备上加密保存。
 
 启用 [Mutant Cloud](https://mutant.cloud/) 后，应用直接从该网站获取目录。上下移动来源可调整优先级。每个固件包只显示一次，默认采用第一个符合筛选条件的来源。可在详情中选择其他来源。应用会筛选和合并 [Awesome FM-1 贡献者](https://github.com/ekim-pl/awesome-fm1) 的原创目录元数据和 [The Firmware Hub](https://thefirmwarehub.com/) 的固件列表，两者均采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。
 
@@ -30,7 +30,7 @@
 
 普通 ROM 固件安装会保留当前引导程序。完整恢复默认包含备份中的引导程序，也可选择保留当前版本。请核对 UID 和出厂数据变更。引导程序选项包括对应主板的 3.1 版本、自定义 .boot 和兼容 FWSC 中的原厂引导程序。写入失败可能需要硬件维修，实机验收仍待完成。
 
-在**设置 → 固件来源 → 来源颜色**中，为每个来源选择八种颜色之一或“自动”。来源名称旁的圆点标记固件库、已下载固件包及详情中的固件。颜色保存在本设备，可离线更改。
+在**设置 → 固件来源 → 详情 → 来源颜色**中，为每个来源选择八种颜色之一或“自动”。来源名称旁的圆点标记固件库、已下载固件包及详情中的固件。颜色保存在本设备，可离线更改。
 
 ## 隐私和许可
 
