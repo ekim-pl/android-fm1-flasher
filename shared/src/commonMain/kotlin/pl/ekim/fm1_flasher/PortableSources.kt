@@ -44,11 +44,16 @@ internal fun CatalogEntry.withPolicy(source: CatalogSource?) = if (source != nul
 internal class PortableSources(
     private val storage: AppStorage, private val http: HttpClient,
     private val now: () -> Long, private val builtinOpen: () -> String,
+    private val online: () -> Boolean,
 ) {
     private val defaults = CatalogSource.androidDefaults(8)
     private data class Snapshot(val source: CatalogSource, val entries: List<CatalogEntry> = emptyList(),
                                 val removed: Set<String> = emptySet())
     private val path = "library/sources-v1.json"
+    private val popularity = PopularityCache(
+        { storage.read(PopularityCache.PATH, PopularityCache.LIMIT) },
+        { storage.write(PopularityCache.PATH, it) },
+    )
     private val limit = 24 * 1024 * 1024
     private var memory: List<Snapshot>? = null
 
@@ -137,7 +142,7 @@ internal class PortableSources(
         val known = snapshots.flatMap { (source, entries) -> entries.map { it.withPolicy(source) } }
         val live = known.filter { it.sourceId in enabled && it.key !in removed && it.chip != "unsupported" }
         return Catalog(live, active.maxOfOrNull { it.updated }.orEmpty(), active.minOfOrNull { it.checkedAt } ?: 0,
-            active.isNotEmpty() && active.all { it.fresh(now()) }, sources, known, removed)
+            active.isNotEmpty() && active.all { it.fresh(now()) }, sources, known, removed, popularity = popularity.cached())
     }
 
     fun configure(id: String, name: String, url: String, hours: Int, packages: Set<String>, artwork: Set<String>,
@@ -231,6 +236,9 @@ internal class PortableSources(
                 val reason = ((failure as? LocalizedFailure)?.text as? AppText.Resource)?.key ?: "catalog_read_error"
                 edit(source.id) { it.copy(error = reason) }
             }
+        }
+        popularity.refreshForSync(time, id, read().map { it.source }, online()) {
+            http.getExact(PopularityIndex.URL, PopularityIndex.LIMIT)
         }
         return cached()
     }

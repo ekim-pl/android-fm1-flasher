@@ -32,7 +32,7 @@ class PortableSourcesTest {
         assertEquals(defaults.map { it.id }, repo.cached()!!.sources.filter { it.active }.map { it.id })
         network[defaults.first().url] = json
         val catalog = repo.refresh()
-        assertEquals(defaults.map { it.url }, requests)
+        assertEquals(defaults.map { it.url }, requests.filterNot { it == PopularityIndex.URL })
         val entry = catalog.entries.single()
         assertEquals("awesome-fm1/demo", entry.key)
         assertTrue(catalog.canDownload(entry, time))
@@ -181,6 +181,49 @@ class PortableSourcesTest {
         for (address in listOf("https://user:pass@example.org/f", "http://example.org", "https://localhost/", "https://127.0.0.1/f", "https://thefirmwarehub.com/catalog.json")) {
             assertFails { repository().saveSource("", "Example", address, 8, emptySet(), emptySet(), CatalogProviderType.JSON_URL, emptyMap()) }
         }
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun popularityFollowsFullRefreshOnly() {
+        val repo = repository()
+        val defaults = repo.cached()!!.sources
+        network[PopularityIndex.URL] = PopularityTest.fixture.encodeToByteArray()
+        network[CatalogSource.awesome.url] = json
+        repo.checkSource("awesome-fm1", false)
+        assertEquals(listOf(CatalogSource.awesome.url), requests)
+        val catalog = repo.refresh()
+        assertEquals(60.0, catalog.popularity.lookup("demo/alpha")?.score)
+        repo.refresh()
+        assertEquals(1, requests.count { it == PopularityIndex.URL })
+        time += FirmwareRepository.DAY
+        defaults.forEach { repo.enableSource(it.id, it.id == CatalogSource.MUTANT) }
+        requests.clear()
+        repo.refresh()
+        assertEquals(listOf(defaults.single { it.id == CatalogSource.MUTANT }.url), requests)
+        repo.enableSource(CatalogSource.MUTANT, false)
+        val id = repo.saveSource("", "Awesome FM-1", url, 8, emptySet(), emptySet(), CatalogProviderType.JSON_URL, emptyMap())
+        repo.enableSource(id, true)
+        requests.clear()
+        repo.refresh()
+        assertEquals(listOf(url), requests)
+    }
+
+    @Test fun offlineRestartKeepsRanking() {
+        val repo = repository()
+        repo.cached()!!.sources.filter { it.active }.forEach { network[it.url] = json }
+        network[PopularityIndex.URL] = PopularityTest.fixture.encodeToByteArray()
+        val first = repo.refresh()
+        time += FirmwareRepository.DAY
+        network[PopularityIndex.URL] = "{".encodeToByteArray()
+        val after = repo.refresh()
+        assertEquals(first.fresh, after.fresh)
+        assertEquals(first.entries, after.entries)
+        assertEquals(2, requests.count { it == PopularityIndex.URL })
+        repo.saveSettings(LibrarySettings(offline = true))
+        requests.clear()
+        val offline = repository()
+        assertEquals(37.5, offline.cached()!!.popularity.lookup("demo/beta")?.score)
+        assertFails { offline.refresh() }
         assertTrue(requests.isEmpty())
     }
 }

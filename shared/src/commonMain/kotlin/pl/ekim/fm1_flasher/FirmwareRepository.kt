@@ -142,7 +142,7 @@ fun allowedUrl(url: String, artworkOnly: Boolean = false): Boolean {
 class FirmwareRepository(private val storage: AppStorage, private val http: HttpClient, private val clock: () -> Long,
                          private val bundled: List<CatalogEntry> = emptyList(), multiSource: Boolean = false,
                          builtinOpen: () -> String = { "" }) {
-    private val sources = if (multiSource) PortableSources(storage, http, clock, builtinOpen) else null
+    private val sources = if (multiSource) PortableSources(storage, http, clock, builtinOpen) { !settings().offline } else null
     fun saveSource(id: String, name: String, url: String, hours: Int, packages: Set<String>, artwork: Set<String>,
                    provider: CatalogProviderType?, packageChips: Map<String, String>) =
         checkNotNull(sources).configure(id, name, url, hours, packages, artwork, provider, packageChips)
