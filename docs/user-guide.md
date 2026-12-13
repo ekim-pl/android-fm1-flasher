@@ -14,6 +14,12 @@ Android 14+, USB Host/OTG and MIDI are required.
 
 The Android application ID is `pl.ekim.fm1_flasher`. English, Polish and Simplified Chinese interfaces and light/dark/system themes are available.
 
+## Finding your way around
+
+Use **Library** for firmware. **DX7 banks** has its own keyboard tab between **Library** and **Devices** on supported hosts. The badge by each title shows how many items you can see. With a filter, **3 / 12** means three matches out of twelve. **Downloads** and **Favorites** can be combined. **All** clears these two filters. Use **Filters** to reset the other criteria.
+
+Open the gear to select **App language** and **App theme** from separate dropdowns. On wider screens the navigation panel moves to the side. In single-instrument mode **More** opens additional destinations. **Continue to confirmation** shows the final dialog for the selected instrument.
+
 ## Getting started
 
 [![F-Droid repository](https://img.shields.io/badge/F--Droid-Repository-1976D2?logo=fdroid)](https://ekim-pl.github.io/android-fm1-flasher/fdroid/repo/)
@@ -25,7 +31,7 @@ Add the [project repository](https://ekim-pl.github.io/android-fm1-flasher/fdroi
 3. Connect instruments with data-capable cables and an OTG hub. A separately powered hub is recommended. The app cannot measure or certify hub power quality.
 4. In **Devices**, use **Read instrument** on each card and grant Android USB access when requested. Android 0.12.0 offers experimental installation for recognized SMK-37 Pro and Elite models with a matching official package.
 5. Open **Details** to set a useful instrument name. Choose a local package for that instrument. For FM-1, select the memory type based on known hardware information. A package compatible with both supported memory types can be allowed even when memory type is unknown; explicitly incompatible packages remain blocked; unknown compatibility requires the separate force confirmation described below.
-6. Choose **Add to plan** for each instrument. Each device can have one pending/running job. Package assignments may differ between devices.
+6. Open **Before installation** and check the instrument, package version and memory type. **Add to plan** queues the package. Writing starts only after approval in **Tasks**. Each device can have one pending/running job. Package assignments may differ between devices.
 7. Open **Tasks**, review names, versions and hashes, then choose **Install on N instruments**. SMK plans also ask you to confirm the model on the case and that you made a backup.
 
 Preserve power and USB connections until verification finishes. Use firmware-specific tools to back up instrument data when available; an OTA update is not an automatic backup. Firmware can change instrument settings.
@@ -253,6 +259,6 @@ On iOS, the catalog and package handling are available in the shared backend. SM
 
 ## DX7 banks
 
-Open **Library → DX7 banks**. Import one SYX bank, a 16,384-byte DX7 packed BIN or an A–D ZIP. Search downloaded voices by name, assign banks to slots and save a named set. Use **My copies → Export ZIP** to keep an independent copy. **Restore factory voices** prepares the recovered KingParamount banks on the phone. Select the desired letters and start a separate backup and preview for a hardware transfer.
+Open the **DX7 banks** tab. Import one SYX bank, a 16,384-byte DX7 packed BIN or an A–D ZIP. Search downloaded voices by name, assign banks to slots and save a named set. Use **My copies → Export ZIP** to keep an independent copy. **Restore factory voices** prepares the recovered KingParamount banks on the phone. Select the desired letters and start a separate backup and preview for a hardware transfer.
 
 Experimental USB MIDI requires one FM-1 V016. Save edits on the instrument. Use Bank Export for each requested letter and keep a separate full backup for other settings. After preview approval, export the current bank again before each send. Select and save the actual destination on FM-1, report the letter and perform a fresh control export. Stop if echo is possible. Matching data cannot prove the selected letter. Reset restores the latest import. [DX7 guide and hardware acceptance](dx7-banks.md)
