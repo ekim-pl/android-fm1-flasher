@@ -80,6 +80,7 @@ data class SourceConfiguration(val name: String, val url: String, val hours: Int
 data class AppAction(val kind: AppActionKind, val id: String = "", val value: String = "", val source: SourceConfiguration? = null, val forceUnknown: Boolean = false, val confirmedHash: String = "",
     val romPort: String? = null, val board: RomBoard? = null, val bootUri: String? = null)
 interface AppBackend {
+    val panel: PanelBackend? get() = null
     fun bank(action: BankAction) {}
     val state: StateFlow<AppSnapshot>
     fun screen(screen: AnalyticsScreen) {}

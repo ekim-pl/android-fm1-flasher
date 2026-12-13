@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ekiM · Panel dotykowy USB</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px var(--font-sans,system-ui,sans-serif);color:var(--foreground,#737987)}
+main{max-width:880px;margin:auto}
+nav,header,footer,.row,.tabs,.strip{display:flex;align-items:center;gap:6px}
+nav{flex-wrap:wrap;margin:0 0 12px}
+button,select{font:inherit;cursor:pointer;color:inherit;border:0;border-radius:12px;background:var(--soft,var(--secondary,#e2e6ef));min-height:44px;padding:0 11px;font-weight:600;touch-action:manipulation}
+nav button{font-size:13px;min-height:36px;color:var(--foreground,#333944)}
+nav button[aria-pressed=true]{background:var(--foreground,#363b45);color:var(--background,#fff)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--cyan,#128db1)}
+button:active{transform:translateY(1px)}
+.push{margin-left:auto}
+#devices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.phone{--bg:#090a0f;--fg:#f4f1e9;--soft:#202431;--panel:#141720;--muted:#a9afbf;--line:#292d39;--lime:#cbef77;--green:#cbef77;--cyan:#27e5f2;--pink:#ff519e;--mint:#263222;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:26px;padding:14px;min-width:0;font-size:13px;user-select:none}
+.light{--bg:#f4f6fb;--fg:#121722;--soft:#e6ebf4;--panel:white;--muted:#576075;--line:#dce1ec;--lime:#d3f98a;--green:#3c6508;--cyan:#006c80;--pink:#d21672;--mint:#e1f4d0}
+header{margin-bottom:12px;gap:9px}
+header strong{font-size:18px;letter-spacing:-.6px}
+small,.hint{display:block;color:var(--muted);font-size:12px;line-height:1.55}
+.mark{display:grid;place-items:center;width:39px;height:39px;border-radius:13px;background:var(--lime);color:#182509}
+.mark svg{width:26px}
+.port{margin-left:auto;color:var(--green);background:var(--mint);font-size:12px}
+.lcd{background:#09141d;color:#eefafa;aspect-ratio:1;position:relative;max-width:100%;margin:auto;border-radius:15px;overflow:hidden;border:1px solid #344450;font-family:var(--font-mono,monospace);container-type:inline-size}
+.lcd.smk{background:#1b1022;border-color:#52324c}
+.lcd canvas{width:100%;height:100%;display:block}
+.zoom{position:absolute;background:#ffffff15;color:white;right:2%;top:1%;font-size:22px;min-width:42px}
+.tabs{gap:3px;margin:12px 0 9px;border-bottom:1px solid var(--line)}
+.tabs button{background:transparent;color:var(--muted);font-size:12px;padding:0 3px;flex:1;border-radius:0;border-bottom:3px solid transparent}
+.tabs button.on{color:var(--green);border-color:var(--green)}
+.controls{min-width:0}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.grid button{padding:0 2px;min-height:48px;font-size:12px}
+.grid button.hit,.hit{background:var(--lime)!important;color:#152008!important}
+.grid button.pad{min-height:48px;text-align:left;padding:7px 10px;display:flex;justify-content:space-between;align-items:end;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 38%,transparent);background:color-mix(in srgb,var(--tone) 13%,var(--panel));color:var(--tone)}
+.pad i,.led{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;align-self:start}
+.knobs{margin:8px 0 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.dial{touch-action:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 0;background:var(--panel);border:1px solid var(--line);font-size:11px;min-width:0}
+.ring{display:grid;place-items:center;width:clamp(43px,7vw,56px);aspect-ratio:1;border-radius:50%;background:conic-gradient(from 220deg,var(--cyan) var(--turn),var(--soft) 0 280deg,transparent 0)}
+.ring:before{content:"";width:85%;height:85%;border-radius:50%;background:linear-gradient(155deg,var(--soft),var(--panel));box-shadow:0 2px 6px #0003}
+.ring b{position:absolute;font:600 13px monospace}
+.strip{justify-content:space-between;min-height:47px;margin-top:8px}
+.strip span{font-size:12px;color:var(--muted)}
+.strip button{min-width:48px;font-size:18px}
+footer{border-top:1px solid var(--line);padding-top:10px;margin-top:10px;justify-content:space-between}
+footer button{font-size:12px;min-height:44px}
+.primary{background:var(--lime);color:#19210f}
+.form{background:var(--panel);border-radius:16px;padding:15px}
+.form label{display:block;margin:14px 0 6px;color:var(--muted)}
+.form select,.form button{width:100%;margin-bottom:6px}
+.form h2{margin:0;font-size:20px}
+.form p{line-height:1.5}
+.keys{display:flex;position:relative;height:146px;margin-top:10px}
+.keys button{flex:1;background:#f5f4e9;color:#242737;border:1px solid #151927;padding:0;border-radius:5px;display:flex;align-items:end;justify-content:center;padding-bottom:10px;font-size:10px}
+.keys .sharp{width:8%;height:59%;position:absolute;background:#181922;color:white;z-index:1}
+input[type=range]{accent-color:var(--green);width:100%;height:38px}
+.hint{margin:10px 0 0;color:var(--muted-foreground,#848997)}
+#devices.single{grid-template-columns:1fr}
+.single .stage{display:grid;grid-template-columns:1fr 1.08fr;gap:14px;align-items:center}
+.single .stage:has(>:only-child){display:block;max-width:560px;margin:auto}
+.single .tabs{margin-top:0}
+@media(max-width:640px){
+ #devices{grid-template-columns:1fr}
+ .single .stage{display:block}
+ .phone{padding:12px}
+ .lcd{max-width:350px}
+ .single .tabs{margin-top:10px}
+ nav{gap:4px}nav button{padding:0 8px}
+}
+</style>
+<main>
+<nav aria-label="Układ podglądu">
+<button data-view="both" aria-pressed="true">Oba panele</button>
+<button data-view="fm">FM‑1</button>
+<button data-view="smk">SMK‑37</button>
+<button class="push" id="theme">Jasny motyw</button>
+</nav>
+<div id="devices"></div>
+<p class="hint">Makieta interaktywna · Dane przykładowe, bez połączenia USB i dźwięku. Wybierz USB, zmień sekcję lub przeciągnij pokrętło w pionie.</p>
+</main>
+<script>
+const devices=document.querySelector('#devices')
+const makePanel=smk=>({
+ smk, title:smk?'SMK-37 Pro':'FM-1', section:smk?'Pady':'Brzmienie',
+ values:[46,72,35,91,54,23,65,39], selected:0, pad:4, zoom:false, setup:false,
+ mode:'Obraz i panel',connected:true,port:smk?2:1,receive:smk?2:1,status:'',model:smk?'Pro':'FM-1',note:60,octave:0
+})
+const panels=[makePanel(false),makePanel(true)]
+let view='both',light=false
+function screen(phone,p){
+ const canvas=phone.querySelector('canvas')
+ if(!canvas)return
+ const c=canvas.getContext('2d')
+ c.setTransform(2,0,0,2,0,0)
+ c.clearRect(0,0,240,240)
+ const color=p.smk?'#ff7fb7':'#4ae4ed'
+ const green='#cbef77'
+ function label(str,x,y,size,ink='#edf6fc',align='left'){
+  c.fillStyle=ink;c.font='bold '+size+'px monospace';c.textAlign=align;c.fillText(str,x,y)
+ }
+ label(p.smk?'DRUM KIT   /  04':'VOICE   /  A 12',13,20,10,color)
+ label(p.smk?'Night Drive':'Glass Keys',12,48,22)
+ label(p.smk?'120 BPM   4/4':'FM 6 OP    ALG 05',13,66,10,'#b3bfd0')
+ for(let x=12;x<=228;x+=12){
+  c.fillStyle='#ffffff0f';c.fillRect(x,77,1,79)
+ }
+ for(let y=77;y<=156;y+=13)c.fillRect(12,y,216,1)
+ if(p.smk){
+  const heights=[58,9,24,16,42,20,11,32,55,18,24,9,46,16,28,21]
+  heights.forEach((v,i)=>{
+   c.fillStyle=i===p.pad?green:i%4===0?color:'#a15783'
+   c.fillRect(13+i*13.5,151-v,10,v)
+  })
+ }else{
+  c.beginPath()
+  for(let i=0;i<216;i++){
+   const a=i/215*Math.PI*5
+   c.lineTo(12+i,116-24*Math.sin(a)-p.values[0]*.105*Math.sin(a*4+p.values[1]/20)-5*Math.cos(a*7))
+  }
+  c.strokeStyle=color;c.lineWidth=1.6;c.stroke()
+ }
+ label(p.smk?'PAD '+String(p.pad+1).padStart(2,'0'):'OP '+(p.selected+1)+'  LEVEL',13,178,11,green)
+ label(p.smk?['Kick','Snare','Hat','Clap','Tom','Rim','Ride','Crash','Bass','Chord','Keys','Perc','Bell','Click','Shaker','FX'][p.pad]:String(p.values[p.selected]),12,208,24)
+ label(p.smk?'VEL  96':'0 – 127',226,204,11,'#b3bfd0','right')
+ c.fillStyle='#ffffff24';c.fillRect(13,219,214,5)
+ c.fillStyle=green;c.fillRect(13,219,214*(p.smk?96:p.values[p.selected])/127,5)
+}
+function select(label,field,items,current){
+ return '<label>'+label+'<select data-field="'+field+'">'+items.map(([v,t])=>'<option value="'+v+'" '+(String(current)===String(v)?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'
+}
+function setup(p){
+ const ports=[1,2,3].map(n=>[n,'USB MIDI '+n+' · '+(n===1?'Private':n===2?'Music':'DAW')])
+ return '<div class="form"><h2>Połączenie USB</h2>'+
+ (p.smk?select('Model','model',[['Pro','SMK-37 Pro'],['Elite','SMK-37 Elite']],p.model):'')+
+ select('Do instrumentu','port',p.smk?ports:[[1,'FM-1 MIDI 1']],p.port)+
+ select('Z instrumentu','receive',p.smk?ports:[[1,'FM-1 MIDI 1']],p.receive)+
+ select('Symulowana odpowiedź','mode',['Obraz i panel','Tylko obraz','Tylko MIDI','Brak odpowiedzi'].map(v=>[v,v]),p.mode)+
+ '<p>Wybór dotyczy jednego instrumentu. Nazwy portów są przykładowe.</p><button class="primary" data-act="connect">Połącz</button><button data-act="cancel">Wróć</button></div>'
+}
+function controls(p){
+ const sections=p.mode==='Tylko MIDI'?['Gra','MIDI Learn']:p.smk?['Pady','Enkodery','Suwaki','SEQ','Gra']:['Brzmienie','Nawigacja','Sekwencer','Gra']
+ if(!sections.includes(p.section))p.section=sections[0]
+ let content='<div class="tabs">'+sections.map(v=>'<button data-tab="'+v+'" class="'+(p.section===v?'on':'')+'">'+v+'</button>').join('')+'</div>'
+ const buttons=labels=>'<div class="grid">'+labels.map(t=>'<button data-key="'+t+'">'+t+'</button>').join('')+'</div>'
+ if(p.section==='Pady'){
+  content+='<div class="grid">'+Array.from({length:16},(_,i)=>'<button data-pad="'+i+'" style="--tone:'+['var(--cyan)','var(--pink)','var(--green)','var(--cyan)'][Math.floor(i/4)]+'" class="pad '+(p.pad===i?'hit':'')+'">'+String(i+1).padStart(2,'0')+'<i></i></button>').join('')+'</div>'
+ }else if(p.section==='Brzmienie'||p.section==='Enkodery'){
+  content+='<div class="knobs">'+p.values.slice(0,p.smk?8:4).map((v,i)=>'<button class="dial" data-dial="'+i+'"><span class="ring" style="--turn:'+v*280/127+'deg"><b>'+v+'</b></span>'+(p.smk?'K':'KNOB ')+(i+1)+'</button>').join('')+'</div>'
+  if(!p.smk)content+=buttons(['FX','ENV','LFO','SEL'])
+  content+='<div class="strip"><button data-step="-1">−</button><span>Enkoder '+(p.selected+1)+' · krok 1</span><button data-step="1">+</button></div>'
+ }else if(p.section==='Gra'){
+  content='<div>'+content+'</div><div class="strip"><button data-oct="-1">−</button>Oktawa '+(4+p.octave)+'<button data-oct="1">+</button></div><div class="keys">'+
+  ['C','D','E','F','G','A','H','C'].map((n,i)=>'<button data-key="'+n+(4+p.octave+(i===7?1:0))+'">'+n+'</button>').join('')+
+  [1,2,4,5,6].map((n,i)=>'<button class="sharp" style="left:'+(n*12.5-4)+'%" data-key="'+['C','D','F','G','A'][i]+'♯"></button>').join('')+'</div>'
+ }else if(p.section==='Suwaki'){
+  content+=[0,1,2,3].map(i=>'<label>F'+(i+1)+'<input type="range" min="0" max="127" data-slider="'+i+'" value="'+p.values[i]+'"></label>').join('')
+ }else if(p.section==='MIDI Learn'){
+  content+='<div class="form"><b>Przypisanie · K1</b><p>Kanał 1 · CC 74 · 0–127</p><button data-key="Zapisano CC 74">Zapisz w profilu</button></div>'
+ }else if(p.section==='Nawigacja'){
+  content+=buttons(['HOME','GLO','EDIT','SAVE','OCT−','OCT+','SEL','FX','SEL −','SEL +','PREV','NEXT','ALG −','ALG +','VOL −','VOL +'])
+ }else if(p.smk)content+=buttons(['‹','›','PLAY','REC'])
+ else content+=buttons(['ARP','SEQ','PLAY','REC'])
+ return '<div class="controls">'+content+'</div>'
+}
+function draw(){
+ devices.className=view==='both'?'':'single'
+ devices.replaceChildren()
+ panels.forEach((p,index)=>{
+  if(view!=='both'&&view!==(index?'smk':'fm'))return
+  const phone=document.createElement('section')
+  phone.className='phone'+(light?' light':'')
+  const header='<header><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 12h3l3-8 4 16 4-13 3 5h3"/></svg></span><div><strong>'+(p.smk?'SMK-37 '+p.model:p.title)+'</strong><small>'+(p.connected?p.mode:'Rozłączono')+'</small></div><button class="port" data-act="setup">USB '+p.port+' ↕</button></header>'
+  let body=''
+  if(p.setup)body=setup(p)
+  else if(!p.connected)body='<div class="form"><h2>'+(p.mode==='Brak odpowiedzi'?'Brak odpowiedzi':'Rozłączono')+'</h2><p>Sprawdź parę portów lub wybierz profil MIDI.</p><button data-act="setup">Wybierz porty</button></div>'
+  else{
+   body='<div class="stage">'
+   if(p.mode!=='Tylko MIDI')body+='<div class="lcd '+(index?'smk':'')+'"><canvas width="480" height="480" aria-label="Przykładowy ekran instrumentu"></canvas><button class="zoom" aria-label="Zmień powiększenie" data-act="zoom">'+(p.zoom?'↙':'⤢')+'</button></div>'
+   if(!p.zoom&&p.mode!=='Tylko obraz')body+=controls(p)
+   body+='</div><footer><button data-act="release">Zwolnij</button><small role="status">'+p.status+'</small><button data-act="stop">Rozłącz</button></footer>'
+  }
+  phone.innerHTML=header+body
+  devices.append(phone)
+  screen(phone,p)
+  const status=t=>{p.status=t;const el=phone.querySelector('[role=status]');if(el)el.textContent=t}
+  function adjust(i,v){
+   p.selected=i;p.values[i]=Math.max(0,Math.min(127,v))
+   const dial=phone.querySelector('[data-dial="'+i+'"]')
+   if(dial){
+    dial.querySelector('b').textContent=p.values[i]
+    dial.querySelector('.ring').style.setProperty('--turn',p.values[i]*280/127+'deg')
+    phone.querySelector('.strip span').textContent='Enkoder '+(i+1)+' · krok 1'
+   }
+   status('K'+(i+1)+' · '+p.values[i]);screen(phone,p)
+  }
+  phone.oninput=e=>{if(e.target.dataset.slider)adjust(+e.target.dataset.slider,+e.target.value)}
+  phone.querySelectorAll('.dial').forEach(dial=>{
+   const i=+dial.dataset.dial
+   dial.onpointerdown=e=>{
+    const y=e.clientY,start=p.values[i]
+    dial.setPointerCapture(e.pointerId)
+    adjust(i,start)
+    dial.onpointermove=ev=>adjust(i,start+Math.round((y-ev.clientY)/2))
+   }
+   dial.onlostpointercapture=()=>dial.onpointermove=null
+   dial.onkeydown=e=>{if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();adjust(i,p.values[i]+(e.key==='ArrowUp'?1:-1))}}
+  })
+  phone.onclick=e=>{
+   const button=e.target.closest('button')
+   if(!button)return
+   const d=button.dataset
+   if(d.dial)return
+   if(d.key){status(d.key);return}
+   if(d.step){adjust(p.selected,p.values[p.selected]+Number(d.step));return}
+   if(d.oct)p.octave=Math.max(-2,Math.min(2,p.octave+Number(d.oct)))
+   if(d.pad){p.pad=+d.pad;p.status='Pad '+(p.pad+1)}
+   if(d.tab){p.section=d.tab;p.status=''}
+   if(d.act==='zoom'){
+    p.zoom=!p.zoom
+    if(p.zoom)view=index?'smk':'fm'
+   }
+   if(d.act==='setup')p.setup=true
+   if(d.act==='cancel')p.setup=false
+   if(d.act==='connect'){
+    phone.querySelectorAll('select').forEach(el=>p[el.dataset.field]=el.value)
+    p.setup=false;p.connected=p.mode!=='Brak odpowiedzi';p.zoom=false;p.status=''
+   }
+   if(d.act==='stop'){p.connected=false;p.status=''}
+   if(d.act==='release')p.status='Zwolniono'
+   draw()
+  }
+ })
+ document.querySelectorAll('[data-view]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.view===view))
+}
+document.querySelectorAll('[data-view]').forEach(el=>el.onclick=()=>{view=el.dataset.view;panels.forEach(p=>p.zoom=false);draw()})
+document.querySelector('#theme').onclick=e=>{light=!light;e.target.textContent=light?'Ciemny motyw':'Jasny motyw';draw()}
+draw()
+</script>
+</html>

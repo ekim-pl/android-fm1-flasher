@@ -104,6 +104,55 @@ class FlasherService : Service() {
     private var usbGeneration = 0L
     private val usbEpochs = mutableMapOf<String, Long>()
     @Synchronized fun usbEpoch(path: String): Long = usbEpochs.getOrPut(path) { ++usbGeneration }
+    internal val panel: PanelSession = PanelSession({ finish ->
+        main.post {
+            finish()
+            panelFailure()
+        }
+    }) { route, running, receive ->
+        val usb = getSystemService(UsbManager::class.java)
+        midi.openPanel(checkNotNull(manager), main, route, {
+            running() && uiVisible && state.experimental && !state.flashing &&
+                usb.deviceList[route.usbPath]?.let { usb.hasPermission(it) } == true &&
+                route in panelRoutes(route.endpoint) && running()
+        }, receive)
+    }
+
+    private fun panelFailure() {
+        panel.state.value.error?.let { status(msg(it)) }
+    }
+
+    internal fun panelRoutes(endpoint: Endpoint): List<PanelRoute> {
+        val snapshot = state
+        if (!snapshot.experimental || snapshot.devices.none { it.endpoint == endpoint } ||
+            snapshot.fleet.any { it.endpoint?.usbPath == endpoint.usbPath && it.identity?.isLoader == true } ||
+            snapshot.target?.endpoint?.usbPath == endpoint.usbPath && snapshot.identity?.isLoader == true)
+            return emptyList()
+        return midi.routes(endpoint, usbEpoch(endpoint.usbPath))
+    }
+
+    internal fun requestPanel(device: FleetDevice, route: PanelRoute, mode: PanelMode,
+                              profile: PanelMidiProfile?, permission: (UsbDevice, Long) -> Unit) {
+        if (!uiVisible || state.busy || state.flashing || state.queueRunning) {
+            panel.reject("midi_busy")
+            return
+        }
+        val live = state.fleet.singleOrNull { it.id == device.id && it.endpoint == route.endpoint }
+        val usb = state.devices.singleOrNull { it.endpoint == route.endpoint }?.usb
+        if (live == null || usb == null || live.model != null && live.model != device.model ||
+            route !in panelRoutes(route.endpoint)) {
+            panel.reject("usb_port_gone")
+            return
+        }
+        val token = panel.reserve(live.copy(model = device.model), route, mode, profile) ?: return
+        // Preserve the worker across the brief gap between Activity bindings on rotation.
+        startService(Intent(this, FlasherService::class.java).setAction("PANEL"))
+        monitor.stop()
+        permission(usb, token)
+    }
+
+    internal fun stopPanelThen(next: () -> Unit) = panel.stop(next)
+
     private val usbEvents = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val device = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java) ?: return
@@ -115,6 +164,7 @@ class FlasherService : Service() {
             if (intent.action == UsbManager.ACTION_USB_DEVICE_DETACHED) {
                 synchronized(this@FlasherService) { usbEpochs[device.deviceName] = ++usbGeneration }
                 synchronized(continuityLock) { activeGate?.removedPath(device.deviceName) }
+                panel.removed(device.deviceName)
                 midi.removedPath(device.deviceName)
                 toolPlan = null
                 update { it.copy(diagnostics = null, tools = it.tools?.copy(token = null)) }
@@ -136,6 +186,7 @@ class FlasherService : Service() {
         override fun onDeviceRemoved(info: MidiDeviceInfo) {
             bankFlow?.cancel()
             synchronized(continuityLock) { state.devices.filter { it.info.id == info.id }.forEach { activeGate?.removed(it.endpoint) } }
+            panel.removed(info.id)
             midi.removed(info.id)
             monitor.removed(info.id)
             refreshDevices()
@@ -282,12 +333,14 @@ class FlasherService : Service() {
         if (state.busy) return
         getSharedPreferences("features", MODE_PRIVATE).edit().putBoolean("experimental", enabled).apply()
         if (!enabled) bankFlow?.cancel()
-        if (!enabled) monitor.stop()
+        if (!enabled) { panel.stop(); monitor.stop() }
         toolPlan = null
         update { it.copy(experimental = enabled, recoveryPlan = null, tools = it.tools?.copy(token = null)) }
     }
 
-    fun toggleMonitor() {
+    fun toggleMonitor() = stopPanelThen { if (uiVisible) toggleMonitorStopped() }
+
+    private fun toggleMonitorStopped() {
         if (!state.experimental) return
         if (monitor.running) {
             monitor.stop()
@@ -300,6 +353,7 @@ class FlasherService : Service() {
     }
 
     fun onAppClosed() {
+        panel.stop()
         bankFlow?.cancel()
         recordEvent("APP_BACKGROUND")
         uiVisible = false; refreshWhenIdle = false; monitor.stop()
@@ -308,7 +362,7 @@ class FlasherService : Service() {
 
     private fun finishLibraryTask(completion: (() -> Unit)? = null) {
         main.post {
-            if (!monitor.running) stopSelf()
+            if (!monitor.running && panel.state.value.phase == PanelPhase.OFF) stopSelf()
             update { it.copy(busy = false, refreshingCatalog = false) }
             completion?.invoke()
             checkDeferredRefresh()
@@ -357,8 +411,13 @@ class FlasherService : Service() {
     }
 
     fun connect(id: Int) {
+        val endpoint = state.devices.singleOrNull { it.info.id == id }?.endpoint ?: return
+        stopPanelThen { identify(endpoint) }
+    }
+
+    private fun identify(endpoint: Endpoint) {
         if (state.busy) return
-        val target = midi.devices().singleOrNull { it.info.id == id } ?: return
+        val target = midi.devices().singleOrNull { it.endpoint == endpoint } ?: return
         monitor.stop()
         startService(Intent(this, FlasherService::class.java).setAction("LIBRARY"))
         update { it.copy(busy = true, target = target, identity = null, chip = FlashChip.UNKNOWN) }
@@ -458,7 +517,7 @@ class FlasherService : Service() {
         when (action.op) {
             BankOp.CANCEL -> { bankFlow?.cancel(); return }
             BankOp.ARM, BankOp.CONFIRM, BankOp.DECLARE, BankOp.MANUAL -> { bankFlow?.reply(action); return }
-            BankOp.RECEIVE, BankOp.PLAN -> { startBankFlow(action); return }
+            BankOp.RECEIVE, BankOp.PLAN -> { stopPanelThen { if (uiVisible) startBankFlow(action) }; return }
             else -> Unit
         }
         if (action.op == BankOp.FILTER) {
@@ -718,9 +777,16 @@ class FlasherService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action?.startsWith("TOOLS_") == true) return startTools(intent)
-        if (intent?.action?.startsWith("RECOVERY_") == true) return startRecovery(intent)
-        if (intent?.action != "QUEUE") return START_NOT_STICKY
+        val action = intent?.action ?: return START_NOT_STICKY
+        if (action == "QUEUE" || action.startsWith("TOOLS_") || action.startsWith("RECOVERY_"))
+            stopPanelThen { startUsbOperation(intent) }
+        return START_NOT_STICKY
+    }
+
+    private fun startUsbOperation(intent: Intent): Int {
+        if (intent.action?.startsWith("TOOLS_") == true) return startTools(intent)
+        if (intent.action?.startsWith("RECOVERY_") == true) return startRecovery(intent)
+        if (intent.action != "QUEUE") return START_NOT_STICKY
         if (state.busy) return START_NOT_STICKY
         try {
             check(intent.getStringExtra("plan") == FleetPolicy.token(fleet.jobs)) { failed(msg("fleet_plan_changed")) }
@@ -841,7 +907,9 @@ class FlasherService : Service() {
         }
     }
 
-    fun enterDownloadMode() {
+    fun enterDownloadMode() = stopPanelThen { beginDownloadMode() }
+
+    private fun beginDownloadMode() {
         if (state.busy || !state.experimental) return
         monitor.stop()
         enterDownloadModeStopped()
@@ -863,7 +931,10 @@ class FlasherService : Service() {
         status(msg(R.string.recovery_key_sent))
     }
 
-    fun transferOpenBackup(endpoint: Endpoint, uri: android.net.Uri, restore: Boolean) = libraryTask(
+    fun transferOpenBackup(endpoint: Endpoint, uri: android.net.Uri, restore: Boolean) =
+        stopPanelThen { transferStopped(endpoint, uri, restore) }
+
+    private fun transferStopped(endpoint: Endpoint, uri: android.net.Uri, restore: Boolean) = libraryTask(
         msg(if (restore) "smk_restore_open" else "tools_reading"),
     ) {
         check(state.target?.endpoint == endpoint && state.identity?.isSmkOpen == true) { failed(msg("flash_identity_changed")) }
@@ -957,7 +1028,10 @@ class FlasherService : Service() {
         msg("rom_unconfirmed")
     }
 
-    fun switchToRom(target: UsbMidi, ready: (UsbDevice) -> Unit) {
+    fun switchToRom(target: UsbMidi, ready: (UsbDevice) -> Unit) =
+        stopPanelThen { switchToRomStopped(target, ready) }
+
+    private fun switchToRomStopped(target: UsbMidi, ready: (UsbDevice) -> Unit) {
         if (state.busy || !state.experimental) return
         monitor.stop()
         var found: UsbDevice? = null
@@ -1327,6 +1401,7 @@ class FlasherService : Service() {
     }
 
     override fun onDestroy() {
+        panel.destroy()
         monitor.stop()
         unregisterReceiver(usbEvents)
         manager?.unregisterDeviceCallback(callback)

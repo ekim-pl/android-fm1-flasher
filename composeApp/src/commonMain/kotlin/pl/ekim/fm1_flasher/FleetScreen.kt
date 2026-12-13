@@ -30,7 +30,7 @@ import androidx.compose.ui.semantics.semantics
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun FleetScreen(state: AppSnapshot, language: String, requestedKey: String?, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit) {
+@Composable internal fun FleetScreen(state: AppSnapshot, language: String, requestedKey: String?, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit, openPanel: ((FleetDevice) -> Unit)? = null) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val online = state.fleet.filter { it.endpoint != null }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -75,6 +75,11 @@ import androidx.compose.ui.semantics.semantics
                     DeviceDot(device.color)
                     DeviceModelLabel(device, language)
                     TextButton({ expanded = !expanded }) { Text(t("fleet_details")) }
+                }
+                if (state.experimental && openPanel != null && device.identity?.isLoader != true) {
+                    FilledTonalButton({ openPanel(device) }, enabled = !state.busy && !pinned, modifier = Modifier.fillMaxWidth()) {
+                        Text(t("panel_title"))
+                    }
                 }
                 if (state.isIos) state.ports.singleOrNull { it.id == portId }?.let {
                     Text(it.label, style = MaterialTheme.typography.bodySmall)
