@@ -14,6 +14,8 @@ import java.util.concurrent.locks.ReentrantLock
 object CatalogOperations { val lock = ReentrantLock() }
 
 class CatalogDatabase(internal val context: Context, name: String = "firmware-library.db") : SQLiteOpenHelper(context, name, null, 9) {
+    // Foreground and WorkManager repositories share the same last successful fetch.
+    internal val popularity by lazy { AndroidPopularity.create(this) }
     private val defaults = CatalogSource.androidDefaults(BuildConfig.DEFAULT_SOURCE_REFRESH_HOURS)
 
     private val sourceOrder = defaults.mapIndexed { index, source -> source.id to index }.toMap()

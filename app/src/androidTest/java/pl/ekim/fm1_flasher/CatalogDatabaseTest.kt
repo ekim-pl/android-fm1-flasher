@@ -12,6 +12,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     private lateinit var directory: File
     private lateinit var databaseName: String
     private val now = CatalogRepository.DAY * 10
+    private val ranking = AndroidPopularity(PopularityCache({ null }, {}), { true }) { _, _, _, _ -> CatalogResponse(404) }
 
     override fun setUp() {
         super.setUp()
@@ -79,7 +80,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         database.setEnabled(configured.id, true)
         val raw = testPackage()
         val payload = """[{"tag_name":"v1","published_at":"2026-11-15","assets":[{"id":1,"name":"demo.fwsc","size":${raw.size},"digest":"sha256:${FirmwarePackage.sha256(raw)}","updated_at":"today"}]}]""".toByteArray()
-        val repository = CatalogRepository(database, request = { source, url, headers, active ->
+        val repository = CatalogRepository(database, popularity = ranking, request = { source, url, headers, active ->
             assertTrue(active()); assertEquals(configured.id, source.id)
             if (url.contains("/assets/")) { assertEquals("bytes=0-959", headers["Range"]); CatalogResponse(206, raw.copyOfRange(0, 960)) }
             else CatalogResponse(200, payload)
@@ -133,7 +134,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         assertEquals(ids, database.sources().map { it.id })
         assertEquals(ids.take(4), database.sources().filter { it.active }.map { it.id })
         val calls = mutableListOf<String>()
-        val repository = CatalogRepository(database) { source, _ -> calls += source.id; response() }
+        val repository = CatalogRepository(database, popularity = ranking) { source, _ -> calls += source.id; response() }
         repository.load(now)
         assertEquals(ids.take(4), calls)
         database.setEnabled(CatalogSource.MVAVE_OPEN, true)
@@ -191,7 +192,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         File(directory, "catalog-fetched.txt").writeText(now.toString())
         database.migrate(directory)
         var calls = 0
-        val repository = CatalogRepository(database) { _, _ -> calls++; response() }
+        val repository = CatalogRepository(database, popularity = ranking) { _, _ -> calls++; response() }
         assertTrue(repository.load(now + 1).entries.isEmpty())
         assertEquals(0, calls)
         assertTrue(repository.load(now + CatalogRepository.DAY).fresh)
@@ -208,7 +209,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     fun testInvalidSnapshotKeepsExistingEntriesAndEmptySnapshotWithdraws() {
         useHubOnly()
         var text = json()
-        val repository = CatalogRepository(database) { _, _ -> response(text) }
+        val repository = CatalogRepository(database, popularity = ranking) { _, _ -> response(text) }
         val catalog = repository.load(now)
         val entry = catalog.entries.single()
         val library = LocalLibrary(File(directory, "library"), database)
@@ -228,7 +229,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     fun testConditionalResponseRefreshesSnapshotAndNeverInventsMissingOne() {
         useHubOnly()
         var count = 0
-        val repository = CatalogRepository(database) { _, headers ->
+        val repository = CatalogRepository(database, popularity = ranking) { _, headers ->
             count++
             if (count == 1) response() else {
                 assertEquals("v1", headers["If-None-Match"])
@@ -238,7 +239,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         repository.load(now)
         assertTrue(repository.load(now + CatalogRepository.DAY).fresh)
         database.setEnabled("awesome-fm1", true)
-        CatalogRepository(database) { _, _ -> CatalogResponse(304) }.load(now + CatalogRepository.DAY, "awesome-fm1")
+        CatalogRepository(database, popularity = ranking) { _, _ -> CatalogResponse(304) }.load(now + CatalogRepository.DAY, "awesome-fm1")
         assertFalse(database.source("awesome-fm1").snapshot)
         assertNotNull(database.source("awesome-fm1").error)
     }
@@ -246,21 +247,21 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     fun testSeparateSourcesKeepSameIdsAndPartialFailureIndependent() {
         useHubOnly()
         database.setEnabled("awesome-fm1", true)
-        val repository = CatalogRepository(database) { source, _ ->
+        val repository = CatalogRepository(database, popularity = ranking) { source, _ ->
             if (source.id == CatalogSource.HUB) throw java.io.IOException("unavailable") else response()
         }
         val partial = repository.load(now)
         assertEquals("awesome-fm1", partial.entries.single().sourceId)
         assertFalse(partial.fresh)
         assertTrue(partial.canDownload(partial.entries.single(), now))
-        val all = CatalogRepository(database) { _, _ -> response() }.load(now + CatalogRepository.DAY)
+        val all = CatalogRepository(database, popularity = ranking) { _, _ -> response() }.load(now + CatalogRepository.DAY)
         assertEquals(2, all.entries.size)
         assertEquals(2, all.entries.map { it.key }.toSet().size)
     }
 
     fun testDisableDuringFetchDiscardsLateSnapshot() {
         useHubOnly()
-        CatalogRepository(database) { source, _ ->
+        CatalogRepository(database, popularity = ranking) { source, _ ->
             database.setEnabled(source.id, false); response()
         }.load(now)
         assertFalse(database.source(CatalogSource.HUB).snapshot)
@@ -270,11 +271,11 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     fun testDeleteAndReAddRestoresIdentityLimitsAndWithdrawals() {
         val source = database.configure(null, "Custom", "https://example.org/catalog.json", 24, emptySet(), emptySet())
         database.setEnabled(source.id, true)
-        CatalogRepository(database) { _, _ -> response() }.load(now, source.id)
+        CatalogRepository(database, popularity = ranking) { _, _ -> response() }.load(now, source.id)
         val entry = database.catalog(now).entries.single()
         val library = LocalLibrary(File(directory, "library"), database)
         library.save(entry, testPackage())
-        CatalogRepository(database) { _, _ -> response("{\"firmwares\":[]}") }.load(now + CatalogRepository.DAY, source.id)
+        CatalogRepository(database, popularity = ranking) { _, _ -> response("{\"firmwares\":[]}") }.load(now + CatalogRepository.DAY, source.id)
         database.removeSource(source.id)
         val restored = database.configure(null, "Again", source.url, 24, emptySet(), emptySet())
         assertEquals(source.id, restored.id)
@@ -286,7 +287,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
 
     fun testDisablingSourceHidesOffersButRetainsUsableLocalPackageAndFavorites() {
         useHubOnly()
-        val entry = CatalogRepository(database) { _, _ -> response() }.load(now).entries.single()
+        val entry = CatalogRepository(database, popularity = ranking) { _, _ -> response() }.load(now).entries.single()
         val library = LocalLibrary(File(directory, "library"), database)
         library.save(entry, testPackage())
         database.saveSettings(LibrarySettings(setOf(entry.key), true, entry.key))
@@ -313,10 +314,10 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     }
     fun testRealSQLiteFailureRollsBackTheEntireSnapshot() {
         useHubOnly()
-        val repository = CatalogRepository(database) { _, _ -> response() }
+        val repository = CatalogRepository(database, popularity = ranking) { _, _ -> response() }
         val before = repository.load(now)
         database.writableDatabase.execSQL("CREATE TRIGGER reject_catalog BEFORE INSERT ON catalog_entries BEGIN SELECT RAISE(ABORT, 'test interruption'); END")
-        val after = CatalogRepository(database) { _, _ -> response(json("replacement")) }.load(now + CatalogRepository.DAY)
+        val after = CatalogRepository(database, popularity = ranking) { _, _ -> response(json("replacement")) }.load(now + CatalogRepository.DAY)
         assertEquals(before.entries, after.entries)
         assertTrue(after.removedKeys.isEmpty())
         assertEquals(now, database.source(CatalogSource.HUB).checkedAt)
@@ -351,7 +352,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     fun testEndpointEditsKeepOldPackageOriginAndPolicyEditsNeedRevalidation() {
         val old = database.configure(null, "Custom", "https://example.org/catalog.json", 24, emptySet(), emptySet())
         database.setEnabled(old.id, true)
-        val entry = CatalogRepository(database) { _, _ -> response() }.load(now, old.id).entries.single()
+        val entry = CatalogRepository(database, popularity = ranking) { _, _ -> response() }.load(now, old.id).entries.single()
         val library = LocalLibrary(File(directory, "library"), database)
         library.save(entry, testPackage())
         val changedPolicy = database.configure(old.id, "Custom", old.url, 24, setOf("https://example.org/files/"), emptySet())
@@ -376,7 +377,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
     fun testRetryAfterAndReenableCannotResetSourceRequestBudget() {
         useHubOnly()
         var calls = 0
-        val repository = CatalogRepository(database) { _, _ -> calls++; CatalogResponse(429, retryAfter = "172800") }
+        val repository = CatalogRepository(database, popularity = ranking) { _, _ -> calls++; CatalogResponse(429, retryAfter = "172800") }
         repository.load(now)
         database.setEnabled(CatalogSource.HUB, false); database.setEnabled(CatalogSource.HUB, true)
         repository.load(now + CatalogRepository.DAY)
@@ -503,7 +504,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         val valid = JSONObject(json()).put("count", 1)
         valid.getJSONArray("firmwares").getJSONObject(0).put("size", 1000)
             .put("pkg", "https://github.com/example/demo/releases/download/v1/demo.fwsc")
-        val repository = CatalogRepository(database) { _, _ -> response(valid.toString()) }
+        val repository = CatalogRepository(database, popularity = ranking) { _, _ -> response(valid.toString()) }
         val original = repository.load(now, id).entries.single()
         valid.put("count", 2)
         assertEquals(original, repository.load(now + CatalogRepository.DAY, id).entries.single())
@@ -525,7 +526,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         val unsupported = JSONObject(mutant.getJSONArray("firmwares").getJSONObject(0).toString())
             .put("id", "unrelated").put("product", "MKE-P37_900")
         mutant.getJSONArray("firmwares").put(unsupported)
-        val repository = CatalogRepository(database) { source, _ ->
+        val repository = CatalogRepository(database, popularity = ranking) { source, _ ->
             calls += source.id
             if (source.isMutantCloud) response(mutant.toString()) else response()
         }

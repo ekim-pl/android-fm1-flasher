@@ -111,3 +111,13 @@ class PopularityCache(private val read: () -> ByteArray?, private val write: (By
         return next.index
     }
 }
+
+private val popularitySources = setOf("awesome-fm1", CatalogSource.AWESOME_TFH,
+    CatalogSource.AWESOME_MUTANT, CatalogSource.AWESOME_UNSTABLE)
+
+fun PopularityCache.refreshForSync(now: Long, sourceId: String?, sources: List<CatalogSource>,
+                                   online: Boolean, fetch: () -> ByteArray) {
+    if (online && sourceId == null && sources.any { it.active && it.builtin && it.id in popularitySources }) {
+        refresh(now, fetch)
+    }
+}

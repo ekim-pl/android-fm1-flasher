@@ -12,6 +12,7 @@ class CatalogRepository(private val database: CatalogDatabase,
         SourceNetwork.request(address, FirmwarePackage.MAX_SIZE, { CatalogProviders.permits(source, it) }, effectiveHeaders,
             active = active, authentication = { target -> if (UrlScope.contains(scope, target)) credentials?.headers().orEmpty() else emptyMap() })
     },
+    private val popularity: AndroidPopularity = database.popularity,
     private val fetch: (CatalogSource, Map<String, String>) -> CatalogResponse = { source, headers ->
         request(source, CatalogProviders.get(source).endpoint(source), headers, {
             !database.settings().offline && database.source(source.id).let { !it.deleted && it.revision == source.revision }
@@ -26,7 +27,7 @@ class CatalogRepository(private val database: CatalogDatabase,
             address == initial || Network.allowed(address, releaseHosts)
         }
     }
-    fun cached(now: Long = System.currentTimeMillis()) = database.catalog(now)
+    fun cached(now: Long = System.currentTimeMillis()) = database.catalog(now).copy(popularity = popularity.cached())
 
     fun load(now: Long = System.currentTimeMillis(), sourceId: String? = null, manualExperimental: Boolean = false): Catalog {
         check(!database.settings().offline) { failed(msg(R.string.offline_refresh_blocked)) }
@@ -71,6 +72,7 @@ class CatalogRepository(private val database: CatalogDatabase,
                     database.describe(failure).take(500)))
             }
         }
+        popularity.refresh(now, sourceId, sources)
         return cached(now)
     }
 
