@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
 
-from build_site import ALIASES, LANGUAGES, PAGES
+from build_site import ALIASES, LANGUAGES, PAGES, POLICY_PATHS, public_path
 from site_sections import SECTIONS
 
 ROOT = Path(__file__).resolve().parent.parent / 'build/site'
@@ -91,7 +91,7 @@ def check():
             errors.append(f'{prefix}: duplicate anchors: {document.duplicate_ids}')
         if not ''.join(document.main_text).strip():
             errors.append(f'{prefix}: empty translated content')
-        if len(document.canonical) != 1 or (path.parent / document.canonical[0]).resolve() != ROOT / language / page:
+        if len(document.canonical) != 1 or (path.parent / document.canonical[0]).resolve() != ROOT / public_path(page, language):
             errors.append(f'{prefix}: wrong canonical page')
         scripts = [script for script in document.scripts if 'gtranslate' in script['src']
                    or script['src'].endswith('/translate.js')]
@@ -111,7 +111,7 @@ def check():
             for link in document.language_links:
                 code = link['data-language']
                 target = (path.parent / unquote(urlsplit(link['href']).path)).resolve()
-                if code not in LANGUAGES or target != ROOT / code / page:
+                if code not in LANGUAGES or target != ROOT / POLICY_PATHS[code]:
                     errors.append(f'{prefix}: language switch does not preserve page: {link["href"]}')
                 elif link.get('hreflang') != LANGUAGES[code]['html']:
                     errors.append(f'{prefix}: wrong language hint')
@@ -128,6 +128,8 @@ def check():
                     errors.append(f'{prefix}: missing historical section {fragment}')
         for link in document.links:
             url = urlsplit(link)
+            if url.hostname == 'ekim-pl.github.io' and re.search(r'/android-fm1-flasher/(?:privacy/)?(?:en|pl|zh-CN)(?:/|$)', url.path):
+                errors.append(f'{prefix}: legacy language URL {link}')
             if url.scheme or url.netloc:
                 continue
             target = (path.parent / unquote(url.path)).resolve() if url.path else path
@@ -136,11 +138,13 @@ def check():
                 continue
             if target.is_dir():
                 target /= 'index.html'
+            if url.path and target in documents and set(target.relative_to(ROOT).parts[:-1]).intersection(LANGUAGES):
+                errors.append(f'{prefix}: link to legacy language directory: {link}')
             if not target.is_file():
                 errors.append(f'{path.relative_to(ROOT)}: missing {link}')
             elif url.fragment and target in documents and unquote(url.fragment) not in documents[target].ids:
                 errors.append(f'{path.relative_to(ROOT)}: missing anchor {link}')
-    policies = {''.join(documents[ROOT / lang / 'privacy.html'].main_text).strip() for lang in LANGUAGES}
+    policies = {''.join(documents[ROOT / POLICY_PATHS[lang]].main_text).strip() for lang in LANGUAGES}
     if len(policies) != len(LANGUAGES):
         errors.append('Repeated privacy policy instead of a translation')
     assert not errors, '\n'.join(errors)

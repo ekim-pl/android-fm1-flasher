@@ -15,11 +15,11 @@ If the `github-pages` environment restricts deployment branches, allow the proje
 
 ## Languages and stable addresses
 
-The root and `en/` serve the English original. Choose the globe in the header to change languages. On first visit the widget checks the browser language. If translation is unavailable, use your browser’s Translate command. Check model names, warnings and recovery instructions against the English original.
+Use the same page URL for every language. Choose the globe in the header to change languages. On first visit the widget checks the browser language. If translation is unavailable, use your browser’s Translate command. Check model names, warnings and recovery instructions against the English original.
 
-Old `pl/` and `zh-CN/` links request Polish or Simplified Chinese from the widget. They contain the complete English page for visitors without JavaScript. Historical section links are maintained in `scripts/site_sections.py`.
+Legacy Polish and Simplified Chinese links request Polish or Simplified Chinese from the widget. They contain the complete English page for visitors without JavaScript. Historical section links are maintained in `scripts/site_sections.py`.
 
-The site loads scripts from GTranslate. Translation can send page text to an external service and saves the language choice in browser storage. The privacy pages at `privacy/en/`, `privacy/pl/` and `privacy/zh-CN/` use a static language switcher and load no translation widget.
+The site loads scripts from GTranslate. Translation can send page text to an external service and saves the language choice in browser storage. The English, Polish and Simplified Chinese privacy pages use a static language switcher and load no translation widget.
 
 ## Local build
 

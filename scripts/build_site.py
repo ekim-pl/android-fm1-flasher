@@ -69,7 +69,15 @@ PAGES = {
 SOURCE_PAGES = {source: page for page, translations in PAGES.items() for source in translations.values()}
 # Preserve existing README links to the detailed English guide and its anchors.
 SOURCE_PAGES['README.md'] = 'documentation.html'
+POLICY_PATHS = {'en': 'privacy.html', 'pl': 'privacy-pl.html', 'zh-CN': 'privacy-zh-CN.html'}
+
+
+def public_path(page, language):
+    return POLICY_PATHS[language] if page == 'privacy.html' else page
+
+
 ALIASES = {page: ('en', page) for page in PAGES}
+ALIASES.update({path: (lang, 'privacy.html') for lang, path in POLICY_PATHS.items()})
 ALIASES.update({
     'about/en.html': ('en', 'about.html'),
     'about/pl.html': ('pl', 'about.html'),
@@ -126,7 +134,7 @@ class Links(Treeprocessor):
                 parts = source.split('/')
                 if parts[2] in LANGUAGES:
                     language = parts[2]
-            target = f'{language}/{page}' if page else ASSETS.get(source)
+            target = public_path(page, language) if page else ASSETS.get(source)
             if target:
                 element.set('href', relative(target, self.output)
                             + (f'?{url.query}' if url.query else '')
@@ -193,18 +201,18 @@ def write_page(language, page, output):
     else:
         flags = {'en': '🇬🇧', 'pl': '🇵🇱', 'zh-CN': '🇨🇳'}
         for code in LANGUAGES:
-            target = relative(f'{code}/{page}', output)
+            target = relative(POLICY_PATHS[code], output)
             html_language = LANGUAGES[code]['html']
             current = ' aria-current="true"' if code == language else ''
             languages += (f'<a data-language="{code}" href="{target}" lang="{html_language}" '
                           f'hreflang="{html_language}" aria-label="{LANGUAGES[code]["name"]}" title="{LANGUAGES[code]["name"]}"{current}><span aria-hidden="true">{flags[code]}</span></a>')
             alternates += f'<link rel="alternate" hreflang="{html_language}" href="{target}">\n'
-    nav = ''.join(f'<a href="{relative(f"{language}/{target}", output)}">{ui[label]}</a>'
+    nav = ''.join(f'<a href="{relative(public_path(target, language), output)}">{ui[label]}</a>'
                   for target, label in [('documentation.html', 'guide'), ('developers.html', 'developers'), ('about.html', 'about'),
                                         ('privacy.html', 'privacy')])
     if repository_url:
         nav += f'<a href="{escape(repository_url, quote=True)}/releases">{ui["releases"]}</a>'
-    nav += f'<a href="{relative(f"{language}/license.html", output)}">{ui["license"]}</a>'
+    nav += f'<a href="{relative("license.html", output)}">{ui["license"]}</a>'
 
     if page == 'index.html':
         intro, separator, rest = body.partition('<h2')
@@ -228,11 +236,11 @@ def write_page(language, page, output):
 </script>
 <title>{escape(title)} | FM-1 Flasher</title>
 <meta name="description" content="{escape(ui['description'], quote=True)}">
-{alternates}<link rel="canonical" href="{relative(f'{language}/{page}', output)}">
+{alternates}<link rel="canonical" href="{relative(public_path(page, language), output)}">
 <link rel="icon" href="{relative('assets/icon.svg', output)}" type="image/svg+xml">
 <link rel="stylesheet" href="{relative('assets/style.css', output)}"></head>
 <body data-language="{language}" data-page="{page}"><a class="skip" href="#content">{ui['skip']}</a>
-<header><a class="brand" translate="no" href="{relative(f'{language}/index.html', output)}"><img src="{relative('assets/icon.svg', output)}" alt="" width="48" height="48"><span class="brand-name">FM-1 <span>Flasher</span></span></a>
+<header><a class="brand" translate="no" href="{relative('index.html', output)}"><img src="{relative('assets/icon.svg', output)}" alt="" width="48" height="48"><span class="brand-name">FM-1 <span>Flasher</span></span></a>
 <nav class="languages" aria-label="{ui['languages']}">{languages}</nav>
 <nav class="project-nav" aria-label="{ui['navigation']}">{nav}</nav>
 <a class="header-github" href="{escape(repository_url or 'https://github.com/ekim-pl/android-fm1-flasher', quote=True)}" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1-4-2-6-2m12 4v-3c0-1 .1-1.5-.5-2 3-.3 6-1.5 6-6a4.5 4.5 0 0 0-1.2-3.1A4 4 0 0 0 19.2 3S18 2.6 15 4.5a14 14 0 0 0-6 0C6 2.6 4.8 3 4.8 3a4 4 0 0 0-.1 3.9A4.5 4.5 0 0 0 3.5 10c0 4.5 3 5.7 6 6-.5.5-.6 1-.5 2v3"/></svg></a></header>
