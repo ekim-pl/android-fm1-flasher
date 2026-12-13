@@ -46,6 +46,10 @@ The iPhone library supports public firmware sources, local FWSC import and offli
 
 Android and iPhone enable **Awesome FM-1**, **Awesome M-VAVE**, **Awesome The Firmware Hub** and **Awesome Mutant** by default. **[Mutant Cloud](https://mutant.cloud/)**, **Awesome Unstable**, **M-VAVE Open** and **The Firmware Hub** start disabled. In **Settings → Firmware sources**, you can add an HTTPS catalog, GitHub releases repository or direct FWSC URL. Move a source up or down to change its priority. **Library** counts each product and SHA-256 pair once. The first offer that matches all filters supplies the row. Open the row to select another offer. See [Library and sources](docs/user-guide.md#library-and-sources).
 
+In **Library → Sort**, **Name A–Z** is the default. Choose **Popularity** to rank the first matching offer in each group by the score published by Awesome FM-1. It combines GitHub stars, release downloads when measurable, and forks. A measured zero ranks above missing data. Ties use the name and then the group key. Changing filters or source priority can change the matching offer. Sorting leaves download permissions and verification unchanged.
+
+Android and iPhone remember your choice. A full online sync with Awesome FM-1, Awesome The Firmware Hub, Awesome Mutant or Awesome Unstable enabled checks the [public index](https://raw.githubusercontent.com/ekim-pl/awesome-fm1/main/popularity.json) once 24 hours have passed since the last successful fetch. Offline or after a failed check, the library keeps the last valid ranking. Without one, **Popularity** stays selected and uses alphabetical order.
+
 Treat packages as third-party firmware. Check the publisher and hardware compatibility before installation. SHA-256 identifies the package bytes. Offline mode lets you use saved packages, but cannot discover a new withdrawal. The Firmware Hub catalog is credited under CC BY 4.0. [Firmware safety](docs/firmware-safety.md) · [Source setup and authentication](docs/user-guide.md#catalog-providers-and-authentication)
 
 ## Build from source

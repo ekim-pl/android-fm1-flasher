@@ -187,3 +187,45 @@ signing secrets, alongside existing Android tests and compilation checks.
 PAGES AND F-DROID REPOSITORY
 The Pages workflow can include a signed F-Droid index and APK alongside the site.
 See fdroid/repository.md for setup, signing key backup and release updates.
+
+POPULARITY V1 RELEASE GATE
+
+Before releasing a build with Popularity, record the candidate SHA and evidence
+for each step. Hold the release until the producer confirms two successful
+updates and the Android and iPhone checks pass.
+
+1. Confirm HTTP 200 without redirects at
+   https://raw.githubusercontent.com/ekim-pl/awesome-fm1/main/popularity.json
+   and validate the body with PopularityIndex.parse (2 MiB maximum, schema and
+   algorithm versions both 1). Record both update times. Raw on main is the
+   source of truth. After Pages rebuilds, compare its copy byte for byte.
+2. Run ./gradlew --no-daemon :shared:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+   and run ios-build.yml on the same revision on macOS. Require the device
+   build, simulator tests and unsigned IPA validation to pass.
+3. On Android and iPhone, start with a clean test profile and an unavailable
+   index. Check Name A–Z by default and alphabetical fallback with Popularity
+   selected. Restore access, enable Awesome FM-1, run a full sync and select
+   Popularity. Filter by model and source. Compare five visible primary offers
+   against published scores, following aliases. Verify descending scores,
+   zero before missing, ties by name then group key, and an empty filter result.
+   Compare offer key, SHA-256, package URL and downloadBlock before and after
+   changing only the sort. Check favorites and downloads. During the pilot,
+   review projects with null downloads separately from those with zero.
+4. Inspect test-device network traces. Expect one fixed ranking GET, no
+   per-project stats requests and no second ranking GET within 24 hours after
+   success. Check a single-source refresh and Mutant Cloud alone. Neither
+   should request the index. Enable offline mode, terminate and reopen the
+   app. Verify the same choice, filters and order without network activity.
+5. Return online. In controlled tests after 24 hours, serve an older updated
+   and confirm the last good copy survives. Serve a corrected newer updated
+   on the next full sync and verify the new order survives another restart.
+   For production corrections the producer must advance updated. A formula
+   change requires a new algorithmVersion and an incompatible format requires
+   a new schemaVersion.
+
+Client rollback
+Ship a patch hiding POPULARITY from the sort menu and disabling ranking fetches.
+Map saved POPULARITY to NAME before FirmwareSort.valueOf in ComposeActivity,
+PortableAppBackend and restored FlasherApp state. Verify an offline upgrade
+from a profile with Popularity selected. Keep catalog snapshots, packages and
+preferences. Do not withdraw firmware or signed indexes.
