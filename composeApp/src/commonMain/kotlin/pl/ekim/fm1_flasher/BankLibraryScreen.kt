@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
@@ -22,8 +23,14 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
     val enabled = !state.busy
     var query by rememberSaveable { mutableStateOf(view.query) }
     var filter by rememberSaveable { mutableIntStateOf(view.filter) }
-    var baseline by remember { mutableStateOf<BankSetRef?>(null) }
-    var slots by remember { mutableStateOf(emptyMap<BankSlot, String>()) }
+    var baselineId by rememberSaveable { mutableStateOf<String?>(null) }
+    val baseline = view.sets.singleOrNull { it.id == baselineId }
+    val local = view.local.associateBy { it.id }
+    var selectedSlots by rememberSaveable(stateSaver = listSaver<Map<BankSlot, String>, String>(
+        save = { map -> BankSlot.entries.map { map[it].orEmpty() } },
+        restore = { ids -> BankSlot.entries.zip(ids).toMap().filterValues { it.isNotBlank() } }
+    )) { mutableStateOf(emptyMap()) }
+    val slots = selectedSlots.filterValues { it in local }
     var name by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf("") }
     var factory by remember { mutableStateOf(false) }
@@ -36,15 +43,14 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
                     ?.let { slot to it.id }
             }.toMap()
             if (assigned.size == requested.size) {
-                slots = assigned
+                selectedSlots = assigned
                 name = "FM-1 · KingParamount"
                 requested = emptyList()
             }
         }
     }
-    val local = view.local.associateBy { it.id }
-    var editing by remember { mutableStateOf<BankRef?>(null) }
-    editing?.let { target ->
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    local[editing]?.takeIf { view.voices[it.id]?.size == 32 }?.let { target ->
         BackHandler { editing = null }
         VoiceEditor(target, state, language, backend) { editing = null }
         return
@@ -97,8 +103,8 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
                     (BankSlot.entries.map { listOf(it) } + listOf(BankSlot.entries.toList())).forEach { group ->
                         val ready = group.all { slot -> view.local.any { it.source == "factory/$slot" } }
                         TextButton({
-                            slots = emptyMap()
-                            baseline = null
+                            selectedSlots = emptyMap()
+                            baselineId = null
                             requested = group
                             action(BankOp.FACTORY, group.singleOrNull()?.name.orEmpty())
                             factory = false
@@ -121,7 +127,7 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
                                 row.forEach { slot ->
                                     Column(Modifier.weight(1f)) {
                                         Choice(slot.name, local[slots[slot]]?.name ?: "—", listOf("" to "—") + choices, {
-                                            slots = if (it.isEmpty()) slots - slot else slots + (slot to it)
+                                            selectedSlots = if (it.isEmpty()) slots - slot else slots + (slot to it)
                                         }, enabled = enabled)
                                         baseline?.let { original ->
                                             slots[slot]?.let { replacement ->
@@ -143,7 +149,7 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
                 FlowRow {
                     Button({ backend.bank(BankAction(BankOp.SAVE_SET, name = name, slots = slots)); select(3, "") },
                         enabled = enabled && slots.size == 4 && slots.values.all { it in local } && name.isNotBlank()) { Text(t("save")) }
-                    TextButton({ baseline = null; slots = emptyMap() }, enabled = enabled) { Text(t("reset")) }
+                    TextButton({ baselineId = null; selectedSlots = emptyMap() }, enabled = enabled) { Text(t("reset")) }
                 }
             }
         }
@@ -153,7 +159,7 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
                     Text(set.name, style = MaterialTheme.typography.titleMedium)
                     Text(BankSlot.entries.joinToString("\n") { "$it · ${set.slots.getValue(it).name}" })
                     FlowRow {
-                        TextButton({ baseline = set; slots = set.slots.mapValues { it.value.id }; name = set.name }, enabled = enabled) { Text(t("use")) }
+                        TextButton({ baselineId = set.id; selectedSlots = set.slots.mapValues { it.value.id }; name = set.name }, enabled = enabled) { Text(t("use")) }
                         TextButton({ action(BankOp.EXPORT_SET, set.id) }, enabled = enabled) { Text(t("export") + " ZIP") }
                     }
                 }
@@ -175,7 +181,7 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
                         else TextButton({ action(BankOp.EXPORT, ref.id) }, enabled = enabled) { Text(t("export") + " SYX") }
                     }
                     if (ref != null && view.voices[ref.id]?.size == 32) {
-                        TextButton({ editing = ref }, enabled = enabled) { Text(t("edit")) }
+                        TextButton({ editing = ref.id }, enabled = enabled) { Text(t("edit")) }
                     }
                     if (expanded == rowId) {
                         Text("SHA-256 " + (ref?.sha256 ?: entry!!.sha256), style = MaterialTheme.typography.bodySmall)
@@ -284,11 +290,16 @@ private fun BankTransferPanel(state: AppSnapshot, language: String, backend: App
 private fun VoiceEditor(target: BankRef, state: AppSnapshot, language: String, backend: AppBackend, close: () -> Unit) {
     val view = state.banks ?: return
     fun t(key: String) = resolveCoreText(msg("dx_$key"), language)
-    var source by remember { mutableStateOf(target.id) }
-    var index by remember { mutableIntStateOf(0) }
-    var from by remember { mutableIntStateOf(0) }
-    var name by remember { mutableStateOf(target.name.take(116) + " · DX7") }
-    var edits by remember { mutableStateOf(emptyList<VoiceEdit>()) }
+    var sourceId by rememberSaveable(target.id) { mutableStateOf(target.id) }
+    val source = sourceId.takeIf { view.voices[it]?.size == 32 && view.local.any { bank -> bank.id == it } } ?: target.id
+    var index by rememberSaveable(target.id) { mutableIntStateOf(0) }
+    var from by rememberSaveable(target.id) { mutableIntStateOf(0) }
+    var name by rememberSaveable(target.id) { mutableStateOf(target.name.take(116) + " · DX7") }
+    var draft by rememberSaveable(target.id, stateSaver = listSaver<List<VoiceEdit>, Any>(
+        save = { changes -> changes.flatMap { listOf(it.index, it.sourceId, it.from) } },
+        restore = { values -> values.chunked(3).map { VoiceEdit(it[0] as Int, it[1] as String, it[2] as Int) } }
+    )) { mutableStateOf(emptyList()) }
+    val edits = draft.filter { view.voices[it.sourceId]?.size == 32 && it.index in 0..31 && it.from in 0..31 }
     val voices = view.voices.getValue(target.id).toMutableList()
     edits.forEach { voices[it.index] = view.voices.getValue(it.sourceId)[it.from] }
     fun choices(names: List<String>) = names.mapIndexed { i, label -> i.toString() to "${number(i)} · $label" }
@@ -300,12 +311,12 @@ private fun VoiceEditor(target: BankRef, state: AppSnapshot, language: String, b
             TextButton(close) { Text(t("close")) }
             Text(t("edit") + " · " + target.name, style = MaterialTheme.typography.headlineSmall)
             Choice(t("source"), sources.single { it.id == source }.name,
-                sources.map { it.id to "${it.name} · ${it.sha256.take(8)}" }, { source = it })
+                sources.map { it.id to "${it.name} · ${it.sha256.take(8)}" }, { sourceId = it })
             Choice(t("from"), input[from].second, input, { from = it.toInt() })
             Choice(t("to"), output[index].second, output, { index = it.toInt() })
             FlowRow {
-                Button({ edits = edits + VoiceEdit(index, source, from) }, enabled = edits.size < 256) { Text(t("copy")) }
-                TextButton({ edits = edits.dropLast(1) }, enabled = edits.isNotEmpty()) { Text(t("undo")) }
+                Button({ draft = edits + VoiceEdit(index, source, from) }, enabled = edits.size < 256) { Text(t("copy")) }
+                TextButton({ draft = edits.dropLast(1) }, enabled = edits.isNotEmpty()) { Text(t("undo")) }
             }
             OutlinedTextField(name, { name = it.take(128) }, label = { Text(t("name")) }, singleLine = true)
             PrimaryAction(t("new"), edits.isNotEmpty() && name.isNotBlank() && !state.busy) {

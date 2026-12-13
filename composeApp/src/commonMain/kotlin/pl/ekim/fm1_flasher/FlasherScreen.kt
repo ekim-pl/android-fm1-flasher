@@ -31,14 +31,14 @@ import androidx.compose.ui.unit.dp
                 state.identity?.toString() ?: text("identity_waiting"),
                 state.identity?.instrumentModel == InstrumentModel.FM1, connected = state.identity != null)
             if (state.identity?.supportsFirmwareInstall == false) {
-                Text(text(if (state.identity?.isLoader == true) "smk_loader_read_only" else "smk_read_only"))
+                Text(text(if (state.identity?.isLoader == true) "ekim_loader_read_only" else "ekim_read_only"))
             }
             Choice(text("flash_chip_label"), text(state.chip.labelKey), FlashChip.entries.map { it.name to text(it.labelKey) }, { send(AppAction(AppActionKind.CHIP, it)) }, enabled = !state.busy && state.identity?.supportsFirmwareInstall == true)
             Text(text("flash_chip_help"), style = MaterialTheme.typography.bodySmall)
         }
         item {
             Text(text("local_package_heading"), style = MaterialTheme.typography.titleMedium)
-            Choice(text("select_downloaded_firmware"), state.ready?.let { "${title(it, language)} · ${it.version}" } ?: text("no_package_selected"), state.downloads.map { it.entry.key to "${title(it.entry, language)} · ${it.entry.version}" }, { send(AppAction(AppActionKind.USE, it)) }, enabled = !state.busy)
+            Choice(text("select_downloaded_firmware"), state.ready?.let(state::offerLabel) ?: text("no_package_selected"), state.downloads.map { it.entry.key to state.offerLabel(it.entry) }, { send(AppAction(AppActionKind.USE, it)) }, enabled = !state.busy)
             val ready = state.ready; val target = state.target
             val block = ready?.let { state.installBlock(it) ?: InstallPolicy.block(state.identity, it, state.chip, null) }
             Text(block?.let { resolveCoreText(it, language) } ?: text(if (ready == null) "choose_downloaded_help" else "saved_ready"))

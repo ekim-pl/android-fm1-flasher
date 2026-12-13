@@ -30,7 +30,7 @@ import androidx.compose.ui.semantics.semantics
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun FleetScreen(state: AppSnapshot, language: String, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit) {
+@Composable internal fun FleetScreen(state: AppSnapshot, language: String, requestedKey: String?, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val online = state.fleet.filter { it.endpoint != null }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -59,7 +59,7 @@ import androidx.compose.ui.semantics.semantics
         items(online, key = { it.id }) { device ->
             var expanded by rememberSaveable(device.id) { mutableStateOf(false) }
             var alias by rememberSaveable(device.id, device.alias) { mutableStateOf(device.alias) }
-            var selected by rememberSaveable(device.id) { mutableStateOf(state.ready?.key.orEmpty()) }
+            var selected by rememberSaveable(device.id) { mutableStateOf(requestedKey ?: state.ready?.key.orEmpty()) }
             val entry = state.downloads.singleOrNull { it.entry.key == selected }?.entry
             var forceDialog by remember(device, entry) { mutableStateOf(false) }
             val pinned = state.jobs.any { it.deviceId == device.id && it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }
@@ -87,12 +87,12 @@ import androidx.compose.ui.semantics.semantics
                 if (device.identity == null) {
                     Button({ send(AppAction(AppActionKind.CONNECT, portId)) }, enabled = !state.busy) { Text(t("fleet_identify")) }
                 } else if (device.identity?.supportsFirmwareInstall == false) {
-                    Text(t(if (device.identity?.isLoader == true) "smk_loader_read_only" else "smk_read_only"))
+                    Text(t(if (device.identity?.isLoader == true) "ekim_loader_read_only" else "ekim_read_only"))
                 } else {
                     Choice(t("flash_chip_label"), t(device.chip.labelKey), FlashChip.entries.map { it.name to t(it.labelKey) },
                         { send(AppAction(AppActionKind.DEVICE_CHIP, device.id, it)) }, enabled = !state.busy && !pinned)
                     if (expanded) Text(t("fleet_chip_evidence"), style = MaterialTheme.typography.bodySmall)
-                    Choice(t("fleet_package"), entry?.let { "${it.name} · ${it.version}" } ?: t("no_package_selected"), state.downloads.map { it.entry.key to "${it.entry.name} · ${it.entry.version}" }, { selected = it }, enabled = !state.busy && !pinned)
+                    Choice(t("fleet_package"), entry?.let(state::offerLabel) ?: t("no_package_selected"), state.downloads.map { it.entry.key to state.offerLabel(it.entry) }, { selected = it }, enabled = !state.busy && !pinned)
                     val block = entry?.let { state.installBlock(it) ?: InstallPolicy.block(device.identity, it, device.chip, device.serial) }
                     val reviewTarget = entry?.let { ReviewTarget(it, requireNotNull(device.identity), device.chip, device) }
                     if (block != null) Text(resolveCoreText(block, language), color = MaterialTheme.colorScheme.error)

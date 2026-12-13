@@ -21,7 +21,7 @@ private const val MIDI_TOOLS_ROUTE = "MIDI_TOOLS"
 fun FlasherApp(backend: AppBackend) {
     val state by backend.state.collectAsState()
     if (!state.initialized) {
-        EkimTheme(state.appearance) { Surface(Modifier.fillMaxSize()) { Box(Modifier.padding(24.dp)) { CircularProgressIndicator() } } }
+        EkimTheme(state.appearance, state.language) { Surface(Modifier.fillMaxSize()) { Box(Modifier.padding(24.dp)) { CircularProgressIndicator() } } }
         return
     }
     val language = state.language.substringBefore('-').let { if (it == "zh") "zh" else it }
@@ -40,7 +40,11 @@ fun FlasherApp(backend: AppBackend) {
     val midiTools = tabName == MIDI_TOOLS_ROUTE
     val requestedTab = if (midiTools) LibraryTab.DEVICES else runCatching { LibraryTab.valueOf(tabName) }.getOrDefault(LibraryTab.CATALOG)
     val tab = if (requestedTab == LibraryTab.BANKS && state.banks == null) LibraryTab.CATALOG else requestedTab
+    var requestedKey by rememberSaveable { mutableStateOf<String?>(null) }
     var review by remember { mutableStateOf<ReviewTarget?>(null) }
+    LaunchedEffect(state.ready?.key, requestedKey, tab) {
+        if (state.ready?.key == requestedKey || tab != LibraryTab.DEVICES) requestedKey = null
+    }
     val screenState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     var settings by rememberSaveable { mutableStateOf(false) }
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -99,7 +103,7 @@ fun FlasherApp(backend: AppBackend) {
             add(LibraryTab.ABOUT)
         }
     }
-    EkimTheme(state.appearance) {
+    EkimTheme(state.appearance, state.language) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             BoxWithConstraints(Modifier.ekimBackdrop(LocalEkim.current.dark).safeDrawingPadding()) {
                 val wide = maxWidth >= 600.dp
@@ -117,27 +121,42 @@ fun FlasherApp(backend: AppBackend) {
                         { destination -> settings = false; tabName = destination.name })
                     else -> Column {
                         val reviewing = review
-                        if (reviewing != null) {
-                            EkimHeader(text(if (state.fleetAvailable) "fleet_devices" else "tab_flasher"),
-                                text("settings"), text("back"), { review = null }) { review = null; settings = true }
-                        } else EkimHeader(text(if (tab == LibraryTab.ABOUT) "tab_about" else "app_name"), text("settings")) { settings = true }
                         val selectTab: (LibraryTab) -> Unit = {
                             review = null
                             focus.clearFocus()
                             if (it == LibraryTab.BANKS && tab != it) bankPort = null
                             tabName = it.name
                         }
-                        state.appUpdate?.takeIf {
-                            reviewing == null && it.status == AppUpdateStatus.AVAILABLE && !state.busy && !state.queueRunning && !state.flashing && !state.offline
-                        }?.let { update ->
-                            Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
-                                Row(
-                                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(text("app_update_available", update.version.orEmpty()), Modifier.weight(1f),
-                                        style = MaterialTheme.typography.bodySmall)
-                                    TextButton({ send(AppActionKind.APP_UPDATE_OPEN) }) { Text(text(update.channel.openKey)) }
+                        val compact = this@BoxWithConstraints.maxHeight < 580.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
+                        val top = if (compact) Modifier.heightIn(max = this@BoxWithConstraints.maxHeight * .42f)
+                            .verticalScroll(rememberScrollState()) else Modifier
+                        Column(top) {
+                            if (reviewing != null) {
+                                EkimHeader(text(if (state.fleetAvailable) "fleet_devices" else "tab_flasher"),
+                                    text("settings"), text("back"), { review = null }) { review = null; settings = true }
+                            } else EkimHeader(text(if (tab == LibraryTab.ABOUT) "tab_about" else "app_name"), text("settings")) { settings = true }
+                            state.appUpdate?.takeIf {
+                                reviewing == null && it.status == AppUpdateStatus.AVAILABLE && !state.busy && !state.queueRunning && !state.flashing && !state.offline
+                            }?.let { update ->
+                                Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(text("app_update_available", update.version.orEmpty()), Modifier.weight(1f),
+                                            style = MaterialTheme.typography.bodySmall)
+                                        TextButton({ send(AppActionKind.APP_UPDATE_OPEN) }) { Text(text(update.channel.openKey)) }
+                                    }
+                                }
+                            }
+                            if (reviewing == null) {
+                                if (state.busy || state.progress >= 0) {
+                                    if (state.progress < 0) LinearProgressIndicator(Modifier.fillMaxWidth())
+                                    else LinearProgressIndicator(progress = { state.progress / 100f }, modifier = Modifier.fillMaxWidth())
+                                }
+                                OperationStatus(resolveCoreText(state.status, language))
+                                if (state.undoAvailable) Row(Modifier.padding(horizontal = 16.dp)) {
+                                    TextButton({ send(AppActionKind.UNDO_REMOVE) }, enabled = !state.busy) { Text(text("fleet_undo_remove")) }
                                 }
                             }
                         }
@@ -150,14 +169,6 @@ fun FlasherApp(backend: AppBackend) {
                                         backend.perform(reviewing.action())
                                     }
                                 } else {
-                                    if (state.busy || state.progress >= 0) {
-                                        if (state.progress < 0) LinearProgressIndicator(Modifier.fillMaxWidth())
-                                        else LinearProgressIndicator(progress = { state.progress / 100f }, modifier = Modifier.fillMaxWidth())
-                                    }
-                                    OperationStatus(resolveCoreText(state.status, language))
-                                    if (state.undoAvailable) Row(Modifier.padding(horizontal = 16.dp)) {
-                                        TextButton({ send(AppActionKind.UNDO_REMOVE) }, enabled = !state.busy) { Text(text("fleet_undo_remove")) }
-                                    }
                                     when (tab) {
                                         LibraryTab.DEVICES -> if (midiTools) {
                                             MidiDeviceToolsScreen(state, language, ::toolAction, { tabName = LibraryTab.DEVICES.name },
@@ -166,7 +177,7 @@ fun FlasherApp(backend: AppBackend) {
                                                 { bankPort = it; tabName = LibraryTab.BANKS.name })
                                         } else {
                                             screenState.SaveableStateProvider("fleet") {
-                                                FleetScreen(state, language, backend::perform, { review = it },
+                                                FleetScreen(state, language, requestedKey, backend::perform, { review = it },
                                                     { tabName = LibraryTab.CATALOG.name }, { tabName = LibraryTab.TASKS.name },
                                                     { tabName = LibraryTab.FLASHER.name }, { tabName = MIDI_TOOLS_ROUTE })
                                             }
@@ -217,6 +228,7 @@ fun FlasherApp(backend: AppBackend) {
                 close = { detailId = null },
                 use = {
                     detailId = null
+                    requestedKey = key
                     screenState.removeState("fleet")
                     tabName = if (state.fleetAvailable) LibraryTab.DEVICES.name else LibraryTab.FLASHER.name
                 })
@@ -296,7 +308,7 @@ internal fun title(entry: CatalogEntry, language: String) = if (entry.stock) res
         contentScale = androidx.compose.ui.layout.ContentScale.Fit,
     )
     else if (compact) BrandMark(54)
-    else Surface(Modifier.fillMaxWidth().height(100.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-        Column(Modifier.padding(16.dp)) { Text("FM‑1", style = MaterialTheme.typography.headlineMedium); Text(entry.name, style = MaterialTheme.typography.labelLarge) }
+    else Box(Modifier.fillMaxWidth().heightIn(min = 100.dp), contentAlignment = Alignment.Center) {
+        BrandMark(68)
     }
 }

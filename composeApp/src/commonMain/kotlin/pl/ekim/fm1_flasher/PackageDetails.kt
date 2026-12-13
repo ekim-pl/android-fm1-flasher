@@ -22,9 +22,10 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
     fun send(kind: AppActionKind, id: String = key) = backend.perform(AppAction(kind, id))
     val saved = state.downloads.singleOrNull { it.entry.key == key }
     val latest = state.catalog?.entries?.singleOrNull { it.key == key }
+        ?: state.catalog?.knownEntries?.singleOrNull { it.key == key }
     val entry = if (preferLocal) saved?.entry ?: latest else latest ?: saved?.entry
     if (entry == null) {
-        LaunchedEffect(key) { close() }
+        if (!state.busy) LaunchedEffect(key) { close() }
         return
     }
     val retired = state.catalog?.removed(entry) == true
@@ -69,7 +70,8 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
                         style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                 }
             }
-            Text(t("catalog_license"), style = MaterialTheme.typography.bodySmall)
+            Text(state.catalog?.source(entry)?.license?.takeIf { it.isNotBlank() } ?: t("catalog_license"),
+                style = MaterialTheme.typography.bodySmall)
         }
         if (saved != null) TextButton({ send(AppActionKind.REMOVE); close() }, enabled = !state.busy && !pinned) {
             Text(t("remove_local"), color = MaterialTheme.colorScheme.error)

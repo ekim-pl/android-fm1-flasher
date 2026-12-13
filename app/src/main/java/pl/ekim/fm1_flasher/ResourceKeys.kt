@@ -198,6 +198,8 @@ internal val androidResourceKeys = mapOf(
     R.string.ekim_continue to "ekim_continue",
     R.string.ekim_ambiguous to "ekim_ambiguous",
     R.string.ekim_transferred to "ekim_transferred",
+    R.string.ekim_loader_read_only to "ekim_loader_read_only",
+    R.string.ekim_read_only to "ekim_read_only",
     R.string.fleet_filters to "fleet_filters",
     R.string.fleet_undo_remove to "fleet_undo_remove",
     R.string.fleet_restored to "fleet_restored",

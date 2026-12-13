@@ -23,4 +23,6 @@
     <string name="ekim_continue">Continue to confirmation</string>
     <string name="ekim_ambiguous">Multiple MIDI ports detected. Waiting for one unambiguous connection.</string>
     <string name="ekim_transferred">Transfer complete · awaiting verification</string>
+    <string name="ekim_loader_read_only">Bootloader detected. This connection is read-only.</string>
+    <string name="ekim_read_only">Unrecognized model. This connection is read-only.</string>
 </resources>

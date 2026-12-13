@@ -40,12 +40,12 @@ internal class EkimPalette(val dark: Boolean) {
 internal val LocalEkim = staticCompositionLocalOf { EkimPalette(false) }
 
 @Composable
-internal fun EkimTheme(appearance: String, content: @Composable () -> Unit) {
+internal fun EkimTheme(appearance: String, language: String, content: @Composable () -> Unit) {
     val dark = appearance == "DARK" || (appearance == "SYSTEM" && isSystemInDarkTheme())
     val palette = remember(dark) { EkimPalette(dark) }
     CompositionLocalProvider(LocalEkim provides palette) {
         MaterialTheme(
-            colorScheme = palette.scheme, typography = ekimTypography(),
+            colorScheme = palette.scheme, typography = ekimTypography(chinese = language.startsWith("zh")),
             shapes = Shapes(
                 extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp),
                 medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(19.dp),

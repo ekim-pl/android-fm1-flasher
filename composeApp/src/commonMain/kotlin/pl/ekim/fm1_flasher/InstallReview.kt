@@ -32,7 +32,7 @@ internal data class ReviewTarget(
 
     fun current(state: AppSnapshot): Boolean {
         if (state.busy || state.flashing || !identity.supportsFirmwareInstall) return false
-        if (state.downloads.none { it.entry == entry }) return false
+        if (state.downloads.none { it.entry.key == entry.key && it.entry.sha256 == entry.sha256 }) return false
         if (state.installBlock(entry) != null) return false
         if (InstallPolicy.block(identity, entry, chip, device?.serial, force) != null) return false
         if (device != null) return state.fleetAvailable && device.endpoint != null && device in state.fleet &&

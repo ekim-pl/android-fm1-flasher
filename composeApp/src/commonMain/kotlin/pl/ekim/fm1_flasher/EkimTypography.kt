@@ -12,15 +12,15 @@ import pl.ekim.fm1_flasher.resources.Res
 import pl.ekim.fm1_flasher.resources.inter
 
 @Composable
-internal fun ekimTypography(): Typography {
+internal fun ekimTypography(chinese: Boolean = false): Typography {
     @Composable fun face(weight: Int) = Font(
         Res.font.inter, weight = FontWeight(weight),
         variationSettings = FontVariation.Settings(FontVariation.weight(weight))
     )
-    val family = FontFamily(face(450), face(500), face(620), face(730), face(750), face(780))
+    val family = FontFamily(face(450), face(500), face(620), face(720), face(730), face(740), face(750), face(780))
     fun style(size: Int, line: Int, weight: Int, spacing: Float = 0f) = TextStyle(
         fontFamily = family, fontSize = size.sp, lineHeight = line.sp,
-        fontWeight = FontWeight(weight), letterSpacing = spacing.sp
+        fontWeight = FontWeight(weight), letterSpacing = if (chinese) 0.sp else spacing.sp
     )
     return Typography(
         headlineLarge = style(39, 44, 780, -1.45f),
