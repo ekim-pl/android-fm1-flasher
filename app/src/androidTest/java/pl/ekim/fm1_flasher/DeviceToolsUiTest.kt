@@ -34,7 +34,8 @@ class DeviceToolsUiTest : InstrumentationTestCase() {
         fun find(label: String) = nodes().lastOrNull { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true && node.config.getOrNull(SemanticsActions.OnClick) != null }
         fun locate(label: String, click: Boolean = true) {
             repeat(35) {
-                instrumentation.waitForIdleSync(); Thread.sleep(60)
+                if (!backend.state.value.busy) instrumentation.waitForIdleSync()
+                Thread.sleep(60)
                 var found = false
                 instrumentation.runOnMainSync {
                     val node = find(label)
@@ -57,6 +58,14 @@ class DeviceToolsUiTest : InstrumentationTestCase() {
             locate("Read and back up ROM flash")
             assertEquals(AppActionKind.TOOLS_READ, actions.last().kind)
             assertTrue(actions.none { it.kind == AppActionKind.TOOLS_WRITE })
+            // Simulate a new preview arriving between layout and the click callback.
+            instrumentation.runOnMainSync {
+                val stale = find("Write reviewed plan")!!.config[SemanticsActions.OnClick].action!!
+                backend.state.value = backend.state.value.copy(tools = view.copy(token = "replacement"))
+                stale()
+            }
+            assertTrue(actions.none { it.kind == AppActionKind.TOOLS_WRITE })
+            instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(tools = view) }
             locate("Write reviewed plan")
             assertEquals(AppAction(AppActionKind.TOOLS_WRITE, "preview-token"), actions.last())
             assertEquals(1, actions.count { it.kind == AppActionKind.TOOLS_WRITE })

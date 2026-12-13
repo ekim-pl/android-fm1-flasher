@@ -10,7 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.*
 
 private const val MIDI_TOOLS_ROUTE = "MIDI_TOOLS"
@@ -26,6 +25,14 @@ fun FlasherApp(backend: AppBackend) {
     val language = state.language.substringBefore('-').let { if (it == "zh") "zh" else it }
     fun text(key: String, vararg arguments: Any) = resolveCoreText(msg(key, *arguments), language)
     fun send(kind: AppActionKind, id: String = "", value: String = "") = backend.perform(AppAction(kind, id, value))
+    fun toolAction(action: AppAction) {
+        val latest = backend.state.value
+        if (action.kind == AppActionKind.TOOLS_WRITE && (latest.busy || !latest.experimental ||
+                !latest.usbRecovery || latest.tools != state.tools || latest.tools?.token != action.id)) return
+        if (action.kind == AppActionKind.TOOLS_OPEN_IMPORT && (latest.busy || !latest.experimental ||
+                !latest.usbRecovery || latest.target?.id != action.id || latest.identity?.isSmkOpen != true)) return
+        backend.perform(action)
+    }
     var bankPort by remember { mutableStateOf<String?>(null) }
     var bankMode by rememberSaveable { mutableStateOf(false) }
     var tabName by rememberSaveable { mutableStateOf(LibraryTab.CATALOG.name) }
@@ -138,7 +145,7 @@ fun FlasherApp(backend: AppBackend) {
                                     }
                                     when (tab) {
                                         LibraryTab.DEVICES -> if (midiTools) {
-                                            MidiDeviceToolsScreen(state, language, backend::perform, { tabName = LibraryTab.DEVICES.name },
+                                            MidiDeviceToolsScreen(state, language, ::toolAction, { tabName = LibraryTab.DEVICES.name },
                                                 { dialog = text("app_log") to AppText.Joined(state.logs, "\n\n") },
                                                 { tabName = LibraryTab.FLASHER.name },
                                                 { bankPort = it; bankMode = true; tabName = LibraryTab.CATALOG.name })
@@ -174,7 +181,7 @@ fun FlasherApp(backend: AppBackend) {
                                             }, selectTab, { detailId = it }, libraryScroll)
                                         }
                                         LibraryTab.FLASHER -> if (state.fleetAvailable) {
-                                            DeviceToolsScreen(state, language, backend::perform,
+                                            DeviceToolsScreen(state, language, ::toolAction,
                                                 { recovery = true }, { tabName = MIDI_TOOLS_ROUTE },
                                                 { dialog = text("app_log") to AppText.Joined(state.logs, "\n\n") })
                                         } else {
@@ -215,10 +222,24 @@ fun FlasherApp(backend: AppBackend) {
             }
         }
         dialog?.let { (heading, message) -> AppDialog(heading, { dialog = null }, text("close")) { Text(resolveCoreText(message, language)) } }
-        confirmation?.let { (action, message) -> AlertDialog(onDismissRequest = { confirmation = null },
+        fun currentApproval(action: AppAction, latest: AppSnapshot) = when (action.kind) {
+            AppActionKind.RECOVERY_WRITE -> latest.usbRecovery && latest.experimental && latest.recovery?.token == action.id
+            AppActionKind.RECOVERY_ENTER -> latest.usbRecovery && latest.experimental && latest.target?.id == action.id &&
+                latest.identity?.instrumentModel != null && latest.identity?.isLoader == false
+            else -> true
+        }
+        confirmation?.let { (action, message) ->
+            if (!currentApproval(action, state)) LaunchedEffect(action) { confirmation = null }
+            else AlertDialog(onDismissRequest = { confirmation = null },
             title = { Text(text(if (action.kind == AppActionKind.FLASH) "flash_confirm_title" else if (action.kind == AppActionKind.REMOVE) "remove_confirm_title" else if (action.kind == AppActionKind.CLEAR_DOWNLOADS) "downloads_clear" else if (action.kind == AppActionKind.HISTORY_CLEAR) "history_clear" else if (action.kind == AppActionKind.LOG_CLEAR) "operation_log_clear" else "recovery_title")) },
             text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(resolveCoreText(message, language)) } },
-            confirmButton = { TextButton({ confirmation = null; backend.perform(action) }, enabled = !state.busy) { Text(text(when(action.kind) { AppActionKind.FLASH -> "install_this_device"; AppActionKind.REMOVE -> "remove_package"; AppActionKind.CLEAR_DOWNLOADS -> "downloads_clear"; AppActionKind.LOG_CLEAR -> "operation_log_clear"; AppActionKind.HISTORY_CLEAR -> "history_clear"; AppActionKind.RECOVERY_ENTER -> "recovery_enter"; AppActionKind.TOOLS_WRITE -> "tools_write"; else -> "recovery_write" })) } },
+            confirmButton = { TextButton({
+                val latest = backend.state.value
+                if (confirmation?.first == action && !latest.busy && currentApproval(action, latest)) {
+                    confirmation = null
+                    backend.perform(action)
+                }
+            }, enabled = !state.busy) { Text(text(when(action.kind) { AppActionKind.FLASH -> "install_this_device"; AppActionKind.REMOVE -> "remove_package"; AppActionKind.CLEAR_DOWNLOADS -> "downloads_clear"; AppActionKind.LOG_CLEAR -> "operation_log_clear"; AppActionKind.HISTORY_CLEAR -> "history_clear"; AppActionKind.RECOVERY_ENTER -> "recovery_enter"; AppActionKind.TOOLS_WRITE -> "tools_write"; else -> "recovery_write" })) } },
             dismissButton = { TextButton({ confirmation = null }) { Text(text("cancel")) } }) }
     }
 }
@@ -249,35 +270,6 @@ internal fun title(entry: CatalogEntry, language: String) = if (entry.stock) res
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }, confirmButton = { TextButton(dismiss) { Text(close) } })
 }
-@Composable private fun LoggerScreen(state: AppSnapshot, language: String, backend: AppBackend) {
-    fun text(key: String) = resolveCoreText(msg(key), language)
-    fun send(kind: AppActionKind, id: String = "") = backend.perform(AppAction(kind, id))
-    var paused by remember { mutableStateOf(false) }; var source by remember { mutableStateOf("") }; var channel by remember { mutableStateOf("") }; var type by remember { mutableStateOf("") }; var hideTiming by remember { mutableStateOf(false) }
-    val list = rememberLazyListState()
-    val rows = remember(state.monitorRows, source, channel, type, hideTiming) { state.monitorRows.filter { (source.isBlank() || it.source == source) && (channel.isBlank() || it.channel?.toString() == channel) && (type.isBlank() || it.type == type) && (!hideTiming || it.type !in listOf("Clock", "Active Sensing")) } }
-    LaunchedEffect(Unit) { while (true) { send(AppActionKind.LOGGER_REFRESH); delay(100) } }
-    LaunchedEffect(rows.lastOrNull()?.id, paused) { if (!paused && rows.isNotEmpty()) list.scrollToItem(rows.lastIndex) }
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text("logger_help"), style = MaterialTheme.typography.bodySmall)
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
-            Button({ send(AppActionKind.LOGGER_TOGGLE) }, enabled = !state.busy && !state.monitorDraining) { Text(text(if (state.monitorRunning) "logger_stop" else "logger_start")) }
-            TextButton({ send(AppActionKind.LOGGER_EXPORT) }) { Text(text("logger_export")) }
-            TextButton({ send(AppActionKind.LOGGER_CLEAR) }) { Text(text("logger_clear")) }
-            FilterChip(paused, { paused = !paused }, label = { Text(text("logger_pause")) })
-        }
-        Choice(text("logger_ports"), "${state.monitorSelected.size}", state.monitorPorts.map { it.id to (if (it.id in state.monitorSelected) "✓ " else "") + it.label }, { send(AppActionKind.LOGGER_PORT, it) }, enabled = !state.busy && !state.monitorRunning)
-        Row {
-            Choice(text("logger_source"), source.ifEmpty { text("logger_all") }, listOf("" to text("logger_all")) + state.monitorPorts.map { it.label to it.label }, { source = it }, Modifier.weight(1f))
-            Choice(text("logger_channel"), channel.ifEmpty { text("logger_all") }, listOf("" to text("logger_all")) + (1..16).map { "$it" to "$it" }, { channel = it }, Modifier.weight(1f))
-        }
-        Choice(text("logger_type"), type.ifEmpty { text("logger_all") }, listOf("" to text("logger_all")) + state.monitorRows.map { it.type }.distinct().sorted().map { it to it }, { type = it })
-        FilterChip(hideTiming, { hideTiming = !hideTiming }, label = { Text(text("logger_hide_timing")) })
-        Text(resolveCoreText(state.monitorStatus, language), style = MaterialTheme.typography.bodySmall)
-        LazyColumn(state = list, modifier = Modifier.weight(1f)) { items(rows, key = { it.id }) { row -> SelectionContainerText(row.text) } }
-    }
-}
-@Composable private fun SelectionContainerText(text: String) { androidx.compose.foundation.text.selection.SelectionContainer { Text(text, fontSize = 12.sp) } }
-
 @Composable internal fun Cover(entry: CatalogEntry, offline: Boolean, backend: AppBackend, source: CatalogSource?, compact: Boolean = false) {
     val image by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, entry.key, entry.sha256, entry.cardUrl, offline, source) {
         value = null

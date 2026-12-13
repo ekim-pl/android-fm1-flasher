@@ -1,6 +1,9 @@
 package pl.ekim.fm1_flasher
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -34,7 +37,7 @@ import androidx.compose.ui.unit.dp
         }
         state.identity?.takeIf { state.target == port }?.let { Text(it.toString(), style = MaterialTheme.typography.titleMedium) }
         if (view?.board?.certain == false && view.romSession != null && view.manual == null) {
-            Text(t("rom_uncertain"), color = MaterialTheme.colorScheme.error)
+            StatusNotice(t("rom_uncertain"), NoticeTone.Warning)
             Text(view.board.evidence.joinToString(" · "))
             Choice(t("rom_board"), board?.tag ?: t("rom_choose"), RomBoard.entries.map { it.name to it.models.joinToString(" / ") },
                 { board = RomBoard.valueOf(it) }, enabled = idle)
@@ -136,13 +139,21 @@ import androidx.compose.ui.unit.dp
                 }
                 Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        summary.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                        SelectionContainer {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                summary.filter { it.isNotBlank() }.forEach { line ->
+                                    Text(line, style = MaterialTheme.typography.bodyMedium,
+                                        fontFamily = if (line.contains("0x") || line.startsWith("SHA-256")) FontFamily.Monospace else null)
+                                }
+                            }
+                        }
                         if (view.changed.isEmpty()) Text(t("tools_no_changes"))
                         else if (view.memory == null) {
                             if (view.token == null && idle) Text(t("tools_write_unavailable"))
-                            Text(t(if (op == FlashOperation.RESTORE_DATA) "tools_confirm_data" else "tools_confirm"))
-                            Button({ view.token?.let { send(AppAction(AppActionKind.TOOLS_WRITE, it)) } },
-                                enabled = idle && view.token != null && section.isEmpty()) { Text(t("tools_write")) }
+                            StatusNotice(t(if (op == FlashOperation.RESTORE_DATA) "tools_confirm_data" else "tools_confirm"), NoticeTone.Warning)
+                            PrimaryAction(t("tools_write"), idle && view.token != null && section.isEmpty()) {
+                                view.token?.let { send(AppAction(AppActionKind.TOOLS_WRITE, it)) }
+                            }
                         }
                         view.memory?.let { Text(resolveCoreText(it, language)) }
                         view.restart?.let { Text(resolveCoreText(it, language)) }
@@ -165,15 +176,17 @@ private fun addresses(ranges: List<IntRange>) = ranges.joinToString { range ->
 
 @Composable private fun OpenRestore(id: String, language: String, send: (AppAction) -> Unit, idle: Boolean) {
     fun t(key: String) = resolveCoreText(msg(key), language)
-    var restore by rememberSaveable { mutableStateOf(false) }
+    var restore by remember(id, idle) { mutableStateOf(false) }
     OutlinedButton({ restore = true }, enabled = idle) { Text(t("smk_import_open")) }
     if (restore) AlertDialog(
         onDismissRequest = { restore = false },
         title = { Text(t("smk_import_open")) },
-        text = { Text(t("smk_import_open_confirm")) },
+        text = { Text(t("smk_import_open_confirm"), Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = { TextButton({
-            restore = false
-            send(AppAction(AppActionKind.TOOLS_OPEN_IMPORT, id))
+            if (restore && idle) {
+                restore = false
+                send(AppAction(AppActionKind.TOOLS_OPEN_IMPORT, id))
+            }
         }) { Text(t("smk_import_open")) } },
         dismissButton = { TextButton({ restore = false }) { Text(t("cancel")) } },
     )
@@ -258,12 +271,12 @@ private fun addresses(ranges: List<IntRange>) = ranges.joinToString { range ->
         Text(t(if (details) "tools_hide_details" else if (analysis != null) "tools_show_map" else "technical_info"))
     }
     if (details) {
-        SelectionContainer { Text(diagnosticsText(view.info, language) + "\nSHA-256: ${view.hash}", style = typography.bodySmall) }
+        SelectionContainer { Text(diagnosticsText(view.info, language) + "\nSHA-256: ${view.hash}", fontFamily = FontFamily.Monospace, style = typography.bodySmall) }
         view.board?.let { Text(it.evidence.joinToString(" · ")) }
         if (analysis != null) FlashMap(view, analysis, language)
         if (view.operation != null) {
             SelectionContainer { Text(view.changed.joinToString { FlashLayout.hex(it.toLong()) }.ifEmpty { t("tools_no_changes") },
-                style = typography.bodySmall) }
+                fontFamily = FontFamily.Monospace, style = typography.bodySmall) }
         }
     }
 }
@@ -295,9 +308,12 @@ private fun addresses(ranges: List<IntRange>) = ranges.joinToString { range ->
             }
         }
     }
+    Slider(value = ((selectedSector ?: 0) / FlashLayout.SECTOR).toFloat(),
+        onValueChange = { selectedSector = it.toInt() * FlashLayout.SECTOR },
+        valueRange = 0f..255f, steps = 254, modifier = Modifier.semantics { contentDescription = t("tools_map_help") })
     selectedSector?.let { address ->
         Text("${FlashLayout.hex(address.toLong())} · ${t(layout.regions.first { address in it.start until it.end }.name)}",
-            style = typography.titleSmall)
+            fontFamily = FontFamily.Monospace, style = typography.titleSmall)
     }
     if (changed.isNotEmpty()) Text(t("tools_changed_legend"), style = typography.labelMedium, color = colors.error)
     layout.regions.forEach { region ->

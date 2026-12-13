@@ -219,6 +219,24 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         }
     }
 
+    fun testLeavingLoggerCancelsRefreshWithoutStartingAnotherMonitor() {
+        snapshot.value = snapshot.value.copy(fleetAvailable = false, experimental = true,
+            monitorRunning = true, monitorRows = listOf(LogRow(1, "fixture", 1, "Note", "90 40 7F")))
+        scenario {
+            await("Więcej", true)
+            await("Logger MIDI", true)
+            await("90 40 7F")
+            snapshot.value = snapshot.value.copy(appearance = "DARK")
+            await("Biblioteka", true)
+            await("Pakiety firmware")
+            val before = actions.toList()
+            Thread.sleep(400)
+            assertTrue(before.isNotEmpty())
+            assertTrue(before.all { it.kind == AppActionKind.LOGGER_REFRESH })
+            assertEquals(before, actions)
+        }
+    }
+
     private fun preview(theme: String) {
         val run = (instrumentation as InstrumentationTestRunner).arguments?.getString("ekimPreview")
         if (run != null) {
