@@ -4,7 +4,10 @@ Urządzenia
 Odczytaj każdy instrument USB MIDI, nadaj mu nazwę i przypisz pobraną zgodną paczkę. Hub OTG może połączyć wiele instrumentów. Aplikacja zapisuje jeden instrument naraz.
 
 Biblioteka
-Przeszukuj Firmware Hub i opcjonalne Awesome FM-1/własne katalogi, filtruj źródła/kategorie, zachowuj ulubione i korzystaj z paczek offline. Integralność i zgodność są sprawdzane przed zapisem. Oczekujące/aktywne zadanie chroni paczkę przed usunięciem lub zastąpieniem. Zwykłe usunięcie poprawnej paczki można cofnąć w bieżącej sesji.
+Domyślnie przeglądasz Awesome FM-1, Awesome M-VAVE, Awesome The Firmware Hub i Awesome Mutant. Zmieniaj priorytet źródeł, filtruj paczki, dodawaj ulubione i korzystaj z pobranych plików offline. Integralność i zgodność są sprawdzane przed zapisem. Oczekujące/aktywne zadanie chroni paczkę przed usunięciem lub zastąpieniem. Zwykłe usunięcie poprawnej paczki można cofnąć w bieżącej sesji.
+
+Banki DX7
+Importuj i porządkuj banki, edytuj brzmienia i zapisuj zestawy banków A–D.
 
 Zadania
 Sprawdź jeden plan zawierający nazwy, wersje i sumy paczek. Jedno zatwierdzenie rozpoczyna zadania sekwencyjne. Zatrzymaj po bieżącym instrumencie bez przerywania zapisu. Osobne wyniki i ograniczona historia etapów są zapisywane. Przerwane zadanie jest niepotwierdzone; częściowy transfer nie wznawia się automatycznie.
@@ -16,8 +19,6 @@ Ustawienia i eksperymenty
 Polski, angielski i chiński uproszczony; motyw jasny/ciemny/systemowy; O aplikacji i prywatność offline. Opcjonalne sprawdzanie w tle odświeża katalog; niektóre źródła pobierają dane firmware w celu identyfikacji, ale pobranie do biblioteki offline i instalacja wymagają osobnej akcji. Narzędzia eksperymentalne obejmują log MIDI, diagnostykę, mapy pamięci, import kopii, instalację m-bootloadera, przywracanie fabrycznego bootloadera, instalację firmware przez ROM i kopie tego samego urządzenia. Zapis wymaga planu, eksportu kopii i potwierdzenia; dane fabryczne są chronione.
 
 Wymagania i stan
-Android 14+, USB Host/OTG i MIDI, instrumenty FM-1, przewody danych i stabilne zasilanie. Zalecany jest zasilany hub; aplikacja nie mierzy jakości zasilania. Opisy firmware pozostają w językach autorów. Odbiór tego wydania na fizycznym FM-1/hubie pozostaje do wykonania. Używaj narzędzi kopii danych danego firmware, jeśli są dostępne; OTA nie robi automatycznego backupu. Kolejki Androida nie przeniesiono do niezweryfikowanego hosta iOS.
+Android 14+, USB Host/OTG i MIDI, instrumenty FM-1, przewody danych i stabilne zasilanie. Zalecany jest zasilany hub; aplikacja nie mierzy jakości zasilania. Opisy firmware pozostają w językach autorów. Odbiór tego wydania na fizycznym FM-1/hubie pozostaje do wykonania. Używaj narzędzi kopii danych danego firmware, jeśli są dostępne; OTA nie robi automatycznego backupu.
 
-Niezależny projekt MIT, nieoficjalny wobec M-VAVE. Firmware pozostaje u wydawców. Katalog Firmware Hub: CC BY 4.0. Aplikacja nie wymaga konta i nie zawiera reklam. Wersja F-Droid nie zawiera SDK analityki. Wersja Google Play z Google Analytics for Firebase domyślnie zbiera statystyki od pierwszego uruchomienia online. Możesz je wyłączyć w każdej chwili w Ustawienia → Statystyki użytkowania. Nazwy, seriale i historia zadań są lokalne; serwisy pobrań/katalogów otrzymują metadane połączenia. Kontakt: ekim.pl@gmail.com.
-
-Projekt opisu FM-1 Flasher 0.10.1; publikacja w Google Play jest przed nami.
+Niezależny projekt MIT, nieoficjalny wobec M-VAVE. Firmware pozostaje u wydawców. Katalog Firmware Hub: CC BY 4.0. Aplikacja nie wymaga konta i nie zawiera reklam. Stabilna wersja F-Droid nie zawiera SDK analityki. Android Nightly korzysta z testowego projektu Firebase. Wersje Nightly i Google Play domyślnie zbierają statystyki od pierwszego uruchomienia online. Możesz je wyłączyć w każdej chwili w Ustawienia → Statystyki użytkowania. Nazwy, seriale i historia zadań są lokalne; serwisy pobrań/katalogów otrzymują metadane połączenia. Kontakt: ekim.pl@gmail.com.

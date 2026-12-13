@@ -4,9 +4,12 @@ Languages: English, Polish, Simplified Chinese. Publisher: Ekim (ekim-pl).
 
 EXPERIMENTAL NIGHTLY
 Version 0.14.2 opens https://ekim-pl.github.io/ when you tap the Ekim logo
-on Android or iPhone. Version 0.14.1 introduced full-page firmware posters, inline choices, source
-priority and Awesome Mutant to the shared ekiM interface. The experimental
-iPhone build (53) is unsigned and needs local signing before installation.
+on Android or iPhone. About now credits the projects behind firmware catalogs,
+recovery tools, DX7 banks and the interface font.
+
+Version 0.14.1 introduced full-page firmware posters, inline choices, source
+priority and Awesome Mutant to the shared ekiM interface.
+The experimental iPhone build 0.14.2 (53) is unsigned and needs local signing before installation.
 It supports public catalogs, FWSC imports, FM-1 queues and DX7 bank files.
 See docs/ios/iphone.md for installation and hardware acceptance steps.
 
