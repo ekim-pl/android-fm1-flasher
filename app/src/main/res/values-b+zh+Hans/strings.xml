@@ -102,7 +102,13 @@
     <string name="language_title">应用语言</string>
     <string name="privacy_title">隐私政策</string>
     <string name="contact_title">联系邮箱：ekim.pl@gmail.com</string>
-    <string name="package_technical">版本：%1$s\n设备标识：%2$s\n闪存芯片：%3$s\n\nSHA‑256：\n%4$s</string>
+    <string name="package_version">版本</string>
+    <string name="package_identity">产品标识</string>
+    <string name="package_flash_chip">闪存芯片</string>
+    <string name="package_license">目录许可证</string>
+    <string name="package_attribution">署名</string>
+    <string name="package_terms">使用条款</string>
+    <string name="package_catalog_version">目录版本</string>
     <string name="flash_confirmation">目标设备：\n%1$s\n%2$s\n\n本地固件包：\n%3$s %4$s（%5$s）\n\n刷写前会再次验证本地文件。更新可能清除设备数据。请提前备份，并为集线器提供稳定电源。\n\n仅连接一台 USB 设备时，重启后会自动选择新端口。否则请选择同一台 FM‑1 的新端口。写入时请勿拔线。此实验版本尚未在实体 FM‑1 上验证。</string>
     <string name="stock_name">M‑VAVE · 原厂固件</string>
     <string name="stock_description">来自 M‑VAVE 官方代码仓库的原厂固件包。版本以目录为准，可能不是最新版。</string>

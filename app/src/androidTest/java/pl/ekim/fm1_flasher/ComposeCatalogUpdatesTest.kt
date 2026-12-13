@@ -188,7 +188,8 @@ class ComposeCatalogUpdatesTest : InstrumentationTestCase() {
     fun testAlternateActionsKeepTheirKey() {
         val primary = localEntry().copy(name = "Amber")
         val alternate = primary.copy(sourceId = "extra", name = "Cobalt")
-        val sources = listOf(CatalogSource.hub, CatalogSource("extra", "Extra", "https://example.org/", true,
+        val license = """{"license":"CC-BY-4.0","attribution":"Firmware list by The Firmware Hub","terms":"Credit the author."}"""
+        val sources = listOf(CatalogSource.hub.copy(license = license), CatalogSource("extra", "Extra", "https://example.org/", true,
             snapshot = true, checkedAt = System.currentTimeMillis()))
         val catalog = Catalog(listOf(primary, alternate), "", 0, true, sources)
         val sent = mutableListOf<AppAction>()
@@ -253,6 +254,15 @@ class ComposeCatalogUpdatesTest : InstrumentationTestCase() {
             await("Amber", click = true)
             await("Package offers")
             await("Extra · Cobalt · 1", absent = true)
+            await("Technical details", click = true)
+            await(primary.product)
+            await(primary.sha256)
+            await("CC-BY-4.0")
+            await("Firmware list by The Firmware Hub")
+            await("Credit the author.")
+            await(license, absent = true)
+            await("Technical details", click = true)
+            await(primary.sha256, absent = true)
             checkMenu(amber, cobalt, amber)
             instrumentation.runOnMainSync { activity.onBackPressedDispatcher.onBackPressed() }
             await("Extra · Cobalt · 1", absent = true)

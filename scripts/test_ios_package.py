@@ -19,7 +19,7 @@ class DevicePackage(unittest.TestCase):
         self.out = self.app.parent / "out"
         self.app.mkdir()
         self.info = dict(CFBundleIdentifier="pl.ekim.fm1-flasher", CFBundleExecutable="FM1Flasher",
-                         CFBundleShortVersionString="0.14.3", CFBundleVersion="55",
+                         CFBundleShortVersionString="0.14.3", CFBundleVersion="56",
                          MinimumOSVersion="15.0", FM1BuildConfiguration="Debug")
         self.plist = self.app / "Info.plist"
         self.plist.write_bytes(plistlib.dumps(self.info))

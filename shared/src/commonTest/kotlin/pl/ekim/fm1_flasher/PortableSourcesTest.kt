@@ -226,4 +226,22 @@ class PortableSourcesTest {
         assertFails { offline.refresh() }
         assertTrue(requests.isEmpty())
     }
+
+    @Test fun structuredLicenseSurvivesRestart() {
+        val rawLicense = """{"license":"CC-BY-4.0","url":"https:\/\/creativecommons.org\/licenses\/by\/4.0\/",
+            "attribution":"Firmware list: The Firmware Hub","terms":"Credit the author."}"""
+        val source = CatalogSource.awesome
+        network[source.url] = json.decodeToString().replaceFirst("{", """{"license":$rawLicense,""").encodeToByteArray()
+        repository().checkSource(source.id, false)
+        val saved = repository().cached()!!.sources.single { it.id == source.id }
+        assertEquals(CatalogLicense("CC-BY-4.0", "https://creativecommons.org/licenses/by/4.0/",
+            "Firmware list: The Firmware Hub", "Credit the author."), CatalogLicense.parse(saved.license))
+    }
+
+    @Test fun plainAndMalformedLicenses() {
+        assertEquals("MIT", CatalogLicense.parse(" MIT ")?.name)
+        assertNull(CatalogLicense.parse("{bad"))
+        assertNull(CatalogLicense.parse("null"))
+        assertNull(CatalogLicense.parse("""{"license":"MIT","url":"javascript:alert(1)"}""")?.url)
+    }
 }

@@ -70,19 +70,22 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
         }
         TextButton({ technical = !technical }) { Text(t("ekim_technical")) }
         if (technical) {
-            listOfNotNull(saved?.entry, latest).distinctBy { it.sha256 }.forEach { version ->
-                val chip = when (version.chip) {
-                    "new" -> "chip_both"
-                    "old" -> "chip_older_only"
-                    else -> "chip_unconfirmed"
+            val versions = listOfNotNull(saved?.entry, latest).distinctBy { it.sha256 }
+            versions.forEach { version ->
+                val heading = when {
+                    versions.size == 1 -> null
+                    version == saved?.entry -> t("offer_saved")
+                    else -> t("package_catalog_version")
                 }
-                SelectionContainer {
-                    Text(t("package_technical", version.version, version.product, t(chip), version.sha256),
-                        style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-                }
+                PackageMetadata(version, heading, language)
             }
-            Text(state.catalog?.source(entry)?.license?.takeIf { it.isNotBlank() } ?: t("catalog_license"),
-                style = MaterialTheme.typography.bodySmall)
+            val raw = state.catalog?.source(entry)?.license.orEmpty()
+            val license = remember(raw) { CatalogLicense.parse(raw) }
+            if (license != null) {
+                LicenseDetails(license, language) { send(AppActionKind.OPEN_LINK, it) }
+            } else if (entry.sourceId == CatalogSource.HUB || entry.sourceId == CatalogSource.AWESOME_TFH) {
+                Text(t("catalog_license"), style = MaterialTheme.typography.bodyMedium)
+            }
         }
         if (saved != null) TextButton({ send(AppActionKind.REMOVE); close() }, enabled = !state.busy && !pinned) {
             Text(t("remove_local"), color = MaterialTheme.colorScheme.error)
@@ -133,6 +136,54 @@ private fun OfferDropdown(row: CatalogBrowser.Row, entry: CatalogEntry, state: A
                     trailingIcon = if (chosen) ({ EkimGlyph(EkimIcon.Check, LocalEkim.current.green) }) else null,
                     onClick = { expanded = false; select(offer.key) }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PackageMetadata(entry: CatalogEntry, heading: String?, language: String) {
+    fun t(key: String) = resolveCoreText(msg(key), language)
+    val chip = when (entry.chip) {
+        "new" -> "chip_both"
+        "old" -> "chip_older_only"
+        else -> "chip_unconfirmed"
+    }
+    val type = MaterialTheme.typography
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (heading != null) Text(heading, style = type.titleSmall)
+            listOf(t("package_version") to entry.version, t("package_identity") to entry.product,
+                t("package_flash_chip") to t(chip)).forEach { (label, value) ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(label, Modifier.weight(0.42f), style = type.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SelectionContainer(Modifier.weight(0.58f)) { Text(value.ifBlank { "—" }, style = type.bodyMedium) }
+                }
+            }
+            HorizontalDivider()
+            Text("SHA-256", style = type.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SelectionContainer {
+                Text(entry.sha256.ifBlank { "—" }, style = type.bodyMedium,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LicenseDetails(license: CatalogLicense, language: String, open: (String) -> Unit) {
+    fun t(key: String) = resolveCoreText(msg(key), language)
+    val type = MaterialTheme.typography
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(t("package_license"), style = type.titleMedium, modifier = Modifier.semantics { heading() })
+        license.name?.let { SelectionContainer { Text(it, style = type.bodyMedium) } }
+        license.url?.let { url ->
+            TextButton({ open(url) }, contentPadding = PaddingValues(0.dp)) { Text("$url ↗") }
+        }
+        listOf("package_attribution" to license.attribution, "package_terms" to license.terms).forEach { (label, value) ->
+            if (value != null) {
+                Text(t(label), Modifier.padding(top = 4.dp), style = type.titleSmall)
+                SelectionContainer { Text(value, style = type.bodyMedium) }
             }
         }
     }

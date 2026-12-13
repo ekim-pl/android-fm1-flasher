@@ -107,7 +107,7 @@ internal class PortableSources(
             put("artwork", JsonArray(artworkScopes.map(::JsonPrimitive)))
             put("chips", JsonObject(packageChips.mapValues { JsonPrimitive(it.value) }))
             put("attempt", attemptedAt); put("checked", checkedAt); put("snapshot", this@with.snapshot)
-            put("updated", updated); put("error", error)
+            put("updated", updated); put("error", error); put("license", license)
             put("entries", JsonArray(snapshot.entries.map(CatalogCodec::encode)))
             put("removed", JsonArray(snapshot.removed.map(::JsonPrimitive)))
         }
@@ -122,7 +122,7 @@ internal class PortableSources(
             intervalHours = number("hours").toInt(), packageScopes = strings("packages"), artworkScopes = strings("artwork"),
             provider = CatalogProviderType.valueOf(string("provider")), attemptedAt = number("attempt"),
             checkedAt = number("checked"), snapshot = flag("snapshot"), updated = string("updated"),
-            error = optional("error"), packageChips = getValue("chips").jsonObject.mapValues { it.value.jsonPrimitive.content })
+            license = string("license"), error = optional("error"), packageChips = getValue("chips").jsonObject.mapValues { it.value.jsonPrimitive.content })
         val entries = getValue("entries").jsonArray.map { CatalogCodec.decode(it.jsonObject, true).also { e -> require(e.sourceId == id) } }
         Snapshot(source, entries, strings("removed"))
     }
@@ -225,11 +225,11 @@ internal class PortableSources(
             if (source.deleted || (if (id == null) !source.active else id != source.id) || !source.due(time, experimental)) continue
             edit(source.id) { it.copy(attemptedAt = time) }
             try {
-                val (entries, updated) = fetch(source)
+                val (entries, updated, license) = fetch(source)
                 require(entries.map { it.id }.toSet().size == entries.size) { invalid(msg("catalog_invalid")) }
                 val live = entries.map { it.id }.toSet()
                 val withdrawn = old.entries.filter { it.id !in live }
-                val next = Snapshot(source.copy(attemptedAt = time, checkedAt = time, snapshot = true, updated = updated, error = null),
+                val next = Snapshot(source.copy(attemptedAt = time, checkedAt = time, snapshot = true, updated = updated, license = license, error = null),
                     entries + withdrawn, withdrawn.map { it.key }.toSet())
                 save(read().map { if (it.source.id == source.id) next else it })
             } catch (failure: Exception) {
@@ -243,19 +243,19 @@ internal class PortableSources(
         return cached()
     }
 
-    private fun fetch(source: CatalogSource): Pair<List<CatalogEntry>, String> = when {
-        source.id == CatalogSource.MVAVE_OPEN -> CatalogCodec.parse(builtinOpen(), source)
+    private fun fetch(source: CatalogSource): CatalogCodec.Document = when {
+        source.id == CatalogSource.MVAVE_OPEN -> CatalogCodec.parseDocument(builtinOpen(), source)
         source.provider == CatalogProviderType.REPO_URL -> releases(source)
         source.provider == CatalogProviderType.PKG_URL -> {
             val image = FirmwarePackage.inspect(http.getPackage(source.url))
-            listOf(CatalogEntry("package", source.name, "", "", image.identity.version, "", null, null,
+            CatalogCodec.Document(listOf(CatalogEntry("package", source.name, "", "", image.identity.version, "", null, null,
                 image.sha256, image.identity.toString(), "unknown", false, directUrl = source.url,
-                sourceId = source.id, site = source.url)) to image.identity.version
+                sourceId = source.id, site = source.url)), image.identity.version)
         }
-        else -> CatalogCodec.parse(http.getExact(source.url, FirmwarePackage.MAX_SIZE).decodeToString(), source)
+        else -> CatalogCodec.parseDocument(http.getExact(source.url, FirmwarePackage.MAX_SIZE).decodeToString(), source)
     }
 
-    private fun releases(source: CatalogSource): Pair<List<CatalogEntry>, String> {
+    private fun releases(source: CatalogSource): CatalogCodec.Document {
         val repo = source.url.removePrefix("https://github.com/")
         require(validRepo(repo))
         val entries = mutableListOf<CatalogEntry>()
@@ -295,7 +295,7 @@ internal class PortableSources(
                         site = source.url + "/releases", date = release.string("published_at"))
                 }
             }
-            if (releases.size < 100) return entries to updated
+            if (releases.size < 100) return CatalogCodec.Document(entries, updated)
         }
         failed(msg("catalog_too_large"))
     }

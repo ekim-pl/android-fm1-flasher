@@ -102,7 +102,13 @@
     <string name="language_title">Język aplikacji</string>
     <string name="privacy_title">Polityka prywatności</string>
     <string name="contact_title">Kontakt: ekim.pl@gmail.com</string>
-    <string name="package_technical">Wersja: %1$s\nTożsamość: %2$s\nKość flash: %3$s\n\nSHA‑256:\n%4$s</string>
+    <string name="package_version">Wersja</string>
+    <string name="package_identity">Identyfikator produktu</string>
+    <string name="package_flash_chip">Kość flash</string>
+    <string name="package_license">Licencja katalogu</string>
+    <string name="package_attribution">Autorstwo</string>
+    <string name="package_terms">Warunki korzystania</string>
+    <string name="package_catalog_version">Wersja w katalogu</string>
     <string name="flash_confirmation">CEL:\n%1$s\n%2$s\n\nLOKALNA PACZKA:\n%3$s %4$s (%5$s)\n\nPrzed zapisem ponownie sprawdzimy plik z telefonu. Aktualizacja może usunąć dane instrumentu. Zrób kopię i zapewnij stabilne zasilanie huba.\n\nPrzy jednym urządzeniu USB nowy port zostanie wybrany automatycznie po każdym restarcie. W innym przypadku wskaż nowy port tego samego FM‑1. Nie odłączaj kabla podczas zapisu. Wersja eksperymentalna nie była sprawdzona na fizycznym FM‑1.</string>
     <string name="stock_name">M‑VAVE · oryginalny firmware</string>
     <string name="stock_description">Oryginalny pakiet z oficjalnego repozytorium M‑VAVE. Wersja wskazana przez katalog; nie musi być najnowsza.</string>

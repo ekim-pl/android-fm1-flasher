@@ -102,7 +102,13 @@
     <string name="language_title">App language</string>
     <string name="privacy_title">Privacy policy</string>
     <string name="contact_title">Contact: ekim.pl@gmail.com</string>
-    <string name="package_technical">Version: %1$s\nIdentity: %2$s\nFlash chip: %3$s\n\nSHA‑256:\n%4$s</string>
+    <string name="package_version">Version</string>
+    <string name="package_identity">Product ID</string>
+    <string name="package_flash_chip">Flash chip</string>
+    <string name="package_license">Catalog license</string>
+    <string name="package_attribution">Attribution</string>
+    <string name="package_terms">Terms of use</string>
+    <string name="package_catalog_version">Catalog version</string>
     <string name="flash_confirmation">TARGET:\n%1$s\n%2$s\n\nLOCAL PACKAGE:\n%3$s %4$s (%5$s)\n\nThe local file will be verified again before flashing. Updating can erase instrument data. Back up your data and provide stable hub power.\n\nWith one USB device connected, its new port is selected automatically after each restart. Otherwise select the same FM‑1’s new port. Do not unplug the cable while writing. This experimental build has not been verified on a physical FM‑1.</string>
     <string name="stock_name">M‑VAVE · stock firmware</string>
     <string name="stock_description">Stock package from the official M‑VAVE repository. This is the version listed in the catalog and may not be the latest.</string>

@@ -41,6 +41,13 @@ internal fun parseObject(text: String, limit: Int = 4 * 1024 * 1024): JsonObject
 
 object CatalogCodec {
     fun parse(text: String, source: CatalogSource = CatalogSource.hub): Pair<List<CatalogEntry>, String> {
+        val document = parseDocument(text, source)
+        return document.entries to document.updated
+    }
+
+    internal data class Document(val entries: List<CatalogEntry>, val updated: String, val license: String = "")
+
+    internal fun parseDocument(text: String, source: CatalogSource): Document {
         val root = parseObject(text)
         require(root["firmwares"] is JsonArray) { invalid(msg("catalog_invalid")) }
         val records = root.array("firmwares")
@@ -108,7 +115,11 @@ object CatalogCodec {
         }
         require((source.id != CatalogSource.HUB || entries.isNotEmpty()) &&
             entries.map { it.id }.distinct().size == entries.size) { invalid(msg("catalog_invalid")) }
-        return entries to root.string("updated")
+        val license = when (val value = root["license"]) {
+            is JsonObject -> value.toString()
+            else -> root.string("license")
+        }
+        return Document(entries, root.string("updated"), license.takeIf { it.length <= 16000 }.orEmpty())
     }
     internal fun valid(id: String, repo: String, hash: String, product: String, allowUnsupported: Boolean = false) =
         id.length in 1..256 && (repo.isEmpty() || validRepo(repo)) && hash.matches(Regex("[a-f0-9]{64}")) &&
