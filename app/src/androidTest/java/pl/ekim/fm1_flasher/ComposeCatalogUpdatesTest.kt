@@ -37,7 +37,9 @@ class ComposeCatalogUpdatesTest : InstrumentationTestCase() {
         fun awaitCount(label: String) {
             repeat(80) {
                 var found = false
-                instrumentation.runOnMainSync { found = find(label) != null }
+                instrumentation.runOnMainSync {
+                    found = find(label) != null || nodes().any { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true }
+                }
                 if (found) return
                 Thread.sleep(50)
             }
@@ -209,7 +211,8 @@ class ComposeCatalogUpdatesTest : InstrumentationTestCase() {
                 instrumentation.runOnMainSync {
                     val node = roots.filter { it.view.isAttachedToWindow }
                         .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
-                        .firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true }
+                        .firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true ||
+                            n.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true }
                     ready = if (absent) node == null else if (click)
                         node?.config?.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true else node != null
                 }

@@ -23,11 +23,9 @@ import androidx.compose.ui.unit.dp
                 Text(t("tools_rom_help"), style = typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (state.usbRecovery && !state.experimental) item { Text(t("experimental_disabled")) }
+        if (state.usbRecovery && !state.experimental) item { StatusNotice(t("experimental_disabled"), NoticeTone.Info) }
         if (state.experimental && state.usbRecovery) item {
-            OutlinedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp)) { MflasherTools(state, language, send) }
-            }
+            EkimCard { MflasherTools(state, language, send) }
         }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -56,43 +54,39 @@ import androidx.compose.ui.unit.dp
             Text(t("device_midi_tools"), Modifier.semantics { heading() }, style = typography.headlineMedium)
         }
         item {
-            ElevatedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(t("mode_midi"), Modifier.semantics { heading() }, style = typography.titleLarge)
-                    if (port == null && state.ports.isEmpty()) {
-                        Text(t("mode_no_ports"), style = typography.bodyMedium, color = colors.onSurfaceVariant)
-                    } else {
-                        Choice(t("select_device_accessibility"), port?.label ?: t("select_port"),
-                            state.ports.map { it.id to it.label }, { selected = it },
-                            enabled = !state.busy && state.ports.isNotEmpty())
+            EkimCard {
+                Text(t("mode_midi"), Modifier.semantics { heading() }, style = typography.titleLarge)
+                if (port == null && state.ports.isEmpty()) {
+                    Text(t("mode_no_ports"), style = typography.bodyMedium, color = colors.onSurfaceVariant)
+                } else {
+                    Choice(t("select_device_accessibility"), port?.label ?: t("select_port"),
+                        state.ports.map { it.id to it.label }, { selected = it },
+                        enabled = !state.busy && state.ports.isNotEmpty())
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button({ port?.let { send(AppAction(AppActionKind.CONNECT, it.id)) } },
+                        enabled = !state.busy && port != null) { Text(t("fleet_identify")) }
+                    TextButton({ send(AppAction(AppActionKind.PORTS_REFRESH)) }, enabled = !state.busy) {
+                        Text(t("refresh_ports"))
                     }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button({ port?.let { send(AppAction(AppActionKind.CONNECT, it.id)) } },
-                            enabled = !state.busy && port != null) { Text(t("fleet_identify")) }
-                        TextButton({ send(AppAction(AppActionKind.PORTS_REFRESH)) }, enabled = !state.busy) {
-                            Text(t("refresh_ports"))
+                }
+                if (target != null) {
+                    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+                        color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(t("mode_current", target.label), style = typography.bodyMedium)
+                            identity?.let { Text("${it.model} · ${it.version}", style = typography.titleMedium) }
                         }
                     }
-                    if (target != null) {
-                        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-                            color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
-                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(t("mode_current", target.label), style = typography.bodyMedium)
-                                identity?.let { Text("${it.model} · ${it.version}", style = typography.titleMedium) }
-                            }
-                        }
-                    }
-                    if (identity != null) {
-                        Choice(t("flash_chip_label"), t(state.chip.labelKey), FlashChip.entries.map { it.name to t(it.labelKey) },
-                            { send(AppAction(AppActionKind.CHIP, it)) }, enabled = !state.busy)
-                    }
+                }
+                if (identity != null) {
+                    Choice(t("flash_chip_label"), t(state.chip.labelKey), FlashChip.entries.map { it.name to t(it.labelKey) },
+                        { send(AppAction(AppActionKind.CHIP, it)) }, enabled = !state.busy)
                 }
             }
         }
         item {
-            OutlinedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp)) { MidiBackupTools(state, language, send) }
-            }
+            EkimCard { MidiBackupTools(state, language, send) }
         }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

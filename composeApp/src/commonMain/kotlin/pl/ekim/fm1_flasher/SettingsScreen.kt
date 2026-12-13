@@ -13,6 +13,8 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -26,11 +28,11 @@ import kotlin.time.Duration.Companion.milliseconds
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(back) { Text("← $backLabel") }
-            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 8.dp))
+            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 8.dp).semantics { heading() })
         }
         HorizontalDivider()
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (status != null) Text(status, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        OperationStatus(status)
         Column(Modifier.weight(1f).fillMaxWidth().then(if (scroll != null) Modifier.verticalScroll(scroll) else Modifier).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().then(if (scroll == null) Modifier.fillMaxHeight() else Modifier).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
         }
@@ -46,13 +48,14 @@ import kotlin.time.Duration.Companion.milliseconds
     val pinned = state.jobs.any { it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }
     SettingsPage(t("settings"), t("back"), back, scroll, state.busy, resolveCoreText(state.status, language)) {
         SettingsCard(t("settings_interface")) {
-            SettingOptions(t("language_title"), state.language.substringBefore('-'), listOf("pl" to "Polski", "en" to "English", "zh" to "简体中文")) {
-                send(AppAction(AppActionKind.LANGUAGE, it))
-            }
-            HorizontalDivider()
-            SettingOptions(t("appearance_title"), state.appearance, listOf("SYSTEM" to t("system_default"), "LIGHT" to t("theme_light"), "DARK" to t("theme_dark"))) {
-                send(AppAction(AppActionKind.APPEARANCE, it))
-            }
+            val languages = listOf("pl" to "Polski", "en" to "English", "zh" to "简体中文")
+            val themes = listOf("SYSTEM" to t("system_default"), "LIGHT" to t("theme_light"), "DARK" to t("theme_dark"))
+            val currentLanguage = languages.firstOrNull { it.first == language } ?: languages[1]
+            val currentTheme = themes.firstOrNull { it.first == state.appearance } ?: themes.first()
+            Choice(t("language_title"), currentLanguage.second, languages,
+                { send(AppAction(AppActionKind.LANGUAGE, it)) }, selectedId = currentLanguage.first)
+            Choice(t("appearance_title"), currentTheme.second, themes,
+                { send(AppAction(AppActionKind.APPEARANCE, it)) }, selectedId = currentTheme.first)
         }
         if (state.analyticsAvailable) AnalyticsSettingsCard(state, language, send, privacy)
         SettingsCard(t("settings_library")) {
@@ -97,20 +100,19 @@ import kotlin.time.Duration.Companion.milliseconds
             OutlinedButton(privacy, Modifier.fillMaxWidth()) { Text(t("privacy_title")) }
             state.appBuild?.let { Text(t("about_version", it.version), style = MaterialTheme.typography.bodySmall) }
             state.appUpdate?.let { update ->
-                Text(t(update.channel.labelKey), style = MaterialTheme.typography.bodySmall)
-                if (state.offline) Text(t("app_update_offline"), style = MaterialTheme.typography.bodySmall)
-                else update.status?.let { status ->
-                    Text(t(status.labelKey, update.version.orEmpty()), style = MaterialTheme.typography.bodySmall)
-                }
                 val canCheck = !state.offline && !state.busy && !state.queueRunning && !state.flashing
+                if (update.status == AppUpdateStatus.AVAILABLE && !state.offline) {
+                    AppUpdateNotice(update, language, canCheck) { send(AppAction(AppActionKind.APP_UPDATE_OPEN)) }
+                } else {
+                    Text(t(update.channel.labelKey), style = MaterialTheme.typography.bodySmall)
+                    if (state.offline) Text(t("app_update_offline"), style = MaterialTheme.typography.bodySmall)
+                    else update.status?.let { status ->
+                        Text(t(status.labelKey, update.version.orEmpty()), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
                 OutlinedButton({ send(AppAction(AppActionKind.APP_UPDATE_CHECK)) },
                     Modifier.fillMaxWidth(), enabled = canCheck && update.status != AppUpdateStatus.CHECKING) {
                     Text(t("app_update_check"))
-                }
-                if (update.status == AppUpdateStatus.AVAILABLE) {
-                    FilledTonalButton({ send(AppAction(AppActionKind.APP_UPDATE_OPEN)) }, Modifier.fillMaxWidth(), enabled = canCheck) {
-                        Text(t(update.channel.openKey))
-                    }
                 }
                 if (update.channel == AppUpdateChannel.FDROID) {
                     TextButton({ send(AppAction(AppActionKind.APP_UPDATE_ADD_REPO)) }, enabled = canCheck) {
@@ -123,18 +125,19 @@ import kotlin.time.Duration.Companion.milliseconds
 }
 
 @Composable internal fun SettingsCard(title: String?, content: @Composable ColumnScope.() -> Unit) {
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (title != null) Text(title, style = MaterialTheme.typography.titleMedium)
-            content()
+    EkimCard {
+        if (title != null) {
+            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
+        content()
     }
 }
 
 @Composable internal fun SettingOptions(title: String, selected: String, choices: List<Pair<String, String>>, enabled: Boolean = true, change: (String) -> Unit) {
     Text(title, style = MaterialTheme.typography.titleMedium)
     choices.forEach { (id, label) ->
-        Row(Modifier.fillMaxWidth().selectable(selected == id, enabled = enabled, onClick = { change(id) }, role = Role.RadioButton).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected == id, enabled = enabled, onClick = { change(id) }, role = Role.RadioButton).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             RadioButton(selected == id, onClick = null, enabled = enabled)
             Text(label, Modifier.padding(start = 12.dp))
         }
@@ -142,7 +145,7 @@ import kotlin.time.Duration.Companion.milliseconds
 }
 
 @Composable internal fun SettingSwitch(title: String, selected: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().toggleable(selected, enabled = enabled, role = Role.Switch, onValueChange = change), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(selected, enabled = enabled, role = Role.Switch, onValueChange = change), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium)
         Switch(selected, onCheckedChange = null, enabled = enabled)
     }

@@ -42,29 +42,24 @@ import androidx.compose.ui.unit.dp
                             }
                         }
                         MarkdownText(sections.first().substringAfter('\n').trim(), open)
-                        if (platformLimits != null) Text(platformLimits, style = MaterialTheme.typography.bodySmall)
+                        if (platformLimits != null) StatusNotice(platformLimits, NoticeTone.Info)
                     }
                 }
             }
             item {
-                OutlinedCard {
-                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(privacyTitle, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                        Text(privacySummary, style = MaterialTheme.typography.bodyMedium)
-                        FilledTonalButton(onPrivacy) { Text(privacyAction) }
-                    }
+                EkimCard {
+                    Text(privacyTitle, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                    Text(privacySummary, style = MaterialTheme.typography.bodyMedium)
+                    FilledTonalButton(onPrivacy) { Text(privacyAction) }
                 }
             }
             sections.drop(1).forEach { section ->
                 item {
                     val title = section.substringBefore('\n').trim()
-                    Card(colors = CardDefaults.cardColors(containerColor = if (title == "Awesome FM-1")
-                        MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)) {
-                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.semantics { heading() })
-                            MarkdownText(section.substringAfter('\n', "").trim(), open)
-                        }
+                    EkimCard {
+                        Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.semantics { heading() })
+                        MarkdownText(section.substringAfter('\n', "").trim(), open)
                     }
                 }
             }

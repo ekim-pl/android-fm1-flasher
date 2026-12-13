@@ -10,3 +10,10 @@ This directory contains attribution notices and license texts for third-party co
 Firmware downloaded from external sources retains its authors' licenses. Original reviewed metadata by [Awesome FM-1 contributors](https://github.com/ekim-pl/awesome-fm1) and the firmware list by [The Firmware Hub](https://thefirmwarehub.com/) are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app filters and groups entries for display. Inclusion does not endorse third-party firmware.
 
 [Mutant Cloud](https://mutant.cloud/) supplies package metadata for the Awesome FM-1 index and an optional direct catalog. Listings and packages retain their makers’ rights. See the [upstream license notice](https://github.com/konsumer/mutantcloud#license).
+
+## Interface assets
+
+Inter Variable is bundled offline from the ekiM video template (Inter-Variable.ttf).
+See [SIL Open Font License 1.1](Inter-OFL.txt). The ekiM mark is the PNG rendition
+of the project website's `website/icons/ekim.webp`. The app draws the waveform
+from `assets/icon.svg` and an original instrument illustration in Compose.

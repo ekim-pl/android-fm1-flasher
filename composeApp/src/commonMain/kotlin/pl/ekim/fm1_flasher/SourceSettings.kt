@@ -98,7 +98,7 @@ internal fun SourceSettings(state: AppSnapshot, language: String, backend: AppBa
             }
         } }
         if (state.sourceManagementAvailable) {
-            Button({ adding = true }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy) { Text(text("source_add")) }
+            PrimaryAction(text("source_add"), !state.busy) { adding = true }
             TextButton({ send(AppActionKind.SOURCE_RESTORE) }, enabled = !state.busy) { Text(text("sources_restore")) }
             SourceNote(text("source_unsigned"))
         }
@@ -218,16 +218,18 @@ internal fun SourceSettings(state: AppSnapshot, language: String, backend: AppBa
             }
             if (auth != HttpAuthMethod.NONE) Text(text("auth_secret_help"), style = MaterialTheme.typography.bodySmall)
             if (submitted) {
-                state.sourceError?.let { Text(resolveCoreText(it, language), color = MaterialTheme.colorScheme.error) }
-                if (!state.busy && state.savedSourceId != null && state.sourceError == null) Text(text("source_saved"))
+                state.sourceError?.let { StatusNotice(resolveCoreText(it, language), NoticeTone.Error) }
+                if (!state.busy && state.savedSourceId != null && state.sourceError == null) StatusNotice(text("source_saved"), NoticeTone.Success)
             }
-            Button({
+            val focus = androidx.compose.ui.platform.LocalFocusManager.current
+            PrimaryAction(text("source_save"), !state.busy) {
+                focus.clearFocus()
                 submitted = true
                 backend.perform(AppAction(AppActionKind.SOURCE_SAVE, source?.id.orEmpty(), source = SourceConfiguration(name, url, hours.toIntOrNull() ?: 0, scopes(packages), scopes(artwork), provider,
                     HttpCredentials(auth, if (auth == HttpAuthMethod.BASIC) username else "", if (auth != HttpAuthMethod.OAUTH2 && auth != HttpAuthMethod.NONE) secret else "", if (auth == HttpAuthMethod.API_KEY) header else "X-API-Key",
                         if (auth == HttpAuthMethod.OAUTH2) OAuthConfiguration(OAuthGrant.valueOf(grantName), clientId, authorizationUrl, tokenUrl, scope, OAuthClientAuth.valueOf(clientAuthName)) else OAuthConfiguration(),
                         if (auth == HttpAuthMethod.OAUTH2) clientSecret else ""), if (provider in listOf(CatalogProviderType.REPO_URL, CatalogProviderType.PKG_URL)) chipOverrides else emptyMap())))
-            }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy) { Text(text("source_save")) }
+            }
         }
     }
 }

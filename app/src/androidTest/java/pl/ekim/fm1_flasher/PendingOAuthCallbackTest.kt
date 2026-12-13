@@ -208,8 +208,16 @@ class PendingOAuthCallbackTest : InstrumentationTestCase() {
                 instrumentation.runOnMainSync { activity.recreate() }
                 waitUntil { monitor.lastActivity != null && monitor.lastActivity !== previous }
                 activity = monitor.lastActivity as ComposeActivity
-                waitUntil { serviceField.get(activity) === service }
-                instrumentation.waitForIdleSync()
+                // The worker is blocked by this test. Animated progress can keep the UI
+                // queue busy indefinitely, so wait for the recreated observer instead.
+                waitUntil {
+                    var attached = false
+                    instrumentation.runOnMainSync {
+                        attached = serviceField.get(activity) === service &&
+                            activity.state.value.initialized && activity.state.value.busy
+                    }
+                    attached
+                }
                 assertTrue(service.state.busy)
                 assertEquals(0, calls.get())
                 assertNotNull(store.readOpaque("_oauth_callback"))

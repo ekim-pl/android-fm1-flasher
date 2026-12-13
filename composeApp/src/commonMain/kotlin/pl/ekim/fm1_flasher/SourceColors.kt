@@ -20,12 +20,19 @@ import androidx.compose.ui.unit.dp
     Text(t("source_color_help"), style = MaterialTheme.typography.bodySmall)
 }
 
-internal fun sourceName(entry: CatalogEntry, state: AppSnapshot) =
-    if (entry.sourceId == CatalogSource.LOCAL) resolveCoreText(msg("user_file"), state.language.substringBefore('-'))
-    else state.catalog?.source(entry)?.name ?: if (entry.sourceId == CatalogSource.HUB) CatalogSource.hub.name else entry.sourceId
+internal fun AppSnapshot.sourceLabel(entry: CatalogEntry): String = if (entry.sourceId == CatalogSource.LOCAL) resolveCoreText(msg("user_file"), language.substringBefore('-'))
+    else catalog?.source(entry)?.name ?: if (entry.sourceId == CatalogSource.HUB) CatalogSource.hub.name else entry.sourceId
+
+internal fun AppSnapshot.offerLabel(entry: CatalogEntry): String {
+    val locale = language.substringBefore('-')
+    val name = title(entry, locale)
+    val label = "$name · ${entry.version}"
+    return if (downloads.any { it.entry.key != entry.key && it.entry.version == entry.version && title(it.entry, locale) == name })
+        "$label · ${sourceLabel(entry)} · ${entry.sha256.take(8)}" else label
+}
 
 @Composable internal fun SourceBadge(entry: CatalogEntry, state: AppSnapshot) {
-    val name = sourceName(entry, state)
+    val name = state.sourceLabel(entry)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         ColorDot((state.sourceColors[entry.sourceId] ?: SourceColor.defaultFor(entry.sourceId)).argb)
         Text(name, style = MaterialTheme.typography.labelMedium)
