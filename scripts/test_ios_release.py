@@ -21,7 +21,7 @@ class ReleaseTest(unittest.TestCase):
         self.env = dict(os.environ, GITHUB_SHA="a"*40, SOURCE_SHA="a"*40,
                         IOS_TEAM_ID="A123456789", BUILD_NUMBER="51", APPROVED_SHA256=digest)
         self.manifest = dict(source_sha="a"*40, team="A123456789", build="51",
-                             bundle="pl.ekim.fm1-flasher", version="0.13.2",
+                             bundle="pl.ekim.fm1-flasher", version="0.14.1",
                              expires="2099-12-01T00:00:00+00:00", sha256=digest)
 
     def verify(self, **changes):

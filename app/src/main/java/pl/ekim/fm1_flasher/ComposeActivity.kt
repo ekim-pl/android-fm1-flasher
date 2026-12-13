@@ -187,17 +187,22 @@ class ComposeActivity : ComponentActivity(), AppBackend {
                 InstrumentModel.entries.firstOrNull { it.name == prefs.getString("deviceModel", null) }))
         window.setDecorFitsSystemWindows(false)
         registerReceiver(receiver, IntentFilter(permissionAction).apply { addDataScheme("fm1-permission") }, RECEIVER_NOT_EXPORTED)
-        setContent {
-            val snapshot by state.collectAsState()
-            val dark = snapshot.appearance == "DARK" || (snapshot.appearance == "SYSTEM" && (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES))
-            SideEffect {
-                val flags = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                window.insetsController?.setSystemBarsAppearance(if (dark) 0 else flags, flags)
-            }
-            FlasherApp(this)
-        }
+        setContent { AndroidContent(this) }
         bound = bindService(Intent(this, FlasherService::class.java), binding, BIND_AUTO_CREATE)
     }
+
+    @androidx.compose.runtime.Composable
+    internal fun AndroidContent(backend: AppBackend) {
+        val snapshot by backend.state.collectAsState()
+        val dark = snapshot.appearance == "DARK" ||
+            (snapshot.appearance == "SYSTEM" && (androidx.compose.ui.platform.LocalConfiguration.current.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES))
+        SideEffect {
+            val flags = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (dark) 0 else flags, flags)
+        }
+        FlasherApp(backend)
+    }
+
     private fun captureOAuthCallback(incoming: Intent?) {
         runCatching { pendingOAuthCallback.capture(incoming) }
             .onFailure { showFailure(msg("auth_storage_error")) }
@@ -377,6 +382,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             }
             AppActionKind.BACKGROUND_SYNC -> active.setBackgroundSync(action.id.toBooleanStrict())
             AppActionKind.SOURCE_COLOR -> active.setSourceColor(action.id, action.value.takeIf(String::isNotEmpty)?.let(SourceColor::valueOf))
+            AppActionKind.SOURCE_MOVE -> active.moveSource(action.id, action.value.toInt())
             AppActionKind.SOURCE_ENABLE -> active.setSourceEnabled(action.id, action.value.toBooleanStrict())
             AppActionKind.SOURCE_CHECK -> active.checkSource(action.id)
             AppActionKind.SOURCE_REMOVE -> active.removeSource(action.id)
@@ -394,7 +400,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             AppActionKind.REFRESH -> active.refreshCatalog()
             AppActionKind.OFFLINE -> active.setOffline(action.id.toBooleanStrict())
             AppActionKind.FAVORITE -> active.toggleFavorite(action.id)
-            AppActionKind.DOWNLOAD -> next.catalog?.entries?.singleOrNull { it.key == action.id }?.let(active::download)
+            AppActionKind.DOWNLOAD -> next.catalog?.entries?.singleOrNull { it.key == action.id && (action.value.isEmpty() || it.sha256 == action.value) }?.let(active::download)
             AppActionKind.USE -> active.useLocal(action.id)
             AppActionKind.REMOVE -> active.removeLocal(action.id)
             AppActionKind.UPDATE_ALL -> active.updateDownloads()

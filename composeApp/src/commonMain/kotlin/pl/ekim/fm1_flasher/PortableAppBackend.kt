@@ -21,7 +21,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
         host: AppHost, analyticsSink: AnalyticsSink = NoAnalytics) :
         this(midi, monitor, storage, http, host, analyticsSink, ::monotonicTimeMillis, ::blockingPause)
 
-    override val state = MutableStateFlow(AppSnapshot(fleetAvailable = true, bankWriteAvailable = false, firmwareImportAvailable = host is PortableFiles, language = host.systemLanguage.substringBefore('-').let { if (it in listOf("pl", "zh")) it else "en" }))
+    override val state = MutableStateFlow(AppSnapshot(isIos = true, fleetAvailable = true, bankWriteAvailable = false, firmwareImportAvailable = host is PortableFiles, language = host.systemLanguage.substringBefore('-').let { if (it in listOf("pl", "zh")) it else "en" }))
     private val sourceColors = SourceColors(storage)
     private val analytics = AnalyticsController(analyticsSink, storage)
     override fun screen(screen: AnalyticsScreen) = analytics.screen(screen)
@@ -255,7 +255,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
     private fun performBlocking(action: AppAction) {
         when(action.kind) {
             AppActionKind.AUTH_LOGIN, AppActionKind.BACKGROUND_SYNC -> failed(msg("not_applicable"))
-            AppActionKind.SOURCE_SAVE, AppActionKind.SOURCE_ENABLE, AppActionKind.SOURCE_CHECK,
+            AppActionKind.SOURCE_SAVE, AppActionKind.SOURCE_MOVE, AppActionKind.SOURCE_ENABLE, AppActionKind.SOURCE_CHECK,
             AppActionKind.SOURCE_REMOVE, AppActionKind.SOURCE_RESTORE -> changeSource(action)
             AppActionKind.SOURCE_COLOR -> {
                 check(action.id == CatalogSource.HUB || state.value.catalog?.sources?.any { it.id == action.id && !it.deleted } == true)
@@ -305,7 +305,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
             AppActionKind.REMOVE -> { removals.remove(action.id); restoreSelection(); report(msg("package_removed")) }
             AppActionKind.DOWNLOAD -> analytics.measure(AnalyticsOperation.DOWNLOAD) {
                 check(!state.value.offline) { failed(msg("download_offline_blocked")) }
-                val entry = state.value.catalog?.entries?.singleOrNull { it.id == action.id || it.key == action.id } ?: failed(msg("download_stale"))
+                val entry = state.value.catalog?.entries?.singleOrNull { (it.id == action.id || it.key == action.id) && (action.value.isEmpty() || it.sha256 == action.value) } ?: failed(msg("download_stale"))
                 report(msg("downloading_package", entry.name, entry.version)); downloadUnpinned(entry); restoreSelection(); report(msg("package_downloaded", entry.name, entry.version))
             }
             AppActionKind.UPDATE_ALL -> {
@@ -379,6 +379,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
                         config.artwork, config.provider, config.packageChips)
                     state.update { it.copy(savedSourceId = id) }
                 }
+                AppActionKind.SOURCE_MOVE -> repository.moveSource(action.id, action.value.toInt())
                 AppActionKind.SOURCE_ENABLE -> repository.enableSource(action.id, action.value.toBooleanStrict())
                 AppActionKind.SOURCE_CHECK -> repository.checkSource(action.id, state.value.experimental)
                 AppActionKind.SOURCE_REMOVE -> repository.removeSource(action.id)

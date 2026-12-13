@@ -1,6 +1,6 @@
 # Implementation and verification
 
-Current architecture of the Android 0.12.0 source tree (version code 45). Apple sources are development groundwork, not a released application. For operation instructions see the [user guide](docs/user-guide.md). Build results describe a particular commit/artifact, not every later change with the same version number: see the [publication audit](docs/reviews/2026-11-16-publication-audit.txt) and [repair plan](docs/reviews/2026-11-16-publication-repair-plan.txt). Historical reports under `publication/qa` remain unchanged.
+Current architecture of the Android 0.14.1 source tree (version code 52). Apple sources are development groundwork, not a released application. For operation instructions see the [user guide](docs/user-guide.md). Build results describe a particular commit/artifact, not every later change with the same version number: see the [publication audit](docs/reviews/2026-11-16-publication-audit.txt) and [repair plan](docs/reviews/2026-11-16-publication-repair-plan.txt). Historical reports under `publication/qa` remain unchanged.
 
 ## Modules and entry points
 
@@ -39,7 +39,7 @@ A CONFIRMED job records the expected firmware identity after return. It does not
 
 ## Catalog, packages and documents
 
-Android uses `CatalogDatabase`/`CatalogRepository`, immutable local blobs and migration from older library records. Sources use scoped identities, approved URL ranges, conditional requests and persisted 1–168 hour attempt intervals (Hub: at least 24 hours). Fresh Android installations enable Awesome FM-1, Awesome M-VAVE and Awesome The Firmware Hub. Awesome Unstable, M-VAVE Open, The Firmware Hub and background checking start disabled. Source configuration is saved separately from Check now. A failed source retains its previous snapshot. The worker checks catalogs only; installation always requires a user-approved plan.
+Android uses `CatalogDatabase`/`CatalogRepository`, immutable local blobs and migration from older library records. Sources use scoped identities, approved URL ranges, conditional requests and persisted 1–168 hour attempt intervals (Hub: at least 24 hours). Fresh Android installations enable Awesome FM-1, Awesome M-VAVE, Awesome The Firmware Hub and Awesome Mutant. Awesome Unstable, M-VAVE Open, The Firmware Hub, direct Mutant Cloud and background checking start disabled. Source configuration is saved separately from Check now. A failed source retains its previous snapshot. The worker checks catalogs only; installation always requires a user-approved plan.
 
 Android imports local FWSC files through the system picker. LocalLibrary inspects the product and hash, reconciles matching catalog records and requires an official package match for SMK-37 imports. Package pinning is enforced in the service for removal and replacement. Undo retains the most recently removed valid package in the current service session; it is not a durable recycle bin. Known withdrawals/conflicts and compatibility are rechecked when loading packages. Offline state prevents network work but cannot reveal later withdrawals.
 

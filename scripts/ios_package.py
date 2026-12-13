@@ -52,11 +52,14 @@ def validate_app(app: Path, platform: str, archs: set[str]) -> None:
 
 def validate_resources(app):
     for name in ("Info.plist", "FM1Flasher", "about/app.md", "third_party/README.md",
-                 "third_party/m-flasher-LICENSE.txt", "PrivacyInfo.xcprivacy",
+                 "third_party/m-flasher-LICENSE.txt", "third_party/Inter-OFL.txt", "PrivacyInfo.xcprivacy",
                  "LICENSE.md", "dx7-catalog.json", "mvave-open.json", "FM1BuildDate.txt", "Assets.car"):
         path = app / name
         if not path.is_file() or not path.stat().st_size:
             raise ValueError(f"Missing or empty {name}")
+    fonts = app.rglob("composeResources/pl.ekim.fm1_flasher.resources/font/inter.ttf")
+    if not any(font.is_file() and font.stat().st_size for font in fonts):
+        raise ValueError("Missing Inter font for the shared interface")
     if not (app/"FM1Flasher").stat().st_mode & 0o111:
         raise ValueError("Missing executable bit")
     datetime.date.fromisoformat((app/"FM1BuildDate.txt").read_text().strip())

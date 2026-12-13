@@ -19,7 +19,13 @@ class CatalogRepository(private val database: CatalogDatabase,
     },
 ) {
     private fun event(key: String, message: String) { runCatching { report(key, message) } }
-    companion object { const val DAY = 24 * CatalogSource.HOUR }
+    companion object {
+        const val DAY = 24 * CatalogSource.HOUR
+        private val releaseHosts = setOf("release-assets.githubusercontent.com", "objects.githubusercontent.com")
+        internal fun releaseDestinations(initial: String): (String) -> Boolean = { address ->
+            address == initial || Network.allowed(address, releaseHosts)
+        }
+    }
     fun cached(now: Long = System.currentTimeMillis()) = database.catalog(now)
 
     fun load(now: Long = System.currentTimeMillis(), sourceId: String? = null, manualExperimental: Boolean = false): Catalog {
@@ -55,7 +61,7 @@ class CatalogRepository(private val database: CatalogDatabase,
                     }
                 }
                 database.commitSnapshot(attempted, snapshot.entries, snapshot.updated, snapshot.license,
-                    now, snapshot.etag, snapshot.modified)
+                    now, snapshot.etag, snapshot.modified, snapshot.excluded)
                 event("PROVIDER_UPDATED", "${original.id} · entries=${snapshot.entries?.size ?: original.entryCount}")
             } catch (e: Exception) {
                 val failure = if (e is org.json.JSONException) OperationFailed(msg(R.string.catalog_invalid)) else e
@@ -78,19 +84,22 @@ class CatalogRepository(private val database: CatalogDatabase,
         val credentials = authenticate(source)
         fun auth(address: String) = if (UrlScope.contains(authScope, address)) credentials?.headers().orEmpty() else emptyMap()
         fun active() = !database.settings().offline && database.source(source.id).let { it.active && it.revision == source.revision }
-        val cdnHosts = setOf("release-assets.githubusercontent.com", "objects.githubusercontent.com")
         val url: String
         val permitted: (String) -> Boolean
         if (source.provider == CatalogProviderType.REPO_URL) {
             val repo = RepositoryUrlProvider.repository(source.url)
             check(current.repo == repo && current.assetId?.matches(Regex("[0-9]+")) == true) { failed(msg(R.string.release_not_identified)) }
             url = "https://api.github.com/repos/$repo/releases/assets/${current.assetId}"
-            permitted = { address -> address == url || Network.allowed(address, cdnHosts) }
+            permitted = releaseDestinations(url)
         } else if (current.directUrl != null) {
             url = checkNotNull(current.directUrl)
             val pinnedStock = source.id == CatalogSource.HUB && Recovery.eligible(current)
-            check(pinnedStock || source.id != CatalogSource.HUB && source.permitsPackageDownload(url)) { failed(msg(R.string.network_url_blocked)) }
-            permitted = if (pinnedStock) { address -> address == url } else source::permitsPackageDownload
+            check(pinnedStock || source.id != CatalogSource.HUB && source.permitsDirectDownload(current)) { failed(msg(R.string.network_url_blocked)) }
+            permitted = when {
+                pinnedStock -> { address -> address == url }
+                source.isMutantRelease(current) -> releaseDestinations(url)
+                else -> source::permitsPackageDownload
+            }
         } else {
             check(current.tag != null && current.assetId != null) { failed(msg(R.string.release_not_identified)) }
             val tag = java.net.URLEncoder.encode(current.tag, "UTF-8").replace("+", "%20")
@@ -105,7 +114,7 @@ class CatalogRepository(private val database: CatalogDatabase,
             check(matches.size == 1) { failed(msg(R.string.release_asset_missing)) }
             url = matches.single().getString("browser_download_url")
             check(CatalogParser.isReleaseDownload(url, current.repo)) { failed(msg(R.string.release_url_invalid)) }
-            permitted = { address -> address == url || Network.allowed(address, cdnHosts) }
+            permitted = releaseDestinations(url)
         }
         val downloadHeaders = if (source.provider == CatalogProviderType.REPO_URL) mapOf("Accept" to "application/octet-stream", "X-GitHub-Api-Version" to "2026-03-10") else emptyMap()
         val response = SourceNetwork.request(url, FirmwarePackage.MAX_SIZE, permitted, downloadHeaders, active = ::active, authentication = ::auth)

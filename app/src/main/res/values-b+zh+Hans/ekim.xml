@@ -1,0 +1,30 @@
+<resources>
+    <string name="ekim_more">更多</string>
+    <string name="ekim_connected">已连接</string>
+    <string name="ekim_connect">连接乐器</string>
+    <string name="ekim_detected">已检测</string>
+    <string name="ekim_all">全部</string>
+    <string name="ekim_packages">固件包</string>
+    <string name="ekim_filters">筛选</string>
+    <string name="ekim_saved">已下载</string>
+    <string name="ekim_clear">重置筛选</string>
+    <string name="ekim_midi">MIDI 连接</string>
+    <string name="ekim_review">安装前</string>
+    <string name="ekim_summary">摘要</string>
+    <string name="ekim_package">固件包</string>
+    <string name="ekim_device">设备</string>
+    <string name="ekim_selected">所选固件包</string>
+    <string name="ekim_checks">写入前检查</string>
+    <string name="ekim_local">固件包已保存在本地</string>
+    <string name="ekim_compatible">已确认兼容性</string>
+    <string name="ekim_match">固件包与所选设备匹配。</string>
+    <string name="ekim_warning">写入时请保持 USB 连接并让应用处于打开状态。</string>
+    <string name="ekim_technical">技术详情</string>
+    <string name="ekim_continue">继续确认</string>
+    <string name="ekim_ambiguous">检测到多个 MIDI 端口。正在等待唯一连接。</string>
+    <string name="ekim_transferred">传输已完成 · 尚未确认</string>
+    <string name="ekim_loader_read_only">已检测到引导加载程序。此连接仅支持读取。</string>
+    <string name="ekim_read_only">无法识别型号。此连接仅支持读取。</string>
+    <string name="ekim_update">应用有新版本</string>
+    <string name="ekim_nightly">GitHub 每日构建</string>
+</resources>

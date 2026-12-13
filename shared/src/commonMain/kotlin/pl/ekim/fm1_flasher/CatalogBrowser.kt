@@ -12,6 +12,7 @@ enum class LibraryTab(val labelKey: String, val icon: String, val analyticsScree
     DEVICES("fleet_devices", "▤", AnalyticsScreen.DEVICES),
     TASKS("fleet_tasks", "⇅", AnalyticsScreen.TASKS),
     CATALOG("tab_catalog", "▦", AnalyticsScreen.CATALOG),
+    BANKS("dx_banks", "♬", AnalyticsScreen.CATALOG),
     FAVORITES("tab_favorites", "★", AnalyticsScreen.FAVORITES),
     DOWNLOADS("tab_downloads", "↓", AnalyticsScreen.DOWNLOADS),
     LOGGER("tab_logger", "≋", AnalyticsScreen.LOGGER),
@@ -23,7 +24,17 @@ data class BrowseFilters(val query: String = "", val category: FirmwareCategory 
     val sourceId: String? = null, val model: InstrumentModel? = null)
 
 object CatalogBrowser {
-    data class Results(val entries: List<CatalogEntry>, val totalInTab: Int)
+    data class Row(val groupKey: String, val primary: CatalogEntry, val offers: List<CatalogEntry>,
+        val downloadedAt: Long)
+    data class Results(val rows: List<Row>, val totalInTab: Int) {
+        val entries get() = rows.map { it.primary }
+    }
+
+    private val digest = Regex("[0-9a-f]{64}")
+    private fun groupKey(entry: CatalogEntry): String =
+        if (digest.matches(entry.sha256) && FirmwareIdentity.fromProduct(entry.product) != null)
+            "pkg/${entry.product}/${entry.sha256}"
+        else "key/${entry.key}"
 
     private val whitespace = Regex("\\s+")
 
@@ -53,7 +64,7 @@ object CatalogBrowser {
         }
         val terms = filters.query.trim().searchText().split(whitespace).filter(String::isNotEmpty)
         val sourceNames = catalog?.sources.orEmpty().associate { it.id to it.name }
-        val visible = combined.values.filter { entry ->
+        fun matches(entry: CatalogEntry) =
             (filters.sourceId == null || filters.sourceId == entry.sourceId) &&
             (filters.model == null || FirmwareIdentity.fromProduct(entry.product)?.instrumentModel == filters.model) &&
             (terms.isEmpty() || listOf(entry.name, entry.author, entry.description, entry.version, entry.repo,
@@ -62,16 +73,26 @@ object CatalogBrowser {
                 (filters.category.key == null || filters.category.key in entry.kinds) &&
                 (!filters.downloadedOnly || entry.key in saved) &&
                 (!filters.favoritesOnly || entry.key in favorites)
-        }
 
-        val byName = Comparator<CatalogEntry> { a, b -> a.name.lowercase().compareTo(b.name.lowercase()).takeIf { it != 0 } ?: a.key.compareTo(b.key) }
-        val sorted = when (filters.sort) {
-            FirmwareSort.NAME -> visible.sortedWith(byName)
-            FirmwareSort.AUTHOR -> visible.sortedWith(Comparator<CatalogEntry> { a, b -> a.author.lowercase().compareTo(b.author.lowercase()) }.then(byName))
-            FirmwareSort.NEWEST -> visible.sortedWith(compareByDescending<CatalogEntry> { it.dateMillis }.then(byName))
-            FirmwareSort.DOWNLOADED -> visible.sortedWith(compareByDescending<CatalogEntry> { saved[it.key]?.downloadedAt ?: 0L }.then(byName))
+        // Rank whole offers. A match never borrows metadata or permissions from another source.
+        val ranks = catalog?.sources.orEmpty().mapIndexed { index, source -> source.id to index }.toMap()
+        val priority = compareBy<CatalogEntry> { ranks[it.sourceId] ?: Int.MAX_VALUE }
+            .thenBy { it.sourceId }.thenBy { it.id }
+        val groups = combined.values.groupBy(::groupKey)
+        val rows = groups.mapNotNull { (key, candidates) ->
+            val offers = candidates.sortedWith(priority)
+            val matching = offers.filter(::matches)
+            val primary = matching.firstOrNull() ?: return@mapNotNull null
+            Row(key, primary, offers, matching.maxOf { saved[it.key]?.downloadedAt ?: 0L })
         }
-        return Results(sorted, combined.size)
+        val byName = compareBy<Row> { it.primary.name.lowercase() }.thenBy { it.groupKey }
+        val order = when (filters.sort) {
+            FirmwareSort.NAME -> byName
+            FirmwareSort.AUTHOR -> compareBy<Row> { it.primary.author.lowercase() }.then(byName)
+            FirmwareSort.NEWEST -> compareByDescending<Row> { it.primary.dateMillis }.then(byName)
+            FirmwareSort.DOWNLOADED -> compareByDescending<Row> { it.downloadedAt }.then(byName)
+        }
+        return Results(rows.sortedWith(order), groups.size)
     }
 
     fun updates(catalog: Catalog?, local: List<LocalPackage>): List<CatalogEntry> {

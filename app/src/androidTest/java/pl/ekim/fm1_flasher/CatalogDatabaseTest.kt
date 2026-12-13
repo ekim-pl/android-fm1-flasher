@@ -129,18 +129,18 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
 
     fun testDefaultsAndBundledSourceOptIn() {
         database.migrate(directory)
-        val ids = listOf("awesome-fm1", "awesome-mvave", "awesome-tfh", "awesome-unstable", CatalogSource.MVAVE_OPEN, CatalogSource.HUB)
+        val ids = listOf("awesome-fm1", "awesome-mvave", CatalogSource.AWESOME_TFH, CatalogSource.AWESOME_MUTANT, CatalogSource.MUTANT, "awesome-unstable", CatalogSource.MVAVE_OPEN, CatalogSource.HUB)
         assertEquals(ids, database.sources().map { it.id })
-        assertEquals(ids.take(3), database.sources().filter { it.active }.map { it.id })
+        assertEquals(ids.take(4), database.sources().filter { it.active }.map { it.id })
         val calls = mutableListOf<String>()
         val repository = CatalogRepository(database) { source, _ -> calls += source.id; response() }
         repository.load(now)
-        assertEquals(ids.take(3), calls)
+        assertEquals(ids.take(4), calls)
         database.setEnabled(CatalogSource.MVAVE_OPEN, true)
         val offers = repository.load(now + 1).entries.filter { it.sourceId == CatalogSource.MVAVE_OPEN }
         assertEquals(setOf("FM-1_8000014", "SMK-37 Pro_8000001", "SMK-37 Elite_8000001", "SMK-37 Pro_016", "SMK-37 Elite_016"), offers.map { it.product }.toSet())
         assertTrue(offers.all { repository.cached(now + 1).canDownload(it, now + 1) && it.directUrl!!.endsWith(it.sha256 + ".bin") })
-        assertEquals(ids.take(3), calls)
+        assertEquals(ids.take(4), calls)
     }
 
     private fun useHubOnly() {
@@ -403,7 +403,155 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         assertEquals(custom, database.source(custom.id))
         assertEquals(LibrarySettings(setOf(entry.key), true, entry.key), database.settings())
         assertEquals(entry.sha256, LocalLibrary(File(directory, "library"), database).load(entry.key, null).second.sha256)
-        assertEquals(6, database.readableDatabase.version)
+        assertEquals(9, database.readableDatabase.version)
     }
 
+
+    fun testSourceOrderSurvivesReopen() {
+        val initial = database.sources()
+        val first = initial[0]
+        val second = initial[1]
+        for (source in listOf(first, second)) database.commitSnapshot(source,
+            listOf(localEntry().copy(sourceId = source.id)), "today", "", now, null, null)
+        database.setting("offline", "true")
+        fun winner() = CatalogBrowser.results(database.catalog(now), emptyList(), emptySet(), BrowseFilters(), LibraryTab.CATALOG)
+            .rows.single().primary.sourceId
+        assertEquals(first.id, winner())
+        database.moveSource(second.id, -1)
+        database.moveSource(second.id, -1)
+        assertEquals(second.id, winner())
+        val custom = database.configure(null, "Added", "https://example.org/new.json", 24, emptySet(), emptySet())
+        database.moveSource(custom.id, -1)
+        database.close()
+        database = CatalogDatabase(instrumentation.targetContext, databaseName)
+        assertEquals(second.id, winner())
+        assertEquals(second.revision, database.source(second.id).revision)
+        assertEquals(custom.id, database.sources().filterNot { it.deleted }.dropLast(1).last().id)
+        database.removeSource(custom.id)
+        assertFalse(database.setting("source_order").orEmpty().contains(custom.id))
+        database.setting("source_order", JSONArray(listOf(second.id, "missing", second.id)).toString())
+        assertEquals(initial.size, database.sources().filterNot { it.deleted }.distinctBy { it.id }.size)
+        assertEquals(second.id, winner())
+        database.restoreDefaults()
+        assertEquals(first.id, winner())
+        database.setting("source_order", "invalid")
+        assertEquals(first.id, winner())
+    }
+
+    fun testV6UpgradePreservesCustomMutant() {
+        val db = database.writableDatabase
+        db.delete("sources", "id=?", arrayOf("mutant-cloud"))
+        val custom = database.configure(null, "Private settings", "https://mutant.cloud/catalog.json", 48,
+            emptySet(), emptySet(), authMethod = HttpAuthMethod.BEARER)
+        val entry = localEntry().copy(sourceId = custom.id)
+        database.commitSnapshot(custom, listOf(entry), "today", "", now, null, null)
+        LocalLibrary(directory, database).save(entry, testPackage())
+        val settings = LibrarySettings(setOf(entry.key), true, entry.key)
+        database.saveSettings(settings)
+        val saved = database.source(custom.id)
+        database.setting("source_order", JSONArray(listOf(custom.id)).toString())
+        db.version = 6
+        database.close()
+        database = CatalogDatabase(instrumentation.targetContext, databaseName)
+        assertEquals(saved, database.sources().first())
+        assertEquals(settings, database.settings())
+        assertEquals(entry.sha256, LocalLibrary(directory, database).load(entry.key, null).second.sha256)
+        assertEquals(1, database.catalog().knownEntries.size)
+        assertFalse(database.source("mutant-cloud").enabled)
+        assertEquals(9, database.readableDatabase.version)
+    }
+
+    fun testV7UpgradeAddsEnabledAwesomeMutantAndKeepsDirectSourceChoice() {
+        val db = database.writableDatabase
+        db.delete("sources", "id=?", arrayOf(CatalogSource.AWESOME_MUTANT))
+        database.setEnabled(CatalogSource.MUTANT, true)
+        val direct = database.source(CatalogSource.MUTANT)
+        db.version = 7
+        database.close()
+        database = CatalogDatabase(instrumentation.targetContext, databaseName)
+        assertTrue(database.source(CatalogSource.AWESOME_MUTANT).enabled)
+        assertEquals(direct, database.source(CatalogSource.MUTANT))
+    }
+
+    fun testV8UpgradeRenamesOnlyAwesomeMutantAndKeepsSourceSettings() {
+        val mirror = database.source(CatalogSource.AWESOME_MUTANT).copy(
+            name = "Awesome FM-1 Mutant Cloud", enabled = false, revision = 3, intervalHours = 48)
+        val direct = database.source(CatalogSource.MUTANT).copy(revision = 2, artworkScopes = emptySet())
+        database.putSource(mirror)
+        database.putSource(direct)
+        val custom = database.configure(null, mirror.name, "https://example.org/catalog.json", 24, emptySet(), emptySet())
+        database.writableDatabase.version = 8
+        database.close()
+        database = CatalogDatabase(instrumentation.targetContext, databaseName)
+        assertEquals(mirror.copy(name = "Awesome Mutant"), database.source(mirror.id))
+        assertEquals(custom, database.source(custom.id))
+        assertEquals(direct, database.source(direct.id))
+    }
+
+    fun testV8UpgradeAddsPreviewScopeForUntouchedDirectSource() {
+        val direct = database.source(CatalogSource.MUTANT)
+        database.putSource(direct.copy(artworkScopes = emptySet()))
+        database.writableDatabase.version = 8
+        database.close()
+        database = CatalogDatabase(instrumentation.targetContext, databaseName)
+        assertEquals(direct, database.source(direct.id))
+    }
+
+    fun testMutantBadRefreshKeepsPreviousSnapshot() {
+        val id = CatalogSource.MUTANT
+        database.setEnabled(id, true)
+        val valid = JSONObject(json()).put("count", 1)
+        valid.getJSONArray("firmwares").getJSONObject(0).put("size", 1000)
+            .put("pkg", "https://github.com/example/demo/releases/download/v1/demo.fwsc")
+        val repository = CatalogRepository(database) { _, _ -> response(valid.toString()) }
+        val original = repository.load(now, id).entries.single()
+        valid.put("count", 2)
+        assertEquals(original, repository.load(now + CatalogRepository.DAY, id).entries.single())
+        assertNotNull(database.source(id).error)
+        val malformed = JSONObject(valid.getJSONArray("firmwares").getJSONObject(0).toString())
+            .put("source", "https://github.com/acme/demo%20test/blob/${"a".repeat(40)}/demo.fwsc")
+        valid.put("count", 1).put("stock", malformed)
+        assertEquals(original, repository.load(now + 2 * CatalogRepository.DAY, id).entries.single())
+        assertNotNull(database.source(id).error)
+        assertEquals(now, database.source(id).checkedAt)
+    }
+
+    fun testMutantOptInAndPriorityOffline() {
+        val calls = mutableListOf<String>()
+        val id = CatalogSource.MUTANT
+        val mutant = JSONObject(json("alias")).put("count", 2)
+        mutant.getJSONArray("firmwares").getJSONObject(0).put("size", 1000)
+            .put("pkg", "https://github.com/example/demo/releases/download/v1/demo.fwsc")
+        val unsupported = JSONObject(mutant.getJSONArray("firmwares").getJSONObject(0).toString())
+            .put("id", "unrelated").put("product", "MKE-P37_900")
+        mutant.getJSONArray("firmwares").put(unsupported)
+        val repository = CatalogRepository(database) { source, _ ->
+            calls += source.id
+            if (source.isMutantCloud) response(mutant.toString()) else response()
+        }
+        fun results(source: String? = null) = CatalogBrowser.results(database.catalog(now), emptyList(),
+            emptySet(), BrowseFilters(sourceId = source), LibraryTab.CATALOG)
+        repository.load(now)
+        assertFalse(id in calls)
+        database.setEnabled(id, true)
+        repository.load(now + 1)
+        assertEquals(1, calls.count { it == id })
+        assertEquals(1, results().totalInTab)
+        assertEquals(5, results().rows.single().offers.size)
+        assertEquals(id, results(id).rows.single().primary.sourceId)
+        database.setting("offline", "true")
+        repeat(4) { database.moveSource(id, -1) }
+        database.close()
+        database = CatalogDatabase(instrumentation.targetContext, databaseName)
+        assertTrue(database.settings().offline)
+        assertEquals(1, database.source(id).entryCount)
+        assertEquals(CatalogExclusions(1, 0), database.source(id).excluded)
+        assertFalse(database.catalog().knownEntries.any { it.product == "MKE-P37_900" })
+        assertEquals(id, results().rows.single().primary.sourceId)
+        database.setEnabled(id, false)
+        assertEquals(1, results().totalInTab)
+        assertTrue(results(id).rows.isEmpty())
+        assertEquals(CatalogSource.awesome.id, results().rows.single().primary.sourceId)
+        assertEquals(5, calls.size)
+    }
 }

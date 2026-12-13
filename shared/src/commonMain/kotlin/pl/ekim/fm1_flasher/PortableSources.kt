@@ -56,7 +56,10 @@ internal class PortableSources(
         memory?.let { return it }
         val stored = storage.read(path, limit)
         val snapshots = if (stored != null) {
-            parseObject(stored.decodeToString(), limit).getValue("sources").jsonArray.map { decode(it.jsonObject) }
+            val saved = parseObject(stored.decodeToString(), limit).getValue("sources").jsonArray.map { decode(it.jsonObject) }
+            // Keep the user's ordering, subscriptions and request budgets across preset additions.
+            saved + defaults.filter { preset -> saved.none { it.source.id == preset.id || it.source.url == preset.url } }
+                .map { Snapshot(it.copy(enabled = false)) }
         } else {
             val hub = storage.read("catalog.json", FirmwarePackage.MAX_SIZE)
             val checked = storage.read("catalog-fetched.txt", 64)?.decodeToString()?.toLongOrNull() ?: 0L
@@ -108,8 +111,9 @@ internal class PortableSources(
     private fun decode(obj: JsonObject): Snapshot = with(obj) {
         fun strings(key: String) = getValue(key).jsonArray.map { it.jsonPrimitive.content }.toSet()
         val id = string("id")
-        val source = CatalogSource(id, string("name"), string("url"), flag("enabled"),
-            builtin = defaults.any { it.id == id && it.url == string("url") }, deleted = flag("deleted"),
+        val preset = defaults.singleOrNull { it.id == id && it.url == string("url") }
+        val source = CatalogSource(id, preset?.name ?: string("name"), string("url"), flag("enabled"),
+            builtin = preset != null, deleted = flag("deleted"),
             intervalHours = number("hours").toInt(), packageScopes = strings("packages"), artworkScopes = strings("artwork"),
             provider = CatalogProviderType.valueOf(string("provider")), attemptedAt = number("attempt"),
             checkedAt = number("checked"), snapshot = flag("snapshot"), updated = string("updated"),
@@ -122,7 +126,10 @@ internal class PortableSources(
         val snapshots = read()
         val removed = snapshots.flatMap { it.removed }.toSet()
         val sources = snapshots.map { (source, entries) ->
-            source.copy(entryCount = entries.count { it.key !in removed },
+            val current = entries.filterNot { it.key in removed }
+            val excluded = if (source.isMutantCloud) current.filter { it.chip == "unsupported" } else emptyList()
+            val products = excluded.count { FirmwareIdentity.fromProduct(it.product) == null }
+            source.copy(entryCount = current.size - excluded.size, excluded = CatalogExclusions(products, excluded.size - products),
                 nextAttemptAt = if (source.attemptedAt == 0L) 0 else source.attemptedAt + source.effectiveIntervalHours * CatalogSource.HOUR)
         }
         val active = sources.filter { it.active }
@@ -179,12 +186,28 @@ internal class PortableSources(
         val current = read().single { it.source.id == id && !it.source.deleted }
         save(read().map { if (it === current) it.copy(source = action(it.source)) else it })
     }
+    fun move(id: String, delta: Int) {
+        require(delta == -1 || delta == 1)
+        val all = read().toMutableList()
+        val visible = all.indices.filterNot { all[it].source.deleted }
+        val index = visible.indexOfFirst { all[it].source.id == id }
+        if (index < 0 || index + delta !in visible.indices) return
+        val from = visible[index]
+        val to = visible[index + delta]
+        val selected = all[from]
+        all[from] = all[to]
+        all[to] = selected
+        save(all)
+    }
+
     fun enable(id: String, enabled: Boolean) = edit(id) { it.copy(enabled = enabled) }
     fun remove(id: String) = edit(id) {
         require(!it.builtin) { invalid(msg("source_builtin_locked")) }
         it.copy(enabled = false, deleted = true)
     }
-    fun restore() = save(read().map { snapshot ->
+    fun restore() = save(read().sortedBy { row ->
+        defaults.indexOfFirst { it.id == row.source.id }.takeIf { it >= 0 } ?: Int.MAX_VALUE
+    }.map { snapshot ->
         val preset = defaults.singleOrNull { it.id == snapshot.source.id }
         if (preset == null) snapshot else snapshot.copy(source = snapshot.source.copy(enabled = preset.enabled,
             intervalHours = preset.intervalHours, packageScopes = preset.packageScopes, artworkScopes = preset.artworkScopes))

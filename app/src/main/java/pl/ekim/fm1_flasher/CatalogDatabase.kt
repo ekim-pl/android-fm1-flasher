@@ -13,7 +13,7 @@ import java.util.concurrent.locks.ReentrantLock
 /** Shared by foreground tasks and WorkManager. No background import during a flash. */
 object CatalogOperations { val lock = ReentrantLock() }
 
-class CatalogDatabase(internal val context: Context, name: String = "firmware-library.db") : SQLiteOpenHelper(context, name, null, 6) {
+class CatalogDatabase(internal val context: Context, name: String = "firmware-library.db") : SQLiteOpenHelper(context, name, null, 9) {
     private val defaults = CatalogSource.androidDefaults(BuildConfig.DEFAULT_SOURCE_REFRESH_HOURS)
 
     private val sourceOrder = defaults.mapIndexed { index, source -> source.id to index }.toMap()
@@ -29,7 +29,7 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
         defaults.forEach { putSource(db, it) }
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        check(oldVersion in 1..5 && newVersion == 6) { "Unsupported database migration $oldVersion → $newVersion" }
+        check(oldVersion in 1..8 && newVersion == 9) { "Unsupported database migration $oldVersion → $newVersion" }
 
         val preset = CatalogSource.awesome
         val source = db.rawQuery("SELECT json FROM sources WHERE id=?", arrayOf(preset.id)).use { cursor ->
@@ -53,8 +53,13 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
                 if (cursor.moveToFirst()) sourceFromJson(JSONObject(cursor.getString(0))) else null
             }
             if (saved == null) addPreset(db, default)
-            else if (saved.builtin) putSource(db, saved.copy(name = default.name,
+            else if (oldVersion < 6 && saved.builtin) putSource(db, saved.copy(name = default.name,
                 enabled = if (saved.revision == 0L) default.enabled else saved.enabled))
+            else if (saved.builtin && saved.id == CatalogSource.AWESOME_MUTANT) {
+                putSource(db, saved.copy(name = default.name))
+            } else if (saved.builtin && saved.id == CatalogSource.MUTANT && saved.revision == 0L && saved.artworkScopes.isEmpty()) {
+                putSource(db, saved.copy(artworkScopes = default.artworkScopes))
+            }
         }
     }
 
@@ -79,7 +84,32 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
 
     fun sources(): List<CatalogSource> = readableDatabase.rawQuery("SELECT json FROM sources ORDER BY id", null).use { c ->
         buildList { while (c.moveToNext()) add(sourceFromJson(JSONObject(c.getString(0)))) }
-    }.sortedBy { sourceOrder[it.id] ?: Int.MAX_VALUE }
+    }.let { records ->
+        val order = setting("source_order")?.let { raw ->
+            runCatching {
+                val ids = JSONArray(raw)
+                List(ids.length()) { ids.getString(it) }.distinct().withIndex().associate { it.value to it.index }
+            }.getOrNull()
+        }.orEmpty()
+        records.sortedWith(compareBy<CatalogSource> { order[it.id] ?: Int.MAX_VALUE }
+            .thenBy { sourceOrder[it.id] ?: Int.MAX_VALUE }.thenBy { it.id })
+    }
+
+    private fun visibleIds() = sources().filterNot { it.deleted }.map { it.id }
+
+    private fun saveOrder(ids: List<String>) = setting("source_order", JSONArray(ids).toString())
+
+    fun moveSource(id: String, delta: Int) = transaction {
+        require(delta == -1 || delta == 1)
+        val ids = visibleIds().toMutableList()
+        val from = ids.indexOf(id)
+        val to = from + delta
+        if (from >= 0 && to in ids.indices) {
+            ids.add(to, ids.removeAt(from))
+            saveOrder(ids)
+        }
+    }
+
     fun source(id: String) = sources().single { it.id == id }
     private fun putSource(db: SQLiteDatabase, source: CatalogSource) {
         db.insertWithOnConflict("sources", null, ContentValues().apply {
@@ -119,6 +149,7 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
             deleted = false, enabled = if (sameUrl != null && sameUrl.id == id && !sameUrl.deleted) sameUrl.enabled else false,
             revision = base.revision + 1).also { saved ->
                 putSource(saved)
+                if (sameUrl == null || sameUrl.deleted) saveOrder(visibleIds().filterNot { it == saved.id } + saved.id)
                 if (saved.provider in listOf(CatalogProviderType.REPO_URL, CatalogProviderType.PKG_URL) &&
                     saved.packageChips != base.packageChips) updateCompatibility(saved)
             }
@@ -151,8 +182,10 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
     fun removeSource(id: String) = transaction {
         val s = source(id); require(!s.builtin) { invalid(msg(R.string.source_builtin_locked)) }
         putSource(s.copy(enabled = false, deleted = true, revision = s.revision + 1))
+        saveOrder(visibleIds())
     }
     fun restoreDefaults() = transaction {
+        setting("source_order", null)
         defaults.forEach { default ->
             val s = source(default.id)
             putSource(s.copy(enabled = default.enabled, intervalHours = default.intervalHours,
@@ -162,7 +195,7 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
     }
 
     fun commitSnapshot(expected: CatalogSource, entries: List<CatalogEntry>?, updated: String, license: String,
-                       now: Long, etag: String?, modified: String?) = transaction {
+                       now: Long, etag: String?, modified: String?, excluded: CatalogExclusions = CatalogExclusions()) = transaction {
         val current = source(expected.id)
         check(current.revision == expected.revision && !current.deleted) { failed(msg(R.string.source_changed)) }
         if (entries == null) check(current.snapshot) { failed(msg(R.string.catalog_invalid)) }
@@ -176,7 +209,8 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
             }
         }
         putSource(current.copy(snapshot = true, checkedAt = now, updated = updated, license = license,
-            etag = etag, modified = modified, error = null, entryCount = entries?.size ?: current.entryCount))
+            etag = etag, modified = modified, error = null, entryCount = entries?.size ?: current.entryCount,
+            excluded = if (entries == null) current.excluded else excluded))
     }
 
     fun catalog(now: Long = System.currentTimeMillis()): Catalog {
@@ -294,6 +328,7 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
             put("revision", s.revision); put("attempted", s.attemptedAt); put("checked", s.checkedAt); put("next", s.nextAttemptAt)
             put("serverRetryAt", s.serverRetryAt); put("snapshot", s.snapshot); put("updated", s.updated); put("etag", s.etag); put("modified", s.modified); put("error", s.error)
             put("license", s.license); put("count", s.entryCount)
+            put("excludedProducts", s.excluded.product); put("excludedSizes", s.excluded.size)
             put("provider", s.provider.name); put("authMethod", s.authMethod.name)
             put("authUsername", s.authUsername); put("authHeader", s.authHeader); put("oauth", oauthToJson(s.oauth)); put("packageChips", JSONObject(s.packageChips)); put("authRevision", s.authRevision)
         }
@@ -306,7 +341,8 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
                 j.getString("updated"), optional("etag"), optional("modified"), optional("error"), j.optString("license"), j.optInt("count"),
                 j.optString("provider").takeIf(String::isNotBlank)?.let(CatalogProviderType::valueOf) ?: CatalogProviderType.legacy(j.getString("id")),
                 HttpAuthMethod.valueOf(j.optString("authMethod", "NONE")),
-                j.optString("authUsername"), j.optString("authHeader", "X-API-Key"), oauthFromJson(j.optJSONObject("oauth")), j.optJSONObject("packageChips")?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } }.orEmpty(), j.optLong("authRevision"), j.optLong("serverRetryAt"))
+                j.optString("authUsername"), j.optString("authHeader", "X-API-Key"), oauthFromJson(j.optJSONObject("oauth")), j.optJSONObject("packageChips")?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } }.orEmpty(), j.optLong("authRevision"), j.optLong("serverRetryAt"),
+                CatalogExclusions(j.optInt("excludedProducts"), j.optInt("excludedSizes")))
         }
     }
 }

@@ -20,7 +20,9 @@ Po planowanym restarcie sparuj powracający instrument na jego karcie zadania. P
 
 ## Źródła i narzędzia
 
-Domyślnie włączone są Awesome FM-1, Awesome M-VAVE i Awesome The Firmware Hub. Inne źródła skonfigurujesz w [Ustawieniach → Źródła firmware](app://settings/sources). Tryb offline używa zapisanych pakietów i nie wykryje nowych wycofań. Same skróty nie potwierdzają autentyczności wydawcy. Opcjonalne dane uwierzytelniające są szyfrowane na urządzeniu.
+Domyślnie włączone są Awesome FM-1, Awesome M-VAVE, Awesome The Firmware Hub i Awesome Mutant. Inne źródła skonfigurujesz w [Ustawieniach → Źródła firmware](app://settings/sources). Tryb offline używa zapisanych pakietów i nie wykryje nowych wycofań. Same skróty nie potwierdzają autentyczności wydawcy. Opcjonalne dane uwierzytelniające są szyfrowane na urządzeniu.
+
+Włącz [Mutant Cloud](https://mutant.cloud/), aby pobierać katalog bezpośrednio z serwisu. Przesuwaj źródła w górę lub w dół, żeby ustalić ich priorytet. Biblioteka pokazuje pakiet raz, z pierwszego pasującego źródła. W szczegółach możesz wybrać inną ofertę. Filtrujemy i grupujemy autorskie metadane [twórców Awesome FM-1](https://github.com/ekim-pl/awesome-fm1) oraz listę [The Firmware Hub](https://thefirmwarehub.com/). Oba zbiory udostępniono na licencji [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Włącz **Ustawienia → Funkcje eksperymentalne**, aby korzystać z diagnostyki, mapy sektorów, pełnych kopii, importu kopii i Loggera MIDI. Operacje ROM wymagają dokładnie jednego obsługiwanego instrumentu w trybie pobierania. Diagnostyka i kopie MBOOT wymagają wybranego urządzenia MIDI z obsługiwanym bootloaderem.
 
@@ -28,7 +30,7 @@ Otwórz **Urządzenia → Narzędzia instrumentu**. Wybierz **Wgraj firmware**, 
 
 Zwykła podmiana zachowuje bootloader. Pełne odtworzenie domyślnie obejmuje bootloader z kopii. Aby go pominąć, zaznacz **Zachowaj bieżący bootloader**. Sprawdź UID oraz zmiany danych fabrycznych. Akcja Bootloader przyjmuje wariant 3.1 dla danej płyty, własny plik .boot lub fabryczny boot ze zgodnej paczki. Błąd zapisu może wymagać naprawy sprzętowej. Próby na instrumentach pozostają otwarte.
 
-W **Ustawienia → Źródła firmware → Kolor źródła** wybierz jeden z ośmiu kolorów lub Automatyczny dla każdego źródła. Kropka przy nazwie źródła oznacza jego firmware w bibliotece, pobranych paczkach i szczegółach. Kolory są zapisywane na tym urządzeniu i można je zmieniać offline.
+W **Ustawienia → Źródła firmware → Szczegóły → Kolor źródła** wybierz jeden z ośmiu kolorów lub Automatyczny dla każdego źródła. Kropka przy nazwie źródła oznacza jego firmware w bibliotece, pobranych paczkach i szczegółach. Kolory są zapisywane na tym urządzeniu i można je zmieniać offline.
 
 ## Prywatność i licencje
 

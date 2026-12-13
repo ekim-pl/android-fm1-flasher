@@ -27,6 +27,7 @@ iosApp/DerivedData/
 # Signing containers and release automation checkout
 *.p12
 *.pfx
+*.password
 .release-tools/
 *.p8
 *.mobileprovision
@@ -36,3 +37,6 @@ iosApp/DerivedData/
 *.dSYM/
 *.key
 *.pem
+
+# Local F-Droid signing files, repository and Python environment
+/fdroid/

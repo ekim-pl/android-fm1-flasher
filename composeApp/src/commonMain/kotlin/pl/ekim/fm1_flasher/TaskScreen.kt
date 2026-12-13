@@ -1,0 +1,146 @@
+package pl.ekim.fm1_flasher
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+
+@Composable internal fun TaskScreen(state: AppSnapshot, language: String, backend: AppBackend, devices: () -> Unit) {
+    fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
+    val queued = state.jobs.filter { it.outcome == JobOutcome.QUEUED }
+    val token = FleetPolicy.token(queued)
+    val smkConfirmation = FleetPolicy.needsSmkConfirmation(queued)
+    val requiresConfirmation = state.isIos || smkConfirmation
+    fun valid(snapshot: AppSnapshot) = queued.isNotEmpty() &&
+        queued == snapshot.jobs.filter { it.outcome == JobOutcome.QUEUED } &&
+        queued.all { job ->
+            FleetPolicy.ready(job, snapshot.fleet.singleOrNull { it.id == job.deviceId }) &&
+                snapshot.downloads.any { it.entry.key == job.packageKey && it.entry.sha256 == job.hash }
+        }
+    val ready = valid(state)
+    val enabled = ready && !state.busy && !state.queueRunning
+    // The transport token contains IDs only. Bind the dialog to the full pending jobs as well.
+    var confirmation by remember(queued, enabled) { mutableStateOf(false) }
+    fun start() {
+        val latest = backend.state.value
+        if (!enabled || latest.busy || latest.queueRunning || !valid(latest)) return
+        if (requiresConfirmation && !confirmation) return
+        confirmation = false
+        backend.perform(AppAction(AppActionKind.QUEUE_START, token, confirmedHash = if (requiresConfirmation) token else ""))
+    }
+    if (confirmation && state.isIos && enabled) AlertDialog(
+        onDismissRequest = { confirmation = false },
+        title = { Text(t("flash_confirm_title")) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                queued.forEach { job ->
+                    val portId = "${job.endpoint.id}:${job.endpoint.generation}"
+                    val label = state.ports.singleOrNull { it.id == portId }?.label ?: portId
+                    val entry = state.downloads.first { it.entry.key == job.packageKey && it.entry.sha256 == job.hash }.entry
+                    Text(t("ios_flash_confirmation", "${job.alias} · $label", job.expected, job.title, job.version,
+                        entry.product, t(job.chip.labelKey), job.hash))
+                }
+            }
+        },
+        confirmButton = { TextButton(::start) { Text(t("fleet_install_count", queued.size)) } },
+        dismissButton = { TextButton({ confirmation = false }) { Text(t("cancel")) } },
+    ) else if (confirmation && smkConfirmation && enabled) AlertDialog(
+        onDismissRequest = { confirmation = false },
+        title = { Text(t("smk_confirm_backup")) },
+        text = { Text(t("smk_confirm_devices"), Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton = { TextButton(::start) { Text(t("smk_confirm_install")) } },
+        dismissButton = { TextButton({ confirmation = false }) { Text(t("cancel")) } },
+    )
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item {
+            Text(t("fleet_tasks"), style = MaterialTheme.typography.headlineLarge)
+            Text(t("fleet_sequential"))
+        }
+        if (state.awaitingPort) item {
+            OutlinedCard(Modifier.fillMaxWidth(), colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(t("fleet_pair_return"), style = MaterialTheme.typography.titleMedium)
+                    Text(t("fleet_return_help"))
+                    state.candidates.singleOrNull()?.let { candidate ->
+                        Text(candidate.label, style = MaterialTheme.typography.bodySmall)
+                        Button({ backend.perform(AppAction(AppActionKind.RECONNECT, candidate.id)) }) { Text(t("fleet_confirm_return")) }
+                    } ?: Text(t(if (state.candidates.size > 1) "ekim_ambiguous" else "fleet_waiting"))
+                }
+            }
+        }
+        if (state.jobs.isEmpty()) item { Text(t("fleet_empty_tasks")); FilledTonalButton(devices) { Text(t("fleet_devices")) } }
+        items(state.jobs.filter { it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }, key = { it.id }) { job -> JobCard(job, language, !state.queueRunning) { backend.perform(AppAction(AppActionKind.QUEUE_REMOVE, job.id)) } }
+        if (queued.isNotEmpty() || state.queueRunning) item {
+            EkimCard {
+                Text(t("fleet_review"), style = MaterialTheme.typography.titleLarge)
+                Text(t("fleet_review_help"), style = MaterialTheme.typography.bodyMedium)
+                if (smkConfirmation) {
+                    StatusNotice(t("smk_migration_backup"), NoticeTone.Warning)
+                }
+                if (!ready && !state.queueRunning) Text(t("fleet_plan_changed"), color = MaterialTheme.colorScheme.error)
+                if (state.queueRunning) {
+                    OutlinedButton({ backend.perform(AppAction(AppActionKind.QUEUE_STOP)) }, enabled = !state.queueStopping) { Text(t(if (state.queueStopping) "fleet_stopping" else "fleet_stop")) }
+                    Text(t("fleet_stop_help"), style = MaterialTheme.typography.bodySmall)
+                } else PrimaryAction(t("fleet_install_count", queued.size), enabled) {
+                    if (requiresConfirmation) confirmation = true else start()
+                }
+            }
+        }
+        val history = state.jobs.filter { it.outcome !in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }.asReversed()
+        if (history.isNotEmpty()) item { Text(t("fleet_history"), style = MaterialTheme.typography.titleLarge) }
+        items(history, key = { it.id }) { job -> JobCard(job, language, false) {} }
+    }
+}
+
+@Composable private fun JobCard(job: FlashJob, language: String, editable: Boolean, remove: () -> Unit) {
+    fun t(key: String) = resolveCoreText(msg(key), language)
+    var details by rememberSaveable(job.id) { mutableStateOf(false) }
+    EkimCard {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            DeviceDot(job.color)
+            Text(job.alias, style = MaterialTheme.typography.titleMedium)
+        }
+        Text("${job.title} · ${job.version}")
+        if (job.forceUnknown) StatusNotice(t("force_unknown"), NoticeTone.Warning)
+        if (job.updatedAt > 0) Text(formatCatalogTime(job.updatedAt), style = MaterialTheme.typography.bodySmall)
+        Text("SHA-256 ${job.hash.take(16)}…", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+        val label = when (job.outcome) {
+            JobOutcome.QUEUED -> "fleet_queued"
+            JobOutcome.CONFIRMED -> "fleet_confirmed"
+            JobOutcome.UNCONFIRMED -> "fleet_unconfirmed"
+            JobOutcome.CANCELLED -> "fleet_cancelled"
+            JobOutcome.RUNNING -> when(job.phase) { "flash_stage_verify" -> "fleet_verifying"; "flash_stage_write", "flash_progress" -> "fleet_writing"; else -> "fleet_working" }
+        }
+        when (job.outcome) {
+            JobOutcome.UNCONFIRMED -> StatusNotice(t(label), NoticeTone.Warning)
+            JobOutcome.CONFIRMED -> StatusNotice(t(label), NoticeTone.Success)
+            else -> Text(t(label), color = LocalEkim.current.cyan)
+        }
+        if (job.outcome == JobOutcome.UNCONFIRMED && job.phase !in listOf("fleet_unconfirmed", "flash_completed", "flash_progress")) Text(t(job.phase), style = MaterialTheme.typography.bodySmall)
+        TextButton({ details = !details }) { Text(t("fleet_details")) }
+        if (details) {
+            Text("SHA-256 ${job.hash}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+            Text(t(job.chip.labelKey), style = MaterialTheme.typography.bodySmall)
+            job.events.forEach { event ->
+                val phase = when (event.phase) { "flash_progress", "flash_stage_write" -> "fleet_writing"; "flash_completed" -> if (job.outcome == JobOutcome.CONFIRMED) "fleet_confirmed" else "ekim_transferred"; else -> event.phase }
+                Text("${formatCatalogTime(event.time)} · ${t(phase)}", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (job.outcome == JobOutcome.RUNNING) {
+            if (job.progress < 0) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else {
+                LinearProgressIndicator(progress = { job.progress.coerceIn(0, 100) / 100f }, modifier = Modifier.fillMaxWidth())
+                Text(if (job.progress >= 100) t("ekim_transferred") else "${job.progress}%",
+                    style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        if (editable && job.outcome == JobOutcome.QUEUED) TextButton(remove) { Text(t("fleet_remove_job")) }
+    }
+}

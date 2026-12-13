@@ -19,13 +19,13 @@ class DevicePackage(unittest.TestCase):
         self.out = self.app.parent / "out"
         self.app.mkdir()
         self.info = dict(CFBundleIdentifier="pl.ekim.fm1-flasher", CFBundleExecutable="FM1Flasher",
-                         CFBundleShortVersionString="0.13.2", CFBundleVersion="50",
+                         CFBundleShortVersionString="0.14.1", CFBundleVersion="52",
                          MinimumOSVersion="15.0", FM1BuildConfiguration="Debug")
         self.plist = self.app / "Info.plist"
         self.plist.write_bytes(plistlib.dumps(self.info))
-        for name in ("about/app.md", "third_party/README.md", "third_party/m-flasher-LICENSE.txt", "PrivacyInfo.xcprivacy", "LICENSE.md", "dx7-catalog.json", "mvave-open.json", "Assets.car", "FM1Flasher"):
+        for name in ("about/app.md", "third_party/README.md", "third_party/m-flasher-LICENSE.txt", "third_party/Inter-OFL.txt", "compose-resources/composeResources/pl.ekim.fm1_flasher.resources/font/inter.ttf", "PrivacyInfo.xcprivacy", "LICENSE.md", "dx7-catalog.json", "mvave-open.json", "Assets.car", "FM1Flasher"):
             path = self.app / name
-            path.parent.mkdir(exist_ok=True)
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"fixture")
         (self.app / "FM1Flasher").chmod(0o755)
         (self.app / "FM1BuildDate.txt").write_text("2026-12-13\n")
@@ -57,7 +57,7 @@ class DevicePackage(unittest.TestCase):
                 ipa.package(self.app, self.out)
 
     def test_reject_incomplete_bundle(self):
-        for name in ("FM1BuildDate.txt", "LICENSE.md", "about/app.md", "third_party/README.md", "third_party/m-flasher-LICENSE.txt", "PrivacyInfo.xcprivacy", "FM1Flasher", "dx7-catalog.json", "mvave-open.json", "Assets.car"):
+        for name in ("FM1BuildDate.txt", "LICENSE.md", "about/app.md", "third_party/README.md", "third_party/m-flasher-LICENSE.txt", "third_party/Inter-OFL.txt", "compose-resources/composeResources/pl.ekim.fm1_flasher.resources/font/inter.ttf", "PrivacyInfo.xcprivacy", "FM1Flasher", "dx7-catalog.json", "mvave-open.json", "Assets.car"):
             path = self.app / name
             moved = path.rename(self.app.parent / path.name)
             with self.assertRaises(ValueError, msg=name):

@@ -42,7 +42,7 @@ The iPhone library supports public firmware sources, local FWSC import and offli
 
 ## Choose a firmware source
 
-Fresh Android and iPhone installations enable **Awesome FM-1**, **Awesome M-VAVE** and **Awesome The Firmware Hub** by default. **Awesome Unstable**, **M-VAVE Open** and **The Firmware Hub** start disabled. In **Settings → Firmware sources**, you can add an HTTPS catalog, GitHub releases repository or direct FWSC URL. Use **Library → Filters & sort** to select a device model or source.
+Android and iPhone enable **Awesome FM-1**, **Awesome M-VAVE**, **Awesome The Firmware Hub** and **Awesome Mutant** by default. **[Mutant Cloud](https://mutant.cloud/)**, **Awesome Unstable**, **M-VAVE Open** and **The Firmware Hub** start disabled. In **Settings → Firmware sources**, you can add an HTTPS catalog, GitHub releases repository or direct FWSC URL. Move a source up or down to change its priority. **Library** counts each product and SHA-256 pair once. The first offer that matches all filters supplies the row. Open the row to select another offer. See [Library and sources](docs/user-guide.md#library-and-sources).
 
 Treat packages as third-party firmware. Check the publisher and hardware compatibility before installation. SHA-256 identifies the package bytes. Offline mode lets you use saved packages, but cannot discover a new withdrawal. The Firmware Hub catalog is credited under CC BY 4.0. [Firmware safety](docs/firmware-safety.md) · [Source setup and authentication](docs/user-guide.md#catalog-providers-and-authentication)
 

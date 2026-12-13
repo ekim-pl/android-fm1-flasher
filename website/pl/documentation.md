@@ -23,6 +23,12 @@ Ręczny wybór koloru zapamiętuje wpis także z domyślną nazwą. Kolor przetr
 
 <a id="getting-started"></a>
 
+## Nawigacja i wygląd
+
+**Biblioteka** zawiera firmware. Na urządzeniach obsługujących banki między **Biblioteką** a **Urządzeniami** znajdziesz zakładkę **Banki DX7** z ikoną klawiatury. Liczba obok tytułu pokazuje, ile pozycji widać. Po odfiltrowaniu **3 / 12** oznacza trzy pasujące pozycje z dwunastu. Możesz łączyć **Pobrane** z **Ulubionymi**. **Wszystkie** wyłącza oba ograniczenia. Pozostałe kryteria wyczyścisz w panelu **Filtry**.
+
+Pod ikoną koła zębatego znajdziesz dwie listy rozwijane **Język aplikacji** i **Motyw aplikacji**. Na szerokim ekranie nawigacja przechodzi na bok. W trybie pojedynczego instrumentu dodatkowe widoki są w menu **Więcej**, a **Przejdź do potwierdzenia** otwiera okno zatwierdzenia instalacji.
+
 ## Pierwsza instalacja i plan aktualizacji
 
 1. Zainstaluj APK na Androidzie 14 lub nowszym. Aktualizacja wymaga tego samego certyfikatu podpisu; wersja Google Play może używać innego certyfikatu niż lokalny build testowy.
@@ -30,7 +36,7 @@ Ręczny wybór koloru zapamiętuje wpis także z domyślną nazwą. Kolor przetr
 3. Podłącz instrumenty przewodami do transmisji danych przez hub OTG. Zalecany jest hub z osobnym zasilaniem. Aplikacja nie mierzy jakości zasilania.
 4. W **Urządzeniach** wybierz **Odczytaj instrument** na każdej karcie. Udziel systemowej zgody USB, gdy będzie potrzebna. Do planu można dodać rozpoznany model i zgodną paczkę.
 5. W **Szczegółach** nadaj czytelną nazwę. Wskaż typ pamięci na podstawie znanego sprzętu i wybierz lokalną paczkę. Paczka zgodna z obydwoma wspieranymi typami pamięci może być dopuszczona także przy nieznanym typie kości; paczki jawnie niezgodne pozostają zablokowane; nieznana zgodność wymaga osobnego potwierdzenia wymuszenia opisanego poniżej.
-6. Wybierz **Dodaj do planu** dla kolejnych instrumentów. Urządzenie może mieć jedno oczekujące lub wykonywane zadanie. Każdy instrument może otrzymać inną paczkę.
+6. Otwórz **Przed instalacją** i sprawdź instrument, paczkę oraz pamięć. **Dodaj do planu** umieszcza paczkę w kolejce. Zapis rozpoczyna się dopiero po zatwierdzeniu w **Zadaniach**. Urządzenie może mieć jedno oczekujące lub wykonywane zadanie. Każdy instrument może otrzymać inną paczkę.
 7. W **Zadaniach** sprawdź nazwy, wersje i sumy paczek, a następnie wybierz **Zainstaluj na N instrumentach**. Ten przycisk zatwierdza plan; zwykła instalacja nie wyświetla drugiego okna potwierdzenia.
 
 Zachowaj połączenie USB i zasilanie do zakończenia weryfikacji. Jeżeli firmware udostępnia własny eksport danych, wykonaj kopię. Aktualizacja OTA nie robi automatycznej kopii; firmware może zmienić ustawienia instrumentu.

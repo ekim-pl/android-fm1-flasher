@@ -46,6 +46,38 @@ class PortableSourcesTest {
         assertEquals(before, requests.size)
     }
 
+    @Test fun sourcePrioritySurvivesRestartAndRestoresPresetOrder() {
+        val repo = repository()
+        val initial = repo.cached()!!.sources.map { it.id }
+        val id = CatalogSource.AWESOME_MUTANT
+        repo.moveSource(id, -1)
+        val moved = repository().cached()!!.sources.map { it.id }
+        assertEquals(initial.indexOf(id) - 1, moved.indexOf(id))
+        repository().restoreSources()
+        assertEquals(initial, repository().cached()!!.sources.map { it.id })
+    }
+
+    @Test fun mutantPreservesValidSnapshotAndCountsExcludedPackages() {
+        val repo = repository()
+        val source = repo.cached()!!.sources.single { it.id == CatalogSource.AWESOME_MUTANT }
+        assertEquals("Awesome Mutant", source.name)
+        val row = """{"id":"demo","name":"Demo","repo":"demo/audio","product":"FM-1_900","size":1000,"sha256":"$hash","pkg":"https://github.com/demo/audio/releases/download/v1/demo.fwsc","image":"https://mutant.cloud/shots/demo.png?v=5"}"""
+        val small = row.replace("1000", "120").replace("\"demo\"", "\"small\"")
+        val body = """{"count":2,"updated":"today","firmwares":[$row,$small]}"""
+        network[source.url] = body.encodeToByteArray()
+        val catalog = repo.refresh()
+        val entry = catalog.entries.single()
+        assertTrue(catalog.canDownload(entry, time))
+        assertEquals(CatalogExclusions(size = 1), repository().cached()!!.source(entry)!!.excluded)
+        val direct = catalog.sources.single { it.id == CatalogSource.MUTANT }
+        assertEquals("https://mutant.cloud/shots/demo.png", CatalogCodec.parse(body, direct).first.first().cardUrl)
+        time += FirmwareRepository.DAY
+        network[source.url] = body.replace("\"count\":2", "\"count\":3").encodeToByteArray()
+        val retained = repo.refresh()
+        assertEquals(entry, retained.entries.single())
+        assertNotNull(retained.source(entry)!!.error)
+    }
+
     @Test fun customScopesWithdrawalAndHistory() {
         val repo = repository()
         network[url] = json
@@ -141,7 +173,7 @@ class PortableSourcesTest {
         repo.checkSource(CatalogSource.HUB, true)
         assertTrue(requests.isEmpty())
         repo.restoreSources()
-        assertEquals(3, repository().cached()!!.sources.count { it.active })
+        assertEquals(4, repository().cached()!!.sources.count { it.active })
         assertEquals(CatalogSource.HUB, repository().cached()!!.knownEntries.single().sourceId)
     }
 

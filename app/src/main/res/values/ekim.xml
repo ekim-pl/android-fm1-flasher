@@ -1,0 +1,30 @@
+<resources>
+    <string name="ekim_more">More</string>
+    <string name="ekim_connected">Connected</string>
+    <string name="ekim_connect">Connect an instrument</string>
+    <string name="ekim_detected">Detected</string>
+    <string name="ekim_all">All</string>
+    <string name="ekim_packages">Firmware packages</string>
+    <string name="ekim_filters">Filters</string>
+    <string name="ekim_saved">Downloaded</string>
+    <string name="ekim_clear">Reset filters</string>
+    <string name="ekim_midi">MIDI connection</string>
+    <string name="ekim_review">Before installation</string>
+    <string name="ekim_summary">Summary</string>
+    <string name="ekim_package">Package</string>
+    <string name="ekim_device">Device</string>
+    <string name="ekim_selected">Selected package</string>
+    <string name="ekim_checks">Pre-install checks</string>
+    <string name="ekim_local">Package saved locally</string>
+    <string name="ekim_compatible">Compatibility confirmed</string>
+    <string name="ekim_match">Package matches the selected target.</string>
+    <string name="ekim_warning">Keep USB connected and the app open during installation.</string>
+    <string name="ekim_technical">Technical details</string>
+    <string name="ekim_continue">Continue to confirmation</string>
+    <string name="ekim_ambiguous">Multiple MIDI ports detected. Waiting for one unambiguous connection.</string>
+    <string name="ekim_transferred">Transfer complete · awaiting verification</string>
+    <string name="ekim_loader_read_only">Bootloader detected. This connection is read-only.</string>
+    <string name="ekim_read_only">Unrecognized model. This connection is read-only.</string>
+    <string name="ekim_update">App update available</string>
+    <string name="ekim_nightly">GitHub nightly</string>
+</resources>

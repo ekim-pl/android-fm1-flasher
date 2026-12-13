@@ -79,4 +79,12 @@ class CatalogSourcesTest {
         assertTrue(CatalogBrowser.entries(catalog, local, setOf(entry.key), BrowseFilters(), LibraryTab.CATALOG).isEmpty())
         assertEquals(listOf(entry), CatalogBrowser.entries(catalog, local, setOf(entry.key), BrowseFilters(), LibraryTab.FAVORITES))
     }
+
+    @Test fun alternateOfferCannotPromoteUnknownCompatibility() {
+        val chosen = localEntry().copy(chip = "unknown")
+        val alternate = chosen.copy(sourceId = CatalogSource.MUTANT, chip = "new")
+        val catalog = Catalog(listOf(chosen), "", 1, true, CatalogSource.androidDefaults(8), listOf(chosen, alternate))
+        assertEquals("unknown", LocalLibrary.localFlashEntry(chosen, catalog).chip)
+        assertEquals("new", LocalLibrary.localFlashEntry(alternate, catalog).chip)
+    }
 }

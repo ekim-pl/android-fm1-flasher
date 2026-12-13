@@ -62,3 +62,9 @@ Powyższe wyniki dotyczą wcześniejszego zakresu. Dla rozszerzonej wersji zapis
 W drzewie roboczym opartym na `15fb08b` przeszło 156 testów wspólnych na JVM, 244 testy jednostkowe Androida, 18 testów narzędzi iOS oraz 6 testów Swift na Linuksie. Symulacja dwóch FM-1 o tej samej nazwie wymagała czterech osobnych potwierdzeń portów. Druga próba potwierdziła, że po przejściu w tło kolejka pozostawia drugi instrument bez zmian. Sprawdzono też utratę miejsca na historię, zmianę wersji drugiego urządzenia przed startem i migrację nieprawidłowego katalogu.
 
 Kompilacja bibliotek Kotlin dla iOS ARM64 i symulatora ARM64 oraz analiza składni Swift nie sprawdzają linkowania z SDK Apple. Do weryfikacji pozostają kompilacja w Xcode, instalacja, interfejs UIKit, działanie Core MIDI i próby z fizycznym sprzętem.
+
+### Integracja wersji eksperymentalnej 0.14.1 (52)
+
+Gałąź iPhone została połączona z lokalnym main `f229f4c`. Ekrany biblioteki, urządzeń, planu i ustawień używają wspólnego motywu ekiM. Na iPhonie po przeglądzie planu pozostaje osobne potwierdzenie kolejki. Przy odbiorze należy porównać opis portu i SHA-256 każdej pozycji. Na Androidzie standardowa kolejka FM-1 zachowuje dotychczasowe zachowanie.
+
+Na Linuksie przeszło 160 testów JVM modułu shared, 252 testy jednostkowe Androida i 18 testów narzędzi iOS. Zbudowano APK debug oraz APK testów, biblioteki Kotlin dla urządzenia i symulatora ARM64 oraz testową bibliotekę dla symulatora. Lint Androida zgłosił 0 błędów i 30 ostrzeżeń. Sprawdzono zgodność zasobów językowych. Wyniki lokalne nie obejmują uruchomienia aplikacji na iPhonie ani testów sprzętowych. Wcześniejsze wyniki dla 0.13.2 dotyczą poprzedniej wersji projektu.

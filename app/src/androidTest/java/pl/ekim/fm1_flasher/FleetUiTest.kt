@@ -30,7 +30,7 @@ class FleetUiTest : InstrumentationTestCase() {
         }
         withFleetScreen(backend) { roots, click ->
             fun assertModelBadge() {
-                repeat(30) {
+                repeat(160) {
                     var visible = false
                     instrumentation.runOnMainSync {
                         visible = roots.filter { it.view.isAttachedToWindow }
@@ -68,16 +68,21 @@ class FleetUiTest : InstrumentationTestCase() {
             click("Green")
             assertEquals("4", actions.last().value)
             instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(busy = true) }
-            instrumentation.waitForIdleSync(); Thread.sleep(100)
-            instrumentation.runOnMainSync {
-                assertTrue(button(roots, "Instrument color: Green")!!.config.contains(SemanticsProperties.Disabled))
-            }
+            // The indeterminate progress animation keeps posting frames while busy.
+            assertTrue((1..50).any {
+                var disabled = false
+                instrumentation.runOnMainSync {
+                    disabled = button(roots, "Instrument color: Green")?.config?.contains(SemanticsProperties.Disabled) == true
+                }
+                if (!disabled) Thread.sleep(60)
+                disabled
+            })
         }
     }
 
     private fun button(roots: List<ViewRootForTest>, label: String) = roots.filter { it.view.isAttachedToWindow }
             .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
-            .firstOrNull { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true &&
+            .lastOrNull { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true &&
                 it.config.getOrNull(SemanticsActions.OnClick) != null }
 
     private fun withFleetScreen(backend: AppBackend, test: (List<ViewRootForTest>, (String) -> Unit) -> Unit) {
@@ -87,11 +92,11 @@ class FleetUiTest : InstrumentationTestCase() {
         val activity = instrumentation.startActivitySync(Intent(instrumentation.targetContext, ComposeActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as ComposeActivity
         fun click(label: String) {
-            repeat(20) {
+            repeat(60) {
                 instrumentation.waitForIdleSync(); Thread.sleep(80)
                 var clicked = false
                 instrumentation.runOnMainSync {
-                    val node = button(roots, label)
+                    val node = button(roots, label)?.takeUnless { label == "Downloads" && it.config.contains(SemanticsProperties.Selected) }
                     if (node != null) {
                         assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke()); clicked = true
                     } else {
@@ -132,6 +137,7 @@ class FleetUiTest : InstrumentationTestCase() {
             click("Devices")
             click("Demo · 1")
             click("Second offer · 1")
+            click("Before installation")
             click("Add to plan")
             assertEquals(AppAction(AppActionKind.QUEUE_ADD, device.id, second.key), actions.last())
         }
@@ -149,11 +155,24 @@ class FleetUiTest : InstrumentationTestCase() {
         }
         withFleetScreen(backend) { _, click ->
             click("Flasher")
+            click("More")
             click("Favorites")
+            click("More")
             click("Downloads")
-            instrumentation.runOnMainSync {
-                assertTrue(backend.screens.contains(AnalyticsScreen.FAVORITES))
+            click("More")
+            click("About")
+            backend.state.value = backend.state.value.copy(experimental = true)
+            click("More")
+            click("MIDI Logger")
+            val expected = listOf(AnalyticsScreen.FAVORITES, AnalyticsScreen.DOWNLOADS,
+                AnalyticsScreen.ABOUT, AnalyticsScreen.LOGGER)
+            var seen = emptyList<AnalyticsScreen>()
+            for (attempt in 1..50) {
+                instrumentation.runOnMainSync { seen = backend.screens.toList() }
+                if (seen.containsAll(expected)) break
+                Thread.sleep(50)
             }
+            assertTrue("Reported screens: $seen", seen.containsAll(expected))
         }
     }
 
@@ -196,6 +215,7 @@ class FleetUiTest : InstrumentationTestCase() {
                 assertEquals(listOf(AppAction(AppActionKind.IMPORT_FIRMWARE)), actions)
                 assertTrue(store.jobs.isEmpty())
                 click("Devices")
+                click("Before installation")
                 click("Add to plan")
                 click("Tasks")
                 val job = store.jobs.single()
@@ -226,13 +246,13 @@ class FleetUiTest : InstrumentationTestCase() {
         fun nodes() = roots.filter { it.view.isAttachedToWindow }.flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
         fun find(label: String) = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == label } == true && it.config.getOrNull(SemanticsActions.OnClick) != null }
         fun click(label: String) {
-            repeat(12) {
+            repeat(60) {
                 instrumentation.waitForIdleSync(); Thread.sleep(80)
                 var clicked = false
                 instrumentation.runOnMainSync {
                     val node = find(label)
-                    if (node != null) { assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke()); clicked = true }
-                    else nodes().firstOrNull { it.config.getOrNull(SemanticsActions.ScrollBy) != null }?.config?.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 500f)
+                    if (node != null && !node.config.contains(SemanticsProperties.Disabled)) { assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke()); clicked = true }
+                    else if (it > 4) nodes().firstOrNull { it.config.getOrNull(SemanticsActions.ScrollBy) != null }?.config?.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 500f)
                 }
                 if (clicked) return
             }
@@ -248,12 +268,41 @@ class FleetUiTest : InstrumentationTestCase() {
                 assertEquals(AppAction(AppActionKind.QUEUE_START, FleetPolicy.token(jobs)), actions.last())
             }
             assertEquals(3, actions.count { it.kind == AppActionKind.QUEUE_START })
-            instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(fleet = listOf(devices[0].copy(endpoint = null), devices[1])) }
-            instrumentation.waitForIdleSync(); Thread.sleep(100)
-            instrumentation.runOnMainSync {
-                val label = "在 2 台乐器上安装"
-                assertTrue(find(label)!!.config.contains(SemanticsProperties.Disabled))
+            // The iPhone backend requires a separate approval bound to the current plan.
+            instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(isIos = true) }
+            val install = "在 2 台乐器上安装"
+            click(install)
+            assertEquals(3, actions.size)
+            var approved = false
+            for (attempt in 1..60) {
+                instrumentation.waitForIdleSync()
+                instrumentation.runOnMainSync {
+                    val dialog = roots.filter { it.view.isAttachedToWindow }
+                        .map { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+                        .firstOrNull { window -> window.any { it.config.contains(SemanticsProperties.IsDialog) } }
+                    val button = dialog?.firstOrNull { node ->
+                        node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == install } == true &&
+                            node.config.contains(SemanticsActions.OnClick)
+                    }
+                    approved = button?.config?.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true
+                }
+                if (approved) break
+                Thread.sleep(80)
             }
+            assertTrue("Missing iPhone queue approval", approved)
+            val token = FleetPolicy.token(jobs)
+            assertEquals(AppAction(AppActionKind.QUEUE_START, token, confirmedHash = token), actions.last())
+            instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(isIos = false, fleet = listOf(devices[0].copy(endpoint = null), devices[1])) }
+            repeat(60) {
+                instrumentation.waitForIdleSync()
+                var disabled = false
+                instrumentation.runOnMainSync {
+                    disabled = find("在 2 台乐器上安装")?.config?.contains(SemanticsProperties.Disabled) == true
+                }
+                if (disabled) return
+                Thread.sleep(80)
+            }
+            fail("Queue start remained enabled after disconnect")
         } finally {
             instrumentation.runOnMainSync { activity.finish(); ViewRootForTest.onViewCreatedCallback = previous }
         }
@@ -274,7 +323,7 @@ class FleetUiTest : InstrumentationTestCase() {
         val activity = instrumentation.startActivitySync(Intent(instrumentation.targetContext, ComposeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as ComposeActivity
         fun nodes() = roots.filter { it.view.isAttachedToWindow }.flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
         fun click(label: String) {
-            repeat(15) {
+            repeat(60) {
                 instrumentation.waitForIdleSync(); Thread.sleep(80)
                 var clicked = false
                 instrumentation.runOnMainSync {
@@ -307,11 +356,17 @@ class FleetUiTest : InstrumentationTestCase() {
                     backend.state.value = backend.state.value.copy(tools = view)
                 }
                 click(t("tools_show_map"))
-                instrumentation.waitForIdleSync(); Thread.sleep(150)
-                instrumentation.runOnMainSync {
-                    assertTrue(nodes().any { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> "0xB36014" in text.text } == true })
-                    backend.state.value = backend.state.value.copy(tools = null)
-                }
+                assertTrue("Missing flash ID", (1..100).any {
+                    var visible = false
+                    instrumentation.runOnMainSync {
+                        visible = nodes().any { node ->
+                            node.config.getOrNull(SemanticsProperties.Text)?.any { text -> "0xB36014" in text.text } == true
+                        }
+                    }
+                    if (!visible) Thread.sleep(50)
+                    visible
+                })
+                instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(tools = null) }
             }
         } finally {
             instrumentation.runOnMainSync { activity.finish(); ViewRootForTest.onViewCreatedCallback = previous }
@@ -332,15 +387,19 @@ class FleetUiTest : InstrumentationTestCase() {
         val previous = ViewRootForTest.onViewCreatedCallback
         instrumentation.runOnMainSync { ViewRootForTest.onViewCreatedCallback = { roots += it } }
         val activity = instrumentation.startActivitySync(Intent(instrumentation.targetContext, ComposeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as ComposeActivity
-        fun nodes() = roots.filter { it.view.isAttachedToWindow }.flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
-        fun click(label: String) {
-            repeat(15) {
+        fun click(label: String, dialog: Boolean = false) {
+            repeat(60) {
                 instrumentation.waitForIdleSync(); Thread.sleep(80)
                 var clicked = false
                 instrumentation.runOnMainSync {
-                    val node = nodes().lastOrNull { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == label } == true && it.config.getOrNull(SemanticsActions.OnClick) != null }
+                    val windows = roots.filter { it.view.isAttachedToWindow }
+                        .map { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+                    val modal = windows.lastOrNull { window -> window.any { it.config.contains(SemanticsProperties.IsDialog) } }
+                    if (dialog != (modal != null)) return@runOnMainSync
+                    val active = modal ?: windows.flatten()
+                    val node = active.lastOrNull { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == label } == true && it.config.getOrNull(SemanticsActions.OnClick) != null }
                     if (node != null) { assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke()); clicked = true }
-                    else nodes().firstOrNull { it.config.getOrNull(SemanticsActions.ScrollBy) != null }?.config?.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 350f)
+                    else active.firstOrNull { it.config.getOrNull(SemanticsActions.ScrollBy) != null }?.config?.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 350f)
                 }
                 if (clicked) return
             }
@@ -369,14 +428,14 @@ class FleetUiTest : InstrumentationTestCase() {
                 assertEquals(AppActionKind.LOG_EXPORT, actions.last().kind)
                 click(t("operation_log_clear"))
                 val before = actions.size
-                click(t("cancel"))
+                click(t("cancel"), dialog = true)
                 assertEquals(before, actions.size)
                 click(t("operation_log_clear"))
-                click(t("operation_log_clear"))
+                click(t("operation_log_clear"), dialog = true)
                 assertEquals(AppActionKind.LOG_CLEAR, actions.last().kind)
                 click(t("downloads_clear"))
                 assertEquals(AppActionKind.LOG_CLEAR, actions.last().kind)
-                click(t("downloads_clear"))
+                click(t("downloads_clear"), dialog = true)
                 assertEquals(AppActionKind.CLEAR_DOWNLOADS, actions.last().kind)
                 click("← ${t("back")}")
             }

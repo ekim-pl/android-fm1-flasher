@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="catalog_sources">固件来源</string>
-    <string name="sources_help">默认启用 Awesome FM-1、Awesome M-VAVE 和 Awesome The Firmware Hub。 Awesome Unstable 含未经验证的固件。该来源、M-VAVE Open 和 The Firmware Hub 默认关闭。 禁用的来源不会自动请求，已下载的软件包仍可使用。</string>
+    <string name="sources_help">停用来源后会保留已下载的固件包，并停止自动检查。</string>
     <string name="source_invalid_url">请输入公共 HTTPS 地址，不含凭据、查询参数或片段。</string>
     <string name="source_invalid_config">请输入名称、有效的 HTTPS 地址及 1 至 168 小时的间隔。</string>
     <string name="source_builtin_locked">无法更改内置来源的地址。</string>
@@ -12,6 +12,7 @@
     <string name="source_check_finished">来源检查已完成。请在详情中查看结果及下次允许检查的时间。</string>
     <string name="source_disabled">来源已禁用</string>
     <string name="source_never">尚未检查</string>
+    <string name="mutant_excluded">已排除条目 · 不支持的产品 %1$d · 大小无效 %2$d</string>
     <string name="source_summary">条目：%1$d · 上次成功检查：%2$s</string>
     <string name="source_add">添加目录来源</string>
     <string name="sources_restore">恢复默认来源设置</string>
@@ -51,4 +52,19 @@
     <string name="source_color_pink">粉色</string>
     <string name="source_color_olive">橄榄色</string>
     <string name="source_color_slate">灰色</string>
+    <string name="source_priority_help">同一固件包优先显示列表中第一个符合筛选条件的来源。</string>
+    <string name="source_move_up">↑ 上移</string>
+    <string name="source_move_down">↓ 下移</string>
+    <string name="other_source_count">其他来源：%1$d</string>
+    <string name="package_offers">固件包来源</string>
+    <string name="offer_saved">已下载</string>
+    <string name="preferred_offer">首选匹配</string>
+    <string name="mutant_help">直接从 mutant.cloud 加载 FM-1 和 SMK-37 目录。</string>
+    <string name="source_unverified">未经验证的固件</string>
+    <string name="source_details_show">详情</string>
+    <string name="source_details_hide">收起详情</string>
+    <string name="empty_no_results">没有匹配的固件</string>
+    <string name="empty_filter_help">请尝试其他关键词或清除筛选条件。</string>
+    <string name="empty_catalog_help">请检查已启用的来源及其上次同步时间。</string>
+    <string name="clear_filters">清除筛选条件</string>
 </resources>
