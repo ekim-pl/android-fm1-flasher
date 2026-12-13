@@ -8,6 +8,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.selection.SelectionContainer
 
@@ -32,7 +34,15 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
     val retired = state.catalog?.removed(entry) == true
     val pinned = FleetPolicy.pinned(state.jobs, key)
     var technical by remember(key) { mutableStateOf(false) }
-    AppDialog(title(entry, language), close, t("close")) {
+    SettingsPage(t("source_details_show"), t("back"), close, busy = state.busy) {
+        key(entry.key, entry.sha256) { Cover(entry, state.offline, backend, state.catalog?.source(entry)) }
+        Text(title(entry, language), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        Text(listOf(entry.author, entry.version).filter(String::isNotBlank).joinToString(" · "),
+            style = MaterialTheme.typography.titleSmall)
+        SourceBadge(entry, state)
+        val description = if (entry.stock) t("stock_description") else entry.description
+        if (description.isNotBlank()) MarkdownText(description) { send(AppActionKind.OPEN_LINK, it) }
+        else Text(entry.product)
         if (row != null && row.offers.size > 1) {
             Text(t("package_offers"), style = MaterialTheme.typography.labelLarge)
             val aliases = row.offers.groupingBy { it.sourceId }.eachCount()
@@ -44,7 +54,7 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
                     if (offer.key in state.favorites) "★" else null,
                     if (state.downloads.any { it.entry.key == offer.key }) t("offer_saved") else null)
                 FilterChip(selected = entry.key == offer.key, onClick = { select(offer.key) },
-                    label = {
+                    modifier = Modifier.fillMaxWidth(), label = {
                         Column {
                             Text(listOf(name, title(offer, language), offer.version).filter { it.isNotBlank() }.joinToString(" · "))
                             if (labels.isNotEmpty()) Text(labels.joinToString(" · "), style = MaterialTheme.typography.labelSmall)
@@ -52,11 +62,6 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
                     })
             }
         }
-        Cover(entry, state.offline, backend, state.catalog?.source(entry))
-        Text(listOf(entry.author, entry.version).filter(String::isNotBlank).joinToString(" · "),
-            style = MaterialTheme.typography.titleSmall)
-        SourceBadge(entry, state)
-        MarkdownText(if (entry.stock) t("stock_description") else entry.description) { send(AppActionKind.OPEN_LINK, it) }
         if (retired) StatusNotice(t("package_retired"), NoticeTone.Error)
         if (pinned) StatusNotice(t("fleet_package_pinned"), NoticeTone.Info)
         if (saved != null) {

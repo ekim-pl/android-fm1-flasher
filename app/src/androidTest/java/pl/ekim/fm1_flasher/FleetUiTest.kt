@@ -268,7 +268,31 @@ class FleetUiTest : InstrumentationTestCase() {
                 assertEquals(AppAction(AppActionKind.QUEUE_START, FleetPolicy.token(jobs)), actions.last())
             }
             assertEquals(3, actions.count { it.kind == AppActionKind.QUEUE_START })
-            instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(fleet = listOf(devices[0].copy(endpoint = null), devices[1])) }
+            // The iPhone backend requires a separate approval bound to the current plan.
+            instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(isIos = true) }
+            val install = "在 2 台乐器上安装"
+            click(install)
+            assertEquals(3, actions.size)
+            var approved = false
+            for (attempt in 1..60) {
+                instrumentation.waitForIdleSync()
+                instrumentation.runOnMainSync {
+                    val dialog = roots.filter { it.view.isAttachedToWindow }
+                        .map { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+                        .firstOrNull { window -> window.any { it.config.contains(SemanticsProperties.IsDialog) } }
+                    val button = dialog?.firstOrNull { node ->
+                        node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == install } == true &&
+                            node.config.contains(SemanticsActions.OnClick)
+                    }
+                    approved = button?.config?.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true
+                }
+                if (approved) break
+                Thread.sleep(80)
+            }
+            assertTrue("Missing iPhone queue approval", approved)
+            val token = FleetPolicy.token(jobs)
+            assertEquals(AppAction(AppActionKind.QUEUE_START, token, confirmedHash = token), actions.last())
+            instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(isIos = false, fleet = listOf(devices[0].copy(endpoint = null), devices[1])) }
             repeat(60) {
                 instrumentation.waitForIdleSync()
                 var disabled = false

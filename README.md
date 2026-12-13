@@ -32,11 +32,17 @@ For one connected instrument, enable **Experimental features** and open **Device
 | MiniFM | Experimental ROM plans in the FM-1 family. Check the physical model before changing the reported model. |
 | SMK-37 Pro and Elite | Official V016 ↔ OPEN V01 MIDI packages for each model, OPEN MIDI archives and experimental ROM plans in the SMK family. Physical acceptance is pending. |
 
-Android provides the USB ROM and MBOOT tools. The iOS app is under development. Its catalog includes SMK-37 packages, but SMK installation requires cross-mode device identity that the CoreMIDI backend cannot yet establish. [SMK-37 installation and recovery](docs/user-guide.md#experimental-smk-37-pro-and-elite)
+[Android SMK-37 installation and recovery](docs/user-guide.md#experimental-smk-37-pro-and-elite)
+
+## Experimental iPhone build
+
+The [iPhone guide](docs/ios/iphone.md) covers installation from Linux and the first checks. [Physical acceptance](docs/ios/acceptance.md) is pending. The iOS app uses the Devices, Library and Tasks screens. It can queue several FM-1 instruments over Core MIDI and update them one at a time. Keep the app in the foreground. Start with one instrument and verify its identity again after reconnecting.
+
+The iPhone library supports public firmware sources, local FWSC import and offline use. DX7 tools manage banks, receive MIDI dumps and share files. MBOOT diagnostics and backup export are read-only. SMK-37 support covers catalog browsing and identity checks. SMK-37 installation, DX7 writes to the instrument, USB ROM recovery, authenticated sources and scheduled background checks remain Android features.
 
 ## Choose a firmware source
 
-Android enables **Awesome FM-1**, **Awesome M-VAVE**, **Awesome The Firmware Hub** and **Awesome FM-1 Mutant Cloud** by default. **[Mutant Cloud](https://mutant.cloud/)**, **Awesome Unstable**, **M-VAVE Open** and **The Firmware Hub** start disabled. In **Settings → Firmware sources**, you can add an HTTPS catalog, GitHub releases repository or direct FWSC URL. Move a source up or down to change its priority. **Library** counts each product and SHA-256 pair once. The first offer that matches all filters supplies the row. Open the row to select another offer. See [Library and sources](docs/user-guide.md#library-and-sources).
+Android and iPhone enable **Awesome FM-1**, **Awesome M-VAVE**, **Awesome The Firmware Hub** and **Awesome Mutant** by default. **[Mutant Cloud](https://mutant.cloud/)**, **Awesome Unstable**, **M-VAVE Open** and **The Firmware Hub** start disabled. In **Settings → Firmware sources**, you can add an HTTPS catalog, GitHub releases repository or direct FWSC URL. Move a source up or down to change its priority. **Library** counts each product and SHA-256 pair once. The first offer that matches all filters supplies the row. Open the row to select another offer. See [Library and sources](docs/user-guide.md#library-and-sources).
 
 Treat packages as third-party firmware. Check the publisher and hardware compatibility before installation. SHA-256 identifies the package bytes. Offline mode lets you use saved packages, but cannot discover a new withdrawal. The Firmware Hub catalog is credited under CC BY 4.0. [Firmware safety](docs/firmware-safety.md) · [Source setup and authentication](docs/user-guide.md#catalog-providers-and-authentication)
 

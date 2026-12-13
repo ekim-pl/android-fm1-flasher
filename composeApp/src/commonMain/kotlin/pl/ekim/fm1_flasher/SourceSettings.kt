@@ -28,25 +28,6 @@ internal fun SourceSettings(state: AppSnapshot, language: String, backend: AppBa
             SourceEditor(state, language, backend, editor, { id -> adding = false; editorId = id }) { adding = false; editorId = null }
         }
     } else SettingsPage(text("catalog_sources"), text("back"), close, listScroll, state.busy, resolveCoreText(state.status, language)) {
-        state.banks?.let { banks ->
-            SettingsCard(text("dx_banks")) {
-                var url by remember { mutableStateOf("") }
-                Text(text("dx_help"))
-                OutlinedTextField(url, { url = it.trim().take(2048) }, label = { Text("HTTPS · JSON") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
-                OutlinedButton({ backend.bank(BankAction(BankOp.REFRESH_SOURCE, url)) },
-                    enabled = !state.busy && !state.offline && url.startsWith("https://")) { Text(text("dx_add")) }
-                banks.sources.forEach { address ->
-                    Text(address)
-                    FlowRow {
-                        TextButton({ backend.bank(BankAction(BankOp.REFRESH_SOURCE, address)) },
-                            enabled = !state.busy && !state.offline) { Text(text("dx_sync")) }
-                        TextButton({ backend.bank(BankAction(BankOp.REMOVE_SOURCE, address)) },
-                            enabled = !state.busy) { Text(text("dx_remove")) }
-                    }
-                }
-            }
-        }
         if (state.sourceManagementAvailable) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SourceNote(text("source_priority_help"))
@@ -66,7 +47,7 @@ internal fun SourceSettings(state: AppSnapshot, language: String, backend: AppBa
                     if (source.isMutantCloud && source.snapshot) {
                         SourceNote(text("mutant_excluded", source.excluded.product, source.excluded.size))
                     }
-                    source.error?.let { Text(text("source_error_retained", source.name, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                    source.error?.let { Text(text("source_error_retained", source.name, if (state.isIos) text(it) else it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TextButton({ send(AppActionKind.SOURCE_MOVE, source.id, "-1") },
                             enabled = !state.busy && index > 0) { Text(text("source_move_up"), style = MaterialTheme.typography.labelMedium) }
@@ -185,7 +166,7 @@ internal fun SourceSettings(state: AppSnapshot, language: String, backend: AppBa
         return
     }
     SettingsPage(text(if (source == null) "source_add" else "source_edit"), text("back"), back, busy = state.busy, status = resolveCoreText(state.status, language)) {
-        Text(text("source_review"))
+        SourceNote(text("source_review"))
         SettingsCard(text("catalog_sources")) {
             if (source?.builtin == true) Text("${text("provider_type")}: ${source.provider.id}")
             else SettingOptions(text("provider_type"), providerName, listOf(CatalogProviderType.REPO_URL, CatalogProviderType.PKG_URL, CatalogProviderType.JSON_URL).map { it.name to text("provider_${it.name.lowercase()}") }, enabled = !state.busy) { submitted = false; providerName = it }
@@ -201,22 +182,24 @@ internal fun SourceSettings(state: AppSnapshot, language: String, backend: AppBa
                 OutlinedButton({ showPackagePolicies = true }, modifier = Modifier.fillMaxWidth()) { Text(text("provider_package_policies")) }
                 Text(text("provider_package_policies_empty"), style = MaterialTheme.typography.bodySmall)
             }
-            HorizontalDivider()
-            SettingOptions(text("auth_title"), authName, HttpAuthMethod.entries.map { it.name to text(it.labelKey) }, enabled = !state.busy) { submitted = false; authName = it; secret = ""; clientSecret = "" }
-            if (auth == HttpAuthMethod.BASIC) OutlinedTextField(username, { submitted = false; username = it.take(256) }, modifier = Modifier.fillMaxWidth(), label = { Text(text("auth_username")) }, singleLine = true, enabled = !state.busy)
-            if (auth == HttpAuthMethod.API_KEY) OutlinedTextField(header, { submitted = false; header = it.take(64) }, modifier = Modifier.fillMaxWidth(), label = { Text(text("auth_header")) }, singleLine = true, enabled = !state.busy)
-            if (auth in listOf(HttpAuthMethod.BASIC, HttpAuthMethod.BEARER, HttpAuthMethod.API_KEY)) OutlinedTextField(secret, { submitted = false; secret = it.take(8192) }, modifier = Modifier.fillMaxWidth(), label = { Text(text("auth_secret")) }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, enabled = !state.busy)
-            if (auth == HttpAuthMethod.OAUTH2) {
-                SettingOptions(text("oauth_grant"), grantName, listOf("PKCE" to text("oauth_pkce"), "CLIENT_CREDENTIALS" to text("oauth_client_credentials")), enabled = !state.busy) { submitted = false; grantName = it }
-                OutlinedTextField(clientId, { submitted = false; clientId = it.take(1024) }, modifier = Modifier.fillMaxWidth(), label = { Text(text("oauth_client_id")) }, singleLine = true, enabled = !state.busy)
-                if (grantName == "PKCE") OutlinedTextField(authorizationUrl, { submitted = false; authorizationUrl = it.take(4096) }, modifier = Modifier.fillMaxWidth(), label = { Text(text("oauth_authorization_url")) }, singleLine = true, enabled = !state.busy)
-                OutlinedTextField(tokenUrl, { submitted = false; tokenUrl = it.take(4096) }, modifier = Modifier.fillMaxWidth(), label = { Text(text("oauth_token_url")) }, singleLine = true, enabled = !state.busy)
-                OutlinedTextField(scope, { submitted = false; scope = it.take(2048) }, modifier = Modifier.fillMaxWidth(), label = { Text(text("oauth_scope")) }, singleLine = true, enabled = !state.busy)
-                OutlinedTextField(clientSecret, { submitted = false; clientSecret = it.take(8192) }, modifier = Modifier.fillMaxWidth(), label = { Text(text("oauth_client_secret")) }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, enabled = !state.busy)
-                SettingOptions(text("oauth_client_auth"), clientAuthName, listOf("BASIC" to text("oauth_client_basic"), "POST" to text("oauth_client_post")), enabled = !state.busy) { submitted = false; clientAuthName = it }
-                Text(text("oauth_redirect_help"), style = MaterialTheme.typography.bodySmall)
+            if (!state.isIos) {
+                HorizontalDivider()
+                SettingOptions(text("auth_title"), authName, HttpAuthMethod.entries.map { it.name to text(it.labelKey) }, enabled = !state.busy) { submitted = false; authName = it; secret = ""; clientSecret = "" }
+                if (auth == HttpAuthMethod.BASIC) OutlinedTextField(username, { submitted = false; username = it.take(256) }, modifier = Modifier.fillMaxWidth(), label = { Text(text("auth_username")) }, singleLine = true, enabled = !state.busy)
+                if (auth == HttpAuthMethod.API_KEY) OutlinedTextField(header, { submitted = false; header = it.take(64) }, modifier = Modifier.fillMaxWidth(), label = { Text(text("auth_header")) }, singleLine = true, enabled = !state.busy)
+                if (auth in listOf(HttpAuthMethod.BASIC, HttpAuthMethod.BEARER, HttpAuthMethod.API_KEY)) OutlinedTextField(secret, { submitted = false; secret = it.take(8192) }, modifier = Modifier.fillMaxWidth(), label = { Text(text("auth_secret")) }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, enabled = !state.busy)
+                if (auth == HttpAuthMethod.OAUTH2) {
+                    SettingOptions(text("oauth_grant"), grantName, listOf("PKCE" to text("oauth_pkce"), "CLIENT_CREDENTIALS" to text("oauth_client_credentials")), enabled = !state.busy) { submitted = false; grantName = it }
+                    OutlinedTextField(clientId, { submitted = false; clientId = it.take(1024) }, modifier = Modifier.fillMaxWidth(), label = { Text(text("oauth_client_id")) }, singleLine = true, enabled = !state.busy)
+                    if (grantName == "PKCE") OutlinedTextField(authorizationUrl, { submitted = false; authorizationUrl = it.take(4096) }, modifier = Modifier.fillMaxWidth(), label = { Text(text("oauth_authorization_url")) }, singleLine = true, enabled = !state.busy)
+                    OutlinedTextField(tokenUrl, { submitted = false; tokenUrl = it.take(4096) }, modifier = Modifier.fillMaxWidth(), label = { Text(text("oauth_token_url")) }, singleLine = true, enabled = !state.busy)
+                    OutlinedTextField(scope, { submitted = false; scope = it.take(2048) }, modifier = Modifier.fillMaxWidth(), label = { Text(text("oauth_scope")) }, singleLine = true, enabled = !state.busy)
+                    OutlinedTextField(clientSecret, { submitted = false; clientSecret = it.take(8192) }, modifier = Modifier.fillMaxWidth(), label = { Text(text("oauth_client_secret")) }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, enabled = !state.busy)
+                    SettingOptions(text("oauth_client_auth"), clientAuthName, listOf("BASIC" to text("oauth_client_basic"), "POST" to text("oauth_client_post")), enabled = !state.busy) { submitted = false; clientAuthName = it }
+                    Text(text("oauth_redirect_help"), style = MaterialTheme.typography.bodySmall)
+                }
+                if (auth != HttpAuthMethod.NONE) Text(text("auth_secret_help"), style = MaterialTheme.typography.bodySmall)
             }
-            if (auth != HttpAuthMethod.NONE) Text(text("auth_secret_help"), style = MaterialTheme.typography.bodySmall)
             if (submitted) {
                 state.sourceError?.let { StatusNotice(resolveCoreText(it, language), NoticeTone.Error) }
                 if (!state.busy && state.savedSourceId != null && state.sourceError == null) StatusNotice(text("source_saved"), NoticeTone.Success)

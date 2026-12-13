@@ -43,7 +43,7 @@ import androidx.compose.ui.semantics.semantics
                 TextButton(tasks) { Text(t("fleet_plan_count", state.jobs.count { it.outcome == JobOutcome.QUEUED })) }
             }
         }
-        if (state.usbRecovery) item {
+        if (state.usbRecovery || state.firmwareImportAvailable) item {
             FilledTonalButton(midiTools, modifier = Modifier.fillMaxWidth()) { Text(t("device_midi_tools")) }
         }
         if (state.usbRecovery && state.experimental) item {
@@ -52,7 +52,7 @@ import androidx.compose.ui.semantics.semantics
         if (online.isEmpty()) item {
             OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(t("fleet_connect_title"), style = MaterialTheme.typography.titleLarge)
-                Text(t("fleet_connect_help"))
+                Text(t(if (state.isIos) "ios_fleet_help" else "fleet_connect_help"))
                 FilledTonalButton(library) { Text(t("fleet_open_library")) }
             } }
         }
@@ -64,7 +64,7 @@ import androidx.compose.ui.semantics.semantics
             var forceDialog by remember(device, entry) { mutableStateOf(false) }
             val pinned = state.jobs.any { it.deviceId == device.id && it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }
             val endpoint = device.endpoint!!
-            val portId = "${endpoint.id}:${endpoint.usbPath}:${endpoint.generation}"
+            val portId = if (state.isIos) "${endpoint.id}:${endpoint.generation}" else "${endpoint.id}:${endpoint.usbPath}:${endpoint.generation}"
             DeviceSummaryCard(device.displayAlias, t(if (device.identity == null) "ekim_detected" else "ekim_connected"),
                 device.identity?.toString() ?: t("identity_waiting"),
                 device.identity?.instrumentModel == InstrumentModel.FM1, { expanded = !expanded }, device.identity != null)
@@ -73,6 +73,9 @@ import androidx.compose.ui.semantics.semantics
                     DeviceDot(device.color)
                     DeviceModelLabel(device, language)
                     TextButton({ expanded = !expanded }) { Text(t("fleet_details")) }
+                }
+                if (state.isIos) state.ports.singleOrNull { it.id == portId }?.let {
+                    Text(it.label, style = MaterialTheme.typography.bodySmall)
                 }
                 if (expanded) {
                     DeviceColorPicker(device, language, !state.busy && !pinned, send)
@@ -86,12 +89,12 @@ import androidx.compose.ui.semantics.semantics
                 }, enabled = !state.busy) { Text(t("tools_open")) }
                 if (device.identity == null) {
                     Button({ send(AppAction(AppActionKind.CONNECT, portId)) }, enabled = !state.busy) { Text(t("fleet_identify")) }
-                } else if (device.identity?.supportsFirmwareInstall == false) {
+                } else if (device.identity?.supportsFirmwareInstall == false || (state.isIos && device.identity?.instrumentModel != InstrumentModel.FM1)) {
                     Text(t(if (device.identity?.isLoader == true) "ekim_loader_read_only" else "ekim_read_only"))
                 } else {
                     Choice(t("flash_chip_label"), t(device.chip.labelKey), FlashChip.entries.map { it.name to t(it.labelKey) },
                         { send(AppAction(AppActionKind.DEVICE_CHIP, device.id, it)) }, enabled = !state.busy && !pinned)
-                    if (expanded) Text(t("fleet_chip_evidence"), style = MaterialTheme.typography.bodySmall)
+                    if (expanded || state.isIos) Text(t(if (state.isIos) "ios_chip_help" else "fleet_chip_evidence"), style = MaterialTheme.typography.bodySmall)
                     Choice(t("fleet_package"), entry?.let(state::offerLabel) ?: t("no_package_selected"), state.downloads.map { it.entry.key to state.offerLabel(it.entry) }, { selected = it }, enabled = !state.busy && !pinned)
                     val block = entry?.let { state.installBlock(it) ?: InstallPolicy.block(device.identity, it, device.chip, device.serial) }
                     val reviewTarget = entry?.let { ReviewTarget(it, requireNotNull(device.identity), device.chip, device) }

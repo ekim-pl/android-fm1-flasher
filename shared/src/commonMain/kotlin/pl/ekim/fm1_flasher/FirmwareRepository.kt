@@ -20,8 +20,8 @@ internal fun JsonObject.optional(key: String) = string(key).takeIf { it.isNotBla
 internal fun JsonObject.flag(key: String) = (get(key) as? JsonPrimitive)?.booleanOrNull ?: false
 internal fun JsonObject.number(key: String) = (get(key) as? JsonPrimitive)?.longOrNull ?: error("Invalid $key")
 internal fun JsonObject.array(key: String) = get(key) as? JsonArray ?: JsonArray(emptyList())
-internal fun parseObject(text: String): JsonObject {
-    require(text.length <= 4 * 1024 * 1024)
+internal fun parseObject(text: String, limit: Int = 4 * 1024 * 1024): JsonObject {
+    require(text.length <= limit)
     var quoted = false; var escaped = false; var depth = 0; var token = 0
     for (c in text) {
         if (quoted) {
@@ -40,39 +40,80 @@ internal fun parseObject(text: String): JsonObject {
 }
 
 object CatalogCodec {
-    fun parse(text: String): Pair<List<CatalogEntry>, String> {
+    fun parse(text: String, source: CatalogSource = CatalogSource.hub): Pair<List<CatalogEntry>, String> {
         val root = parseObject(text)
+        require(root["firmwares"] is JsonArray) { invalid(msg("catalog_invalid")) }
         val records = root.array("firmwares")
         require(records.size <= 5000) { invalid(msg("catalog_too_large")) }
+        val mutant = source.isMutantCloud
+        if (mutant) require(records.isNotEmpty() && root["count"] == JsonPrimitive(records.size) &&
+            root.optional("updated") != null && (root["stock"] == null || root["stock"] == JsonNull || root["stock"] is JsonObject)) {
+            invalid(msg("catalog_invalid"))
+        }
+        fun validSize(item: JsonObject): Boolean {
+            val size = item["size"] as? JsonPrimitive
+            require(size != null && !size.isString && size.longOrNull != null &&
+                item.string("pkg").startsWith("https://") && source.resolve(item.string("pkg")) != null) {
+                invalid(msg("catalog_invalid"))
+            }
+            return item.number("size") in 960L..FirmwarePackage.MAX_SIZE.toLong()
+        }
         val entries = records.mapNotNull { value ->
             val item = value.jsonObject
             val repo = item.string("repo"); val hash = item.string("sha256"); val product = item.string("product")
-            if (!valid(item.string("id"), repo, hash, product)) return@mapNotNull null
+            if (source.id == CatalogSource.AWESOME_UNSTABLE && item.optional("sha256") == null &&
+                item.optional("product") == null && item.string("name").isNotBlank()) return@mapNotNull null
+            require(valid(item.string("id"), repo, hash, product, allowUnsupported = true) &&
+                item.string("name").isNotBlank()) { invalid(msg("catalog_invalid")) }
+            val sizeAllowed = !mutant || validSize(item)
+            val supported = FirmwareIdentity.fromProduct(product) != null && sizeAllowed
+            val chip = if (mutant) item.string("chip").takeIf { it == "old" || it == "new" } ?: "unknown"
+                else item.string("chip", "unknown")
             val kind = item["kind"]
-            val card = item.optional("card")?.let {
-                when { it.startsWith("https://") -> it; it.startsWith("//") -> "https:$it"; else -> "https://thefirmwarehub.com/${it.trimStart('/')}" }
-            }?.takeIf { allowedUrl(it, true) }
+            val artwork = item.optional("card") ?: if (mutant) item.optional("image") else null
+            val card = artwork?.let { source.resolve(if (mutant) it.substringBefore('?') else it) }?.takeIf(source::permitsArtwork)
+            val direct = if (source.id == CatalogSource.HUB || !supported) null else
+                item.optional("pkg")?.let { source.resolve(it) }?.takeUnless {
+                    source.id == CatalogSource.AWESOME_TFH && it.startsWith("https://github.com/$repo/releases/download/", true)
+                }
             CatalogEntry(item.string("id"), item.string("name"), item.string("author"), item.string("what"),
                 item.string("version"), repo, item.optional("tag"), item.optional("asset")?.substringBefore(' ')?.takeIf { it.matches(Regex("[0-9]+")) },
-                hash, product, item.string("chip", "unknown"), item.flag("beta"), kinds = when(kind) {
+                hash, product, if (supported) chip else "unsupported", item.flag("beta"),
+                directUrl = direct, sourceId = source.id, site = item.optional("site")?.let { source.resolve(it) }, kinds = when(kind) {
                     is JsonArray -> kind.map { it.jsonPrimitive.content }.toSet()
                     is JsonPrimitive -> setOf(kind.content)
                     else -> setOf("other")
                 }, date = item.optional("published") ?: item.string("date"), cardUrl = card)
         }.toMutableList()
+        if (mutant) require(entries.any { it.chip != "unsupported" } && entries.none { it.id == "mvave-stock" }) {
+            invalid(msg("catalog_invalid"))
+        }
         (root["stock"] as? JsonObject)?.let { stock ->
             val match = Regex("https://github.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/blob/([a-f0-9]{40})/(.+)").matchEntire(stock.string("source"))
-            if (match != null && valid("mvave-stock", match.groupValues[1], stock.string("sha256"), stock.string("product"))) {
-                entries.add(0, CatalogEntry("mvave-stock", "M‑VAVE · stock firmware", "M‑VAVE", "", stock.string("product"),
-                    match.groupValues[1], null, null, stock.string("sha256"), stock.string("product"), "unknown", false, true,
-                    "https://raw.githubusercontent.com/${match.groupValues[1]}/${match.groupValues[2]}/${match.groupValues[3]}", setOf("stock")))
+            val hash = stock.string("sha256")
+            val product = stock.string("product")
+            if (mutant) require(validSize(stock) && FirmwareIdentity.fromProduct(product) != null &&
+                stock.string("source").startsWith("https://") && source.resolve(stock.string("source")) != null) {
+                invalid(msg("catalog_invalid"))
             }
+            val repo = match?.groupValues?.get(1).orEmpty()
+            require(valid("mvave-stock", repo, hash, product, allowUnsupported = true)) { invalid(msg("catalog_invalid")) }
+            val direct = if (source.id == CatalogSource.HUB) match?.let {
+                "https://raw.githubusercontent.com/$repo/${it.groupValues[2]}/${it.groupValues[3]}"
+            } else stock.optional("pkg")?.let(source::resolve)
+            entries.add(0, CatalogEntry("mvave-stock", "M‑VAVE · stock firmware", "M‑VAVE", "", product,
+                repo, null, null, hash, product, if (FirmwareIdentity.fromProduct(product) != null) "unknown" else "unsupported",
+                false, source.id == CatalogSource.HUB && hash == StockFirmware.V15_PACKAGE && product == "FM-1_015",
+                direct, setOf("stock"), sourceId = source.id, site = stock.optional("source")?.let(source::resolve)))
         }
-        require(entries.isNotEmpty() && entries.map { it.id }.distinct().size == entries.size) { invalid(msg("catalog_invalid")) }
+        require((source.id != CatalogSource.HUB || entries.isNotEmpty()) &&
+            entries.map { it.id }.distinct().size == entries.size) { invalid(msg("catalog_invalid")) }
         return entries to root.string("updated")
     }
-    internal fun valid(id: String, repo: String, hash: String, product: String) = id.length in 1..256 &&
-        repo.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")) && hash.matches(Regex("[a-f0-9]{64}")) && (FirmwareIdentity.fromProduct(product) != null)
+    internal fun valid(id: String, repo: String, hash: String, product: String, allowUnsupported: Boolean = false) =
+        id.length in 1..256 && (repo.isEmpty() || validRepo(repo)) && hash.matches(Regex("[a-f0-9]{64}")) &&
+        product.isNotBlank() && (allowUnsupported || FirmwareIdentity.fromProduct(product) != null)
+
     internal fun encode(entry: CatalogEntry) = buildJsonObject {
         put("id", entry.id); put("name", entry.name); put("author", entry.author); put("description", entry.description)
         put("version", entry.version); put("repo", entry.repo); put("tag", entry.tag); put("assetId", entry.assetId)
@@ -81,8 +122,8 @@ object CatalogCodec {
         put("sourceId", entry.sourceId); put("site", entry.site)
         put("kinds", JsonArray(entry.kinds.map(::JsonPrimitive)))
     }
-    internal fun decode(item: JsonObject): CatalogEntry {
-        require(valid(item.string("id"), item.string("repo"), item.string("sha256"), item.string("product")))
+    internal fun decode(item: JsonObject, allowUnsupported: Boolean = false): CatalogEntry {
+        require(valid(item.string("id"), item.string("repo"), item.string("sha256"), item.string("product"), allowUnsupported))
         return CatalogEntry(item.string("id"), item.string("name"), item.string("author"), item.string("description"), item.string("version"),
             item.string("repo"), item.optional("tag"), item.optional("assetId"), item.string("sha256"), item.string("product"), item.string("chip"),
             item.flag("beta"), item.flag("stock"), item.optional("directUrl"), item.array("kinds").map { it.jsonPrimitive.content }.toSet(), item.string("date"), item.optional("cardUrl"),
@@ -99,14 +140,28 @@ fun allowedUrl(url: String, artworkOnly: Boolean = false): Boolean {
 
 /** Common repository retains the Android metadata format and immutable SHA-256 package blobs. */
 class FirmwareRepository(private val storage: AppStorage, private val http: HttpClient, private val clock: () -> Long,
-                         private val bundled: List<CatalogEntry> = emptyList()) {
+                         private val bundled: List<CatalogEntry> = emptyList(), multiSource: Boolean = false,
+                         builtinOpen: () -> String = { "" }) {
+    private val sources = if (multiSource) PortableSources(storage, http, clock, builtinOpen) else null
+    fun saveSource(id: String, name: String, url: String, hours: Int, packages: Set<String>, artwork: Set<String>,
+                   provider: CatalogProviderType?, packageChips: Map<String, String>) =
+        checkNotNull(sources).configure(id, name, url, hours, packages, artwork, provider, packageChips)
+    fun moveSource(id: String, delta: Int) = checkNotNull(sources).move(id, delta)
+    fun enableSource(id: String, enabled: Boolean) = checkNotNull(sources).enable(id, enabled)
+    fun removeSource(id: String) = checkNotNull(sources).remove(id)
+    fun restoreSources() = checkNotNull(sources).restore()
+    fun checkSource(id: String, experimental: Boolean): Catalog {
+        check(!settings().offline) { failed(msg("offline_refresh_blocked")) }
+        return checkNotNull(sources).refresh(id, experimental)
+    }
+
     companion object { const val DAY = 86_400_000L }
     var settingsRepaired = false
         private set
     val problems = mutableListOf<AppText>()
     private fun text(path: String, limit: Int = 128000) = storage.read(path, limit)?.decodeToString()
     private fun writeText(path: String, value: String) = storage.write(path, value.encodeToByteArray())
-    fun cached(): Catalog? = withBundled(cachedHub())
+    fun cached(): Catalog? = sources?.cached() ?: withBundled(cachedHub())
     private fun withBundled(hub: Catalog?): Catalog? {
         if (bundled.isEmpty()) return hub
         val now = clock()
@@ -123,6 +178,10 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
         return Catalog(entries, updated, stamp, clock() >= stamp && clock() - stamp < DAY)
     }
     fun refresh(): Catalog {
+        if (sources != null) {
+            check(!settings().offline) { failed(msg("offline_refresh_blocked")) }
+            return sources.refresh()
+        }
         val existing = runCatching { cachedHub() }.getOrNull()
         if (existing?.fresh == true) return checkNotNull(withBundled(existing))
         val stamp = maxOf(text("catalog-fetched.txt")?.toLongOrNull() ?: 0, text("catalog-attempt.txt")?.toLongOrNull() ?: 0)
@@ -150,7 +209,11 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
     fun saveSettings(settings: LibrarySettings) = writeText("library/settings.json", buildJsonObject {
         put("favorites", JsonArray(settings.favorites.sorted().map(::JsonPrimitive))); put("offline", settings.offline); put("selectedId", settings.selectedId)
     }.toString())
-    private fun localId(id: String) = id.removePrefix("${CatalogSource.HUB}/")
+    // Keep old unscoped Hub file names without aliasing another source's scoped key.
+    private fun localId(id: String): String {
+        val bare = id.removePrefix("${CatalogSource.HUB}/")
+        return if ('/' in bare) id else bare
+    }
     private fun recordPath(id: String) = "library/records/${platformSha256(localId(id).encodeToByteArray())}.json"
     private fun packagePath(hash: String): String {
         require(hash.matches(Regex("[a-f0-9]{64}")))
@@ -173,13 +236,22 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
             } catch (_: Exception) { problems += msg("local_package_unreadable", name.take(12)); null }
         }.sortedBy { it.entry.name.lowercase() }
     }
+    fun downloads(catalog: Catalog?): List<LocalPackage> = list().map { saved ->
+        // Keep invalid records visible for removal while blocking them from installation.
+        saved.copy(entry = try { effectiveEntry(saved, catalog) }
+            catch (_: Exception) { saved.entry.copy(chip = "unsupported") })
+    }
+
+    private fun effectiveEntry(saved: LocalPackage, catalog: Catalog?): CatalogEntry {
+        val latest = catalog?.knownEntries?.singleOrNull { it.key == saved.entry.key }
+        val current = if (latest?.sha256 == saved.entry.sha256) latest else saved.entry
+        return resolveDeclarations(current.withPolicy(catalog?.source(current)),
+            catalog?.knownEntries.orEmpty().filter { it.sha256 == saved.entry.sha256 }, catalog)
+    }
+
     fun load(id: String, catalog: Catalog? = cached()): Pair<LocalPackage, FirmwarePackage> {
         val saved = record(recordPath(id)); check(saved.entry.id == id || saved.entry.key == id)
-        val latest = catalog?.entries?.singleOrNull { it.key == saved.entry.key }
-        check(catalog == null || latest != null ||
-            (saved.entry.sourceId == CatalogSource.HUB && catalog.sources.any { it.id == CatalogSource.HUB && !it.snapshot })) { failed(msg("firmware_removed")) }
-        val effective = if (latest?.sha256 == saved.entry.sha256) latest else saved.entry
-        check(catalog?.conflicting(effective) != true) { failed(msg("source_conflict")) }
+        val effective = effectiveEntry(saved, catalog)
         val bytes = storage.read(packagePath(saved.entry.sha256), FirmwarePackage.MAX_SIZE) ?: failed(msg("local_file_invalid"))
         check(bytes.size.toLong() == saved.bytes) { failed(msg("local_file_invalid")) }
         return saved.copy(entry = effective) to FirmwarePackage.parse(bytes, effective.sha256, effective.product)
@@ -211,10 +283,15 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
         storage.list("library/packages").filter { it.endsWith(".fwsc") && it.removeSuffix(".fwsc") !in used }.forEach { storage.remove("library/packages/$it") }
     }
     fun downloadBytes(entry: CatalogEntry): ByteArray {
-        if (entry !in bundled) {
-            val catalog = refresh()
-            check(catalog.fresh && catalog.entries.any { it.key == entry.key && it.sha256 == entry.sha256 }) { failed(msg("download_stale")) }
-        }
+        if (entry in bundled && sources == null) return fetch(entry)
+        val catalog = refresh()
+        val current = catalog.entries.singleOrNull { it.key == entry.key && it.sha256 == entry.sha256 }
+            ?: failed(msg("download_stale"))
+        catalog.downloadBlock(current, clock())?.let { failed(it) }
+        return fetch(current)
+    }
+
+    private fun fetch(entry: CatalogEntry): ByteArray {
         val url = entry.directUrl ?: run {
             check(entry.tag != null && entry.assetId != null) { failed(msg("release_not_identified")) }
             val tag = entry.tag.encodeToByteArray().joinToString("") { byte ->
@@ -226,8 +303,11 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
                 ?: failed(msg("release_asset_missing"))
             asset.string("browser_download_url").also { check(it.startsWith("https://github.com/${entry.repo}/releases/download/", true) && allowedUrl(it) && '?' !in it && '#' !in it) { failed(msg("release_url_invalid")) } }
         }
-        check(allowedUrl(url)) { failed(msg("network_url_blocked")) }
-        return http.get(url, FirmwarePackage.MAX_SIZE, false).also { FirmwarePackage.parse(it, entry.sha256, entry.product) }
+        val raw = if (sources != null) http.getPackage(url) else {
+            check(allowedUrl(url)) { failed(msg("network_url_blocked")) }
+            http.get(url, FirmwarePackage.MAX_SIZE, false)
+        }
+        return raw.also { FirmwarePackage.parse(it, entry.sha256, entry.product) }
     }
     fun download(entry: CatalogEntry) {
         save(entry, downloadBytes(entry))

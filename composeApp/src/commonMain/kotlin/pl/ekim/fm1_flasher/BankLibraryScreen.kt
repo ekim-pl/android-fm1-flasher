@@ -269,10 +269,10 @@ private fun BankTransferPanel(state: AppSnapshot, language: String, backend: App
                     if (progress.backup.isNotBlank()) Text(t("recover_hint"))
                 }
             }
-            if (state.busy) OutlinedButton({ backend.bank(BankAction(BankOp.CANCEL)) }) { Text(t("cancel")) }
+            if (state.busy && (state.bankWriteAvailable || progress.stage in listOf(BankStage.ARM, BankStage.LISTEN, BankStage.CONNECT))) OutlinedButton({ backend.bank(BankAction(BankOp.CANCEL)) }) { Text(t("cancel")) }
         }
         if (!state.busy) {
-            if (slots.isNotEmpty()) {
+            if (state.bankWriteAvailable && slots.isNotEmpty()) {
                 Text(slots.keys.sorted().joinToString(" · ") { "$it → " + state.banks?.local?.find { ref -> ref.id == slots[it] }?.name })
                 Button({ backend.bank(BankAction(BankOp.PLAN, slots = slots, portId = target!!.id)) }, enabled = enabled) { Text(t("plan")) }
             }

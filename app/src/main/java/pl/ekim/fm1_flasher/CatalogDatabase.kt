@@ -13,7 +13,7 @@ import java.util.concurrent.locks.ReentrantLock
 /** Shared by foreground tasks and WorkManager. No background import during a flash. */
 object CatalogOperations { val lock = ReentrantLock() }
 
-class CatalogDatabase(internal val context: Context, name: String = "firmware-library.db") : SQLiteOpenHelper(context, name, null, 8) {
+class CatalogDatabase(internal val context: Context, name: String = "firmware-library.db") : SQLiteOpenHelper(context, name, null, 9) {
     private val defaults = CatalogSource.androidDefaults(BuildConfig.DEFAULT_SOURCE_REFRESH_HOURS)
 
     private val sourceOrder = defaults.mapIndexed { index, source -> source.id to index }.toMap()
@@ -29,7 +29,7 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
         defaults.forEach { putSource(db, it) }
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        check(oldVersion in 1..7 && newVersion == 8) { "Unsupported database migration $oldVersion → $newVersion" }
+        check(oldVersion in 1..8 && newVersion == 9) { "Unsupported database migration $oldVersion → $newVersion" }
 
         val preset = CatalogSource.awesome
         val source = db.rawQuery("SELECT json FROM sources WHERE id=?", arrayOf(preset.id)).use { cursor ->
@@ -55,6 +55,11 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
             if (saved == null) addPreset(db, default)
             else if (oldVersion < 6 && saved.builtin) putSource(db, saved.copy(name = default.name,
                 enabled = if (saved.revision == 0L) default.enabled else saved.enabled))
+            else if (saved.builtin && saved.id == CatalogSource.AWESOME_MUTANT) {
+                putSource(db, saved.copy(name = default.name))
+            } else if (saved.builtin && saved.id == CatalogSource.MUTANT && saved.revision == 0L && saved.artworkScopes.isEmpty()) {
+                putSource(db, saved.copy(artworkScopes = default.artworkScopes))
+            }
         }
     }
 

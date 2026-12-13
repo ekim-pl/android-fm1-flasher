@@ -33,7 +33,7 @@ interface MidiConnection : AutoCloseable {
     val unitSerial: String? get() = null
     @Throws(Exception::class) fun send(bytes: ByteArray)
     @Throws(Exception::class) fun receive(timeoutMs: Long): ByteArray?
-    @Throws(Exception::class) override fun close()
+    override fun close()
 }
 
 class FlashSession(

@@ -66,7 +66,8 @@ object CatalogParser {
                     else -> setOf("other")
                 }).map { if (it in setOf("synth", "groove", "drums", "tracker", "chords", "dev", "stock")) it else "other" }.toSet(),
                 date = item.optional("published") ?: item.optional("date") ?: "",
-                cardUrl = item.optional("card")?.let { resolve(source, it) },
+                cardUrl = (item.optional("card") ?: if (mutant) item.optional("image") else null)
+                    ?.let { resolve(source, it) },
             )
         }
         if (mutant) require(entries.any { it.chip != "unsupported" } && entries.none { it.id == "mvave-stock" }) {

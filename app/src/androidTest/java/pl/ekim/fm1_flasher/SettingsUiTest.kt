@@ -78,6 +78,19 @@ class SettingsUiTest : InstrumentationTestCase() {
             }
             error("Missing $label")
         }
+        fun awaitText(label: String) {
+            repeat(80) {
+                var ready = false
+                onMain { ready = nodes().any { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true
+                } }
+                if (ready) return
+                Thread.sleep(50)
+            }
+            var page = emptyList<String>()
+            onMain { page = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }.take(12) }
+            fail("Missing $label on $page")
+        }
         fun assertPage() {
             instrumentation.waitForIdleSync(); Thread.sleep(120)
             onMain { assertFalse(nodes().any { it.config.contains(SemanticsProperties.IsDialog) }) }
@@ -137,7 +150,7 @@ class SettingsUiTest : InstrumentationTestCase() {
                 click(t("appearance_title"))
                 click(t("theme_dark")); assertEquals(AppAction(AppActionKind.APPEARANCE, "DARK"), actions.last()); assertPage()
                 click(t("catalog_sources")); assertPage()
-                click(t("source_add")); assertPage()
+                click(t("source_add")); awaitText(t("source_review")); assertPage()
                 onMain {
                     val field = nodes().first { it.config.getOrNull(SemanticsActions.SetText) != null }
                     assertTrue(field.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("Draft source")))
@@ -154,13 +167,13 @@ class SettingsUiTest : InstrumentationTestCase() {
                     assertTrue(nodes().any { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "Invalid test URL" } == true })
                     backend.state.value = backend.state.value.copy(appearance = "LIGHT", sourceError = null)
                 }
-                click(t("provider_package_policies")); assertPage()
-                back(); assertPage()
-                back(); assertPage()
-                back(); assertPage()
-                back()
-                onMain { assertTrue(nodes().any { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == t("fleet_devices") } == true }) }
+                click(t("provider_package_policies")); awaitText(t("provider_package_policies_help")); assertPage()
+                back(); awaitText(t("source_review")); assertPage()
+                back(); awaitText(t("source_priority_help")); assertPage()
+                back(); awaitText(t("settings_interface")); assertPage()
+                back(); awaitText(t("fleet_devices"))
                 click(t("settings")); click(t("tab_about"))
+                awaitText(context.getString(R.string.about_version, "0.99.0-nightly.9"))
                 assertPage()
                 onMain {
                     val visibleText = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }

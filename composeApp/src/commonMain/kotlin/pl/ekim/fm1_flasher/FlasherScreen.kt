@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
     fun text(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     var forceDialog by remember(state.ready, state.target, state.chip, state.identity) { mutableStateOf(false) }
     var port by rememberSaveable { mutableStateOf("") }
-    var reconnect by rememberSaveable { mutableStateOf("") }
+    var reconnect by remember(state.awaitingPort, state.candidates) { mutableStateOf("") }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text(text("flasher_heading"), style = MaterialTheme.typography.headlineLarge) }
         if (state.awaitingPort) item {
@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
                 Text(text(if (state.identity?.isLoader == true) "ekim_loader_read_only" else "ekim_read_only"))
             }
             Choice(text("flash_chip_label"), text(state.chip.labelKey), FlashChip.entries.map { it.name to text(it.labelKey) }, { send(AppAction(AppActionKind.CHIP, it)) }, enabled = !state.busy && state.identity?.supportsFirmwareInstall == true)
-            Text(text("flash_chip_help"), style = MaterialTheme.typography.bodySmall)
+            Text(text(if (state.isIos) "ios_chip_help" else "flash_chip_help"), style = MaterialTheme.typography.bodySmall)
         }
         item {
             Text(text("local_package_heading"), style = MaterialTheme.typography.titleMedium)

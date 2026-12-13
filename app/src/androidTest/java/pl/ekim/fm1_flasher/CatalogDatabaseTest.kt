@@ -403,7 +403,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         assertEquals(custom, database.source(custom.id))
         assertEquals(LibrarySettings(setOf(entry.key), true, entry.key), database.settings())
         assertEquals(entry.sha256, LocalLibrary(File(directory, "library"), database).load(entry.key, null).second.sha256)
-        assertEquals(8, database.readableDatabase.version)
+        assertEquals(9, database.readableDatabase.version)
     }
 
 
@@ -458,7 +458,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         assertEquals(entry.sha256, LocalLibrary(directory, database).load(entry.key, null).second.sha256)
         assertEquals(1, database.catalog().knownEntries.size)
         assertFalse(database.source("mutant-cloud").enabled)
-        assertEquals(8, database.readableDatabase.version)
+        assertEquals(9, database.readableDatabase.version)
     }
 
     fun testV7UpgradeAddsEnabledAwesomeMutantAndKeepsDirectSourceChoice() {
@@ -471,6 +471,30 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         database = CatalogDatabase(instrumentation.targetContext, databaseName)
         assertTrue(database.source(CatalogSource.AWESOME_MUTANT).enabled)
         assertEquals(direct, database.source(CatalogSource.MUTANT))
+    }
+
+    fun testV8UpgradeRenamesOnlyAwesomeMutantAndKeepsSourceSettings() {
+        val mirror = database.source(CatalogSource.AWESOME_MUTANT).copy(
+            name = "Awesome FM-1 Mutant Cloud", enabled = false, revision = 3, intervalHours = 48)
+        val direct = database.source(CatalogSource.MUTANT).copy(revision = 2, artworkScopes = emptySet())
+        database.putSource(mirror)
+        database.putSource(direct)
+        val custom = database.configure(null, mirror.name, "https://example.org/catalog.json", 24, emptySet(), emptySet())
+        database.writableDatabase.version = 8
+        database.close()
+        database = CatalogDatabase(instrumentation.targetContext, databaseName)
+        assertEquals(mirror.copy(name = "Awesome Mutant"), database.source(mirror.id))
+        assertEquals(custom, database.source(custom.id))
+        assertEquals(direct, database.source(direct.id))
+    }
+
+    fun testV8UpgradeAddsPreviewScopeForUntouchedDirectSource() {
+        val direct = database.source(CatalogSource.MUTANT)
+        database.putSource(direct.copy(artworkScopes = emptySet()))
+        database.writableDatabase.version = 8
+        database.close()
+        database = CatalogDatabase(instrumentation.targetContext, databaseName)
+        assertEquals(direct, database.source(direct.id))
     }
 
     fun testMutantBadRefreshKeepsPreviousSnapshot() {

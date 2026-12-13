@@ -1,0 +1,143 @@
+name: FM-1 iOS Release
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Reviewed full SHA at the tip of main
+        required: true
+        type: string
+      build_number:
+        description: Unused positive iOS build number
+        required: true
+        type: string
+      upload:
+        description: Request separate approval to send this build to App Store Connect
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+env:
+  SOURCE_SHA: ${{ inputs.source_sha }}
+  BUILD_NUMBER: ${{ inputs.build_number }}
+  IOS_TEAM_ID: ${{ vars.IOS_TEAM_ID }}
+  ASC_APP_ID: ${{ vars.ASC_APP_ID }}
+  PRIVATE_RELEASE: ${{ github.event.repository.private }}
+  DEVELOPER_DIR: /Applications/Xcode_26.0.1.app/Contents/Developer
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require private repository, main and successful device build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ $PRIVATE_RELEASE == true && $GITHUB_REF == refs/heads/main && $GITHUB_RUN_ATTEMPT == 1 ]]
+          [[ $SOURCE_SHA == "$GITHUB_SHA" && $BUILD_NUMBER =~ ^[1-9][0-9]*$ ]]
+          [[ $(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha) == "$SOURCE_SHA" ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ios-build.yml/runs?branch=main&event=workflow_dispatch&status=success&head_sha=$SOURCE_SHA" \
+            | jq -e --arg sha "$SOURCE_SHA" --arg repo "$GITHUB_REPOSITORY" \
+              'any(.workflow_runs[]; .head_sha == $sha and .head_repository.full_name == $repo and .conclusion == "success")'
+  availability:
+    needs: gate
+    environment: ios-upload
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: scripts/ios_release.sh available
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+
+  sign:
+    needs: availability
+    environment: ios-sign
+    runs-on: macos-15
+    timeout-minutes: 60
+    outputs:
+      digest: ${{ steps.manifest.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: 'platforms;android-36 build-tools;35.0.0'
+          log-accepted-android-sdk-licenses: false
+      - run: |
+          brew install xcodegen
+          bash scripts/ios_build.sh check
+      - name: Recheck private visibility and current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ios_release.sh guard
+      - name: Archive and validate signed export
+        env:
+          IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+        run: |
+          scripts/ios_release.sh archive
+          scripts/ios_release.sh export
+      - id: manifest
+        run: |
+          cd "$RUNNER_TEMP/release"
+          echo "digest=$(jq -er .sha256 release.json)" >> "$GITHUB_OUTPUT"
+          jq -r '[.source_sha, .version, .build, .sha256] | join(" / ")' release.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Recheck private visibility and current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ios_release.sh guard
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: github.event.repository.private
+        with:
+          name: private-ios-${{ github.run_id }}
+          retention-days: 2
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/release/FM1Flasher.ipa
+            ${{ runner.temp }}/release/release.json
+            ${{ runner.temp }}/release/dSYMs.zip
+
+  upload:
+    needs: sign
+    if: inputs.upload && github.event.repository.private
+    environment: ios-upload
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Recover only this run's private candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name "private-ios-$GITHUB_RUN_ID" --dir "$RUNNER_TEMP/release"
+      - name: Recheck private visibility and current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ios_release.sh guard
+      - name: Verify the approved digest and upload once
+        run: scripts/ios_release.sh upload
+        env:
+          APPROVED_SHA256: ${{ needs.sign.outputs.digest }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

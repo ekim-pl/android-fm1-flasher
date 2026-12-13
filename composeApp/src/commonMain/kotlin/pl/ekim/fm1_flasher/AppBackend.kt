@@ -32,6 +32,8 @@ data class AppUpdate(
 )
 data class AppBuildInfo(val version: String, val kind: String, val date: String?)
 data class AppSnapshot(
+    val isIos: Boolean = false,
+    val bankWriteAvailable: Boolean = true,
     val bankProgress: BankProgress? = null,
     val banks: BankLibraryView? = null,
     val defaultSourceRefreshHours: Int = 8,

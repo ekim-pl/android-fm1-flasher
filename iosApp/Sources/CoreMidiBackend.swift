@@ -24,7 +24,7 @@ func kotlinBytes(_ data: [UInt8]) -> KotlinByteArray {
 
 /// Enumerates paired endpoints of hardware entities. Ambiguous entities are omitted;
 /// names are display labels, never evidence that two endpoints are the same FM-1.
-final class CoreMidiBackend: NSObject, ProbeBackend, PassiveMidiBackend {
+final class CoreMidiBackend: NSObject, ProbeBackend, PassiveMidiBackend, BankInput {
     private struct Pair: Equatable {
         let source: MIDIEndpointRef
         let destination: MIDIEndpointRef
@@ -32,6 +32,7 @@ final class CoreMidiBackend: NSObject, ProbeBackend, PassiveMidiBackend {
         let generation: Int64
     }
     let midiLog = MidiLog(maxEntries: 5000, maxBytes: 4 * 1024 * 1024)
+    let ports = SessionPorts()
     private let monitorLock = NSLock()
     private let monitorLifecycle = NSRecursiveLock()
     private var monitorInputs: [(MIDIPortRef, MIDIEndpointRef)] = []
@@ -214,6 +215,14 @@ final class CoreMidiBackend: NSObject, ProbeBackend, PassiveMidiBackend {
     }
 
     func open(port: ProbePort) throws -> any MidiConnection {
+        try open(port: port, dx7: false)
+    }
+
+    func openBank(port: ProbePort) throws -> any MidiConnection {
+        try open(port: port, dx7: true)
+    }
+
+    private func open(port: ProbePort, dx7: Bool) throws -> any MidiConnection {
         try midiCheck(clientStatus, "Create MIDI client")
         let id = port.id
         lock.lock()
@@ -222,13 +231,16 @@ final class CoreMidiBackend: NSObject, ProbeBackend, PassiveMidiBackend {
             throw NSError(domain: "FM1.CoreMIDI", code: 1, userInfo: [NSLocalizedDescriptionKey: "MIDI port changed. Refresh and select it again."])
         }
         lock.unlock()
-        let connection = try CoreMidiConnection(client: client, id: id, source: pair.source, destination: pair.destination, generation: pair.generation) { [weak self] in
+        let connection = try CoreMidiConnection(client: client, id: id, source: pair.source, destination: pair.destination, generation: pair.generation, dx7: dx7) { [weak self] in
             guard let self else { return false }
             self.lock.lock(); defer { self.lock.unlock() }
             return self.enumerate()[id] == pair
         }
-        do { try connection.checkContinuity() }
-        catch { try? connection.close(); throw error }
+        do {
+            try connection.register(with: ports)
+            try connection.checkContinuity()
+        }
+        catch { connection.close(); throw error }
         return connection
     }
 }
@@ -245,13 +257,21 @@ private final class CoreMidiConnection: NSObject, MidiConnection {
     private var queue: [KotlinByteArray] = []
     private var failure: Error?
     private var closed = false
+    private var unregister: (() -> Void)?
+    func register(with ports: SessionPorts) throws {
+        condition.lock(); defer { condition.unlock() }
+        let id = try ports.register { [weak self] in self?.close() }
+        unregister = { ports.remove(id) }
+    }
     // Only Core MIDI's serial input callback accesses the assembler.
-    private lazy var assembler = SysExAssembler { [weak self] packet in
+    private let dx7: Bool
+    private lazy var assembler = SysExAssembler(dx7: dx7) { [weak self] packet in
         self?.enqueue(packet)
         return KotlinUnit()
     }
 
-    init(client: MIDIClientRef, id: Int32, source: MIDIEndpointRef, destination: MIDIEndpointRef, generation: Int64, alive: @escaping () -> Bool) throws {
+    init(client: MIDIClientRef, id: Int32, source: MIDIEndpointRef, destination: MIDIEndpointRef, generation: Int64, dx7: Bool, alive: @escaping () -> Bool) throws {
+        self.dx7 = dx7
         self.alive = alive
         self.source = source
         self.destination = destination
@@ -263,7 +283,7 @@ private final class CoreMidiConnection: NSObject, MidiConnection {
                 self?.receivePackets(packets)
             }, "Create input")
             try midiCheck(MIDIPortConnectSource(input, source, nil), "Connect input")
-        } catch { try? close(); throw error }
+        } catch { close(); throw error }
     }
 
     private func enqueue(_ packet: KotlinByteArray) {
@@ -328,15 +348,17 @@ private final class CoreMidiConnection: NSObject, MidiConnection {
         return queue.isEmpty ? nil : queue.removeFirst()
     }
 
-    func close() throws {
+    func close() {
         condition.lock()
         if closed { condition.unlock(); return }
         closed = true
+        unregister?()
+        unregister = nil
         queue.removeAll()
         condition.broadcast()
         condition.unlock()
         if input != 0 { MIDIPortDisconnectSource(input, source); MIDIPortDispose(input); input = 0 }
         if output != 0 { MIDIPortDispose(output); output = 0 }
     }
-    deinit { try? close() }
+    deinit { close() }
 }

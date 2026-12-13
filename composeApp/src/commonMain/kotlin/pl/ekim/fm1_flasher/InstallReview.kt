@@ -31,6 +31,7 @@ internal data class ReviewTarget(
     val label get() = device?.displayAlias ?: requireNotNull(port).label
 
     fun current(state: AppSnapshot): Boolean {
+        if (state.isIos && (force || chip == FlashChip.UNKNOWN || identity.instrumentModel != InstrumentModel.FM1)) return false
         if (state.busy || state.flashing || !identity.supportsFirmwareInstall) return false
         if (state.downloads.none { it.entry.key == entry.key && it.entry.sha256 == entry.sha256 }) return false
         if (state.installBlock(entry) != null) return false
