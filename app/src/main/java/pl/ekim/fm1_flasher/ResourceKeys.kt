@@ -240,6 +240,7 @@ internal val androidResourceKeys = mapOf(
     R.string.fleet_review to "fleet_review",
     R.string.fleet_review_help to "fleet_review_help",
     R.string.fleet_install_count to "fleet_install_count",
+    R.string.fleet_install_one to "fleet_install_one",
     R.string.fleet_stop to "fleet_stop",
     R.string.fleet_stopping to "fleet_stopping",
     R.string.fleet_stop_help to "fleet_stop_help",

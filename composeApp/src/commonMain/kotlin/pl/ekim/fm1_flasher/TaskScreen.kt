@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -15,6 +16,7 @@ import androidx.compose.ui.unit.dp
 @Composable internal fun TaskScreen(state: AppSnapshot, language: String, backend: AppBackend, devices: () -> Unit) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val queued = state.jobs.filter { it.outcome == JobOutcome.QUEUED }
+    val installLabel = if (queued.size == 1) t("fleet_install_one") else t("fleet_install_count", queued.size)
     val token = FleetPolicy.token(queued)
     val smkConfirmation = FleetPolicy.needsSmkConfirmation(queued)
     val requiresConfirmation = state.isIos || smkConfirmation
@@ -49,7 +51,7 @@ import androidx.compose.ui.unit.dp
                 }
             }
         },
-        confirmButton = { TextButton(::start) { Text(t("fleet_install_count", queued.size)) } },
+        confirmButton = { TextButton(::start) { Text(installLabel) } },
         dismissButton = { TextButton({ confirmation = false }) { Text(t("cancel")) } },
     ) else if (confirmation && smkConfirmation && enabled) AlertDialog(
         onDismissRequest = { confirmation = false },
@@ -58,10 +60,11 @@ import androidx.compose.ui.unit.dp
         confirmButton = { TextButton(::start) { Text(t("smk_confirm_install")) } },
         dismissButton = { TextButton({ confirmation = false }) { Text(t("cancel")) } },
     )
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Text(t("fleet_tasks"), style = MaterialTheme.typography.headlineLarge)
-            Text(t("fleet_sequential"))
+            Spacer(Modifier.height(6.dp))
+            Text(t("fleet_sequential"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (state.awaitingPort) item {
             OutlinedCard(Modifier.fillMaxWidth(), colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
@@ -75,8 +78,12 @@ import androidx.compose.ui.unit.dp
                 }
             }
         }
-        if (state.jobs.isEmpty()) item { Text(t("fleet_empty_tasks")); FilledTonalButton(devices) { Text(t("fleet_devices")) } }
-        items(state.jobs.filter { it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }, key = { it.id }) { job -> JobCard(job, language, !state.queueRunning) { backend.perform(AppAction(AppActionKind.QUEUE_REMOVE, job.id)) } }
+        if (state.jobs.isEmpty()) item {
+            Text(t("fleet_empty_tasks"))
+            Spacer(Modifier.height(8.dp))
+            FilledTonalButton(devices) { Text(t("fleet_devices")) }
+        }
+        items(state.jobs.filter { it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }, key = { it.id }) { job -> JobCard(job, state, backend, language, !state.queueRunning) { backend.perform(AppAction(AppActionKind.QUEUE_REMOVE, job.id)) } }
         if (queued.isNotEmpty() || state.queueRunning) item {
             EkimCard {
                 Text(t("fleet_review"), style = MaterialTheme.typography.titleLarge)
@@ -88,29 +95,38 @@ import androidx.compose.ui.unit.dp
                 if (state.queueRunning) {
                     OutlinedButton({ backend.perform(AppAction(AppActionKind.QUEUE_STOP)) }, enabled = !state.queueStopping) { Text(t(if (state.queueStopping) "fleet_stopping" else "fleet_stop")) }
                     Text(t("fleet_stop_help"), style = MaterialTheme.typography.bodySmall)
-                } else PrimaryAction(t("fleet_install_count", queued.size), enabled) {
+                } else PrimaryAction(installLabel, enabled) {
                     if (requiresConfirmation) confirmation = true else start()
                 }
             }
         }
         val history = state.jobs.filter { it.outcome !in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }.asReversed()
         if (history.isNotEmpty()) item { Text(t("fleet_history"), style = MaterialTheme.typography.titleLarge) }
-        items(history, key = { it.id }) { job -> JobCard(job, language, false) {} }
+        items(history, key = { it.id }) { job -> JobCard(job, state, backend, language, false) {} }
     }
 }
 
-@Composable private fun JobCard(job: FlashJob, language: String, editable: Boolean, remove: () -> Unit) {
+@Composable private fun JobCard(job: FlashJob, state: AppSnapshot, backend: AppBackend, language: String, editable: Boolean, remove: () -> Unit) {
     fun t(key: String) = resolveCoreText(msg(key), language)
     var details by rememberSaveable(job.id) { mutableStateOf(false) }
+    val entry = state.downloads.firstOrNull { it.entry.key == job.packageKey && it.entry.sha256 == job.hash }?.entry
+        ?: state.catalog?.entries?.firstOrNull { it.key == job.packageKey && it.sha256 == job.hash }
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     EkimCard {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            DeviceDot(job.color)
-            Text(job.alias, style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (entry == null) BrandMark(54)
+            else Cover(entry, state.offline, backend, state.catalog?.source(entry), compact = true)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("${job.title} · ${job.version}", style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DeviceDot(job.color)
+                    Text(job.alias, style = MaterialTheme.typography.bodyMedium)
+                }
+                if (job.updatedAt > 0) Text(formatCatalogTime(job.updatedAt), style = MaterialTheme.typography.bodySmall, color = muted)
+            }
         }
-        Text("${job.title} · ${job.version}")
         if (job.forceUnknown) StatusNotice(t("force_unknown"), NoticeTone.Warning)
-        if (job.updatedAt > 0) Text(formatCatalogTime(job.updatedAt), style = MaterialTheme.typography.bodySmall)
-        Text("SHA-256 ${job.hash.take(16)}…", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         val label = when (job.outcome) {
             JobOutcome.QUEUED -> "fleet_queued"
             JobOutcome.CONFIRMED -> "fleet_confirmed"
@@ -118,13 +134,22 @@ import androidx.compose.ui.unit.dp
             JobOutcome.CANCELLED -> "fleet_cancelled"
             JobOutcome.RUNNING -> when(job.phase) { "flash_stage_verify" -> "fleet_verifying"; "flash_stage_write", "flash_progress" -> "fleet_writing"; else -> "fleet_working" }
         }
-        when (job.outcome) {
-            JobOutcome.UNCONFIRMED -> StatusNotice(t(label), NoticeTone.Warning)
-            JobOutcome.CONFIRMED -> StatusNotice(t(label), NoticeTone.Success)
-            else -> Text(t(label), color = LocalEkim.current.cyan)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                when (job.outcome) {
+                    JobOutcome.UNCONFIRMED -> StatusNotice(t(label), NoticeTone.Warning)
+                    JobOutcome.CONFIRMED -> StatusNotice(t(label), NoticeTone.Success)
+                    else -> Text(t(label), color = LocalEkim.current.cyan)
+                }
+                if (!details) Text("SHA-256 ${job.hash.take(16)}…", fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.bodySmall, color = muted)
+            }
+            EkimIconButton(if (details) EkimIcon.Close else EkimIcon.Info, t(if (details) "close" else "fleet_details")) {
+                details = !details
+            }
+            if (editable && job.outcome == JobOutcome.QUEUED) EkimIconButton(EkimIcon.Delete, t("fleet_remove_job"), onClick = remove)
         }
         if (job.outcome == JobOutcome.UNCONFIRMED && job.phase !in listOf("fleet_unconfirmed", "flash_completed", "flash_progress")) Text(t(job.phase), style = MaterialTheme.typography.bodySmall)
-        TextButton({ details = !details }) { Text(t("fleet_details")) }
         if (details) {
             Text("SHA-256 ${job.hash}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
             Text(t(job.chip.labelKey), style = MaterialTheme.typography.bodySmall)
@@ -141,6 +166,5 @@ import androidx.compose.ui.unit.dp
                     style = MaterialTheme.typography.labelMedium)
             }
         }
-        if (editable && job.outcome == JobOutcome.QUEUED) TextButton(remove) { Text(t("fleet_remove_job")) }
     }
 }

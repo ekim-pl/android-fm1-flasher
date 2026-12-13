@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
@@ -171,18 +172,38 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
             val rowId = ref?.id ?: key
             item(key = rowId) {
                 EkimCard {
-                    Text(ref?.name ?: entry!!.name, style = MaterialTheme.typography.titleMedium)
-                    Text("DX7 · 32 × 128 · " + t(if (ref == null) "catalog" else if (ref.source.isEmpty()) "copies" else "local"))
-                    if (entry != null) Text("${entry.author} · ${entry.tags} · ${entry.revision.take(12)}")
-                    FlowRow {
-                        TextButton({ action(BankOp.FAVORITE, key) }, enabled = enabled) { Text(if (key in view.favorites) "★" else "☆") }
-                        TextButton({ expanded = if (expanded == rowId) "" else rowId }) { Text(t(if (expanded == rowId) "close" else "info")) }
-                        if (ref == null) Button({ backend.bank(BankAction(BankOp.DOWNLOAD, key, entry!!.sha256)) }, enabled = enabled && !state.offline) { Text(t("get")) }
-                        else TextButton({ action(BankOp.EXPORT, ref.id) }, enabled = enabled) { Text(t("export") + " SYX") }
+                    val bankName = ref?.name ?: entry!!.name
+                    val liked = key in view.favorites
+                    val favoriteLabel = resolveCoreText(msg(if (liked) "remove_favorite_accessibility" else "add_favorite_accessibility", bankName), language)
+                    val open = expanded == rowId
+                    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val canEdit = ref != null && view.voices[ref.id]?.size == 32
+                        val compact = maxWidth < 304.dp || LocalDensity.current.fontScale > 1.25f
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(bankName, style = MaterialTheme.typography.titleMedium)
+                                Text("DX7 · 32 × 128 · " + t(if (ref == null) "catalog" else if (ref.source.isEmpty()) "copies" else "local"),
+                                    style = MaterialTheme.typography.bodySmall, color = muted)
+                            }
+                            FlowRow(maxItemsInEachRow = if (canEdit && compact) 2 else 4) {
+                                FavoriteButton(liked, favoriteLabel, enabled) { action(BankOp.FAVORITE, key) }
+                                EkimIconButton(if (open) EkimIcon.Close else EkimIcon.Info, t(if (open) "close" else "info")) {
+                                    expanded = if (open) "" else rowId
+                                }
+                                if (ref == null) {
+                                    EkimIconButton(EkimIcon.Download, t("get"), enabled && !state.offline) {
+                                        backend.bank(BankAction(BankOp.DOWNLOAD, key, entry!!.sha256))
+                                    }
+                                } else {
+                                    if (canEdit) EkimIconButton(EkimIcon.Edit, t("edit"), enabled) { editing = ref.id }
+                                    EkimIconButton(EkimIcon.Export, t("export") + " SYX", enabled) { action(BankOp.EXPORT, ref.id) }
+                                }
+                            }
+                        }
                     }
-                    if (ref != null && view.voices[ref.id]?.size == 32) {
-                        TextButton({ editing = ref.id }, enabled = enabled) { Text(t("edit")) }
-                    }
+                    if (entry != null) Text("${entry.author} · ${entry.tags} · ${entry.revision.take(12)}",
+                        style = MaterialTheme.typography.bodyMedium, color = muted)
                     if (expanded == rowId) {
                         Text("SHA-256 " + (ref?.sha256 ?: entry!!.sha256), style = MaterialTheme.typography.bodySmall)
                         if (entry != null) {

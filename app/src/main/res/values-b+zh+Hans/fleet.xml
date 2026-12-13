@@ -38,6 +38,7 @@
     <string name="fleet_review">检查并安装</string>
     <string name="fleet_review_help">请检查上方的乐器名称和固件版本。在验证完成前保持 USB 与电源连接。固件可能改变乐器设置。点击开始即批准此计划。</string>
     <string name="fleet_install_count">在 %1$d 台乐器上安装</string>
+    <string name="fleet_install_one">在 1 台乐器上安装</string>
     <string name="fleet_stop">处理完此乐器后停止</string>
     <string name="fleet_stopping">正在完成当前乐器…</string>
     <string name="fleet_stop_help">当前写入与验证将继续完成。其余任务保留在计划中。</string>

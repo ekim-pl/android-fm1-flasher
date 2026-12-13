@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
             Text(t("fleet_devices"), style = MaterialTheme.typography.headlineLarge)
             Text(t("fleet_connected_count", online.size), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton({ send(AppAction(AppActionKind.PORTS_REFRESH)) }, enabled = !state.busy) { Text(t("refresh_ports")) }
                 TextButton(tasks) { Text(t("fleet_plan_count", state.jobs.count { it.outcome == JobOutcome.QUEUED })) }
@@ -68,6 +69,7 @@ import androidx.compose.ui.semantics.semantics
             DeviceSummaryCard(device.displayAlias, t(if (device.identity == null) "ekim_detected" else "ekim_connected"),
                 device.identity?.toString() ?: t("identity_waiting"),
                 device.identity?.instrumentModel == InstrumentModel.FM1, { expanded = !expanded }, device.identity != null)
+            Spacer(Modifier.height(12.dp))
             EkimCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     DeviceDot(device.color)

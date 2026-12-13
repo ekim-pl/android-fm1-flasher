@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -167,10 +166,7 @@ internal fun FirmwareLibraryScreen(
                         val compact = maxWidth < 306.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f
                         val controls = @Composable {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconToggleButton(liked, { send(AppActionKind.FAVORITE, entry.key) },
-                                    Modifier.semantics { contentDescription = label }, enabled = !state.busy) {
-                                    EkimGlyph(EkimIcon.Heart, if (liked) palette.pink else colors.onSurfaceVariant, 16, liked)
-                                }
+                                FavoriteButton(liked, label, !state.busy) { send(AppActionKind.FAVORITE, entry.key) }
                                 if (local != null) {
                                     Row(Modifier.widthIn(max = 86.dp), verticalAlignment = Alignment.CenterVertically) {
                                         EkimGlyph(EkimIcon.Confirm, palette.green, 15)

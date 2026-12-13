@@ -38,6 +38,7 @@
     <string name="fleet_review">Review &amp; install</string>
     <string name="fleet_review_help">Check the instrument names and package versions above. Keep USB and power connected until verification finishes. Firmware may change instrument settings. Starting here approves this exact plan.</string>
     <string name="fleet_install_count">Install on %1$d instruments</string>
+    <string name="fleet_install_one">Install on 1 instrument</string>
     <string name="fleet_stop">Stop after this instrument</string>
     <string name="fleet_stopping">Finishing the current instrument…</string>
     <string name="fleet_stop_help">The current write and verification will finish. Remaining tasks stay in the plan.</string>

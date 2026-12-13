@@ -38,6 +38,7 @@
     <string name="fleet_review">Przejrzyj i zainstaluj</string>
     <string name="fleet_review_help">Sprawdź nazwy instrumentów i wersje paczek powyżej. Zachowaj połączenie USB i zasilanie do końca weryfikacji. Firmware może zmienić ustawienia instrumentu. Rozpoczęcie zatwierdza dokładnie ten plan.</string>
     <string name="fleet_install_count">Zainstaluj na %1$d instrumentach</string>
+    <string name="fleet_install_one">Zainstaluj na 1 instrumencie</string>
     <string name="fleet_stop">Zatrzymaj po tym instrumencie</string>
     <string name="fleet_stopping">Kończenie bieżącego instrumentu…</string>
     <string name="fleet_stop_help">Bieżący zapis i weryfikacja zostaną dokończone. Pozostałe zadania pozostaną w planie.</string>
