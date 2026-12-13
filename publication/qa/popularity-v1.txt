@@ -1,0 +1,34 @@
+Popularity v1 acceptance record — 2026-12-13 UTC
+Flasher candidate 8c1220afb78358f5908f8bfd6e019ad5be61d1f8
+
+Producer checks passed
+Both manual Daily GitHub popularity runs completed collect and publish
+successfully on main. Each produced a distinct popularity.json revision.
+
+08:59:18Z updated
+https://github.com/ekim-pl/awesome-fm1/actions/runs/49089222339
+https://github.com/ekim-pl/awesome-fm1/commit/443e9bbe3dec213f5499c5dda540c131581e3fe7
+
+09:09:48Z updated
+https://github.com/ekim-pl/awesome-fm1/actions/runs/49090218867
+https://github.com/ekim-pl/awesome-fm1/commit/982c986ff6f198e8fbb1c281f604bef3ea75fffb
+
+Pages was built before either revision. Rebuilding main restored HTTP 200.
+https://github.com/ekim-pl/awesome-fm1/actions/runs/49092108048
+The publish-release job was skipped. The two responses matched byte for byte.
+https://raw.githubusercontent.com/ekim-pl/awesome-fm1/main/popularity.json
+https://ekim-pl.github.io/awesome-fm1/popularity.json
+SHA-256 3a9ecb4ffe3aeb87ec39a0b8b9aa0c889ea032524b83a0db865b273c260b0dcb
+
+The shared JVM parser accepted both snapshots (1,408 repositories and 15
+aliases each). With a simulated 24-hour interval, a new cache instance loaded
+each saved snapshot. Filtering the live catalog to FM-1 and awesome-fm1
+returned the same 24 primary offers under NAME and POPULARITY. Scores were
+descending. The first five on both snapshots were SLOOP 99.9, ChoralRoot
+98.8, OG Synth 74.4, JAZZY 72.3 and Rhythmer 71.7.
+
+Remaining release checks
+Run ios-build.yml on the candidate and complete the Android and iPhone UI,
+offline restart and device traffic checks in publication/github-actions.txt.
+Pages copies the current index at build time. Recheck parity after the next
+producer update since the Pages workflow does not follow Daily GitHub popularity.
