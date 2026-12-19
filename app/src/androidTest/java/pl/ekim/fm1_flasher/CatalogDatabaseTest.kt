@@ -545,15 +545,16 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         fun results(source: String? = null) = CatalogBrowser.results(database.catalog(now), emptyList(),
             emptySet(), BrowseFilters(sourceId = source), LibraryTab.CATALOG)
         repository.load(now)
-        assertFalse(id in calls)
+        assertEquals(listOf(CatalogSource.awesome.id), calls)
         database.setEnabled(id, true)
         repository.load(now + 1)
-        assertEquals(1, calls.count { it == id })
+        val expectedSources = listOf(CatalogSource.awesome.id, id)
+        assertEquals(expectedSources, calls)
         assertEquals(1, results().totalInTab)
-        assertEquals(5, results().rows.single().offers.size)
+        assertEquals(expectedSources, results().rows.single().offers.map { it.sourceId })
         assertEquals(id, results(id).rows.single().primary.sourceId)
         database.setting("offline", "true")
-        repeat(4) { database.moveSource(id, -1) }
+        repeat(database.sources().indexOfFirst { it.id == id }) { database.moveSource(id, -1) }
         database.close()
         database = CatalogDatabase(instrumentation.targetContext, databaseName)
         assertTrue(database.settings().offline)
@@ -565,6 +566,6 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         assertEquals(1, results().totalInTab)
         assertTrue(results(id).rows.isEmpty())
         assertEquals(CatalogSource.awesome.id, results().rows.single().primary.sourceId)
-        assertEquals(5, calls.size)
+        assertEquals(expectedSources, calls)
     }
 }
