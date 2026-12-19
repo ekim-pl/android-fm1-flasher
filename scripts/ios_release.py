@@ -73,14 +73,14 @@ def entitlements(values, team):
           values.get("get-task-allow", False) is False, "Invalid distribution entitlements")
 
 
-def profile(data, identity):
+def profile(data, certificate):
     team = candidate()["team"]
     entitlements(data["Entitlements"], team)
     check(data["TeamIdentifier"] == [team] and "ProvisionedDevices" not in data and
           not data.get("ProvisionsAllDevices"), "Not an App Store profile")
     check(data["ExpirationDate"] > dt.datetime.now(dt.timezone.utc).replace(tzinfo=None),
           "Expired profile")
-    check(identity in [hashlib.sha1(cert).hexdigest().upper() for cert in data["DeveloperCertificates"]],
+    check(certificate and certificate in data["DeveloperCertificates"],
           "Profile does not match signing certificate")
     uuid = data["UUID"]
     check(re.fullmatch("[A-Fa-f0-9-]{36}", uuid), "Invalid profile UUID")
@@ -88,7 +88,7 @@ def profile(data, identity):
 
 
 def options(tmp, identity):
-    uuid = profile(plistlib.loads((tmp / "profile.plist").read_bytes()), identity)
+    uuid = profile(plistlib.loads((tmp / "profile.plist").read_bytes()), (tmp / "distribution.der").read_bytes())
     values = dict(method="app-store-connect", signingStyle="manual", teamID=ENV["IOS_TEAM_ID"],
                   provisioningProfiles={BUNDLE: uuid}, signingCertificate=identity,
                   manageAppVersionAndBuildNumber=False, destination="export")
@@ -96,12 +96,11 @@ def options(tmp, identity):
     print(uuid)
 
 
-def verify_signer(leaf, identity):
-    # security find-identity identifies the leaf by its SHA-1 fingerprint.
-    check(hashlib.sha1(leaf).hexdigest().upper() == identity, "Unexpected signing identity")
+def verify_signer(leaf, certificate):
+    check(certificate and leaf == certificate, "Unexpected signing identity")
 
 
-def inspect(app, identity, directory=None):
+def inspect(app, certificate, directory=None):
     validate_resources(app)
     info = plistlib.loads((app / "Info.plist").read_bytes())
     expected = candidate()
@@ -112,12 +111,12 @@ def inspect(app, identity, directory=None):
     subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True)
     with tempfile.TemporaryDirectory() as temp:
         subprocess.run(["codesign", "-d", "--extract-certificates", app.resolve()], cwd=temp, check=True)
-        verify_signer((Path(temp) / "codesign0").read_bytes(), identity)
+        verify_signer((Path(temp) / "codesign0").read_bytes(), certificate)
     signed = subprocess.check_output(["codesign", "-d", "--entitlements", ":-", app])
     entitlements(plistlib.loads(signed), expected["team"])
     raw = subprocess.check_output(["security", "cms", "-D", "-i", app / "embedded.mobileprovision"])
     embedded = plistlib.loads(raw)
-    check(profile(embedded, identity) == ENV["PROFILE_UUID"], "Wrong embedded profile")
+    check(profile(embedded, certificate) == ENV["PROFILE_UUID"], "Wrong embedded profile")
     if directory:
         expires = embedded["ExpirationDate"].replace(tzinfo=dt.timezone.utc).isoformat()
         manifest = dict(expected, expires=expires, sha256=digest(directory))
@@ -133,6 +132,6 @@ if __name__ == "__main__":
     elif command == "options":
         options(Path(args[0]), args[1])
     elif command == "inspect":
-        inspect(Path(args[0]), args[1], Path(args[2]) if len(args) == 3 else None)
+        inspect(Path(args[0]), Path(args[1]).read_bytes(), Path(args[2]) if len(args) == 3 else None)
     else:
         sys.exit("Unknown release check")

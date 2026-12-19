@@ -68,7 +68,7 @@ class ReleaseTest(unittest.TestCase):
         from unittest.mock import patch
         from ios_release import profile
 
-        identity = hashlib.sha1(b"cert").hexdigest().upper()
+        certificate = b"cert"
         team = self.manifest["team"]
         appid = team + "." + self.manifest["bundle"]
         valid = dict(TeamIdentifier=[team], UUID="abcd1234-ffff-1111-2222-000000000000",
@@ -76,13 +76,37 @@ class ReleaseTest(unittest.TestCase):
                      Entitlements={"application-identifier": appid, "get-task-allow": False,
                                    "com.apple.developer.team-identifier": team})
         with patch.dict(os.environ, self.env):
-            self.assertEqual(profile(valid, identity), valid["UUID"])
+            self.assertEqual(profile(valid, certificate), valid["UUID"])
             for changes in (dict(DeveloperCertificates=[b"wrong"]), dict(ProvisionedDevices=[]),
                             dict(ProvisionsAllDevices=True), dict(ExpirationDate=dt.datetime(2000, 1, 1)),
                             dict(Entitlements={**valid["Entitlements"], "get-task-allow": True}),
                             dict(Entitlements={**valid["Entitlements"], "application-identifier": team + ".*"})):
                 with self.subTest(changes=changes), self.assertRaises(ValueError):
-                    profile({**valid, **changes}, identity)
+                    profile({**valid, **changes}, certificate)
+
+    def test_export_uses_apple_selector_but_checks_full_certificate(self):
+        import datetime as dt
+        import plistlib
+        from unittest.mock import patch
+        from ios_release import options
+
+        team = self.manifest["team"]
+        profile = dict(TeamIdentifier=[team], UUID="abcd1234-ffff-1111-2222-000000000000",
+                       ExpirationDate=dt.datetime(2099, 1, 1), DeveloperCertificates=[b"other", b"leaf"],
+                       Entitlements={"application-identifier": team + "." + self.manifest["bundle"],
+                                     "com.apple.developer.team-identifier": team})
+        (self.directory / "profile.plist").write_bytes(plistlib.dumps(profile))
+        cert = self.directory / "distribution.der"
+        selector = "A" * 40
+        with patch.dict(os.environ, self.env):
+            for wrong in (b"", b"leaF", selector.encode()):
+                cert.write_bytes(wrong)
+                with self.assertRaises(ValueError):
+                    options(self.directory, selector)
+            cert.write_bytes(b"leaf")
+            options(self.directory, selector)
+            exported = plistlib.loads((self.directory / "ExportOptions.plist").read_bytes())
+            self.assertEqual(selector, exported["signingCertificate"])
 
     def test_refuse_non_private_or_repeated_dispatch_before_key_handling(self):
         head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -97,9 +121,9 @@ class ReleaseTest(unittest.TestCase):
 
     def test_refuse_different_signer_even_if_profile_contains_both(self):
         from ios_release import verify_signer
-        verify_signer(b"expected", hashlib.sha1(b"expected").hexdigest().upper())
+        verify_signer(b"expected", b"expected")
         with self.assertRaises(ValueError):
-            verify_signer(b"unexpected", hashlib.sha1(b"expected").hexdigest().upper())
+            verify_signer(b"unexpected", b"expected")
 
     def test_live_repository_guard(self):
         head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()

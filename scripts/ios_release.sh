@@ -64,6 +64,12 @@ security import "$tmp/sign.p12" -k "$keychain" -P "${IOS_P12_PASSWORD:?}" -T /us
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pass" "$keychain" >/dev/null
 identity=$(security find-identity -v -p codesigning "$keychain" | awk '/"Apple Distribution: / {print $2}')
 [[ $identity =~ ^[A-F0-9]{40}$ ]] || { echo "Expected one Apple Distribution identity"; exit 1; }
+# Xcode uses the identity selector. Verify the profile and signed products against
+# the single distribution certificate from the isolated signing keychain.
+security find-certificate -a -c "Apple Distribution:" -p "$keychain" > "$tmp/distribution.pem"
+[[ $(grep -c '^-----BEGIN CERTIFICATE-----' "$tmp/distribution.pem") == 1 ]] ||
+  { echo "Expected one Apple Distribution certificate"; exit 1; }
+openssl x509 -in "$tmp/distribution.pem" -outform DER -out "$tmp/distribution.der"
 printf '%s' "${IOS_PROFILE_BASE64:?}" | base64 -D > "$tmp/sign.mobileprovision"
 unset IOS_P12_BASE64 IOS_PROFILE_BASE64 IOS_P12_PASSWORD
 security cms -D -i "$tmp/sign.mobileprovision" > "$tmp/profile.plist"
@@ -82,13 +88,13 @@ if [[ $mode == archive ]]; then
     CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" DEVELOPMENT_TEAM="$IOS_TEAM_ID" \
     PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 fi
-python3 scripts/ios_release.py inspect "$archive/Products/Applications/FM1Flasher.app" "$identity"
+python3 scripts/ios_release.py inspect "$archive/Products/Applications/FM1Flasher.app" "$tmp/distribution.der"
 if [[ $mode == archive ]]; then exit 0; fi
 xcodebuild -exportArchive -archivePath "$archive" -exportPath "$tmp/export" \
   -exportOptionsPlist "$tmp/ExportOptions.plist"
 mkdir "$out"
 cp "$tmp/export/FM1Flasher.ipa" "$out/"
 ditto -x -k "$out/FM1Flasher.ipa" "$tmp/unpacked"
-python3 scripts/ios_release.py inspect "$tmp/unpacked/Payload/FM1Flasher.app" "$identity" "$out"
+python3 scripts/ios_release.py inspect "$tmp/unpacked/Payload/FM1Flasher.app" "$tmp/distribution.der" "$out"
 test -d "$archive/dSYMs/FM1Flasher.app.dSYM"
 ditto -c -k --keepParent "$archive/dSYMs" "$out/dSYMs.zip"
