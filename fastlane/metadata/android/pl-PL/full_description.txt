@@ -4,7 +4,7 @@ Urządzenia
 Odczytaj każdy instrument USB MIDI, nadaj mu nazwę i przypisz pobraną zgodną paczkę. Hub OTG może połączyć wiele instrumentów. Aplikacja zapisuje jeden instrument naraz.
 
 Biblioteka
-Domyślnie przeglądasz Awesome FM-1, Awesome M-VAVE, Awesome The Firmware Hub i Awesome Mutant. Zmieniaj priorytet źródeł, filtruj paczki, dodawaj ulubione i korzystaj z pobranych plików offline. Integralność i zgodność są sprawdzane przed zapisem. Oczekujące/aktywne zadanie chroni paczkę przed usunięciem lub zastąpieniem. Zwykłe usunięcie poprawnej paczki można cofnąć w bieżącej sesji.
+Domyślnie przeglądasz zbiorczy katalog Awesome FM-1. Zmieniaj priorytet źródeł, filtruj paczki, dodawaj ulubione i korzystaj z pobranych plików offline. Integralność i zgodność są sprawdzane przed zapisem. Oczekujące/aktywne zadanie chroni paczkę przed usunięciem lub zastąpieniem. Zwykłe usunięcie poprawnej paczki można cofnąć w bieżącej sesji.
 
 Banki DX7
 Importuj i porządkuj banki, edytuj brzmienia i zapisuj zestawy banków A–D.

@@ -121,7 +121,7 @@ class CatalogSyncTest {
     @Test fun awesomeMutantLoadsTheMirrorWithTheSamePackagePolicy() {
         val source = CatalogSource.androidDefaults(8).single { it.id == CatalogSource.AWESOME_MUTANT }
         assertEquals("Awesome Mutant", source.name)
-        assertTrue(source.enabled)
+        assertFalse(source.enabled)
         assertEquals("https://raw.githubusercontent.com/ekim-pl/awesome-fm1/main/mutant/catalog.json", source.url)
         assertEquals("https://mutant.cloud/", source.baseUrl)
         val url = "https://github.com/example/demo/releases/download/v1/demo.fwsc"

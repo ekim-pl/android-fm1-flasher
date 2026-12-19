@@ -22,7 +22,7 @@
 
 ## 来源和工具
 
-默认启用 Awesome FM-1、Awesome M-VAVE、Awesome The Firmware Hub 和 Awesome Mutant。可在[设置 → 固件来源](app://settings/sources)中配置其他来源。离线模式使用已保存的软件包，无法发现新的撤回信息。哈希值本身不能证明发布者身份。可选的来源凭据在设备上加密保存。
+默认仅启用 Awesome FM-1。可在[设置 → 固件来源](app://settings/sources)中配置其他来源。离线模式使用已保存的软件包，无法发现新的撤回信息。哈希值本身不能证明发布者身份。可选的来源凭据在设备上加密保存。
 
 启用 [Mutant Cloud](https://mutant.cloud/) 后，应用直接从该网站获取目录。上下移动来源可调整优先级。每个固件包只显示一次，默认采用第一个符合筛选条件的来源。可在详情中选择其他来源。应用会筛选和合并 [Awesome FM-1 贡献者](https://github.com/ekim-pl/awesome-fm1) 的原创目录元数据和 [The Firmware Hub](https://thefirmwarehub.com/) 的固件列表，两者均采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。
 

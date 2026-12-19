@@ -13,7 +13,7 @@ import java.util.concurrent.locks.ReentrantLock
 /** Shared by foreground tasks and WorkManager. No background import during a flash. */
 object CatalogOperations { val lock = ReentrantLock() }
 
-class CatalogDatabase(internal val context: Context, name: String = "firmware-library.db") : SQLiteOpenHelper(context, name, null, 9) {
+class CatalogDatabase(internal val context: Context, name: String = "firmware-library.db") : SQLiteOpenHelper(context, name, null, 10) {
     // Foreground and WorkManager repositories share the same last successful fetch.
     internal val popularity by lazy { AndroidPopularity.create(this) }
     private val defaults = CatalogSource.androidDefaults(BuildConfig.DEFAULT_SOURCE_REFRESH_HOURS)
@@ -31,7 +31,18 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
         defaults.forEach { putSource(db, it) }
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        check(oldVersion in 1..8 && newVersion == 9) { "Unsupported database migration $oldVersion → $newVersion" }
+        check(oldVersion in 1..9 && newVersion == 10) { "Unsupported database migration $oldVersion → $newVersion" }
+
+        val existing = db.rawQuery("SELECT json FROM sources", null).use { cursor ->
+            buildList { while (cursor.moveToNext()) add(sourceFromJson(JSONObject(cursor.getString(0)))) }
+        }
+        if (CatalogSource.usesPreviousDefaults(existing)) {
+            existing.filter { it.active && it.id != CatalogSource.awesome.id }.forEach {
+                putSource(db, it.copy(enabled = false))
+            }
+        }
+
+        if (oldVersion == 9) return
 
         val preset = CatalogSource.awesome
         val source = db.rawQuery("SELECT json FROM sources WHERE id=?", arrayOf(preset.id)).use { cursor ->

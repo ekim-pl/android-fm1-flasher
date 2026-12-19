@@ -61,7 +61,14 @@ internal class PortableSources(
         memory?.let { return it }
         val stored = storage.read(path, limit)
         val snapshots = if (stored != null) {
-            val saved = parseObject(stored.decodeToString(), limit).getValue("sources").jsonArray.map { decode(it.jsonObject) }
+            val document = parseObject(stored.decodeToString(), limit)
+            val records = document.getValue("sources").jsonArray.map { decode(it.jsonObject) }
+            val saved = if ("presetVersion" !in document && CatalogSource.usesPreviousDefaults(records.map { it.source })) {
+                records.map { row ->
+                    if (row.source.active && row.source.id != CatalogSource.awesome.id)
+                        row.copy(source = row.source.copy(enabled = false)) else row
+                }
+            } else records
             // Keep the user's ordering, subscriptions and request budgets across preset additions.
             saved + defaults.filter { preset -> saved.none { it.source.id == preset.id || it.source.url == preset.url } }
                 .map { Snapshot(it.copy(enabled = false)) }
@@ -93,7 +100,10 @@ internal class PortableSources(
     }
 
     private fun save(all: List<Snapshot>) {
-        val bytes = buildJsonObject { put("sources", JsonArray(all.map(::encode))) }.toString().encodeToByteArray()
+        val bytes = buildJsonObject {
+            put("presetVersion", 2)
+            put("sources", JsonArray(all.map(::encode)))
+        }.toString().encodeToByteArray()
         require(bytes.size <= limit) { invalid(msg("catalog_too_large")) }
         storage.write(path, bytes)
         memory = all

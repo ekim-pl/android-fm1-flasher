@@ -132,16 +132,16 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         database.migrate(directory)
         val ids = listOf("awesome-fm1", "awesome-mvave", CatalogSource.AWESOME_TFH, CatalogSource.AWESOME_MUTANT, CatalogSource.MUTANT, "awesome-unstable", CatalogSource.MVAVE_OPEN, CatalogSource.HUB)
         assertEquals(ids, database.sources().map { it.id })
-        assertEquals(ids.take(4), database.sources().filter { it.active }.map { it.id })
+        assertEquals(listOf("awesome-fm1"), database.sources().filter { it.active }.map { it.id })
         val calls = mutableListOf<String>()
         val repository = CatalogRepository(database, popularity = ranking) { source, _ -> calls += source.id; response() }
         repository.load(now)
-        assertEquals(ids.take(4), calls)
+        assertEquals(listOf("awesome-fm1"), calls)
         database.setEnabled(CatalogSource.MVAVE_OPEN, true)
         val offers = repository.load(now + 1).entries.filter { it.sourceId == CatalogSource.MVAVE_OPEN }
         assertEquals(setOf("FM-1_8000014", "SMK-37 Pro_8000001", "SMK-37 Elite_8000001", "SMK-37 Pro_016", "SMK-37 Elite_016"), offers.map { it.product }.toSet())
         assertTrue(offers.all { repository.cached(now + 1).canDownload(it, now + 1) && it.directUrl!!.endsWith(it.sha256 + ".bin") })
-        assertEquals(ids.take(4), calls)
+        assertEquals(listOf("awesome-fm1"), calls)
     }
 
     private fun useHubOnly() {
@@ -404,11 +404,12 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         assertEquals(custom, database.source(custom.id))
         assertEquals(LibrarySettings(setOf(entry.key), true, entry.key), database.settings())
         assertEquals(entry.sha256, LocalLibrary(File(directory, "library"), database).load(entry.key, null).second.sha256)
-        assertEquals(9, database.readableDatabase.version)
+        assertEquals(10, database.readableDatabase.version)
     }
 
 
     fun testSourceOrderSurvivesReopen() {
+        database.setEnabled("awesome-mvave", true)
         val initial = database.sources()
         val first = initial[0]
         val second = initial[1]
@@ -459,10 +460,10 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         assertEquals(entry.sha256, LocalLibrary(directory, database).load(entry.key, null).second.sha256)
         assertEquals(1, database.catalog().knownEntries.size)
         assertFalse(database.source("mutant-cloud").enabled)
-        assertEquals(9, database.readableDatabase.version)
+        assertEquals(10, database.readableDatabase.version)
     }
 
-    fun testV7UpgradeAddsEnabledAwesomeMutantAndKeepsDirectSourceChoice() {
+    fun testV7UpgradeAddsOptionalAwesomeMutantAndKeepsDirectSourceChoice() {
         val db = database.writableDatabase
         db.delete("sources", "id=?", arrayOf(CatalogSource.AWESOME_MUTANT))
         database.setEnabled(CatalogSource.MUTANT, true)
@@ -470,8 +471,19 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         db.version = 7
         database.close()
         database = CatalogDatabase(instrumentation.targetContext, databaseName)
-        assertTrue(database.source(CatalogSource.AWESOME_MUTANT).enabled)
+        assertFalse(database.source(CatalogSource.AWESOME_MUTANT).enabled)
         assertEquals(direct, database.source(CatalogSource.MUTANT))
+    }
+
+    fun testV9UpgradeConsolidatesOnlyUntouchedDefaults() {
+        for (id in listOf("awesome-mvave", CatalogSource.AWESOME_TFH, CatalogSource.AWESOME_MUTANT)) {
+            database.putSource(database.source(id).copy(enabled = true, checkedAt = now))
+        }
+        database.writableDatabase.version = 9
+        database.close()
+        database = CatalogDatabase(instrumentation.targetContext, databaseName)
+        assertEquals("awesome-fm1", database.sources().single { it.active }.id)
+        assertEquals(now, database.source(CatalogSource.AWESOME_TFH).checkedAt)
     }
 
     fun testV8UpgradeRenamesOnlyAwesomeMutantAndKeepsSourceSettings() {

@@ -29,6 +29,7 @@ class PortableSourcesTest {
     @Test fun defaultsAndIndependentSnapshotsSurviveOfflineRestart() {
         val repo = repository()
         val defaults = CatalogSource.androidDefaults(8).filter { it.active }
+        assertEquals(listOf("awesome-fm1"), defaults.map { it.id })
         assertEquals(defaults.map { it.id }, repo.cached()!!.sources.filter { it.active }.map { it.id })
         network[defaults.first().url] = json
         val catalog = repo.refresh()
@@ -46,6 +47,28 @@ class PortableSourcesTest {
         assertEquals(before, requests.size)
     }
 
+    @Test fun androidSourceEditsProtectThePreviousSelection() {
+        val old = CatalogSource.androidDefaults(8).take(4).map { it.copy(enabled = true) }
+        assertTrue(CatalogSource.usesPreviousDefaults(old))
+        assertFalse(CatalogSource.usesPreviousDefaults(old.dropLast(1) + old.last().copy(revision = 1)))
+    }
+
+    @Test fun previousDefaultsMigrateOnceAndManualChoicesSurviveRestart() {
+        val path = "library/sources-v1.json"
+        val repo = repository()
+        val mirrors = listOf("awesome-mvave", CatalogSource.AWESOME_TFH, CatalogSource.AWESOME_MUTANT)
+        mirrors.forEach { repo.enableSource(it, true) }
+        val saved = files.getValue(path).decodeToString()
+        files[path] = saved.replace("\"presetVersion\":2,", "").encodeToByteArray()
+        val migrated = repository()
+        assertEquals("awesome-fm1", migrated.cached()!!.sources.single { it.active }.id)
+        mirrors.forEach { migrated.enableSource(it, true) }
+        assertEquals(4, repository().cached()!!.sources.count { it.active })
+        migrated.enableSource("awesome-fm1", false)
+        files[path] = files.getValue(path).decodeToString().replace("\"presetVersion\":2,", "").encodeToByteArray()
+        assertEquals(mirrors, repository().cached()!!.sources.filter { it.active }.map { it.id })
+    }
+
     @Test fun sourcePrioritySurvivesRestartAndRestoresPresetOrder() {
         val repo = repository()
         val initial = repo.cached()!!.sources.map { it.id }
@@ -61,6 +84,7 @@ class PortableSourcesTest {
         val repo = repository()
         val source = repo.cached()!!.sources.single { it.id == CatalogSource.AWESOME_MUTANT }
         assertEquals("Awesome Mutant", source.name)
+        repo.enableSource(source.id, true)
         val row = """{"id":"demo","name":"Demo","repo":"demo/audio","product":"FM-1_900","size":1000,"sha256":"$hash","pkg":"https://github.com/demo/audio/releases/download/v1/demo.fwsc","image":"https://mutant.cloud/shots/demo.png?v=5"}"""
         val small = row.replace("1000", "120").replace("\"demo\"", "\"small\"")
         val body = """{"count":2,"updated":"today","firmwares":[$row,$small]}"""
@@ -173,7 +197,7 @@ class PortableSourcesTest {
         repo.checkSource(CatalogSource.HUB, true)
         assertTrue(requests.isEmpty())
         repo.restoreSources()
-        assertEquals(4, repository().cached()!!.sources.count { it.active })
+        assertEquals("awesome-fm1", repository().cached()!!.sources.single { it.active }.id)
         assertEquals(CatalogSource.HUB, repository().cached()!!.knownEntries.single().sourceId)
     }
 

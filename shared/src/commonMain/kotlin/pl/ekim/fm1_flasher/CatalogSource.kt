@@ -76,10 +76,17 @@ data class CatalogSource(
         const val AWESOME_TFH = "awesome-tfh"
         const val AWESOME_UNSTABLE = "awesome-unstable"
 
+        // Older builds enabled all four mirrors. Preserve customized active sets.
+        fun usesPreviousDefaults(sources: List<CatalogSource>): Boolean {
+            val active = sources.filter { it.active }
+            return active.all { it.builtin && it.revision == 0L } &&
+                active.map { it.id }.toSet() == setOf(awesome.id, "awesome-mvave", AWESOME_TFH, AWESOME_MUTANT)
+        }
+
         fun androidDefaults(refreshHours: Int): List<CatalogSource> {
             val main = awesome.copy(enabled = true, intervalHours = refreshHours)
             fun mirror(id: String, name: String, path: String) =
-                main.copy(id = id, name = name, url = main.baseUrl + path)
+                main.copy(id = id, name = name, url = main.baseUrl + path, enabled = false)
             return listOf(
                 main,
                 mirror("awesome-mvave", "Awesome M-VAVE", "official/mvave-open.json").copy(packageScopes = mvaveOpen.packageScopes),
@@ -90,7 +97,7 @@ data class CatalogSource(
                 CatalogSource(MUTANT, "Mutant Cloud", MUTANT_URL,
                     builtin = true, intervalHours = 24, provider = CatalogProviderType.JSON_URL,
                     artworkScopes = setOf("https://mutant.cloud/shots/")),
-                mirror(AWESOME_UNSTABLE, "Awesome Unstable", "third-party/catalog.json").copy(enabled = false),
+                mirror(AWESOME_UNSTABLE, "Awesome Unstable", "third-party/catalog.json"),
                 mvaveOpen.copy(name = "M-VAVE Open", enabled = false),
                 hub.copy(enabled = false),
             )

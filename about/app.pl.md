@@ -22,7 +22,7 @@ Po planowanym restarcie sparuj powracający instrument na jego karcie zadania. P
 
 ## Źródła i narzędzia
 
-Domyślnie włączone są Awesome FM-1, Awesome M-VAVE, Awesome The Firmware Hub i Awesome Mutant. Inne źródła skonfigurujesz w [Ustawieniach → Źródła firmware](app://settings/sources). Tryb offline używa zapisanych pakietów i nie wykryje nowych wycofań. Same skróty nie potwierdzają autentyczności wydawcy. Opcjonalne dane uwierzytelniające są szyfrowane na urządzeniu.
+Domyślnie włączony jest tylko katalog Awesome FM-1. Inne źródła skonfigurujesz w [Ustawieniach → Źródła firmware](app://settings/sources). Tryb offline używa zapisanych pakietów i nie wykryje nowych wycofań. Same skróty nie potwierdzają autentyczności wydawcy. Opcjonalne dane uwierzytelniające są szyfrowane na urządzeniu.
 
 Włącz [Mutant Cloud](https://mutant.cloud/), aby pobierać katalog bezpośrednio z serwisu. Przesuwaj źródła w górę lub w dół, żeby ustalić ich priorytet. Biblioteka pokazuje pakiet raz, z pierwszego pasującego źródła. W szczegółach możesz wybrać inną ofertę. Filtrujemy i grupujemy autorskie metadane [twórców Awesome FM-1](https://github.com/ekim-pl/awesome-fm1) oraz listę [The Firmware Hub](https://thefirmwarehub.com/). Oba zbiory udostępniono na licencji [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 

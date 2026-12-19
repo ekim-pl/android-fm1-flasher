@@ -4,7 +4,7 @@ Devices
 Read each USB MIDI instrument, give it a name and assign a downloaded compatible package. An OTG hub can connect several instruments. The app writes one instrument at a time.
 
 Library
-Browse Awesome FM-1, Awesome M-VAVE, Awesome The Firmware Hub and Awesome Mutant by default. Change source priority, filter packages, save favorites and use downloads offline. Check package integrity and compatibility before writing. A queued/running task pins its package against deletion or replacement. Ordinary valid package removal has Undo during the current app session.
+Browse the combined Awesome FM-1 catalog by default. Change source priority, filter packages, save favorites and use downloads offline. Check package integrity and compatibility before writing. A queued/running task pins its package against deletion or replacement. Ordinary valid package removal has Undo during the current app session.
 
 DX7 banks
 Import and organize banks, edit voices and save sets for banks A–D.

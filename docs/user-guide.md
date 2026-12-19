@@ -66,7 +66,7 @@ Treat all firmware sources, including built-in catalogs, as **untrusted third-pa
 
 Open **Settings → Firmware sources**:
 
-- Awesome FM-1, Awesome M-VAVE, Awesome The Firmware Hub and Awesome Mutant are enabled by default.
+- Only Awesome FM-1 is enabled by default. It combines reviewed projects with packages from The Firmware Hub, Mutant Cloud and third-party sources. Enable Awesome M-VAVE separately for official OPEN and factory packages.
 - Use **Move up** and **Move down** to set priority, including while offline. Restoring defaults resets this order. Open **Details** to see a source’s address, download hosts, check schedule and color.
 - **Awesome Mutant** loads package metadata from Awesome FM-1. **[Mutant Cloud](https://mutant.cloud/)** is optional. Its [catalog](https://mutant.cloud/catalog.json) loads directly from the service, with a default interval of 24 hours. The source settings show how many entries the app excluded by product or package size. GitHub releases matching the listed repository can be downloaded directly. Other hosts need an explicit package scope. Review the publisher before adding a scope.
 - Awesome Unstable contains unverified firmware. It starts disabled, along with M-VAVE Open and The Firmware Hub.
