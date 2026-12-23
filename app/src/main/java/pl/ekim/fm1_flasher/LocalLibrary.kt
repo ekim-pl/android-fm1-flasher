@@ -249,6 +249,7 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
             put("directUrl", entry.directUrl ?: JSONObject.NULL); put("kinds", JSONArray(entry.kinds.toList()))
             put("date", entry.date); put("cardUrl", entry.cardUrl ?: JSONObject.NULL)
             put("sourceId", entry.sourceId); put("site", entry.site); put("originalJson", entry.originalJson)
+            put("installerUrl", entry.installerUrl)
         }
 
         internal fun entryFromJson(json: JSONObject, allowUnsupported: Boolean = false): CatalogEntry {
@@ -258,7 +259,8 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
                 json.getString("version"), json.getString("repo"), optional("tag"), optional("assetId"), json.getString("sha256"),
                 json.getString("product"), json.getString("chip"), json.getBoolean("beta"), json.optBoolean("stock"), optional("directUrl"),
                 (0 until kinds.length()).map { kinds.getString(it) }.toSet(), json.optString("date"), optional("cardUrl"),
-                json.optString("sourceId", CatalogSource.HUB), optional("site"), json.optString("originalJson"))
+                json.optString("sourceId", CatalogSource.HUB), optional("site"), json.optString("originalJson"),
+                installerUrl = optional("installerUrl"))
             require(entry.id.length in 1..256 && (entry.repo.isEmpty() || CatalogParser.validRepo(entry.repo)) &&
                 Regex("[0-9a-f]{64}").matches(entry.sha256) && (allowUnsupported || FirmwarePackage.romIdentity(entry.product) != null)) { invalid(msg(R.string.package_metadata_invalid)) }
             return entry

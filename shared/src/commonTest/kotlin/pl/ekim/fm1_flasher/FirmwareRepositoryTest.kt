@@ -60,6 +60,16 @@ class FirmwareRepositoryTest {
         storage.files[path]!![1000] = (storage.files[path]!![1000].toInt() xor 1).toByte()
         assertFails { repo.load("demo") }
     }
+    @Test fun browserInstallerSurvivesCatalogParsingAndLocalStorage() {
+        val url = "https://example.org/install/?lang=en#setup"
+        val body = catalog().replace("\"name\":\"Demo\"", "\"name\":\"Demo\",\"install\":\"$url\"")
+        val entry = CatalogCodec.parse(body).first.single()
+        assertEquals(url, entry.installerUrl)
+        val repo = repo(Storage())
+        repo.save(entry, raw)
+        assertEquals(url, repo.list().single().entry.installerUrl)
+    }
+
     @Test fun failedUpdateKeepsPreviousRecordAndPackage() {
         val storage = Storage(); val repo = repo(storage); val old = entry()
         repo.save(old, raw)

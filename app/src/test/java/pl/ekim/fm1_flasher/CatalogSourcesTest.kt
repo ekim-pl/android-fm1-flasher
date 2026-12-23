@@ -7,12 +7,14 @@ import java.net.InetAddress
 class CatalogSourcesTest {
     @Test fun directCatalogResolvesRelativeUrlsWithoutInventingGithubRepo() {
         val source = CatalogSource("custom", "Custom", "https://example.org/catalogs/catalog.json")
-        val json = """{"firmwares":[{"id":"demo","name":"Demo","repo":null,"site":"../", "pkg":"files/test.fwsc",
+        val json = """{"firmwares":[{"id":"demo","name":"Demo","repo":null,"site":"../", "pkg":"files/test.fwsc","install":"install/",
           "card":"images/demo.webp","product":"FM-1_901","sha256":"${"a".repeat(64)}","chip":"unknown","future":{"x":1}}]}"""
         val entry = CatalogParser.parse(json, source).first.single()
         assertEquals("https://example.org/catalogs/files/test.fwsc", entry.directUrl)
         assertEquals("https://example.org/catalogs/images/demo.webp", entry.cardUrl)
         assertEquals("https://example.org/", entry.sourceUrl)
+        assertEquals("https://example.org/catalogs/install/", entry.installerUrl)
+        assertEquals(entry, LocalLibrary.entryFromJson(LocalLibrary.entryToJson(entry)))
         assertEquals("custom/demo", entry.key)
         assertTrue(entry.originalJson.contains("future"))
         assertFalse(FlashChip.OLD.allows(entry)); assertFalse(FlashChip.NEW.allows(entry))

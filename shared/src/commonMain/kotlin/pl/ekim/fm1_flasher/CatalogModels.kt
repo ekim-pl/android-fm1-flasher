@@ -16,6 +16,7 @@ data class CatalogEntry(
     val beta: Boolean, val stock: Boolean = false, val directUrl: String? = null,
     val kinds: Set<String> = setOf("other"), val date: String = "", val cardUrl: String? = null,
     val sourceId: String = CatalogSource.HUB, val site: String? = null, val originalJson: String = "",
+    val installerUrl: String? = null,
 ) {
     val dateMillis get() = CatalogDates.millis(date)
     val key get() = CatalogSource.key(sourceId, id)

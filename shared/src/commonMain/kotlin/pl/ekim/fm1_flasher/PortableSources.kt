@@ -35,6 +35,13 @@ internal fun CatalogSource.resolve(value: String): String? = runCatching {
     UrlScope.canonical(absolute)
 }.getOrNull()
 
+fun CatalogSource.resolveInstallerUrl(address: String): String? {
+    val path = address.substringBefore('#').substringBefore('?')
+    if (path.isBlank() || address.any { it.isWhitespace() || it.isISOControl() }) return null
+    if (':' in path.substringBefore('/') && !path.startsWith("https://", ignoreCase = true)) return null
+    return resolve(path)?.plus(address.drop(path.length))
+}
+
 private val manualProviders = setOf(CatalogProviderType.PKG_URL, CatalogProviderType.REPO_URL)
 internal fun CatalogEntry.withPolicy(source: CatalogSource?) = if (source != null && source.provider in manualProviders)
     copy(chip = source.packageChips[sha256] ?: "unknown") else this
