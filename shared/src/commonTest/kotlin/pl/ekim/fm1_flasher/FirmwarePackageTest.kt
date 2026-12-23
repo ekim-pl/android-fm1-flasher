@@ -24,6 +24,19 @@ class FirmwarePackageTest {
         assertFailsWith<IllegalArgumentException> { FirmwarePackage.inspect(raw) }
     }
 
+    @Test fun extendedIdentitySurvivesCatalogAndRomParsing() {
+        val product = "SMK-37 Elite_49010004"
+        for (blocks in listOf(21, 36)) {
+            val raw = testPackage(product, blocks)
+            assertEquals(product, FirmwarePackage.productPrefix(raw.copyOf(FirmwarePackage.PREFIX_BYTES), raw.size))
+            assertEquals(product, FirmwarePackage.parseRom(raw).identity.toString())
+            assertContentEquals(FirmwarePackage.inspect(testPackage()).logical, FirmwarePackage.inspect(raw).logical)
+            assertFails { FirmwarePackage.productPrefix(raw.copyOf(960), raw.size) }
+            raw[0x900]++
+            assertFails { FirmwarePackage.parseRom(raw) }
+        }
+    }
+
     @Test fun standardCrcVector() = assertEquals(0x31C3, FirmwarePackage.crc16("123456789".encodeToByteArray()))
 
     @Test fun parsesValidPackageAndStripsOnlyTwentyMarkers() {

@@ -17,8 +17,8 @@ class CatalogProviderTest {
         var calls = 0
         val snapshot = RepositoryUrlProvider.decode(repo, response, emptyList()) { url, headers ->
             calls++; assertEquals("https://api.github.com/repos/owner/repository/releases/assets/10", url)
-            assertEquals("bytes=0-959", headers["Range"]); assertEquals("application/octet-stream", headers["Accept"])
-            CatalogResponse(206, raw.copyOfRange(0, 960))
+            assertEquals("bytes=0-1391", headers["Range"]); assertEquals("application/octet-stream", headers["Accept"])
+            CatalogResponse(206, raw.copyOfRange(0, 1392))
         }
         val entry = snapshot.entries!!.single()
         assertEquals(hash, entry.sha256); assertEquals("FM-1_900", entry.product)
@@ -26,6 +26,27 @@ class CatalogProviderTest {
         assertTrue(FlashChip.entries.none { it.allows(entry) }); assertEquals(1, calls)
         RepositoryUrlProvider.decode(repo, response, snapshot.entries!!) { _, _ -> error("Unchanged asset must reuse metadata") }
     }
+    @Test fun extendedSmkProductSurvivesRangedCatalogRefreshAndOfflineRomImport() {
+        val product = "SMK-37 Elite_49010004"
+        val bytes = testPackage(product)
+        val release = release()
+        release.getJSONArray("assets").getJSONObject(0).put("size", bytes.size)
+            .put("digest", "sha256:${FirmwarePackage.sha256(bytes)}")
+        val response = CatalogResponse(200, JSONArray().put(release).toString().toByteArray())
+        fun refresh(previous: List<CatalogEntry>) = RepositoryUrlProvider.decode(repo, response, previous) { _, _ ->
+            CatalogResponse(206, bytes.copyOf(FirmwarePackage.PREFIX_BYTES))
+        }.entries!!.single()
+        val entry = refresh(emptyList())
+        assertEquals(product, entry.product)
+        assertEquals(product, refresh(listOf(entry.copy(product = product.take(20)))).product)
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val saved = LocalLibrary(dir).importFirmware(bytes, null, rom = true).entry
+            assertEquals(product, saved.product)
+            assertArrayEquals(bytes, LocalLibrary(dir).romInput(saved, null))
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun olderGithubAssetsWithoutDigestAreInspectedAndHashed() {
         val response = CatalogResponse(200, JSONArray().put(release(false)).toString().toByteArray())
         val snapshot = RepositoryUrlProvider.decode(repo.copy(packageChips = mapOf(hash to "old")), response, emptyList()) { _, headers ->

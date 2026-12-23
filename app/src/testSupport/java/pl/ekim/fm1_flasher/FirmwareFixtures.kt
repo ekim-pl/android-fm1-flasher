@@ -36,12 +36,13 @@ internal fun testPackage(product: String = "FM-1_900", flash: ByteArray = ByteAr
     Protocol.little(FirmwarePackage.crc16(logical, 64, 304 + resources.size * 80).toLong(), 2).copyInto(logical, 2)
     Protocol.little(FirmwarePackage.crc16(logical, 2, 64).toLong(), 2).copyInto(logical, 0)
     scramble(logical, 0, 64)
-    val raw = ByteArray(logical.size + 20)
-    repeat(20) { i ->
+    val markers = maxOf(20, product.length)
+    val raw = ByteArray(logical.size + markers)
+    repeat(markers) { i ->
         logical.copyInto(raw, i * 48, i * 47, i * 47 + 47)
         raw[i * 48 + 47] = if (i < product.length) (product[i].code + i + 1).toByte() else 125
     }
-    logical.copyInto(raw, 960, 940)
+    logical.copyInto(raw, markers * 48, markers * 47)
     return raw
 }
 

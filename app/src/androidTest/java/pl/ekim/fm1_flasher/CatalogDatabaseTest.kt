@@ -82,7 +82,7 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         val payload = """[{"tag_name":"v1","published_at":"2026-11-15","assets":[{"id":1,"name":"demo.fwsc","size":${raw.size},"digest":"sha256:${FirmwarePackage.sha256(raw)}","updated_at":"today"}]}]""".toByteArray()
         val repository = CatalogRepository(database, popularity = ranking, request = { source, url, headers, active ->
             assertTrue(active()); assertEquals(configured.id, source.id)
-            if (url.contains("/assets/")) { assertEquals("bytes=0-959", headers["Range"]); CatalogResponse(206, raw.copyOfRange(0, 960)) }
+            if (url.contains("/assets/")) { assertEquals("bytes=0-1391", headers["Range"]); CatalogResponse(206, raw.copyOfRange(0, 1392)) }
             else CatalogResponse(200, payload)
         })
         val result = repository.load(now, configured.id)

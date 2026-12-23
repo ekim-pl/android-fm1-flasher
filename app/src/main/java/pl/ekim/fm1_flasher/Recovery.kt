@@ -18,7 +18,9 @@ interface RecoveryFlash {
 
 data class RecoveryBackup(val id: String, val sha256: String, val flashId: Long, val chipKey: Int, val bootHash: String,
     val diagnostics: DeviceDiagnostics = DeviceDiagnostics(flashId, chipKey, Recovery.FLASH_SIZE),
-    val verified: Boolean = true, val dataOnly: Boolean = false, val firmware: FirmwareIdentity? = null) {
+    val verified: Boolean = true, val dataOnly: Boolean = false, val firmware: FirmwareIdentity? = null,
+    val firmwareLabel: String? = null) {
+    val exportStem get() = backupExportStem(id, firmwareLabel ?: firmware?.toString(), dataOnly)
     val imageName get() = if (dataOnly) "user-data.bin" else "full-flash-before.bin"
 }
 data class RecoveryPlan(
@@ -120,7 +122,7 @@ internal class RecoveryOperations(
     fun plan(backup: RecoveryBackup, store: RecoveryStore, image: FirmwarePackage,
              deviceName: String, deviceId: Int, packageId: String): RecoveryPlan {
         check(knownBoots.contains(backup.bootHash)) { failed(msg(R.string.recovery_unknown_boot)) }
-        val before = store.load(backup)
+        val before = store.loadForWrite(backup)
         check(backup.flashId != 0xEB6014L && !FlashLayout.hasSmkEvidence(before, backup.chipKey)) { failed(msg(R.string.recovery_unknown_device)) }
         return RecoveryPlan(UUID.randomUUID().toString(), backup, deviceName, deviceId, packageId, image.sha256,
             Recovery.changedSectors(before, region(image)).size)
@@ -130,7 +132,7 @@ internal class RecoveryOperations(
         Recovery.checkDevice(flash)
         check(flash.flashId == plan.backup.flashId && flash.chipKey == plan.backup.chipKey &&
             image.sha256 == plan.packageHash && knownBoots.contains(plan.backup.bootHash)) { failed(msg(R.string.recovery_changed)) }
-        val before = store.load(plan.backup)
+        val before = store.loadForWrite(plan.backup)
         check(!FlashLayout.hasSmkEvidence(before, flash.chipKey)) { failed(msg(R.string.recovery_unknown_device)) }
         val firmware = region(image)
         val current = Recovery.readAll(flash) { report(msg(R.string.recovery_recheck), it) }
@@ -138,6 +140,7 @@ internal class RecoveryOperations(
         // The plan and complete backup are revalidated before the first destructive command.
         val sectors = Recovery.changedSectors(before, firmware)
         check(sectors.size == plan.changedSectors) { failed(msg(R.string.recovery_changed)) }
+        store.loadForWrite(plan.backup)
         store.result(plan.backup, "writing", plan.packageHash)
         try {
             Recovery.writeAndVerify(flash, before, firmware, sectors, report)
@@ -163,9 +166,10 @@ class RecoveryStore(private val root: File, private val available: (File) -> Lon
              firmware: FirmwareIdentity? = null): RecoveryBackup {
         require(if (dataOnly) bytes.size in UserDataBackup.MIN_SIZE..UserDataBackup.MAX_SIZE &&
             diagnostics?.uid != null && verified else bytes.size == Recovery.FLASH_SIZE)
+        val label = if (!dataOnly && chipKey >= 0) RomBoard.detect(bytes, chipKey, flashId).firmware else null
         val backup = RecoveryBackup(UUID.randomUUID().toString(), FirmwarePackage.sha256(bytes), flashId, chipKey,
             if (dataOnly) "" else FirmwarePackage.sha256(bytes.copyOfRange(0, Recovery.START)),
-            diagnostics ?: DeviceDiagnostics(flashId, chipKey, Recovery.FLASH_SIZE), verified, dataOnly, firmware)
+            diagnostics ?: DeviceDiagnostics(flashId, chipKey, Recovery.FLASH_SIZE), verified, dataOnly, firmware, label)
         val dir = directory(backup.id)
         check(root.isDirectory || root.mkdirs()) { "Backup • cannot create storage" }
         check(available(root) >= bytes.size + 65536L) { "Backup • insufficient free space" }
@@ -176,7 +180,7 @@ class RecoveryStore(private val root: File, private val available: (File) -> Lon
             .put("createdAt", System.currentTimeMillis()).put("size", bytes.size).put("schema", if (dataOnly) 3 else 2)
             .put("uid", backup.diagnostics.uid).put("loader", backup.diagnostics.loader)
             .put("transport", backup.diagnostics.transport).put("verified", verified)
-            .put("reportedFirmware", firmware?.toString())
+            .put("reportedFirmware", firmware?.toString()).put("firmwareLabel", label)
             .put("mbootKind", diagnostics?.mbootKind?.name).put("mbootFlags", diagnostics?.mbootFlags ?: 0)
         durable(File(dir, "backup.json.pending"), metadata.toString(2).toByteArray())
         check(File(dir, "backup.json.pending").renameTo(File(dir, "backup.json")))
@@ -204,10 +208,18 @@ class RecoveryStore(private val root: File, private val available: (File) -> Lon
                     meta.optString("loader").takeIf { it.isNotBlank() }, meta.optString("transport", "ROM"),
                     meta.optString("mbootKind").takeIf { it.isNotBlank() }?.let(MbootKind::valueOf),
                     meta.optInt("mbootFlags")), meta.optBoolean("verified", true), schema == 3,
-                FirmwareIdentity.fromProduct(meta.optString("reportedFirmware"))).also {
+                FirmwareIdentity.fromProduct(meta.optString("reportedFirmware")),
+                meta.optString("firmwareLabel").takeIf { it.isNotBlank() }).also {
                 require(File(dir, it.imageName).length() == size.toLong())
             }
         }.getOrNull() }.orEmpty()
+    fun loadForWrite(backup: RecoveryBackup): ByteArray {
+        check(backup.verified && list().singleOrNull { it.id == backup.id } == backup) {
+            failed(msg(R.string.recovery_backup_corrupt))
+        }
+        return load(backup)
+    }
+
     fun load(backup: RecoveryBackup): ByteArray {
         val file = File(directory(backup.id), backup.imageName)
         val length = file.length()
@@ -229,6 +241,7 @@ class RecoveryStore(private val root: File, private val available: (File) -> Lon
         val json = JSONObject().put("flash", FlashLayout.hex(backup.flashId))
             .put("chip key", FlashLayout.hex(backup.chipKey.toLong(), 4))
             .put("unit id", backup.diagnostics.uid ?: "–").put("sha256", backup.sha256)
+            .put("firmware", backup.firmwareLabel ?: backup.firmware?.toString())
             .put("tool", "Android FM-1 Flasher")
         return load(backup) to json.toString(2).toByteArray()
     }

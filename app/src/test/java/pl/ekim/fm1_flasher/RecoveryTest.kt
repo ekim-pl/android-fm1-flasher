@@ -162,6 +162,42 @@ internal open class RecoveryTest {
             assertArrayEquals(before.copyOfRange(Recovery.END, before.size), flash.bytes.copyOfRange(Recovery.END, before.size))
         }
     }
+    @Test fun manifestChangeDuringDeviceReadStopsBeforeErase() {
+        val root = temp.newFolder()
+        val store = RecoveryStore(root)
+        val image = v15()
+        val flash = Flash()
+        image.flashImage.copyInto(flash.bytes, 0, 0, Recovery.END)
+        flash.bytes[Recovery.START]++
+        val backup = Recovery.backup(flash, store, silent)
+        val plan = operations(image).plan(backup, store, image, "usb", 1, "stock")
+        val file = File(root, "${backup.id}/backup.json")
+        assertThrows(IllegalStateException::class.java) {
+            operations(image).restore(flash, store, plan, image) { _, _ ->
+                if (file.exists()) file.delete()
+            }
+        }
+        assertFalse(file.exists())
+        assertTrue(flash.erased.isEmpty())
+    }
+
+    @Test fun interruptedDesktopBackupsCannotBecomeVerifiedEvenWithValidDigest() {
+        val store = store()
+        val image = ByteArray(Recovery.FLASH_SIZE)
+        val hash = FirmwarePackage.sha256(image)
+        val meta = org.json.JSONObject().put("sha256", hash).put("flash", "0x856014")
+            .put("chip key", "0x980F").put("verified", true)
+        val raw = BackupImport.read(image, null, store)
+        for ((key, value) in listOf("firmware" to "partial", "app" to "UNVERIFIED (write interrupted)")) {
+            val sidecar = meta.put(key, value).toString().toByteArray()
+            assertThrows(InvalidInput::class.java) { BackupImport.read(image, sidecar, store) }
+            assertThrows(InvalidInput::class.java) { BackupImport.repair(sidecar, store) }
+            meta.remove(key)
+        }
+        assertEquals(listOf(raw), store.list())
+        assertThrows(IllegalStateException::class.java) { store.loadForWrite(raw) }
+    }
+
     @Test fun productionRecoveryRejectsSyntheticFirmware() {
         val raw = testPackage("FM-1_015", syntheticFlash)
         assertThrows(IllegalArgumentException::class.java) { Recovery.region(FirmwarePackage.inspect(raw)) }

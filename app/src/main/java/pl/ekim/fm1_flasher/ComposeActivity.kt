@@ -188,7 +188,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             ports = next.devices.map(::port), target = next.target?.let(::port), identity = next.identity, chip = next.chip, diagnostics = next.diagnostics, tools = next.tools,
             ready = next.ready, awaitingPort = next.awaitingPort, candidates = next.reconnectCandidates.map(::port),
             progress = next.progress, status = next.status, logs = next.logs,
-            backups = next.recoveryBackups.map { BackupRow(it.id, listOfNotNull(it.id, it.firmware?.toString(),
+            backups = next.recoveryBackups.map { BackupRow(it.id, listOfNotNull(it.id, it.firmwareLabel ?: it.firmware?.toString(),
                 resolve(ChipDetector.display(it.flashId)), it.diagnostics.transport).joinToString(" · "), it.dataOnly) },
             recovery = next.recoveryPlan?.let { RecoveryView(it.token, msg(R.string.recovery_confirmation, it.deviceName,
                 msg(ChipDetector.classify(it.backup.flashId).labelKey), it.changedSectors, it.backup.id, it.backup.sha256)) })
@@ -564,7 +564,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             AppActionKind.RECOVERY_BACKUP, AppActionKind.RECOVERY_PREPARE, AppActionKind.RECOVERY_WRITE -> startRecovery(action)
             AppActionKind.RECOVERY_EXPORT -> if (!next.busy && next.recoveryBackups.any { it.id == action.id }) {
                 exportBackupId = action.id
-                startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE, "fm1-${if (next.recoveryBackups.any { it.id == action.id && it.dataOnly }) "user-data" else "backup"}-${action.id}.zip"), 61)
+                startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE, "${next.recoveryBackups.single { it.id == action.id }.exportStem}.zip"), 61)
             }
             AppActionKind.LANGUAGE -> {
                 require(action.id in listOf("en", "pl", "zh")); state.value = state.value.copy(language = action.id)

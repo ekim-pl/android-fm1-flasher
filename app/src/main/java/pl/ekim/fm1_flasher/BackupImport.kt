@@ -55,6 +55,11 @@ internal object BackupImport {
         }
         require(if (dataOnly) image.size in UserDataBackup.MIN_SIZE..UserDataBackup.MAX_SIZE else image.size == Recovery.FLASH_SIZE) { "Invalid backup size" }
         val meta = metadata?.also { require(it.size <= META_LIMIT) }?.let { JSONObject(it.toString(Charsets.UTF_8)) }
+        // A digest authenticates neither completion nor the state of interrupted sectors.
+        if (meta?.optString("firmware")?.trim().equals("partial", ignoreCase = true) ||
+            meta?.optString("app")?.trim()?.startsWith("UNVERIFIED", ignoreCase = true) == true) {
+            invalid(msg("backup_partial"))
+        }
         val expected = meta?.optString("sha256").orEmpty()
         if (expected.isNotEmpty()) require(expected.matches(Regex("[0-9a-fA-F]{64}")) && FirmwarePackage.sha256(image).equals(expected, true)) { "Backup checksum mismatch" }
         fun numeric(unknown: Long, vararg names: String): Long {

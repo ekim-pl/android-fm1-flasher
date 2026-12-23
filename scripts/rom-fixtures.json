@@ -11,20 +11,20 @@
     "sha256": "b0446effb840740a3aa5c386ce004e79334e4f833d48d82a9eb5edbfde92ae67",
     "url": "https://api.github.com/repos/isod89/sloop-fm1/releases/assets/707958195"
   },
-  "shrub217": {
-    "sha256": "640103ba9c023d90fb52a765263f73f0aeaa510bde6f242c2685c99913b7c5f3",
+  "fm1Shrub271": {
+    "sha256": "04adf41f2d6fffe88153eeb467e2b3e590ca6ed5a1eed3c0f4d3e12ddf217396",
     "url": "https://shrub.audio/editor/firmware/SHRUB.fwsc"
   },
-  "proShrub": {
-    "sha256": "82ecf1bf890271f50fdfb0794a57cb52eb8b7f81c4533d1ba570cccb9d933838",
+  "proShrub271": {
+    "sha256": "3a0c62647b7f0605702b84f4a58fa3c62f5184f4a0959c698c830e9ef0c5eb89",
     "url": "https://shrub.audio/editor/firmware/SHRUB-SMK-Pro.fwsc"
   },
   "proSnoop": {
     "sha256": "f88556a77d5998180b7e88a72f08fff7c835fdc5731ff43fd4283a55b54fffc8",
     "url": "https://api.github.com/repos/genkigenki/sloop-fm1/releases/assets/745283783"
   },
-  "eliteShrub": {
-    "sha256": "2a85330c15c172eb5a6efb164ad0c1a86c84412ab481cf27de74e8a96528e9ea",
+  "eliteShrub271": {
+    "sha256": "7200ed0dabc1e1b555d23525fca1ef2ed209203ed39800613476b9f092c37cdd",
     "url": "https://shrub.audio/editor/firmware/SHRUB-SMK-Elite.fwsc"
   },
   "eliteSnoop": {

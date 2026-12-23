@@ -18,6 +18,19 @@ internal class DeviceToolsTest {
         }
     }
 
+    @Test fun firmwareLabelsPersistAndStayWithinOneExportFilename() {
+        val root = java.nio.file.Files.createTempDirectory("labels").toFile()
+        try {
+            val current = image()
+            val block = "FM-1_901\u0000SHRUB\u0000SHRUB V2.55".encodeToByteArray().copyOf(32)
+            FlashLayout.cipher(block, info.chipKey xor 128).copyInto(current, 0x4200)
+            val backup = RecoveryStore(root).save(current, info.flashId, info.chipKey, info)
+            assertEquals(backup, RecoveryStore(root).list().single())
+            assertEquals("fm1-backup-SHRUB-V2.55-${backup.id}", backup.exportStem)
+            assertEquals("fm1-backup-test-${backup.id}", backup.copy(firmwareLabel = "../test:/").exportStem)
+        } finally { root.deleteRecursively() }
+    }
+
     @Test fun requireNewStableUsbEndpointAndSeparateMidiReturn() {
         val port = Endpoint(1, "/usb", 3)
         val other = port.copy(generation = 4)

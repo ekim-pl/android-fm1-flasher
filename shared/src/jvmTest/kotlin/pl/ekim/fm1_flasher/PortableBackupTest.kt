@@ -41,6 +41,7 @@ class PortableBackupTest {
             assertTrue(it in last..99)
             last = it
         })
+        assertEquals("fm1-backup-FM-1_015-${backup.hash.take(12)}.zip", backup.filename)
         assertEquals(99, last)
         assertEquals(4096, link.reads)
         assertEquals(FirmwarePackage.sha256(ByteArray(FlashLayout.SIZE)), backup.hash)

@@ -64,13 +64,14 @@ internal object RepositoryUrlProvider : CatalogProvider {
                     }
                     val hash: String
                     val product: String
-                    if (old != null) { hash = old.sha256; product = old.product }
+                    // Earlier versions truncated identities at exactly 20 characters.
+                    if (old != null && old.product.length != 20) { hash = old.sha256; product = old.product }
                     else {
                         val digest = asset.optString("digest").removePrefix("sha256:").takeIf { it.matches(Regex("[0-9a-f]{64}")) }
-                        val headers = buildMap { put("Accept", "application/octet-stream"); if (digest != null) put("Range", "bytes=0-959") }
+                        val headers = buildMap { put("Accept", "application/octet-stream"); if (digest != null) put("Range", "bytes=0-${FirmwarePackage.PREFIX_BYTES - 1}") }
                         val payload = get("https://api.github.com/repos/$repo/releases/assets/$id", headers)
                         check(payload.code in listOf(200, 206)) { failed(githubError(payload.code)) }
-                        if (digest != null) { hash = digest; product = FirmwarePackage.productPrefix(payload.bytes) }
+                        if (digest != null) { hash = digest; product = FirmwarePackage.productPrefix(payload.bytes, asset.getInt("size")) }
                         else { check(payload.code == 200); val image = FirmwarePackage.inspect(payload.bytes); hash = image.sha256; product = image.identity.toString() }
                     }
                     require((FirmwareIdentity.fromProduct(product) != null)) { invalid(msg(R.string.package_identity_invalid)) }

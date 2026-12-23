@@ -40,8 +40,7 @@ internal class RomSource(val operation: FlashOperation, val label: String, val h
             check(saved.verified) { "Restore • verified SHA-256 required" }
             check(saved.dataOnly == (op == FlashOperation.RESTORE_DATA)) { "Restore • wrong backup type" }
             return RomSource(op, saved.id, saved.sha256, saved.diagnostics) {
-                check(store.list().singleOrNull { it.id == saved.id } == saved) { "Restore • metadata changed" }
-                store.load(saved).also { bytes ->
+                store.loadForWrite(saved).also { bytes ->
                     val detected = FlashLayout.stockSmkFirmware(bytes)
                     check(saved.firmware == null || detected == null || saved.firmware == detected) {
                         "Restore • backup model differs from image"

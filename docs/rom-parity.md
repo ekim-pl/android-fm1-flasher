@@ -33,7 +33,13 @@ FM1_BUNDLE_INTEGRATION=1 python3 -m unittest discover -s scripts -p 'test_*.py'
 
 [Adapter](../scripts/rom_parity.py) pobiera źródła przez `git show`, kompiluje oryginalne funkcje planujące w Rust z zastępczym urządzeniem i zapisuje osobny plik do porównania. Bazą jest `flash.bin` z fabrycznej paczki dopełniony do 1 MiB bajtami `0xFF`. [104 wzorce](../scripts/rom-vectors.json) obejmują 72 kombinacje firmware’u, w tym 36 odmów między rodzinami, 8 operacji bootloadera i 24 odtworzenia z różnymi UID oraz obiema opcjami boot. Test porównuje sumy wejść i całego wyniku, zakresy, adresy sektorów, odmowy oraz ostrzeżenia o modelu, układzie i braku adresu. Ponowne zastosowanie przyjętej paczki daje zero zmian. Test Android JVM wyeksportował BIN i JSON z publicznego obrazu. Linuksowy `backup_unit_id` odczytał UID z tego JSON, a `plan_restore` odtworzył także celowo zmieniony obszar fabryczny. W drugą stronę sprawdzono odczyt linuksowych metadanych i plan przywracania na Androidzie.
 
-## Wyniki automatyczne
+## Aktualizacja wzorców SHRUB z 23 grudnia 2026 r.
+
+W trzech paczkach z serwera autora dla FM-1, SMK-37 Pro i SMK-37 Elite odczytano z `app.bin` oznaczenie `SHRUB V2.71`. [Lista wersji autora](https://shrub.audio/editor/notes) i [przypięte sumy SHA-256](../scripts/rom-fixtures.json). Ponowne wygenerowanie [wzorców w Rust](../scripts/rom-vectors.json) zmieniło tylko 12 przypadków SHRUB na czterech obrazach bazowych.
+
+Dla FM-1 V016 pełny plan obejmuje 161 sektorów, a po zapisaniu samego obrazu aplikacji pozostaje 18 sektorów zasobu. Test porównuje wynik wznowionego planu z pełnym obrazem docelowym o SHA-256 `703051fd6095573c5309d880f19dc2a5dd21a6d6a618f7754d4f1329e7de15ab`. Dla obu wariantów SMK-37 V016 plan obejmuje 171 sektorów. Poniższe wyniki sprzętowe dotyczą wcześniejszej wersji 2.17.
+
+## Wyniki automatyczne z 12 grudnia 2026 r.
 
 Przed poprawką odtworzono obie odmowy w testach `offlineUnknownPackageReopensForNewRom` i `linuxSidecarSurvivesReopenAndPlansRestore`. Po zmianie oba testy przechodzą. Symulator przeprowadził cykl SLOOP → SHRUB → V016 → odtworzenie pierwszej kopii SLOOP z porównaniem całej pamięci. Osobno sprawdzono 2.4 → 3.0 → 3.1 → boot fabryczny. Przy nieczytelnej tabeli aplikacji ograniczone Recovery z V15 zmieniło wyłącznie uszkodzony sektor `0x4000` i odmówiło paczki V016. Symulacje obejmują zmianę pliku i pamięci, brak miejsca, przerwanie przed kasowaniem, zmianę portu, krótkie odczyty i ponowienie zapisu.
 

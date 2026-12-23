@@ -34,13 +34,7 @@ class FirmwarePackage private constructor(
             require(product == expectedProduct && identity != null) {
                 invalid(msg("package_identity_invalid"))
             }
-            // The first eight UFW bytes precede the first interleave marker.
-            val imageSizeField = Protocol.uint(decrypt(raw.copyOfRange(0, 8)), 4, 4)
-            val markers = (raw.size - imageSizeField).toInt()
-            require(markers == 20 || (identity.model != "FM-1" && markers == 36)) { invalid(msg("ufw_invalid_list")) }
-            require(raw.size >= markers * 48 && (20 until markers).all { raw[it * 48 + 47] == 0x7D.toByte() }) {
-                invalid(msg("ufw_invalid_list"))
-            }
+            val markers = markerCount(raw, raw.size)
             val logical = ByteArray(raw.size - markers)
             repeat(markers) { raw.copyInto(logical, it * 47, it * 48, it * 48 + 47) }
             raw.copyInto(logical, markers * 47, markers * 48)
@@ -113,11 +107,26 @@ class FirmwarePackage private constructor(
             return FirmwarePackage(identity, logical, expectedHash.lowercase(), raw.size, checkNotNull(flashImage), factoryResource, resources)
         }
 
-        /** Identifies metadata only. Installation still requires parse() with the pinned hash. */
-        fun productPrefix(raw: ByteArray): String {
-            require(raw.size >= 960) { invalid(msg("package_invalid_size")) }
+        // A payload byte can look exactly like a padding marker. Only the UFW
+        // image length (which excludes markers) determines where interleaving ends.
+        private fun markerCount(raw: ByteArray, fileSize: Int): Int {
+            require(raw.size in 960..fileSize && fileSize <= MAX_SIZE) { invalid(msg("package_invalid_size")) }
+            val header = decrypt(raw.copyOfRange(0, 47) + raw.copyOfRange(48, 65))
+            require(crc16(header, 2, 64) == Protocol.uint(header, 0, 2).toInt()) { invalid(msg("ufw_header_crc")) }
+            val count = fileSize - Protocol.uint(header, 4, 4)
+            require(count in 20L..(fileSize / 48).toLong()) { invalid(msg("ufw_invalid_list")) }
+            return count.toInt()
+        }
+
+        // All supported product names including their numeric suffix fit in 29 markers.
+        const val PREFIX_BYTES = 29 * 48
+
+        /** Metadata only. A ranged response must supply the complete asset size. */
+        fun productPrefix(raw: ByteArray, fileSize: Int = raw.size): String {
+            val count = markerCount(raw, fileSize)
+            require(raw.size >= minOf(count * 48, PREFIX_BYTES)) { invalid(msg("package_invalid_size")) }
             return buildString {
-                for (i in 0 until 20) {
+                for (i in 0 until minOf(count, raw.size / 48)) {
                     val marker = raw[i * 48 + 47].toInt() and 255
                     if (marker != 0x7D) append(((marker - i - 1) and 255).toChar())
                 }

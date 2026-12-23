@@ -2,7 +2,13 @@ package pl.ekim.fm1_flasher
 
 import kotlinx.serialization.json.*
 
-class PortableBackup(val hash: String, val archive: ByteArray, val analysis: FlashLayout.Analysis)
+fun backupExportStem(id: String, firmware: String?, dataOnly: Boolean = false): String {
+    val kind = if (dataOnly) "user-data" else "backup"
+    val label = firmware.orEmpty().replace(Regex("[^A-Za-z0-9._+]+"), "-").take(96).trim('.', '-')
+    return listOfNotNull("fm1", kind, label.ifEmpty { null }, id).joinToString("-")
+}
+
+class PortableBackup(val hash: String, val archive: ByteArray, val analysis: FlashLayout.Analysis, val filename: String)
 
 /** Read-only MBOOT backup. The caller must revalidate the selected port before sharing. */
 fun MbootClient.backup(
@@ -35,6 +41,7 @@ fun MbootClient.backup(
     check(identify() == info) { failed(msg("flash_identity_changed")) }
     val hash = FirmwarePackage.sha256(image)
     val reported = FlashLayout.stockSmkFirmware(image) ?: firmware?.takeUnless { it.isLoader }
+    val label = RomBoard.detect(image, info.chipKey, info.flashId).firmware ?: reported?.toString()
     val manifest = buildJsonObject {
         put("schema", 2)
         put("sha256", hash)
@@ -49,10 +56,11 @@ fun MbootClient.backup(
         info.loader?.let { put("loader", it) }
         info.mbootKind?.let { put("mbootKind", it.name) }
         put("mbootFlags", info.mbootFlags)
+        label?.let { put("firmwareLabel", it) }
         reported?.let { put("reportedFirmware", it.toString()) }
     }
     val zip = StoredArchive.encode(mapOf("full-flash-before.bin" to image, "backup.json" to manifest.toString().encodeToByteArray()))
     val analysis = FlashLayout.analyze(image, info.chipKey)
     checkSession()
-    return PortableBackup(hash, zip, analysis)
+    return PortableBackup(hash, zip, analysis, backupExportStem(hash.take(12), label) + ".zip")
 }

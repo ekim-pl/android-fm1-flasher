@@ -1088,7 +1088,7 @@ class FlasherService : Service() {
         val (image, json) = recoveryStore.linuxPair(backup)
         val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree,
             android.provider.DocumentsContract.getTreeDocumentId(tree))
-        val stem = "fm1-$id-${System.currentTimeMillis()}"
+        val stem = "${backup.exportStem}-${System.currentTimeMillis()}"
         for ((extension, data) in listOf("bin" to image, "json" to json)) {
             val type = if (extension == "bin") "application/octet-stream" else "application/json"
             val uri = checkNotNull(android.provider.DocumentsContract.createDocument(contentResolver, parent, type, "$stem.$extension"))
@@ -1193,8 +1193,7 @@ class FlasherService : Service() {
                             val job = checkNotNull(pending)
                             checkSession()
                             stage = "ROM • SHA-256"
-                            val saved = recoveryStore.load(job.backup)
-                            check(recoveryStore.list().singleOrNull { it.id == job.backup.id } == job.backup)
+                            val saved = recoveryStore.loadForWrite(job.backup)
                             job.source.checkedBytes()
                             var started = false
                             stage = "ROM • baseline"
@@ -1206,7 +1205,7 @@ class FlasherService : Service() {
                                     }, validate = ::checkSession,
                                     beforeErase = {
                                         job.source.checkedBytes()
-                                        recoveryStore.load(job.backup)
+                                        recoveryStore.loadForWrite(job.backup)
                                         checkSession()
                                         val view = snapshot.tools
                                         val board = view?.manual ?: view?.board?.takeIf { it.certain }?.board

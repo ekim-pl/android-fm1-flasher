@@ -7,6 +7,11 @@ adapted from https://github.com/jvitkauskas/m-flasher (MIT, Copyright (c)
 formats.rs, sectormap.rs and ops.rs). The restart routine in jl.rs comes
 from pi32v2-isa tools/hwtest/app/reset.S (MIT-0).
 
+Firmware identification, the firmware.tsv test cases, FWSC marker handling
+and interrupted backup detection also draw on M-Flasher v0.13.0
+(018e3de02f7395f576a5b49f183102e045d09535, src/firmware.rs, src/formats.rs,
+src/ops.rs and web/test/firmware.tsv, same MIT license).
+
 Unmodified binaries from https://github.com/jvitkauskas/m-bootloader v3.1
 (f71b87f2ff37ac857344f54b6c887e8ac5827985, same author and MIT license).
 The two boot images and both RAM loader 1.5 slots match M-Flasher data/

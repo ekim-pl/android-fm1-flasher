@@ -46,16 +46,14 @@ enum class RomBoard(val tag: String, val models: Set<String>) {
             val text = table.find { it.name == "app.bin" && it.attr == 0x82 }?.let {
                 runCatching { FlashLayout.appRead(image, it.address, it.length, key).decodeToString() }.getOrNull()
             }.orEmpty()
-            val model = Regex("(FM-1|MiniFM|SMK-37 Pro|SMK-37 Elite|SMK-37[+]VA)_([0-9]{3,16})(?![0-9])")
-                .findAll(text).maxByOrNull { it.groupValues[2] }
-            val label = Regex("SLOOP [0-9]+[.][0-9.]+").find(text)?.value ?: model?.value
-            return BoardReport(board, certain, evidence, model?.groupValues?.get(1), label)
+            val (label, models) = InstalledFirmware.identify(text, regions["VM"])
+            return BoardReport(board, certain, evidence, models.singleOrNull(), label, models)
         }
     }
 }
 
 data class BoardReport(val board: RomBoard?, val certain: Boolean, val evidence: List<String>,
-                       val model: String?, val firmware: String?) {
+                       val model: String?, val firmware: String?, val models: List<String> = listOfNotNull(model)) {
     fun resolve(manual: RomBoard?): RomBoard {
         require(!certain || manual == null || board == manual) { "ROM • board conflicts with hardware" }
         return requireNotNull(manual ?: board?.takeIf { certain }) { "ROM • select board • ${evidence.joinToString()}" }

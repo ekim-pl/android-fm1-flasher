@@ -418,7 +418,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
         }
         check(port in refreshPorts() && active()) { failed(msg("flash_interrupted")) }
         state.update { it.copy(diagnostics = info, tools = result?.let { b -> ToolsView(b.hash, b.hash, info, b.analysis) }) }
-        result?.let { checkNotNull(files).exportFile("fm1-backup-${it.hash.take(12)}.zip", it.archive) }
+        result?.let { checkNotNull(files).exportFile(it.filename, it.archive) }
         report(msg("tools_ready"))
     }
 

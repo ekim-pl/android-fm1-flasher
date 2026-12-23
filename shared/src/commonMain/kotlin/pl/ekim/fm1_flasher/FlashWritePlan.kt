@@ -138,7 +138,8 @@ class FlashWritePlan private constructor(
                     return FlashWritePlan(operation, before, target, info, inputHash, false, listOf(0 until FlashLayout.BOOT_END))
                 }
                 val rom = RomFirmware(before, info.chipKey, board, pkg)
-                val change = report.model?.takeUnless { it == pkg.identity.model || it == "SMK-37+VA" }?.let { it to pkg.identity.model }
+                val change = report.models.takeIf { models -> models.any { it != pkg.identity.model } }
+                    ?.let { it.joinToString(", ") to pkg.identity.model }
                 return FlashWritePlan(operation, before, rom.target, info, inputHash, rom.layoutChanges, rom.allowed,
                     rom.impacts, modelChange = change)
             }
