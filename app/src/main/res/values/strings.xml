@@ -265,6 +265,7 @@
     <string name="recovery_writing">Writing and checking sector %1$d of %2$d</string>
     <string name="recovery_verify_failed">Flash verification failed. Keep the backup; recovery may be incomplete.</string>
     <string name="recovery_verifying">Verifying the entire flash, including protected areas</string>
+    <string name="backup_partial">This backup was made after an interrupted write. Import the original pre-write backup instead.</string>
     <string name="recovery_backup_corrupt">Backup is missing or corrupt. Writing is blocked.</string>
     <string name="recovery_midi_required">Connect a responding FM-1 MIDI port first. The device must not be in OTA mode.</string>
     <string name="recovery_key_sent">Download-mode request sent. Check USB detection; some firmware ignores it. No flash was written.</string>

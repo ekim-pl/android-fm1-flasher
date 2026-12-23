@@ -265,6 +265,7 @@
     <string name="recovery_writing">正在写入并检查扇区 %1$d / %2$d</string>
     <string name="recovery_verify_failed">闪存验证失败。请保留备份，恢复可能尚未完成。</string>
     <string name="recovery_verifying">正在验证整个闪存，包括受保护区域</string>
+    <string name="backup_partial">此备份是在写入中断后创建的。请导入写入前的原始备份。</string>
     <string name="recovery_backup_corrupt">备份丢失或损坏，禁止写入。</string>
     <string name="recovery_midi_required">请先连接有响应的 FM-1 MIDI 端口。设备不能处于 OTA 模式。</string>
     <string name="recovery_key_sent">已发送下载模式请求。请检查 USB 识别情况；部分固件会忽略此请求。未写入闪存。</string>

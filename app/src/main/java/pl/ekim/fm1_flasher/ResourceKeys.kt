@@ -751,6 +751,7 @@ internal val androidResourceKeys = mapOf(
     R.string.recovery_writing to "recovery_writing",
     R.string.recovery_verify_failed to "recovery_verify_failed",
     R.string.recovery_verifying to "recovery_verifying",
+    R.string.backup_partial to "backup_partial",
     R.string.recovery_backup_corrupt to "recovery_backup_corrupt",
     R.string.recovery_midi_required to "recovery_midi_required",
     R.string.recovery_key_sent to "recovery_key_sent",
