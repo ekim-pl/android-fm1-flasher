@@ -49,8 +49,6 @@ internal fun FirmwareLibraryScreen(
         (filters.model == null || filters.model == InstrumentModel.FM1) &&
         filters.category in listOf(FirmwareCategory.ALL, FirmwareCategory.GROOVE) &&
         queryTerms.all { "$installerName $installerAuthor".contains(it, ignoreCase = true) }
-    val shownCount = results.rows.size + if (showInstaller) 1 else 0
-    val totalCount = results.totalInTab + if (tab == LibraryTab.CATALOG) 1 else 0
     fun choose(next: BrowseFilters) {
         if (tab != LibraryTab.CATALOG) selectTab(LibraryTab.CATALOG)
         update(next)
@@ -64,9 +62,9 @@ internal fun FirmwareLibraryScreen(
                     LibraryTab.DOWNLOADS -> "tab_downloads"
                     LibraryTab.FAVORITES -> "tab_favorites"
                     else -> "fleet_library"
-                }), shownCount, totalCount,
-                    if (shownCount == totalCount) t("results_count", shownCount)
-                    else t("filtered_results_count", shownCount, totalCount))
+                }), results.rows.size, results.totalInTab,
+                    if (results.rows.size == results.totalInTab) t("results_count", results.rows.size)
+                    else t("filtered_results_count", results.rows.size, results.totalInTab))
                 Spacer(Modifier.height(16.dp))
                 when {
                     online.size > 1 -> DeviceSummaryCard(t("fleet_devices"), t("ekim_connected"),
@@ -139,6 +137,19 @@ internal fun FirmwareLibraryScreen(
                         Text(t("updates_count", CatalogBrowser.updates(state.catalog, state.downloads).size))
                     }
                 }
+                if (showInstaller) {
+                    Surface(Modifier.fillMaxWidth().padding(bottom = 9.dp), shape = MaterialTheme.shapes.medium,
+                        border = BorderStroke(1.dp, colors.outlineVariant)) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+                            Text(installerName, style = type.titleSmall)
+                            Text(installerAuthor, style = type.bodySmall, color = colors.onSurfaceVariant)
+                            TextButton({
+                                focus.clearFocus()
+                                send(AppActionKind.OPEN_LINK, "https://davydegravy.github.io/teachie-beachie-fm1/")
+                            }) { Text(t("open_browser_installer")) }
+                        }
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(t("ekim_packages"), Modifier.weight(1f), style = type.titleMedium)
                     TextButton({ expanded = !expanded }) {
@@ -148,21 +159,8 @@ internal fun FirmwareLibraryScreen(
                     EkimIconButton(EkimIcon.Refresh, t("refresh_button"), !state.busy && !state.offline) { send(AppActionKind.REFRESH) }
                 }
             }
-            if (showInstaller) item(key = "browser-installer/teachie-beachie") {
-                Surface(Modifier.fillMaxWidth().padding(bottom = 9.dp), shape = MaterialTheme.shapes.medium,
-                    border = BorderStroke(1.dp, colors.outlineVariant)) {
-                    Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
-                        Text(installerName, style = type.titleSmall)
-                        Text(installerAuthor, style = type.bodySmall, color = colors.onSurfaceVariant)
-                        TextButton({
-                            focus.clearFocus()
-                            send(AppActionKind.OPEN_LINK, "https://davydegravy.github.io/teachie-beachie-fm1/")
-                        }) { Text(t("open_browser_installer")) }
-                    }
-                }
-            }
-            if (shownCount == 0 && !state.busy) item {
-                val filtered = totalCount > 0
+            if (results.rows.isEmpty() && !showInstaller && !state.busy) item {
+                val filtered = results.totalInTab > 0
                 val canManage = tab == LibraryTab.CATALOG && state.sourceManagementAvailable
                 Text(t(if (filtered) "empty_no_results" else "empty_title"), style = type.titleMedium)
                 Text(t(when {
