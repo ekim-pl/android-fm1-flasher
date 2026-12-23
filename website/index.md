@@ -11,9 +11,9 @@ Android 14+ offers experimental support for **SMK-37 Pro and Elite**. See the [i
 
 [Ekim](https://ekim-pl.github.io/) · [Read the current guide](../docs/user-guide.md) · [About](../about/README.md) · [Acknowledgements](../about/README.md#acknowledgements) · [Release history](https://github.com/ekim-pl/android-fm1-flasher/releases)
 
-## Nightly 52 · 0.15.1
+## Nightly 65 · 0.16.0
 
-[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000052/fm1-flasher-0.15.1-nightly.52-debug.apk) · [Unsigned iPhone IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000052/fm1-flasher-0.15.1-ios-unsigned.ipa) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/nightly-1000052)
+[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000065/fm1-flasher-0.16.0-nightly.65-debug.apk) · [Unsigned iPhone IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000065/fm1-flasher-0.16.0-ios-unsigned.ipa) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/nightly-1000065)
 
 The Android build requires Android 14+ and includes the experimental X/Y controller. On iOS 15+, [sign the IPA locally](../docs/ios/iphone.md) before installation.
 

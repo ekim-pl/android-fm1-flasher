@@ -4,7 +4,7 @@ The experimental app targets iOS 15 or later. GitHub Actions builds an unsigned 
 
 ## Download and verify the IPA
 
-For **0.15.1 (58)**, download the [unsigned IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000052/fm1-flasher-0.15.1-ios-unsigned.ipa), [IPA checksum](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000052/fm1-flasher-0.15.1-ios-unsigned.ipa.sha256) and [build manifest](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000052/ios-build.json).
+For **0.16.0 (59)**, download the [unsigned IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000065/fm1-flasher-0.16.0-ios-unsigned.ipa), [IPA checksum](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000065/fm1-flasher-0.16.0-ios-unsigned.ipa.sha256) and [build manifest](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000065/ios-build.json).
 
 For other builds, choose a [Nightly release](https://github.com/ekim-pl/android-fm1-flasher/releases) with an iPhone attachment. Always save all three files from the same release in an empty directory and open a terminal there.
 

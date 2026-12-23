@@ -10,7 +10,7 @@ Android supports MIDI installation tasks, a local library and experimental USB R
 
 ## Platform support
 
-**0.15.1 · Nightly 52** · [Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000052/fm1-flasher-0.15.1-nightly.52-debug.apk) · [Unsigned iPhone IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000052/fm1-flasher-0.15.1-ios-unsigned.ipa) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/nightly-1000052)
+**0.16.0 · Nightly 65** · [Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000065/fm1-flasher-0.16.0-nightly.65-debug.apk) · [Unsigned iPhone IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000065/fm1-flasher-0.16.0-ios-unsigned.ipa) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/nightly-1000065)
 
 Android requires version 14 or later, USB Host/OTG and MIDI. For iPhone, see the [experimental build](#ios-development).
 
