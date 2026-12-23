@@ -509,6 +509,7 @@ internal val androidResourceKeys = mapOf(
     R.string.keep to "keep",
     R.string.remove_package to "remove_package",
     R.string.author_repository to "author_repository",
+    R.string.open_browser_installer to "open_browser_installer",
     R.string.technical_info to "technical_info",
     R.string.chip_both to "chip_both",
     R.string.chip_older_only to "chip_older_only",

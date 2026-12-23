@@ -28,6 +28,24 @@ class FleetUiTest : InstrumentationTestCase() {
         }
     }
 
+    fun testTeachieBeachieSearchOpensBrowserInstaller() {
+        val actions = mutableListOf<AppAction>()
+        val backend = object : AppBackend {
+            override val state = MutableStateFlow(AppSnapshot(initialized = true, busy = false,
+                browse = BrowseFilters(query = "Teachie Beachie", model = InstrumentModel.FM1)))
+            override fun perform(action: AppAction) { actions += action }
+            override fun saveBrowse(filters: BrowseFilters) = Unit
+            override fun document(name: String) = ""
+            override suspend fun artwork(entry: CatalogEntry): androidx.compose.ui.graphics.ImageBitmap? = null
+        }
+        withFleetScreen(backend) { _, click ->
+            val start = actions.size
+            click("Open installer in browser")
+            assertEquals(listOf(AppAction(AppActionKind.OPEN_LINK, "https://davydegravy.github.io/teachie-beachie-fm1/")),
+                actions.drop(start))
+        }
+    }
+
     fun testDeviceColorSelectionOnlineOfflineAndBusy() {
         val device = FleetDevice("color-device", "Color instrument", color = 0,
             endpoint = Endpoint(1, "test/1", 1), identity = FirmwareIdentity("SMK-37 Elite", "016"))

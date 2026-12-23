@@ -53,6 +53,7 @@
     <string name="keep">保留</string>
     <string name="remove_package">删除固件包</string>
     <string name="author_repository">作者网站 ↗</string>
+    <string name="open_browser_installer">在浏览器中打开安装程序</string>
     <string name="technical_info">技术信息</string>
     <string name="chip_both">旧版和新版</string>
     <string name="chip_older_only">仅旧版</string>

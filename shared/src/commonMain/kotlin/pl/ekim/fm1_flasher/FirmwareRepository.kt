@@ -90,7 +90,8 @@ object CatalogCodec {
                     is JsonArray -> kind.map { it.jsonPrimitive.content }.toSet()
                     is JsonPrimitive -> setOf(kind.content)
                     else -> setOf("other")
-                }, date = item.optional("published") ?: item.string("date"), cardUrl = card)
+                }, date = item.optional("published") ?: item.string("date"), cardUrl = card,
+                installerUrl = item.optional("install")?.let(source::resolveInstallerUrl))
         }.toMutableList()
         if (mutant) require(entries.any { it.chip != "unsupported" } && entries.none { it.id == "mvave-stock" }) {
             invalid(msg("catalog_invalid"))
@@ -130,7 +131,7 @@ object CatalogCodec {
         put("version", entry.version); put("repo", entry.repo); put("tag", entry.tag); put("assetId", entry.assetId)
         put("sha256", entry.sha256); put("product", entry.product); put("chip", entry.chip); put("beta", entry.beta)
         put("stock", entry.stock); put("directUrl", entry.directUrl); put("date", entry.date); put("cardUrl", entry.cardUrl)
-        put("sourceId", entry.sourceId); put("site", entry.site)
+        put("sourceId", entry.sourceId); put("site", entry.site); put("installerUrl", entry.installerUrl)
         put("kinds", JsonArray(entry.kinds.map(::JsonPrimitive)))
     }
     internal fun decode(item: JsonObject, allowUnsupported: Boolean = false): CatalogEntry {
@@ -138,7 +139,8 @@ object CatalogCodec {
         return CatalogEntry(item.string("id"), item.string("name"), item.string("author"), item.string("description"), item.string("version"),
             item.string("repo"), item.optional("tag"), item.optional("assetId"), item.string("sha256"), item.string("product"), item.string("chip"),
             item.flag("beta"), item.flag("stock"), item.optional("directUrl"), item.array("kinds").map { it.jsonPrimitive.content }.toSet(), item.string("date"), item.optional("cardUrl"),
-            sourceId = item.string("sourceId", CatalogSource.HUB), site = item.optional("site"))
+            sourceId = item.string("sourceId", CatalogSource.HUB), site = item.optional("site"),
+            installerUrl = item.optional("installerUrl"))
     }
 }
 

@@ -53,6 +53,7 @@
     <string name="keep">Keep</string>
     <string name="remove_package">Remove package</string>
     <string name="author_repository">Author website ↗</string>
+    <string name="open_browser_installer">Open installer in browser</string>
     <string name="technical_info">Technical information</string>
     <string name="chip_both">older and new</string>
     <string name="chip_older_only">older only</string>

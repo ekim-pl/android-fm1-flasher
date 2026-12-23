@@ -65,8 +65,10 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
         TextButton({ send(AppActionKind.FAVORITE) }, enabled = !state.busy) {
             Text(t(if (key in state.favorites) "favorite_remove" else "favorite_add"))
         }
-        if (entry.sourceUrl.isNotEmpty()) TextButton({ send(AppActionKind.OPEN_LINK, entry.sourceUrl) }) {
-            Text(t("author_repository"))
+        val installerUrl = entry.installerUrl ?: latest?.installerUrl
+        val projectUrl = installerUrl ?: entry.sourceUrl
+        if (projectUrl.isNotEmpty()) TextButton({ send(AppActionKind.OPEN_LINK, projectUrl) }) {
+            Text(t(if (installerUrl != null) "open_browser_installer" else "author_repository"))
         }
         TextButton({ technical = !technical }) { Text(t("ekim_technical")) }
         if (technical) {

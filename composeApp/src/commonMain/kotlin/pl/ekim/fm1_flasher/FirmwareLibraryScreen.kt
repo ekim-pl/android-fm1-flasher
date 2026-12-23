@@ -41,6 +41,14 @@ internal fun FirmwareLibraryScreen(
     val activeCount = listOf(filters.category != FirmwareCategory.ALL, filters.sourceId != null, filters.model != null).count { it }
     val downloaded = filters.downloadedOnly || tab == LibraryTab.DOWNLOADS
     val favorite = filters.favoritesOnly || tab == LibraryTab.FAVORITES
+    val installerName = "Teachie Beachie"
+    val installerAuthor = "davydegravy"
+    val queryTerms = filters.query.trim().split(Regex("\\s+"))
+    val showInstaller = tab == LibraryTab.CATALOG && !downloaded && !favorite &&
+        (filters.sourceId == null || filters.sourceId == CatalogSource.awesome.id) &&
+        (filters.model == null || filters.model == InstrumentModel.FM1) &&
+        filters.category in listOf(FirmwareCategory.ALL, FirmwareCategory.GROOVE) &&
+        queryTerms.all { "$installerName $installerAuthor".contains(it, ignoreCase = true) }
     fun choose(next: BrowseFilters) {
         if (tab != LibraryTab.CATALOG) selectTab(LibraryTab.CATALOG)
         update(next)
@@ -129,6 +137,19 @@ internal fun FirmwareLibraryScreen(
                         Text(t("updates_count", CatalogBrowser.updates(state.catalog, state.downloads).size))
                     }
                 }
+                if (showInstaller) {
+                    Surface(Modifier.fillMaxWidth().padding(bottom = 9.dp), shape = MaterialTheme.shapes.medium,
+                        border = BorderStroke(1.dp, colors.outlineVariant)) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+                            Text(installerName, style = type.titleSmall)
+                            Text(installerAuthor, style = type.bodySmall, color = colors.onSurfaceVariant)
+                            TextButton({
+                                focus.clearFocus()
+                                send(AppActionKind.OPEN_LINK, "https://davydegravy.github.io/teachie-beachie-fm1/")
+                            }) { Text(t("open_browser_installer")) }
+                        }
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(t("ekim_packages"), Modifier.weight(1f), style = type.titleMedium)
                     TextButton({ expanded = !expanded }) {
@@ -138,7 +159,7 @@ internal fun FirmwareLibraryScreen(
                     EkimIconButton(EkimIcon.Refresh, t("refresh_button"), !state.busy && !state.offline) { send(AppActionKind.REFRESH) }
                 }
             }
-            if (results.rows.isEmpty() && !state.busy) item {
+            if (results.rows.isEmpty() && !showInstaller && !state.busy) item {
                 val filtered = results.totalInTab > 0
                 val canManage = tab == LibraryTab.CATALOG && state.sourceManagementAvailable
                 Text(t(if (filtered) "empty_no_results" else "empty_title"), style = type.titleMedium)

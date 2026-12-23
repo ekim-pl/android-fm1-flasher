@@ -53,6 +53,7 @@
     <string name="keep">Zachowaj</string>
     <string name="remove_package">Usuń paczkę</string>
     <string name="author_repository">Strona autora ↗</string>
+    <string name="open_browser_installer">Otwórz instalator w przeglądarce</string>
     <string name="technical_info">Informacje techniczne</string>
     <string name="chip_both">starsza i nowa</string>
     <string name="chip_older_only">tylko starsza</string>
