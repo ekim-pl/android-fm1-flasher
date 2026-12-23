@@ -133,7 +133,7 @@ class FlasherService : Service() {
 
     internal fun requestPanel(device: FleetDevice, route: PanelRoute, mode: PanelMode,
                               profile: PanelMidiProfile?, permission: (UsbDevice, Long) -> Unit) {
-        if (!uiVisible || state.busy || state.flashing || state.queueRunning) {
+        if (hub.busy || !uiVisible || state.busy || state.flashing || state.queueRunning) {
             panel.reject("midi_busy")
             return
         }
@@ -151,7 +151,13 @@ class FlasherService : Service() {
         permission(usb, token)
     }
 
-    internal fun stopPanelThen(next: () -> Unit) = panel.stop(next)
+    internal fun stopPanelThen(next: () -> Unit) {
+        if (hub.busy) { status(msg(R.string.midi_busy)); return }
+        panel.stop { if (hub.busy) status(msg(R.string.midi_busy)) else next() }
+    }
+
+    internal lateinit var hub: HubCoordinator
+        private set
 
     private val usbEvents = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -166,6 +172,7 @@ class FlasherService : Service() {
                 synchronized(continuityLock) { activeGate?.removedPath(device.deviceName) }
                 panel.removed(device.deviceName)
                 midi.removedPath(device.deviceName)
+                hub.refresh()
                 toolPlan = null
                 update { it.copy(diagnostics = null, tools = it.tools?.copy(token = null)) }
             }
@@ -182,12 +189,20 @@ class FlasherService : Service() {
         private set
 
     private val callback = object : MidiManager.DeviceCallback() {
-        override fun onDeviceAdded(info: MidiDeviceInfo) { bankFlow?.cancel(); midi.added(info.id); refreshDevices() }
+        override fun onDeviceAdded(info: MidiDeviceInfo) {
+            if (info.type != MidiDeviceInfo.TYPE_USB) return
+            bankFlow?.cancel()
+            midi.added(info.id)
+            refreshDevices()
+            hub.refresh()
+        }
         override fun onDeviceRemoved(info: MidiDeviceInfo) {
+            if (info.type != MidiDeviceInfo.TYPE_USB) { hub.removed(info.id); return }
             bankFlow?.cancel()
             synchronized(continuityLock) { state.devices.filter { it.info.id == info.id }.forEach { activeGate?.removed(it.endpoint) } }
             panel.removed(info.id)
             midi.removed(info.id)
+            hub.refresh()
             monitor.removed(info.id)
             refreshDevices()
             if (!state.flashing && state.target?.info?.id == info.id) {
@@ -204,6 +219,10 @@ class FlasherService : Service() {
         manager = getSystemService(MidiManager::class.java)
         midi = AndroidMidi(manager, main)
         monitor = MidiMonitor(manager, getSystemService(UsbManager::class.java), main)
+        hub = HubCoordinator(this,main,manager,midi) {
+            uiVisible && state.experimental && !state.busy && !state.flashing && !state.queueRunning &&
+                !monitor.running && panel.state.value.phase == PanelPhase.OFF && bankFlow == null
+        }
         database = CatalogDatabase.get(this)
         credentials = SourceCredentialStore(this)
         oauth = OAuthManager(credentials)
@@ -320,6 +339,7 @@ class FlasherService : Service() {
     fun onAppOpened() {
         recordEvent("APP_FOREGROUND")
         uiVisible = true
+        if (hub.busy) return
         if (state.busy) { refreshWhenIdle = true; return }
         refreshWhenIdle = false
         libraryTask {
@@ -333,7 +353,7 @@ class FlasherService : Service() {
         if (state.busy) return
         getSharedPreferences("features", MODE_PRIVATE).edit().putBoolean("experimental", enabled).apply()
         if (!enabled) bankFlow?.cancel()
-        if (!enabled) { panel.stop(); monitor.stop() }
+        if (!enabled) { hub.stop(); panel.stop(); monitor.stop() }
         toolPlan = null
         update { it.copy(experimental = enabled, recoveryPlan = null, tools = it.tools?.copy(token = null)) }
     }
@@ -353,16 +373,17 @@ class FlasherService : Service() {
     }
 
     fun onAppClosed() {
+        hub.stop()
         panel.stop()
         bankFlow?.cancel()
         recordEvent("APP_BACKGROUND")
         uiVisible = false; refreshWhenIdle = false; monitor.stop()
-        if (!state.busy) stopSelf()
+        if (!state.busy && !hub.busy) stopSelf()
     }
 
     private fun finishLibraryTask(completion: (() -> Unit)? = null) {
         main.post {
-            if (!monitor.running && panel.state.value.phase == PanelPhase.OFF) stopSelf()
+            if (!hub.busy && !monitor.running && panel.state.value.phase == PanelPhase.OFF) stopSelf()
             update { it.copy(busy = false, refreshingCatalog = false) }
             completion?.invoke()
             checkDeferredRefresh()
@@ -1401,6 +1422,7 @@ class FlasherService : Service() {
     }
 
     override fun onDestroy() {
+        hub.stop()
         panel.destroy()
         monitor.stop()
         unregisterReceiver(usbEvents)

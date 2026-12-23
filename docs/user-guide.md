@@ -119,6 +119,19 @@ A lost neighbor, hub reset, changed attachment generation, contradictory serial 
 
 Saved names and model labels survive restart. A process restart or an untrusted disconnect invalidates the live binding. Pair only devices with matching models. Read and physically identify the instrument again, remove affected pending jobs, then use **Saved instruments → Assign this saved name**. Pairing resets the old memory-type selection; choose it again before rebuilding the plan.
 
+## MIDI Hub (experimental, Android 14+)
+
+Enable experimental tools and open **Devices → MIDI Hub → Outputs**. The phone generates a shared 24 PPQN MIDI clock at 40–240 BPM. Prepare the sequences on your FM-1 instruments and set JIANT **GLO → GLOBAL → CLOCK → USB +BT**.
+
+1. For three wired FM-1s, connect a powered USB OTG hub to the phone and select one port per instrument. Use the USB and MIDI identifiers to distinguish identical names. For Bluetooth LE MIDI, tap **Scan BLE** and allow Nearby devices. USB works if you decline. A new scan replaces the previous Bluetooth list.
+2. Select one to three instruments in any combination. With mixed connections, confirm that each output reaches a different instrument. Selecting one FM-1 over both USB and Bluetooth can double its tempo.
+3. Return to **MIDI Hub** and open each instrument to set its name, color and mode. Enable **Clock** and **Start/Stop** for normal synchronized playback. Turn off **Start/Stop** for clock only or disable **Clock** for channel controls only. Bluetooth labels apply to the current discovery results.
+4. Use **Connect** for silent setup or **Start** to open all selected outputs and play. Approve USB access for each device. Change tempo with − and +. Keep the app visible. **Stop** closes the session. Leaving the Hub, backgrounding the app or detecting a lost output also stops the group. Recheck the selection before restarting. Disconnect before using the USB panel, monitor or updater.
+
+Open a connected instrument to adjust **CH 1–16**, choose two different CC numbers and use the X/Y pad. **Full-screen X/Y** works in portrait and landscape. **Back** returns to the controls and **Stop** remains accessible during playback. Clock and transport are independent of CH. On JIANT channels 1–6 address tracks 1–6, with tracks 5 and 6 available in six-track mode. An armed track can record the 250 ms test note.
+
+**Program Change** uses 0–127. Only **Send** transmits the selected value. CH 16 stays available with a warning. On JIANT, PC 0–3 can select section A–D and PC 16–23 can load project 1–8 while stopped. Save work before testing. The sending indicator and timing statistics describe the phone's output. Actual synchronization depends on the instruments and transport. See [verification](verification.md#experimental-midi-hub-unreleased).
+
 <span id="panel-dotykowy-usb"></span>
 
 ## USB touch panel

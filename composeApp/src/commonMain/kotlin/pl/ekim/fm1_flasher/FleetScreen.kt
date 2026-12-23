@@ -30,7 +30,7 @@ import androidx.compose.ui.semantics.semantics
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun FleetScreen(state: AppSnapshot, language: String, requestedKey: String?, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit, openPanel: ((FleetDevice) -> Unit)? = null) {
+@Composable internal fun FleetScreen(state: AppSnapshot, language: String, requestedKey: String?, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit, openPanel: ((FleetDevice) -> Unit)? = null, openHub: (() -> Unit)? = null) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val online = state.fleet.filter { it.endpoint != null }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -43,6 +43,9 @@ import androidx.compose.ui.semantics.semantics
                 FilledTonalButton({ send(AppAction(AppActionKind.PORTS_REFRESH)) }, enabled = !state.busy) { Text(t("refresh_ports")) }
                 TextButton(tasks) { Text(t("fleet_plan_count", state.jobs.count { it.outcome == JobOutcome.QUEUED })) }
             }
+        }
+        if (state.experimental && openHub != null) item {
+            FilledTonalButton(openHub, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("MIDI Hub") }
         }
         if (state.usbRecovery || state.firmwareImportAvailable) item {
             FilledTonalButton(midiTools, modifier = Modifier.fillMaxWidth()) { Text(t("device_midi_tools")) }

@@ -13,7 +13,7 @@ internal interface PanelLink : Closeable {
 }
 
 /** The waiter owns the handle only after validation. A late callback still owns its result. */
-internal class PanelOpen<T : Closeable> {
+internal class PanelOpen<T : Closeable>(private val timeoutSeconds: Long = 5) {
     private val ready = CountDownLatch(1)
     private var done = false
     private var device: T? = null
@@ -27,7 +27,7 @@ internal class PanelOpen<T : Closeable> {
     }
 
     fun await(valid: () -> Boolean): T {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(timeoutSeconds)
         try {
             while (!ready.await(25, TimeUnit.MILLISECONDS)) {
                 check(valid()) { "usb_port_gone" }

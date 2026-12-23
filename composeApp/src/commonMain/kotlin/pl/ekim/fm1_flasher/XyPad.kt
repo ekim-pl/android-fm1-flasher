@@ -53,7 +53,6 @@ internal fun XyPad(host: PanelBackend, language: String, back: () -> Unit) {
     var settings by rememberSaveable { mutableStateOf(false) }
     var x by rememberSaveable { mutableIntStateOf(64) }
     var y by rememberSaveable { mutableIntStateOf(64) }
-    var touching by remember { mutableStateOf(false) }
     val accent = LocalEkim.current.lime
     fun label(key: String) = resolveCoreText(msg(key), language)
     if (settings) XySettings(mapping, language, { settings = false }) {
@@ -93,51 +92,61 @@ internal fun XyPad(host: PanelBackend, language: String, back: () -> Unit) {
                 if (!inline) Readouts(Modifier.fillMaxWidth())
             }
         }
-        Canvas(Modifier.weight(1f).fillMaxWidth().clip(MaterialTheme.shapes.large)
-            .semantics { contentDescription = "MIDI X/Y"; stateDescription = "X $x, Y $y" }
-            .pointerInput(host, mapping, settings) {
-                if (settings) return@pointerInput
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    var previous: XyPoint? = null
-                    fun move(position: Offset) {
-                        val point = XyPoint.fromTouch(position.x, position.y, size.width, size.height)
-                        if (point == previous) return
-                        x = point.x
-                        y = point.y
-                        host.sendXy(mapping, point, previous)
-                        previous = point
-                    }
-                    touching = true
-                    try {
-                        down.consume()
-                        move(down.position)
-                        while (true) {
-                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                            if (change.isConsumed) break
-                            move(change.position)
-                            change.consume()
-                            if (!change.pressed) break
-                        }
-                    } finally { touching = false }
-                }
-            }) {
-            drawRect(Color(0xff14191c))
-            val w = size.width
-            val h = size.height
-            for (i in 1..7) {
-                val grid = Color.White.copy(alpha = if (i == 4) .3f else .12f)
-                drawLine(grid, Offset(w*i/8, 0f), Offset(w*i/8, h))
-                drawLine(grid, Offset(0f, h*i/8), Offset(w, h*i/8))
-            }
-            val p = Offset(w*x/127, h*(127-y)/127)
-            val line = accent.copy(alpha = if (touching) .9f else .55f)
-            drawLine(line, Offset(p.x, 0f), Offset(p.x, h), 1.dp.toPx())
-            drawLine(line, Offset(0f, p.y), Offset(w, p.y), 1.dp.toPx())
-            drawCircle(accent.copy(alpha = .14f), 32.dp.toPx(), p)
-            drawCircle(accent, 18.dp.toPx(), p, style = Stroke(2.dp.toPx()))
-            drawCircle(accent, 5.dp.toPx(), p)
+        XySurface(Modifier.weight(1f).fillMaxWidth(), x, y, host to mapping, !settings) { point, previous ->
+            x = point.x
+            y = point.y
+            host.sendXy(mapping, point, previous)
         }
+    }
+}
+
+@Composable
+internal fun XySurface(modifier: Modifier, x: Int, y: Int, inputKey: Any, enabled: Boolean,
+                       onMove: (XyPoint, XyPoint?) -> Unit) {
+    var touching by remember { mutableStateOf(false) }
+    val accent = LocalEkim.current.lime
+    Canvas(modifier.clip(MaterialTheme.shapes.large)
+        .semantics { contentDescription = "MIDI X/Y"; stateDescription = "X $x, Y $y" }
+        .pointerInput(inputKey, enabled) {
+            if (!enabled) return@pointerInput
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                var previous: XyPoint? = null
+                fun move(position: Offset) {
+                    val point = XyPoint.fromTouch(position.x, position.y, size.width, size.height)
+                    if (point == previous) return
+                    onMove(point, previous)
+                    previous = point
+                }
+                touching = true
+                try {
+                    down.consume()
+                    move(down.position)
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (change.isConsumed) break
+                        move(change.position)
+                        change.consume()
+                        if (!change.pressed) break
+                    }
+                } finally { touching = false }
+            }
+        }) {
+        drawRect(Color(0xff14191c))
+        val w = size.width
+        val h = size.height
+        for (i in 1..7) {
+            val grid = Color.White.copy(alpha = if (i == 4) .3f else .12f)
+            drawLine(grid, Offset(w*i/8, 0f), Offset(w*i/8, h))
+            drawLine(grid, Offset(0f, h*i/8), Offset(w, h*i/8))
+        }
+        val p = Offset(w*x/127, h*(127-y)/127)
+        val line = accent.copy(alpha = if (touching) .9f else .55f)
+        drawLine(line, Offset(p.x, 0f), Offset(p.x, h), 1.dp.toPx())
+        drawLine(line, Offset(0f, p.y), Offset(w, p.y), 1.dp.toPx())
+        drawCircle(accent.copy(alpha = .14f), 32.dp.toPx(), p)
+        drawCircle(accent, 18.dp.toPx(), p, style = Stroke(2.dp.toPx()))
+        drawCircle(accent, 5.dp.toPx(), p)
     }
 }
 

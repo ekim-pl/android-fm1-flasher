@@ -1,0 +1,32 @@
+<resources>
+    <string name="hub_outputs">Wyjścia</string>
+    <string name="hub_devices">Instrumenty</string>
+    <string name="hub_bar">Takt %1$d</string>
+    <string name="hub_connect">Połącz</string>
+    <string name="hub_disconnect">Rozłącz</string>
+    <string name="hub_choose">Wybierz wyjścia MIDI</string>
+    <string name="hub_control_only">Tylko sterowanie</string>
+    <string name="hub_setup">JIANT · GLO → GLOBAL → CLOCK → USB +BT. Dla kilku instrumentów przewodowych użyj zasilanego huba USB OTG. Wybierz do trzech różnych instrumentów.</string>
+    <string name="hub_scan">Szukaj BLE</string>
+    <string name="hub_confirm">Każde wyjście prowadzi do innego FM-1.</string>
+    <string name="hub_confirm_hint">Potwierdź różne instrumenty w widoku Wyjścia.</string>
+    <string name="hub_no_clock">Włącz Clock na co najmniej jednym instrumencie, aby uruchomić zegar.</string>
+    <string name="hub_stats">Maks. opóźnienie %1$d μs · wysyłka %2$d μs</string>
+    <string name="hub_alias">Nazwa urządzenia</string>
+    <string name="hub_routing">CH dotyczy nut, CC i PC. Zegar jest niezależny. JIANT CH1–6 kieruje na ścieżki 1–6. Ścieżki 5–6 wymagają TRACKS 6.</string>
+    <string name="hub_full">Pełny ekran X/Y</string>
+    <string name="hub_send">Wyślij</string>
+    <string name="hub_note">Nuta testowa 60</string>
+    <string name="hub_record">Uzbrojona ścieżka może nagrać nutę testową.</string>
+    <string name="hub_section">Uwaga! JIANT może włączyć sekcję %1$s.</string>
+    <string name="hub_project">Uwaga! Zatrzymany JIANT może wczytać projekt %1$d.</string>
+    <string name="hub_special">Uwaga! JIANT nie wybiera zwykłego brzmienia na CH 16.</string>
+    <string name="hub_ready">Połączono</string>
+    <string name="hub_sending">Wysyłam</string>
+    <string name="hub_open">Otwarto %1$d z %2$d portów</string>
+    <string name="hub_permission">Czekam na zgodę USB</string>
+    <string name="hub_late">Przekroczono czas impulsu. Sesja zatrzymana.</string>
+    <string name="hub_duplicate">Wybierz po jednym porcie dla maksymalnie trzech instrumentów.</string>
+    <string name="hub_ble_error">Sprawdź Bluetooth i dostęp do urządzeń w pobliżu. USB jest nadal dostępne.</string>
+    <string name="hub_swap">Odznacz instrument, aby wybrać inny.</string>
+</resources>

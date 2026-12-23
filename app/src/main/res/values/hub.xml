@@ -1,0 +1,32 @@
+<resources>
+    <string name="hub_outputs">Outputs</string>
+    <string name="hub_devices">Instruments</string>
+    <string name="hub_bar">Bar %1$d</string>
+    <string name="hub_connect">Connect</string>
+    <string name="hub_disconnect">Disconnect</string>
+    <string name="hub_choose">Choose MIDI outputs</string>
+    <string name="hub_control_only">Channel controls only</string>
+    <string name="hub_setup">JIANT · GLO → GLOBAL → CLOCK → USB +BT. Use a powered USB OTG hub for several wired instruments. Select up to three different instruments.</string>
+    <string name="hub_scan">Scan BLE</string>
+    <string name="hub_confirm">Each output goes to a different FM-1.</string>
+    <string name="hub_confirm_hint">Confirm separate instruments under Outputs.</string>
+    <string name="hub_no_clock">Enable Clock on at least one instrument to start.</string>
+    <string name="hub_stats">Peak delay %1$d μs · sends %2$d μs</string>
+    <string name="hub_alias">Device name</string>
+    <string name="hub_routing">CH controls notes, CC and PC. Clock is independent. JIANT routes channels 1–6 to tracks 1–6. Tracks 5–6 require TRACKS 6.</string>
+    <string name="hub_full">Full-screen X/Y</string>
+    <string name="hub_send">Send</string>
+    <string name="hub_note">Test note 60</string>
+    <string name="hub_record">An armed track may record the test note.</string>
+    <string name="hub_section">Warning! JIANT may switch to section %1$s.</string>
+    <string name="hub_project">Warning! When stopped, JIANT may load project %1$d.</string>
+    <string name="hub_special">Warning! JIANT does not select a regular sound on CH 16.</string>
+    <string name="hub_ready">Connected</string>
+    <string name="hub_sending">Sending</string>
+    <string name="hub_open">Ports opened · %1$d / %2$d</string>
+    <string name="hub_permission">Waiting for USB permission</string>
+    <string name="hub_late">Clock deadline missed. Session stopped.</string>
+    <string name="hub_duplicate">Select one port per instrument, up to three.</string>
+    <string name="hub_ble_error">Check Bluetooth and Nearby devices permission. USB is still available.</string>
+    <string name="hub_swap">Deselect an instrument to choose another one.</string>
+</resources>

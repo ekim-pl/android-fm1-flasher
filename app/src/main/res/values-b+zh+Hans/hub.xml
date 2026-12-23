@@ -1,0 +1,32 @@
+<resources>
+    <string name="hub_outputs">输出</string>
+    <string name="hub_devices">乐器</string>
+    <string name="hub_bar">第 %1$d 小节</string>
+    <string name="hub_connect">连接</string>
+    <string name="hub_disconnect">断开</string>
+    <string name="hub_choose">选择 MIDI 输出</string>
+    <string name="hub_control_only">仅通道控制</string>
+    <string name="hub_setup">JIANT · GLO → GLOBAL → CLOCK → USB +BT。多台有线设备请使用有源 USB OTG 集线器。最多选择三台不同的乐器。</string>
+    <string name="hub_scan">扫描蓝牙</string>
+    <string name="hub_confirm">每个输出都连接到不同的 FM-1。</string>
+    <string name="hub_confirm_hint">请在输出中确认设备各不相同。</string>
+    <string name="hub_no_clock">请至少为一台乐器启用时钟。</string>
+    <string name="hub_stats">最大延迟 %1$d μs · 发送 %2$d μs</string>
+    <string name="hub_alias">设备名称</string>
+    <string name="hub_routing">通道用于音符、CC 和 PC，时钟独立。JIANT CH1–6 对应音轨 1–6。音轨 5–6 需启用 TRACKS 6。</string>
+    <string name="hub_full">全屏 X/Y</string>
+    <string name="hub_send">发送</string>
+    <string name="hub_note">测试音符 60</string>
+    <string name="hub_record">已启用录音的音轨可能录下测试音符。</string>
+    <string name="hub_section">注意！JIANT 可能切换到段落 %1$s。</string>
+    <string name="hub_project">注意！停止时 JIANT 可能载入项目 %1$d。</string>
+    <string name="hub_special">注意！JIANT 不会在通道 16 选择普通音色。</string>
+    <string name="hub_ready">已连接</string>
+    <string name="hub_sending">正在发送</string>
+    <string name="hub_open">已打开 %1$d / %2$d 个端口</string>
+    <string name="hub_permission">等待 USB 权限</string>
+    <string name="hub_late">时钟超时，已停止。</string>
+    <string name="hub_duplicate">每台乐器选择一个端口，最多三台。</string>
+    <string name="hub_ble_error">请检查蓝牙和附近设备权限。仍可使用 USB。</string>
+    <string name="hub_swap">先取消选择一台乐器，再选择另一台。</string>
+</resources>

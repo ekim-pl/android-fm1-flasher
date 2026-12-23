@@ -11,8 +11,10 @@ import android.os.*
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import android.view.WindowInsetsController
 import kotlin.concurrent.withLock
@@ -55,6 +57,50 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     }
     private val coverLock = java.util.concurrent.locks.ReentrantLock()
     private var service: FlasherService? = null
+    override var hub: HubBackend? by androidx.compose.runtime.mutableStateOf<HubBackend?>(null)
+        private set
+    private var scanOwner: AndroidHub? = null
+    private val bluetoothGrant = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        val owner = scanOwner
+        scanOwner = null
+        if (owner != null && visible && hub === owner) owner.coordinator.scan(bleAllowed())
+    }
+    private inner class AndroidHub(val coordinator: HubCoordinator) : HubBackend, HubActions by coordinator {
+        override fun scanBle() {
+            if (!visible || hub !== this) return
+            if (bleAllowed()) coordinator.scan(true)
+            else if (scanOwner == null) {
+                scanOwner = this
+                bluetoothGrant.launch(bleGrants)
+            }
+        }
+        override fun cancelScan() {
+            scanOwner = null
+            coordinator.cancelScan()
+        }
+        override fun connect(play: Boolean) {
+            if (visible && hub === this) coordinator.connect(play) { device, answer ->
+                try {
+                    withPermission(device, { answer(false) }) { answer(visible && hub === this) }
+                } catch (_: Exception) { answer(false) }
+            }
+        }
+        override fun fullscreen(enabled: Boolean) {
+            val bars = android.view.WindowInsets.Type.systemBars()
+            window.insetsController?.apply {
+                if (enabled) {
+                    systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    hide(bars)
+                } else {
+                    show(bars)
+                    systemBarsBehavior = WindowInsetsController.BEHAVIOR_DEFAULT
+                }
+            }
+        }
+    }
+
     override var panel: PanelBackend? = null
         private set
 
@@ -167,11 +213,13 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
             service?.unobserve(observer)
             service = (binder as FlasherService.LocalBinder).service
+            hub = AndroidHub(checkNotNull(service).hub)
             panel = AndroidPanel(checkNotNull(service))
             service?.observe(observer)
             if (visible) service?.onAppOpened()
         }
         override fun onServiceDisconnected(name: ComponentName) {
+            hub = null
             panel?.disconnect()
             panel = null
             service?.unobserve(observer)
@@ -251,7 +299,18 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             val flags = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
             window.insetsController?.setSystemBarsAppearance(if (dark) 0 else flags, flags)
         }
+        backend.hub?.let { KeepHubAwake(it) }
         FlasherApp(backend)
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun KeepHubAwake(hub: HubBackend) {
+        val session by hub.state.collectAsState()
+        if (session.connected) DisposableEffect(window) {
+            val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            window.addFlags(flag)
+            onDispose { window.clearFlags(flag) }
+        }
     }
 
     private fun captureOAuthCallback(incoming: Intent?) {
@@ -273,6 +332,10 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     override fun onStop() {
         visible = false
         updateHandler.removeCallbacks(scheduledUpdateCheck)
+        scanOwner = null
+        hub?.cancelScan()
+        hub?.releaseNote()
+        if (isChangingConfigurations && hub?.state?.value?.phase == HubPhase.PERMISSION) hub?.stop()
         if (!isChangingConfigurations) service?.onAppClosed()
         else if (panel?.panelState?.value?.phase == PanelPhase.PERMISSION) panel?.disconnect()
         else panel?.releaseAll()

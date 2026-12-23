@@ -30,6 +30,10 @@ Operators of those servers receive the requested URL, the connection IP address 
 
 The app reads the identity of the FM-1 explicitly selected by the user and transfers a selected firmware package over USB MIDI after the user confirms an update. USB device details and MIDI responses are used to manage that local session and are not sent to network services or the app publisher.
 
+## Bluetooth MIDI
+
+The optional MIDI Hub requests Nearby devices access when you choose to scan. It uses Bluetooth LE to find MIDI instruments and send clock and control messages to selected outputs. The app uses the advertised name and a short address suffix to distinguish nearby instruments. It keeps discovery results in memory, does not save Bluetooth addresses to the instrument library or send them to external services, and does not use scanning to infer location. USB MIDI works without this permission.
+
 ## Storage, deletion and offline use
 
 Local data remain on your device until removed in the app, cleared in Android app settings, or deleted by uninstalling the app. Removing a package leaves favorites intact. Catalogs, source policies and local-package metadata use SQLite. Removing a subscription retains provenance, known withdrawals, packages and favorites. Clearing app storage or uninstalling removes the library and preferences. Android app data backup is disabled. There is no application account. Analytics data, where enabled, are processed separately as described below. In offline mode, the app does not refresh the catalog or download packages or preview images; previously saved content remains available.

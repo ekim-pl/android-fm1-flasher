@@ -39,3 +39,15 @@ The app can compare 4,096 bytes of voice data. A standard dump does not identify
 ## iPhone
 
 The [iPhone workflow](https://github.com/ekim-pl/android-fm1-flasher/actions/runs/49147852980) built 0.15.1 (58) for arm64 devices. The first runner had no available iPhone simulator. The second attempt passed the Kotlin/Native and Swift simulator tests and verified the device package. The IPA requires [local signing](ios/iphone.md). Testing on a physical iPhone with a connected FM-1 remains pending. The Android touch panel is unavailable on iPhone.
+
+## Experimental MIDI Hub (unreleased)
+
+Automated tests cover the clock timeline, all nine USB/BLE counts, stale callbacks, port rollback, channel messages, and simulated X/Y traffic. An Android 14 Compose fixture exercises the CH 16 warning, explicit Program Change, portrait and landscape full-screen controls and Stop. A separate test recreates the Android activity while connected to the service, simulates a late grant and cancellation during open, then checks that playback starts once and the service rejects competing work until the last port closes. These checks do not measure transport latency or physical playback.
+
+**Hardware acceptance pending.** Test three FM-1s on a powered USB OTG hub, three over BLE and both mixed groups, then repeat with smaller groups. Record short dry clicks, one per quarter note, into one PCM16 WAV channel per instrument on a common recorder, USB first. Keep background noise below −24 dBFS and every click above that threshold. The detector requires 10 ms below threshold to distinguish successive attacks. For a ten-minute 2 USB + 1 BLE take, run
+
+```sh
+python3 tools/clock_onsets.py take.wav --usb 2 --ble 1 --bpm 120 --beats 1200
+```
+
+Check the first beat, median, p95 and worst spread, pair offsets and drift. Verify MIDI counts with an independent monitor. Repeat at 240 BPM while moving X/Y and test cable removal, hub power loss, radio loss, rotation, backgrounding and manual restart. See the [acceptance matrix and thresholds](superpowers/plans/2026-12-23-midi-clock.md).

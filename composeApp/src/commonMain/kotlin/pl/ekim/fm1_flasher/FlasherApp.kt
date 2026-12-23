@@ -35,6 +35,8 @@ fun FlasherApp(backend: AppBackend) {
                 !latest.usbRecovery || latest.target?.id != action.id || latest.identity?.isSmkOpen != true)) return
         backend.perform(action)
     }
+    var showHub by rememberSaveable { mutableStateOf(false) }
+    val hub = backend.hub?.takeIf { state.experimental }
     var panelKey by rememberSaveable { mutableStateOf<String?>(null) }
     fun keyFor(device: FleetDevice) = "${device.id}|${device.endpoint}"
     val host = backend.panel?.takeIf { state.experimental }
@@ -124,6 +126,7 @@ fun FlasherApp(backend: AppBackend) {
             BoxWithConstraints(Modifier.ekimBackdrop(LocalEkim.current.dark).safeDrawingPadding()) {
                 val wide = maxWidth >= 600.dp
                 when {
+                    showHub && hub != null -> MidiHubScreen(hub,language) { showHub = false }
                     host != null && target != null -> TouchPanelScreen(host, target, language) { panelKey = null }
                     detailId != null -> {
                         val key = requireNotNull(detailId)
@@ -219,6 +222,7 @@ fun FlasherApp(backend: AppBackend) {
                                                 FleetScreen(state, language, requestedKey, backend::perform, { review = it },
                                                     { tabName = LibraryTab.CATALOG.name }, { tabName = LibraryTab.TASKS.name },
                                                     { tabName = LibraryTab.FLASHER.name }, { tabName = MIDI_TOOLS_ROUTE },
+                                                    openHub = if (hub != null) ({ showHub = true }) else null,
                                                     openPanel = if (host == null) null else { device -> panelKey = keyFor(device) })
                                             }
                                         }
