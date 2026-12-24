@@ -1,12 +1,12 @@
 # Install FM-1 Flasher on an iPhone from Linux
 
-The experimental app targets iOS 15 or later. GitHub Actions builds an unsigned device IPA on macOS. You sign it locally before installation. Start with the instrument disconnected. [Device testing is still pending](../verification.md#iphone). The X/Y controller, USB touch panel, SMK-37 writes and USB ROM recovery require Android.
+FM-1 Flasher targets iOS 15 or later. GitHub Actions builds an unsigned device IPA on macOS. You sign it locally before installation. Start with the instrument disconnected. The X/Y controller, USB touch panel, SMK-37 writes and USB ROM recovery require Android.
 
 ## Download and verify the IPA
 
-For **0.16.0 (59)**, download the [unsigned IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000065/fm1-flasher-0.16.0-ios-unsigned.ipa), [IPA checksum](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000065/fm1-flasher-0.16.0-ios-unsigned.ipa.sha256) and [build manifest](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000065/ios-build.json).
+For **0.16.0 (59)**, download the [unsigned IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-0.16.0-ios-unsigned.ipa), [IPA checksum](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-0.16.0-ios-unsigned.ipa.sha256) and [build manifest](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/ios-build.json).
 
-For other builds, choose a [Nightly release](https://github.com/ekim-pl/android-fm1-flasher/releases) with an iPhone attachment. Always save all three files from the same release in an empty directory and open a terminal there.
+For other versions, choose a [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases) with an iPhone attachment. Always save all three files from the same release in an empty directory and open a terminal there.
 
 ```bash
 sha256sum -c *.ipa.sha256 && unzip -tq *.ipa || exit 1

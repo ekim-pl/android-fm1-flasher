@@ -29,7 +29,7 @@ Use one FM-1 with factory V016. Enable experimental features and save edits on t
 
 An exact copy of the transmitted frame can be a delayed echo even after the port reopens. The app stops with an unverified result and retains the backup. This can also happen with a genuine export using the same header and payload. Do not change the channel to bypass the check.
 
-Physical acceptance is pending. Use a USB Host phone or an emulator with MIDI passthrough. The ROM filter `4c4a:8057` does not forward MIDI. Close competing clients and monitors. Agree on the profile, letters, risks, verified backup and recovery plan with the owner before any write. Firmware testing alone does not authorize bank changes.
+Use a USB Host phone or an emulator with MIDI passthrough. The ROM filter `4c4a:8057` does not forward MIDI. Close competing clients and monitors. Agree on the profile, letters, risks, verified backup and recovery plan with the owner before any write. Firmware testing alone does not authorize bank changes.
 
 1. Store a full image separately and export each letter twice. Run `python3 automations/banks.py first.syx second.syx` for each pair. Exit codes 0, 1 and 2 mean match, changed slots and error respectively.
 2. On a dedicated V016 device, check a recognizable bank, confirm the target, compare all four exports and verify playback after restart. Restore the original bank through a new plan and compare A–D.

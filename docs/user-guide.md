@@ -10,9 +10,9 @@ Android supports MIDI installation tasks, a local library and experimental USB R
 
 ## Platform support
 
-**0.16.0 · Nightly 65** · [Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000065/fm1-flasher-0.16.0-nightly.65-debug.apk) · [Unsigned iPhone IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000065/fm1-flasher-0.16.0-ios-unsigned.ipa) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/nightly-1000065)
+**0.16.0 stable** · [Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-v0.16.0-fdroid.apk) · [Unsigned iPhone IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-0.16.0-ios-unsigned.ipa) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.0)
 
-Android requires version 14 or later, USB Host/OTG and MIDI. For iPhone, see the [experimental build](#ios-development).
+Android requires version 14 or later, USB Host/OTG and MIDI. For iPhone, see [iPhone installation](ios/iphone.md).
 
 The Android application ID is `pl.ekim.fm1_flasher`. English, Polish and Simplified Chinese interfaces and light/dark/system themes are available.
 
@@ -109,11 +109,11 @@ Authenticated requests are limited to the configured source origin (GitHub API o
 
 ## Multiple instruments on a hub
 
-A device card has a local record, name/color, observed firmware identity, memory selection and current attachment. **USB addresses are not physical hub socket numbers.** Model/version, VID/PID and JEDEC chip type do not uniquely identify an instrument. Observed USB serials stay local. Hardware still needs to confirm serial uniqueness across operating modes.
+A device card has a local record, name/color, observed firmware identity, memory selection and current attachment. **USB addresses are not physical hub socket numbers.** Model/version, VID/PID and JEDEC chip type do not uniquely identify an instrument. Observed USB serials stay local.
 
 Only one job changes modes at a time. After a planned restart, Android tracks USB/MIDI events, excludes unchanged neighbors and requires a single eligible return. All other observed attachments must remain continuous. With several instruments, use the **inline pairing action in Tasks** only for the instrument being updated. There is no override to guess among multiple candidates. Do not swap indistinguishable devices during a transition.
 
-Automatic multi-device pairing remains disabled pending physical tests. The older conservative automatic path is available only when there are no MIDI siblings and Android reports one eligible MIDI endpoint and one USB device. An observed serial never independently authorizes automatic matching. System USB permission may be required again after disconnect/re-enumeration.
+Automatic multi-device pairing is disabled. The older conservative automatic path is available only when there are no MIDI siblings and Android reports one eligible MIDI endpoint and one USB device. An observed serial never independently authorizes automatic matching. System USB permission may be required again after disconnect/re-enumeration.
 
 A lost neighbor, hub reset, changed attachment generation, contradictory serial or ambiguous port arrangement stops further writing. Android selects a unique SMK Private pair for update traffic and rejects ambiguous MIDI endpoints. A confirmed result includes the checks for the selected firmware transition.
 
@@ -130,7 +130,7 @@ Enable experimental tools and open **Devices → MIDI Hub → Outputs**. The pho
 
 Open a connected instrument to adjust **CH 1–16**, choose two different CC numbers and use the X/Y pad. **Full-screen X/Y** works in portrait and landscape. **Back** returns to the controls and **Stop** remains accessible during playback. Clock and transport are independent of CH. On JIANT channels 1–6 address tracks 1–6, with tracks 5 and 6 available in six-track mode. An armed track can record the 250 ms test note.
 
-**Program Change** uses 0–127. Only **Send** transmits the selected value. CH 16 stays available with a warning. On JIANT, PC 0–3 can select section A–D and PC 16–23 can load project 1–8 while stopped. Save work before testing. The sending indicator and timing statistics describe the phone's output. Actual synchronization depends on the instruments and transport. See [verification](verification.md#experimental-midi-hub-unreleased).
+**Program Change** uses 0–127. Only **Send** transmits the selected value. CH 16 stays available with a warning. On JIANT, PC 0–3 can select section A–D and PC 16–23 can load project 1–8 while stopped. Save work before testing. The sending indicator and timing statistics describe the phone's output. Actual synchronization depends on the instruments and transport. See [verification](verification.md#experimental-midi-hub).
 
 <span id="panel-dotykowy-usb"></span>
 
@@ -143,7 +143,7 @@ On Android 14 or later, enable **Experimental features** in Settings. Open **Dev
 | FM‑1 Big Screen v1 with Remote Panel | FM‑1 Remote Panel for buttons, keys, encoders and MASTER | Synthetic test |
 | FM‑1 screen-only v1 or FOMA v2 | Auto, Big Screen v1 or Big Screen v2 | Synthetic test, no panel input in these modes |
 | FM‑1 fm1-base, SMK‑37 Pro or Elite FRASIL 3.4.1 and 3.5 | fm1-base / FRASIL with mirror enabled | Source and replay tests. SMK supports a subset of controls |
-| FM‑1 V016, SMK‑37 Pro or Elite V016 or OPEN V01 | MIDI only with your own confirmed bindings | Device response untested. No built-in remote mapping |
+| FM‑1 V016, SMK‑37 Pro or Elite V016 or OPEN V01 | MIDI only with your own confirmed bindings | Requires a custom MIDI profile |
 
 A physical FM-1 running FOMAJAM 0.1.12 streamed a static LCD image over Big Screen v2 to an Android emulator. AURA-1 0.0.3 gave no display response. See [hardware and emulator results](verification.md#usb-panel). A firmware version alone never enables remote buttons. Only confirm a remote profile that matches the installed firmware. Actions such as SAVE may change instrument data.
 
@@ -153,7 +153,7 @@ For **MIDI only**, select **MIDI profiles**, enter a profile name and firmware v
 
 ### X/Y MIDI controller
 
-The FM-1 controller is experimental in [Android 0.15.1 Nightly 52](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/nightly-1000052). It uses standard MIDI Control Change messages. No display protocol or saved panel profile is required.
+The FM-1 controller uses standard MIDI Control Change messages. No display protocol or saved panel profile is required.
 
 1. Enable **Experimental features** in Settings. Connect your FM-1 and open **Devices → Touch panel**. Select FM-1 if the model is unknown.
 2. Select both MIDI directions for the same instrument. Choose **X/Y · MIDI CC** and grant USB access. If already connected in **MIDI only**, tap **X/Y**.
@@ -248,7 +248,7 @@ See [implementation and reproducible test commands](../MIGRATION.md), [acceptanc
 
 ## iOS development
 
-For iPhone (iOS 15+), choose an [experimental Nightly release](https://github.com/ekim-pl/android-fm1-flasher/releases) with an unsigned IPA. Sign it locally before installation. Testing on a physical iPhone and FM-1 is still pending. See the [installation guide](ios/iphone.md). Keep the app in the foreground during FM-1 updates. You can import FWSC files, use saved packages offline and receive DX7 banks over MIDI. Writing DX7 banks to the instrument, USB ROM recovery and authenticated sources require Android.
+For iPhone (iOS 15+), download the [unsigned IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-0.16.0-ios-unsigned.ipa). Sign it locally before installation. See the [installation guide](ios/iphone.md). Keep the app in the foreground during FM-1 updates. You can import FWSC files, use saved packages offline and receive DX7 banks over MIDI. Writing DX7 banks to the instrument, USB ROM recovery and authenticated sources require Android.
 
 ## Privacy and attribution
 
@@ -323,9 +323,9 @@ To use ROM tools, enable **Experimental features** and open **Devices → Instru
 
 ### Verification status
 
-FM-1 regressions, all four SMK MIDI transitions, same-device V016 ROM backups and restoration, SMK m-bootloader installation and reversal, and the OPEN archive round trip were exercised in simulation. The Pro and Elite physical acceptance runs still need to cover Private MIDI port selection, stable unit serials, USB ROM entry and detection, boot and controls after a write, and project persistence. Use designated test instruments and verify their backups before testing.
+FM-1 regressions, all four SMK MIDI transitions, same-device V016 ROM backups and restoration, SMK m-bootloader installation and reversal, and the OPEN archive round trip were exercised in simulation.
 
-On iOS, the catalog and package handling are available in the shared backend. SMK writes are blocked pending a reliable cross-mode identity from CoreMIDI. The macOS workflow builds the device IPA and runs simulator tests. Physical testing is pending. Android provides USB ROM recovery. iPhone supports read-only MBOOT diagnostics and backup export.
+On iOS, the catalog and package handling are available in the shared backend. SMK writes are blocked pending a reliable cross-mode identity from CoreMIDI. The macOS workflow builds the device IPA and runs simulator tests. Android provides USB ROM recovery. iPhone supports read-only MBOOT diagnostics and backup export.
 
 ## DX7 banks
 

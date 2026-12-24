@@ -2,7 +2,7 @@
 
 <span id="fm-1-flasher-for-android"></span>
 
-Manage firmware for the M-VAVE FM-1 on Android 14+ or try the experimental iPhone build.
+Manage firmware for the M-VAVE FM-1 on Android 14+ and iPhone (iOS 15+).
 
 Download firmware in **Library** or choose **Import FWSC file…** to save a local package. Android checks the package contents and keeps a private copy for offline installation. SMK-37 Pro and Elite imports must match an official V016 or OPEN V01 package for that model.
 
@@ -11,9 +11,9 @@ Android 14+ offers experimental support for **SMK-37 Pro and Elite**. See the [i
 
 [Ekim](https://ekim-pl.github.io/) · [Read the current guide](../docs/user-guide.md) · [About](../about/README.md) · [Acknowledgements](../about/README.md#acknowledgements) · [Release history](https://github.com/ekim-pl/android-fm1-flasher/releases)
 
-## Nightly 65 · 0.16.0
+## 0.16.0 stable
 
-[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000065/fm1-flasher-0.16.0-nightly.65-debug.apk) · [Unsigned iPhone IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000065/fm1-flasher-0.16.0-ios-unsigned.ipa) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/nightly-1000065)
+[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-v0.16.0-fdroid.apk) · [Unsigned iPhone IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-0.16.0-ios-unsigned.ipa) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.0)
 
 The Android build requires Android 14+ and includes the experimental X/Y controller. On iOS 15+, [sign the IPA locally](../docs/ios/iphone.md) before installation.
 
@@ -40,13 +40,13 @@ On Android, enable **Experimental features** and open **Devices → Touch panel 
 
 ## Returning after a restart
 
-Multiple instruments require inline pairing of the unique returning unit. A lost neighbor, ambiguous return or hub reset blocks further writing. USB addresses are not physical socket numbers, and automatic multi-device matching is disabled pending hardware tests. Interrupted writes never resume automatically.
+Multiple instruments require inline pairing of the unique returning unit. A lost neighbor, ambiguous return or hub reset blocks further writing. USB addresses are not physical socket numbers, and automatic multi-device matching is disabled. Interrupted writes never resume automatically.
 
 Use data cables and stable power; a powered hub is recommended. The app cannot certify power quality.
 
-## Experimental iPhone build
+## iPhone
 
-For iPhone (iOS 15+), choose an [experimental Nightly release](https://github.com/ekim-pl/android-fm1-flasher/releases) with an unsigned IPA. Follow the [iPhone installation guide](../docs/ios/iphone.md) to verify and sign it locally. The USB touch panel and X/Y controller require Android. Testing on a physical iPhone and FM-1 is still pending. Keep the app open during FM-1 transfers. SMK-37 installation and USB ROM recovery require Android.
+For iPhone (iOS 15+), download the [unsigned IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-0.16.0-ios-unsigned.ipa). Follow the [iPhone installation guide](../docs/ios/iphone.md) to verify and sign it locally. The USB touch panel and X/Y controller require Android. Keep the app open during FM-1 transfers. SMK-37 installation and USB ROM recovery require Android.
 
 ## For developers
 
@@ -80,11 +80,10 @@ Contact: [ekim.pl@gmail.com](mailto:ekim.pl@gmail.com).
 
 ## Google Play
 
-Coming soon to Google Play! I'm looking for beta testers — [get in touch](mailto:ekim.pl@gmail.com) if you'd like to join.
+Google Play availability is planned.
 
 ## F-Droid
 
-For experimental builds, add the separate [F-Droid Nightly repository](https://ekim-pl.github.io/android-fm1-flasher/fdroid-nightly/repo/). Back up your data before switching channels.
 
 [![Get it on F-Droid](https://img.shields.io/badge/Get%20it%20on-F--Droid-1976D2?style=for-the-badge&logo=fdroid&logoColor=white)](https://ekim-pl.github.io/android-fm1-flasher/fdroid/repo/)
 ![Google Play — coming soon](https://img.shields.io/badge/Google%20Play-Coming%20soon-777777?style=for-the-badge&logo=googleplay&logoColor=cccccc)

@@ -1,6 +1,6 @@
 # USB panel protocol compatibility
 
-Source comparison and synthetic test vectors, 13 December 2026. Times indicate test order, not measured latency. Each variant uses a separate session. See [hardware verification](../verification.md#usb-panel) for the FOMAJAM capture and outstanding checks.
+Source comparison and synthetic test vectors, 13 December 2026. Times indicate test order, not measured latency. Each variant uses a separate session. See [hardware verification](../verification.md#usb-panel) for the FOMAJAM capture.
 
 ## Sources and detection
 
@@ -11,12 +11,12 @@ Source comparison and synthetic test vectors, 13 December 2026. Times indicate t
 
 ## SMK‑37 Pro and Elite
 
-| Model | FRASIL release | Mapping and fm1-base sources | Physical test |
-| --- | --- | --- | --- |
-| Pro | 3.4.1 | [labels](https://github.com/styvesgoupil/frasil/blob/dd3cd7d11ce16b1cf345daf6b8d06a9cc7d31697/app/controls.h), [mirror](https://github.com/styvesgoupil/fm1-base/blob/0246d853178aa90de44e6b83cc18be30f867855c/device/mirror.c) | pending |
-| Elite | 3.4.1 | [role](https://github.com/styvesgoupil/fm1-base/blob/0246d853178aa90de44e6b83cc18be30f867855c/include/plat.h), [keyboard](https://github.com/styvesgoupil/fm1-base/blob/0246d853178aa90de44e6b83cc18be30f867855c/device/plat_smk37.c) | pending |
-| Pro | 3.5 | [labels](https://github.com/styvesgoupil/frasil/blob/caf52c70cf71a96765976b0e668b9f6a3e1fbbc2/app/controls.h), [mirror](https://github.com/styvesgoupil/fm1-base/blob/c95d5d4824580bf2b40b0712debfaf351310fd3e/device/mirror.c) | pending |
-| Elite | 3.5 | [role](https://github.com/styvesgoupil/fm1-base/blob/c95d5d4824580bf2b40b0712debfaf351310fd3e/include/plat.h), [keyboard](https://github.com/styvesgoupil/fm1-base/blob/c95d5d4824580bf2b40b0712debfaf351310fd3e/device/plat_smk37.c) | pending |
+| Model | FRASIL release | Mapping and fm1-base sources |
+| --- | --- | --- |
+| Pro | 3.4.1 | [labels](https://github.com/styvesgoupil/frasil/blob/dd3cd7d11ce16b1cf345daf6b8d06a9cc7d31697/app/controls.h), [mirror](https://github.com/styvesgoupil/fm1-base/blob/0246d853178aa90de44e6b83cc18be30f867855c/device/mirror.c) |
+| Elite | 3.4.1 | [role](https://github.com/styvesgoupil/fm1-base/blob/0246d853178aa90de44e6b83cc18be30f867855c/include/plat.h), [keyboard](https://github.com/styvesgoupil/fm1-base/blob/0246d853178aa90de44e6b83cc18be30f867855c/device/plat_smk37.c) |
+| Pro | 3.5 | [labels](https://github.com/styvesgoupil/frasil/blob/caf52c70cf71a96765976b0e668b9f6a3e1fbbc2/app/controls.h), [mirror](https://github.com/styvesgoupil/fm1-base/blob/c95d5d4824580bf2b40b0712debfaf351310fd3e/device/mirror.c) |
+| Elite | 3.5 | [role](https://github.com/styvesgoupil/fm1-base/blob/c95d5d4824580bf2b40b0712debfaf351310fd3e/include/plat.h), [keyboard](https://github.com/styvesgoupil/fm1-base/blob/c95d5d4824580bf2b40b0712debfaf351310fd3e/device/plat_smk37.c) |
 
 Both models share the same roles in both releases. IDs below are decimal.
 

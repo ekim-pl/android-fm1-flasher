@@ -30,7 +30,7 @@ Włącz **Ustawienia → Funkcje eksperymentalne**, aby korzystać z diagnostyki
 
 Otwórz **Urządzenia → Narzędzia instrumentu**. Wybierz **Wgraj firmware**, **Zrób kopię**, **Przywróć kopię** lub **Bootloader**. Wskaż FWSC z telefonu lub biblioteki. Sprawdź płytę, hash, zmieniane sektory i ostrzeżenia o zasobach. Aplikacja weryfikuje pełną kopię w pamięci prywatnej przed zapisem. Zatwierdź raz i zostaw zasilanie podłączone. Wyeksportuj ZIP lub Linux BIN + JSON, aby zachować kopię poza aplikacją. Sprawdź osobno wynik odczytu pamięci i powrót portu MIDI, potem dźwięk.
 
-Zwykła podmiana zachowuje bootloader. Pełne odtworzenie domyślnie obejmuje bootloader z kopii. Aby go pominąć, zaznacz **Zachowaj bieżący bootloader**. Sprawdź UID oraz zmiany danych fabrycznych. Akcja Bootloader przyjmuje wariant 3.1 dla danej płyty, własny plik .boot lub fabryczny boot ze zgodnej paczki. Błąd zapisu może wymagać naprawy sprzętowej. Próby na instrumentach pozostają otwarte.
+Zwykła podmiana zachowuje bootloader. Pełne odtworzenie domyślnie obejmuje bootloader z kopii. Aby go pominąć, zaznacz **Zachowaj bieżący bootloader**. Sprawdź UID oraz zmiany danych fabrycznych. Akcja Bootloader przyjmuje wariant 3.1 dla danej płyty, własny plik .boot lub fabryczny boot ze zgodnej paczki. Błąd zapisu może wymagać naprawy sprzętowej.
 
 W **Ustawienia → Źródła firmware → Szczegóły → Kolor źródła** wybierz jeden z ośmiu kolorów lub Automatyczny dla każdego źródła. Kropka przy nazwie źródła oznacza jego firmware w bibliotece, pobranych paczkach i szczegółach. Kolory są zapisywane na tym urządzeniu i można je zmieniać offline.
 
@@ -60,6 +60,6 @@ Dziękujemy twórcom i opiekunom firmware, testerom i muzykom ze społeczności 
 
 W Androidzie wybierz **Biblioteka → Filtry i sortowanie → Model urządzenia** i porównaj plakietkę w **Urządzeniach** z oznaczeniem na obudowie. Aplikacja na Androida eksperymentalnie obsługuje oficjalne przejścia V016 ↔ OPEN V01. Przed startem kolejki wyeksportuj kopię, a po restarcie potwierdź powrót tej samej klawiatury w **Zadaniach**. Aplikacja sprawdza ciągłość połączenia, zanim wyśle bloki do wspólnego loadera.
 
-Kopia OPEN przez MIDI obejmuje bieżący projekt roboczy, banki DX7 A–D i osobny bank próbek. Po odtworzeniu zapisz projekt w slocie. Oba warianty sprawdzono w symulacji. Odbiór fizycznych klawiatur pozostaje otwarty.
+Kopia OPEN przez MIDI obejmuje bieżący projekt roboczy, banki DX7 A–D i osobny bank próbek. Po odtworzeniu zapisz projekt w slocie. Oba warianty sprawdzono w symulacji.
 
 [Szczegółowa instrukcja instalacji i odzyskiwania](https://github.com/ekim-pl/android-fm1-flasher/blob/main/docs/user-guide.md#experimental-smk-37-pro-and-elite)

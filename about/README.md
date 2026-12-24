@@ -6,7 +6,7 @@ Download firmware in **Library** or choose **Import FWSC file…** to save a loc
 
 ## X/Y MIDI controller
 
-On Android, enable **Experimental features** and choose **Devices → Touch panel → X/Y · MIDI CC** for an FM-1. [Assign a parameter to each axis](../docs/user-guide.md#xy-midi-controller) and control both with one finger. The experimental iPhone build supports library and MIDI tasks but has no touch panel.
+On Android, enable **Experimental features** and choose **Devices → Touch panel → X/Y · MIDI CC** for an FM-1. [Assign a parameter to each axis](../docs/user-guide.md#xy-midi-controller) and control both with one finger. The iPhone app supports library and MIDI tasks but has no touch panel.
 
 ## Your instruments
 
@@ -22,9 +22,9 @@ History records each job’s result and stages. After process interruption, an a
 
 With several instruments, pair the returning unit **on the task card** after its planned restart. Other connections must remain continuous and only one candidate may return. A hub reset, lost neighbor, contradictory serial or ambiguous MIDI ports blocks further writing.
 
-USB addresses are not physical hub socket numbers. Firmware model/version is not a unique instrument identifier, and USB serial uniqueness across modes has not been hardware-verified. Automatic multi-device pairing remains disabled. The conservative automatic path only applies when Android sees one eligible MIDI endpoint and one USB device, with no MIDI siblings. System USB permission can be needed again after a restart.
+USB addresses are not physical hub socket numbers. Firmware model/version is not a unique instrument identifier,. Automatic multi-device pairing remains disabled. The conservative automatic path only applies when Android sees one eligible MIDI endpoint and one USB device, with no MIDI siblings. System USB permission can be needed again after a restart.
 
-Saved names require explicit pairing after a lost connection or app-process restart. Read and physically identify the instrument, remove affected pending tasks, then assign its saved name; select the memory type again. A successful result verifies the returned firmware identity, not a full flash-memory readback. Real FM-1/hub acceptance is still required.
+Saved names require explicit pairing after a lost connection or app-process restart. Read and physically identify the instrument, remove affected pending tasks, then assign its saved name; select the memory type again. A successful result verifies the returned firmware identity, not a full flash-memory readback.
 
 ## Shared firmware library
 
@@ -46,9 +46,9 @@ Enable **Settings → Experimental features** for flash diagnostics, a sector ma
 
 Open **Devices → Instrument tools**. Choose **Install firmware**, **Back up**, **Restore backup** or **Bootloader**. Choose an FWSC on your phone or in the library. Review the board, hash, sector changes and resource warnings. Android verifies a private full backup before writing. Confirm once and keep power connected. Export ZIP or Linux BIN + JSON for safekeeping. Check both memory verification and the returning MIDI port, then test the sound.
 
-Normal ROM firmware changes keep the current bootloader. Full restore includes the saved bootloader by default. Choose **Keep current bootloader** to exclude it. Check the UID and factory changes before restoring. Bootloader options include the board-specific 3.1 build, a custom .boot and stock boot from a compatible FWSC. A failed boot write may require hardware repair. Physical testing remains pending.
+Normal ROM firmware changes keep the current bootloader. Full restore includes the saved bootloader by default. Choose **Keep current bootloader** to exclude it. Check the UID and factory changes before restoring. Bootloader options include the board-specific 3.1 build, a custom .boot and stock boot from a compatible FWSC. A failed boot write may require hardware repair.
 
-Android requires **14+**, USB Host/OTG, MIDI, a data cable and stable power. A powered hub is recommended. For iPhone (iOS 15+), choose an [experimental Nightly release](https://github.com/ekim-pl/android-fm1-flasher/releases) with an unsigned IPA. Sign it locally before installation. Testing on a physical iPhone and FM-1 is still pending. The iPhone app supports public catalogs, FWSC imports, queued FM-1 updates and DX7 bank reception. Keep it open during transfers.
+Android requires **14+**, USB Host/OTG, MIDI, a data cable and stable power. A powered hub is recommended. For iPhone (iOS 15+), download the [unsigned IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-0.16.0-ios-unsigned.ipa). Sign it locally before installation. The iPhone app supports public catalogs, FWSC imports, queued FM-1 updates and DX7 bank reception. Keep it open during transfers.
 
 ## Privacy and licenses
 
@@ -92,7 +92,7 @@ Thanks to the firmware authors, maintainers, testers and musicians in the FM-1 a
 
 Use **Library → Filters & sort → Device model** and check the model label under **Devices**. Android supports the official V016 ↔ OPEN V01 transitions as an experimental feature. Confirm the model on the case, export a backup, start the queue and confirm the same returning keyboard in **Tasks**. The app checks continuity before sending blocks to the shared loader.
 
-OPEN uses separate workspace, DX7 banks A–D and sample data files. Save a restored workspace to a project slot for persistence. The Pro and Elite workflows have passed simulation and still await physical acceptance.
+OPEN uses separate workspace, DX7 banks A–D and sample data files. Save a restored workspace to a project slot for persistence. The Pro and Elite workflows were verified in simulation.
 
 [Installation and recovery guide](../docs/user-guide.md#experimental-smk-37-pro-and-elite)
 

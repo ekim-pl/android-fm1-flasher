@@ -1,0 +1,9 @@
+FM-1 Flasher 0.16.0 is the stable release for Android 14+ and iOS 15+.
+
+- Android MIDI Hub sends a shared MIDI clock to up to three FM-1 instruments over USB and Bluetooth LE MIDI. It keeps a separate X/Y position for each instrument. Enable it in Experimental features.
+- The firmware library links to browser installers when available.
+- Android firmware and backup checks incorporate updates from M-Flasher 0.13.
+
+Install the signed F-Droid APK on Android. The unsigned IPA requires local signing before iPhone installation. Download the matching checksums and manifests from this release.
+
+[User guide](https://github.com/ekim-pl/android-fm1-flasher/blob/v0.16.0/docs/user-guide.md) · [iPhone installation](https://github.com/ekim-pl/android-fm1-flasher/blob/v0.16.0/docs/ios/iphone.md)

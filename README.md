@@ -3,7 +3,6 @@
 ![FM-1 Flasher for M-VAVE FM-1](assets/github-social-preview.png)
 
 [![Get it on F-Droid](https://img.shields.io/badge/Get%20it%20on-F--Droid-1976D2?style=for-the-badge&logo=fdroid&logoColor=white)](https://ekim-pl.github.io/android-fm1-flasher/fdroid/repo/)
-[![F-Droid Nightly](https://img.shields.io/badge/F--Droid-Nightly-6E40C9?style=for-the-badge&logo=fdroid&logoColor=white)](https://ekim-pl.github.io/android-fm1-flasher/fdroid-nightly/repo/)
 ![Google Play — coming soon](https://img.shields.io/badge/Google%20Play-Coming%20soon-777777?style=for-the-badge&logo=googleplay&logoColor=cccccc)
 
 [![Android CI](https://github.com/ekim-pl/android-fm1-flasher/actions/workflows/android-ci.yml/badge.svg?branch=main)](https://github.com/ekim-pl/android-fm1-flasher/actions/workflows/android-ci.yml)
@@ -14,9 +13,9 @@ FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. S
 
 [Ekim](https://ekim-pl.github.io/) · [Download an APK](https://github.com/ekim-pl/android-fm1-flasher/releases) · [User guide](docs/user-guide.md)
 
-## Nightly 65 · 0.16.0
+## 0.16.0 stable
 
-[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000065/fm1-flasher-0.16.0-nightly.65-debug.apk) · [Unsigned iPhone IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/nightly-1000065/fm1-flasher-0.16.0-ios-unsigned.ipa) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/nightly-1000065)
+[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-v0.16.0-fdroid.apk) · [Unsigned iPhone IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-0.16.0-ios-unsigned.ipa) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.0)
 
 The Android build requires Android 14+ and includes the experimental X/Y controller. On iOS 15+, [sign the IPA locally](docs/ios/iphone.md) before installation.
 
@@ -50,15 +49,15 @@ For one connected instrument, enable **Experimental features** and open **Device
 | --- | --- |
 | FM-1 | MIDI updates and queue, experimental USB touch panel, X/Y controller, ROM installation, backup, restore and bootloader tools. |
 | MiniFM | Experimental ROM plans in the FM-1 family. Check the physical model before changing the reported model. |
-| SMK-37 Pro and Elite | Official V016 ↔ OPEN V01 MIDI packages for each model, OPEN MIDI archives and experimental ROM plans in the SMK family. Physical acceptance is pending. |
+| SMK-37 Pro and Elite | Official V016 ↔ OPEN V01 MIDI packages for each model, OPEN MIDI archives and experimental ROM plans in the SMK family. |
 
 [Android SMK-37 installation and recovery](docs/user-guide.md#experimental-smk-37-pro-and-elite)
 
-## Experimental iPhone build
+## iPhone
 
-For iPhone (iOS 15+), choose an [experimental Nightly release](https://github.com/ekim-pl/android-fm1-flasher/releases) with an unsigned IPA. Sign it locally before installation. Testing on a physical iPhone and FM-1 is still pending.
+For iPhone (iOS 15+), download the [unsigned IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-0.16.0-ios-unsigned.ipa). Sign it locally before installation.
 
-The [iPhone guide](docs/ios/iphone.md) covers installation from Linux and the first checks. See [test results and outstanding hardware checks](docs/verification.md#iphone). The iOS app uses the Devices, Library and Tasks screens. It can queue several FM-1 instruments over Core MIDI and update them one at a time. Keep the app in the foreground. Start with one instrument and verify its identity again after reconnecting.
+The [iPhone guide](docs/ios/iphone.md) covers installation from Linux and the first checks. See [build verification](docs/verification.md#iphone). The iOS app uses the Devices, Library and Tasks screens. It can queue several FM-1 instruments over Core MIDI and update them one at a time. Keep the app in the foreground. Start with one instrument and verify its identity again after reconnecting.
 
 The iPhone library supports public firmware sources, local FWSC import and offline use. DX7 tools manage banks, receive MIDI dumps and share files. MBOOT diagnostics and backup export are read-only. SMK-37 support covers catalog browsing and identity checks. SMK-37 installation, DX7 writes to the instrument, USB ROM recovery, authenticated sources and scheduled background checks remain Android features.
 
@@ -127,7 +126,7 @@ No app account or advertising. The library, device names and task history stay o
 
 [Detailed user guide](docs/user-guide.md) · [Project website](https://ekim-pl.github.io/android-fm1-flasher/) · [Development and tests](MIGRATION.md) · [Dependency licenses](third_party/README.md)
 
-Questions, feedback or beta testing: [ekim.pl@gmail.com](mailto:ekim.pl@gmail.com).
+Questions or feedback: [ekim.pl@gmail.com](mailto:ekim.pl@gmail.com).
 
 ## Distribution builds
 
@@ -136,7 +135,7 @@ Questions, feedback or beta testing: [ekim.pl@gmail.com](mailto:ekim.pl@gmail.co
 - **F-Droid Nightly:** The [nightly repository](https://ekim-pl.github.io/android-fm1-flasher/fdroid-nightly/repo/) distributes the latest signed developer APK with test Firebase. It shares the stable app's application ID. [Nightly setup and switching channels](publication/fdroid/repository.md#nightly-channel).
 - **Google Play:** `google-play.yml` builds a signed AAB with production Firebase. `google-play-upload.yml` uploads the verified bundle to internal testing; `promote-production.yml` promotes that same version.
 
-`android-release.yml` builds all three distributions from one immutable stable tag and publishes the debug/F-Droid APKs, manifests and checksums on GitHub. The Play bundle is retained as an Actions artifact; upload and promotion remain separate steps. All distributions use the same application ID, so switching requires compatible signing certificates. [Build and publication instructions](publication/github-actions.txt).
+`android-release.yml` builds all three distributions from one immutable stable tag and publishes Android APKs, manifests and checksums on GitHub. The Play bundle is retained as an Actions artifact; upload and promotion remain separate steps. All distributions use the same application ID, so switching requires compatible signing certificates. [Build and publication instructions](publication/github-actions.txt).
 
 ## Screenshots
 

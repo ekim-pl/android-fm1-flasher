@@ -49,7 +49,7 @@ The refresh crash regression keeps busy state visible while recycling catalog no
 
 ## Experimental transports
 
-The logger is bounded and stops before connection/flash work. ROM diagnostics do not bind a JEDEC result to a selected MIDI unit. The original hash-pinned V15 application recovery remains separate. The experimental `FlashWritePlan` operations now execute on supported Puya/UCUN devices after fresh backup/export and confirmation. The service binds plans to device/session tokens; the planner checks hardware, FM-1 evidence, input integrity and operation-specific boundaries. Restore additionally requires matching UID and factory bytes. `DeviceToolsWriter` rechecks the full source, writes only changed sectors, verifies each sector and checks the full target. No automatic OTA-to-ROM fallback, reboot or retry is added. Physical acceptance of the newly enabled writes remains outstanding.
+The logger is bounded and stops before connection/flash work. ROM diagnostics do not bind a JEDEC result to a selected MIDI unit. The original hash-pinned V15 application recovery remains separate. The experimental `FlashWritePlan` operations now execute on supported Puya/UCUN devices after fresh backup/export and confirmation. The service binds plans to device/session tokens; the planner checks hardware, FM-1 evidence, input integrity and operation-specific boundaries. Restore additionally requires matching UID and factory bytes. `DeviceToolsWriter` rechecks the full source, writes only changed sectors, verifies each sector and checks the full target. No automatic OTA-to-ROM fallback, reboot or retry is added.
 
 ## Android build and test commands
 
