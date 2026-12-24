@@ -13,7 +13,7 @@ Android 14+ offers experimental support for **SMK-37 Pro and Elite**. See the [i
 
 ## 0.16.0 stable
 
-[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-v0.16.0-fdroid.apk) · [Unsigned iPhone IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-0.16.0-ios-unsigned.ipa) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.0)
+[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-v0.16.0-fdroid.apk) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.0)
 
 The Android build requires Android 14+ and includes the experimental X/Y controller. On iOS 15+, [sign the IPA locally](../docs/ios/iphone.md) before installation.
 
@@ -46,7 +46,7 @@ Use data cables and stable power; a powered hub is recommended. The app cannot c
 
 ## iPhone
 
-For iPhone (iOS 15+), download the [unsigned IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-0.16.0-ios-unsigned.ipa). Follow the [iPhone installation guide](../docs/ios/iphone.md) to verify and sign it locally. The USB touch panel and X/Y controller require Android. Keep the app open during FM-1 transfers. SMK-37 installation and USB ROM recovery require Android.
+For iPhone (iOS 15+), check the [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.0) for the unsigned IPA. Follow the [iPhone installation guide](../docs/ios/iphone.md) to verify and sign it locally. The USB touch panel and X/Y controller require Android. Keep the app open during FM-1 transfers. SMK-37 installation and USB ROM recovery require Android.
 
 ## For developers
 

@@ -15,7 +15,7 @@ FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. S
 
 ## 0.16.0 stable
 
-[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-v0.16.0-fdroid.apk) · [Unsigned iPhone IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-0.16.0-ios-unsigned.ipa) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.0)
+[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-v0.16.0-fdroid.apk) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.0)
 
 The Android build requires Android 14+ and includes the experimental X/Y controller. On iOS 15+, [sign the IPA locally](docs/ios/iphone.md) before installation.
 
@@ -55,7 +55,7 @@ For one connected instrument, enable **Experimental features** and open **Device
 
 ## iPhone
 
-For iPhone (iOS 15+), download the [unsigned IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-0.16.0-ios-unsigned.ipa). Sign it locally before installation.
+For iPhone (iOS 15+), check the [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.0) for the unsigned IPA. Sign it locally before installation.
 
 The [iPhone guide](docs/ios/iphone.md) covers installation from Linux and the first checks. See [build verification](docs/verification.md#iphone). The iOS app uses the Devices, Library and Tasks screens. It can queue several FM-1 instruments over Core MIDI and update them one at a time. Keep the app in the foreground. Start with one instrument and verify its identity again after reconnecting.
 

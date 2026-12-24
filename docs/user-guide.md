@@ -10,7 +10,7 @@ Android supports MIDI installation tasks, a local library and experimental USB R
 
 ## Platform support
 
-**0.16.0 stable** · [Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-v0.16.0-fdroid.apk) · [Unsigned iPhone IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-0.16.0-ios-unsigned.ipa) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.0)
+**0.16.0 stable** · [Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-v0.16.0-fdroid.apk) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.0)
 
 Android requires version 14 or later, USB Host/OTG and MIDI. For iPhone, see [iPhone installation](ios/iphone.md).
 
@@ -248,7 +248,7 @@ See [implementation and reproducible test commands](../MIGRATION.md), [acceptanc
 
 ## iOS development
 
-For iPhone (iOS 15+), download the [unsigned IPA](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.0/fm1-flasher-0.16.0-ios-unsigned.ipa). Sign it locally before installation. See the [installation guide](ios/iphone.md). Keep the app in the foreground during FM-1 updates. You can import FWSC files, use saved packages offline and receive DX7 banks over MIDI. Writing DX7 banks to the instrument, USB ROM recovery and authenticated sources require Android.
+For iPhone (iOS 15+), check the [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.0) for the unsigned IPA. Sign it locally before installation. See the [installation guide](ios/iphone.md). Keep the app in the foreground during FM-1 updates. You can import FWSC files, use saved packages offline and receive DX7 banks over MIDI. Writing DX7 banks to the instrument, USB ROM recovery and authenticated sources require Android.
 
 ## Privacy and attribution
 
