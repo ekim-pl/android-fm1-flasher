@@ -2,7 +2,7 @@
 
 The site publishes the Android and iPhone guides, DX7 bank instructions, verification results, firmware source instructions and project policies.
 
-Edit the English documentation once. GTranslate Globe offers 19 language choices including the English original. The three privacy policies remain separate static documents.
+Edit the English documentation once. GTranslate Globe offers 19 language choices including the English original. The Japanese guides and all four privacy policies have static translations.
 
 ## First deployment
 
@@ -19,7 +19,7 @@ Use the same page URL for every language. Choose the globe in the header to chan
 
 Legacy Polish and Simplified Chinese links request Polish or Simplified Chinese from the widget. They contain the complete English page for visitors without JavaScript. Historical section links are maintained in `scripts/site_sections.py`.
 
-The site loads scripts from GTranslate. Translation can send page text to an external service and saves the language choice in browser storage. The English, Polish and Simplified Chinese privacy pages use a static language switcher and load no translation widget.
+The site loads scripts from GTranslate. Translation can send page text to an external service and saves the language choice in browser storage. The English, Polish, Simplified Chinese and Japanese privacy pages use a static language switcher and load no translation widget.
 
 ## Local build
 

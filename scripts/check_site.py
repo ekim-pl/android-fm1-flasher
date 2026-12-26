@@ -80,7 +80,7 @@ def check():
     for path, document in documents.items():
         requested, page = expected[path]
         policy = page == 'privacy.html'
-        language = requested if policy else 'en'
+        language = requested if requested in PAGES[page] else 'en'
         prefix = str(path.relative_to(ROOT))
         if re.search(r'pl\.ekim\.[a-z0-9.-]*multiplatform', path.read_text(encoding='utf-8'), re.IGNORECASE):
             errors.append(f'{prefix}: outdated application identifier')
@@ -116,15 +116,15 @@ def check():
                 elif link.get('hreflang') != LANGUAGES[code]['html']:
                     errors.append(f'{prefix}: wrong language hint')
         else:
-            if document.language_links or document.alternates or document.widgets != [requested if requested != 'en' else '']:
+            if document.language_links or document.alternates or document.widgets != [requested if requested != 'en' and language == 'en' else '']:
                 errors.append(f'{prefix}: incorrect globe or language hints')
             if (len(scripts) != 2 or any('defer' not in script for script in scripts)
                     or (path.parent / scripts[0]['src']).resolve() != ROOT / 'assets/translate.js'
                     or scripts[1]['src'] != 'https://cdn.gtranslate.net/widgets/latest/globe.js'):
                 errors.append(f'{prefix}: incorrect translation scripts or order')
             for target, pl, zh in SECTIONS.get(page, []):
-                fragment = {'en': target, 'pl': pl, 'zh-CN': zh}[requested]
-                if fragment and fragment not in document.ids:
+                fragment = {'en': target, 'pl': pl, 'zh-CN': zh}.get(requested)
+                if requested in ('en', 'pl', 'zh-CN') and fragment and fragment not in document.ids:
                     errors.append(f'{prefix}: missing historical section {fragment}')
         for link in document.links:
             url = urlsplit(link)
@@ -138,7 +138,7 @@ def check():
                 continue
             if target.is_dir():
                 target /= 'index.html'
-            if url.path and target in documents and set(target.relative_to(ROOT).parts[:-1]).intersection(LANGUAGES):
+            if url.path and target in documents and set(target.relative_to(ROOT).parts[:-1]).intersection(('en', 'pl', 'zh-CN')):
                 errors.append(f'{prefix}: link to legacy language directory: {link}')
             if not target.is_file():
                 errors.append(f'{path.relative_to(ROOT)}: missing {link}')

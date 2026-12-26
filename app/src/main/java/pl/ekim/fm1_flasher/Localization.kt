@@ -7,7 +7,7 @@ import android.content.res.Configuration
 import android.os.LocaleList
 
 object AppLanguage {
-    private val tags = listOf("", "pl", "en", "zh-Hans")
+    private val tags = listOf("", "pl", "en", "zh-Hans", "ja")
 
     private fun selected(context: Context): String =
         context.getSystemService(LocaleManager::class.java).applicationLocales.toLanguageTags()

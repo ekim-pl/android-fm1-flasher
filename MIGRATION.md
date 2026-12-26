@@ -43,7 +43,7 @@ Android uses `CatalogDatabase`/`CatalogRepository`, immutable local blobs and mi
 
 Android imports local FWSC files through the system picker. LocalLibrary inspects the product and hash, reconciles matching catalog records and requires an official package match for SMK-37 imports. Package pinning is enforced in the service for removal and replacement. Undo retains the most recently removed valid package in the current service session; it is not a durable recycle bin. Known withdrawals/conflicts and compatibility are rechecked when loading packages. Offline state prevents network work but cannot reveal later withdrawals.
 
-Android XML resources are authoritative for EN/PL/zh-Hans UI text. `tools/sync-resources.py` generates `ResourceKeys.kt` and `CoreStrings.kt`. `:app:bundleProjectDocs` copies `about/*.md`, `LICENSE.md`, `PRIVACY_POLICY.md` and third-party notices into generated assets. Android displays the installed version, build type and UTC build date in About.
+Android XML resources are authoritative for EN/PL/zh-Hans/ja UI text. `tools/sync-resources.py` generates `ResourceKeys.kt` and `CoreStrings.kt`. `:app:bundleProjectDocs` copies `about/*.md`, `LICENSE.md`, `PRIVACY_POLICY.md` and third-party notices into generated assets. Android displays the installed version, build type and UTC build date in About.
 
 The refresh crash regression keeps busy state visible while recycling catalog nodes. Favorite accessibility text is computed during composition, rather than observing the whole app state from a detached semantics node. Instrumentation also covers multilingual queue approval and invalidated targets.
 
@@ -68,7 +68,7 @@ adb -s DEVICE_SERIAL install -r app/build/outputs/apk/androidTest/debug/app-debu
 adb -s DEVICE_SERIAL shell am instrument -w -e class pl.ekim.fm1_flasher.FleetUiTest pl.ekim.fm1_flasher.test/android.test.InstrumentationTestRunner
 ```
 
-Run the explicit classes separately: `ExperimentalFeaturesTest`, `CatalogDatabaseTest`, `BackgroundCatalogTest`, `FirmwareSelectionTest`, `UsbPermissionIntentTest`, `MainActivityLaunchTest`, `ComposeCatalogUpdatesTest`, `FleetUiTest`, `OperationLogServiceTest`, `SettingsUiTest`, `SourceAuthenticationTest` (all in `pl.ekim.fm1_flasher`). This avoids the legacy runner's unbounded discovery startup timeout and isolates service/preferences fixtures. The test runner's exit alone is insufficient: inspect the reported OK/failure result.
+Run the explicit classes separately: `ExperimentalFeaturesTest`, `CatalogDatabaseTest`, `BackgroundCatalogTest`, `FirmwareSelectionTest`, `UsbPermissionIntentTest`, `MainActivityLaunchTest`, `ComposeCatalogUpdatesTest`, `FleetUiTest`, `InstallReviewUiTest`, `OperationLogServiceTest`, `SettingsUiTest`, `SourceAuthenticationTest` (all in `pl.ekim.fm1_flasher`). This avoids the legacy runner's unbounded discovery startup timeout and isolates service/preferences fixtures. The test runner's exit alone is insufficient: inspect the reported OK/failure result.
 
 Ordinary JVM tests use synthetic firmware and do not require manufacturer downloads. Production integration is a separate gate using pinned V15/V16 bytes:
 

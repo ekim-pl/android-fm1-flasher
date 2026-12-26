@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_outputs">出力</string>
+    <string name="hub_devices">楽器</string>
+    <string name="hub_bar">小節 %1$d</string>
+    <string name="hub_connect">接続</string>
+    <string name="hub_disconnect">切断</string>
+    <string name="hub_choose">MIDI 出力を選択</string>
+    <string name="hub_control_only">チャンネル操作のみ</string>
+    <string name="hub_setup">JIANT · GLO → GLOBAL → CLOCK → USB +BT。複数の楽器を有線で接続する場合は、電源付き USB OTG ハブを使用してください。最大 3 台の異なる楽器を選択できます。</string>
+    <string name="hub_scan">BLE をスキャン</string>
+    <string name="hub_confirm">各出力は異なる FM-1 に接続されています。</string>
+    <string name="hub_confirm_hint">出力ごとに異なる楽器が選択されていることを確認してください。</string>
+    <string name="hub_no_clock">開始するには、少なくとも 1 台でクロックを有効にしてください。</string>
+    <string name="hub_stats">最大遅延 %1$d μs · 送信時間 %2$d μs</string>
+    <string name="hub_alias">機器名</string>
+    <string name="hub_routing">CH はノート、CC、PC の送信先です。クロックはチャンネルに依存しません。JIANT では CH 1～6 がトラック 1～6 に対応し、トラック 5～6 には TRACKS 6 が必要です。</string>
+    <string name="hub_full">全画面 X/Y</string>
+    <string name="hub_send">送信</string>
+    <string name="hub_note">テストノート 60</string>
+    <string name="hub_record">録音待機中のトラックにテストノートが記録される場合があります。</string>
+    <string name="hub_section">注意：JIANT がセクション %1$s に切り替わる場合があります。</string>
+    <string name="hub_project">注意：停止中に JIANT がプロジェクト %1$d を読み込む場合があります。</string>
+    <string name="hub_special">注意：JIANT では CH 16 で通常の音色を選択できません。</string>
+    <string name="hub_ready">接続済み</string>
+    <string name="hub_sending">送信中</string>
+    <string name="hub_open">開いているポート · %1$d / %2$d</string>
+    <string name="hub_permission">USB アクセスの許可を待っています</string>
+    <string name="hub_late">クロックを予定時刻に送信できなかったため、セッションを停止しました。</string>
+    <string name="hub_duplicate">楽器 1 台につき 1 ポート、最大 3 台まで選択できます。</string>
+    <string name="hub_ble_error">Bluetooth と「付近のデバイス」の権限を確認してください。USB は引き続き使えます。</string>
+    <string name="hub_swap">別の楽器を選ぶには、現在の選択を解除してください。</string>
+</resources>

@@ -1,0 +1,9 @@
+FM-1 Flasher 0.16.1 adds Japanese localization to Android, iPhone and the project website.
+
+- Android adds Japanese labels for the experimental USB touch panel and MIDI Hub.
+- The USB and installation FAQ covers Android microphone access, USB permission and queued updates.
+- Awesome catalog entries can display preview images hosted on Mutant Cloud.
+
+Android requires Android 14 or later. The iPhone app requires iOS 15 or later. If an unsigned IPA is listed in Assets, sign it locally before installing it.
+
+[User guide](https://github.com/ekim-pl/android-fm1-flasher/blob/v0.16.1/docs/user-guide.md) · [USB FAQ](https://github.com/ekim-pl/android-fm1-flasher/blob/v0.16.1/docs/faq.md) · [iPhone installation](https://github.com/ekim-pl/android-fm1-flasher/blob/v0.16.1/docs/ios/iphone.md)

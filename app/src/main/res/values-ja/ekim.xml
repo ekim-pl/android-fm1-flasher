@@ -1,0 +1,30 @@
+<resources>
+    <string name="ekim_more">その他</string>
+    <string name="ekim_connected">接続済み</string>
+    <string name="ekim_connect">楽器を接続</string>
+    <string name="ekim_detected">検出済み</string>
+    <string name="ekim_all">すべて</string>
+    <string name="ekim_packages">ファームウェアパッケージ</string>
+    <string name="ekim_filters">フィルター</string>
+    <string name="ekim_saved">ダウンロード済み</string>
+    <string name="ekim_clear">フィルターをリセット</string>
+    <string name="ekim_midi">MIDI 接続</string>
+    <string name="ekim_review">インストール前の確認</string>
+    <string name="ekim_summary">概要</string>
+    <string name="ekim_package">パッケージ</string>
+    <string name="ekim_device">機器</string>
+    <string name="ekim_selected">選択したパッケージ</string>
+    <string name="ekim_checks">インストール前のチェック</string>
+    <string name="ekim_local">パッケージを端末に保存済み</string>
+    <string name="ekim_compatible">互換性を確認済み</string>
+    <string name="ekim_match">パッケージは選択した機器に適合しています。</string>
+    <string name="ekim_warning">インストール中は USB を抜かず、アプリを開いたままにしてください。</string>
+    <string name="ekim_technical">技術情報</string>
+    <string name="ekim_continue">確認に進む</string>
+    <string name="ekim_ambiguous">複数の MIDI ポートを検出しました。接続先を1つに特定できるまで待機します。</string>
+    <string name="ekim_transferred">転送完了 · 検証待ち</string>
+    <string name="ekim_loader_read_only">ブートローダーを検出しました。この接続は読み取り専用です。</string>
+    <string name="ekim_read_only">モデルを認識できません。この接続は読み取り専用です。</string>
+    <string name="ekim_update">アプリの更新があります</string>
+    <string name="ekim_nightly">GitHub ナイトリービルド</string>
+</resources>

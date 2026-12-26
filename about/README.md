@@ -40,7 +40,7 @@ Background catalog checks are optional and initially off. Some providers fetch f
 
 ## Tools and platforms
 
-Settings provides English, Polish and Simplified Chinese, light/dark/system themes, offline mode, About and privacy. Experimental features start off. On Android they include the touch panel, X/Y controller, MIDI Logger and recovery tools. The receive-only logger pauses for connection/flashing.
+Settings provides English, Polish, Simplified Chinese and Japanese, light/dark/system themes, offline mode, About and privacy. Experimental features start off. On Android they include the touch panel, X/Y controller, MIDI Logger and recovery tools. The receive-only logger pauses for connection/flashing.
 
 Enable **Settings → Experimental features** for flash diagnostics, a sector map, full backups, backup import and MIDI logging. ROM operations require exactly one supported instrument in download mode. MBOOT diagnostics and backups require a selected MIDI device with a supported bootloader.
 
@@ -48,7 +48,7 @@ Open **Devices → Instrument tools**. Choose **Install firmware**, **Back up**,
 
 Normal ROM firmware changes keep the current bootloader. Full restore includes the saved bootloader by default. Choose **Keep current bootloader** to exclude it. Check the UID and factory changes before restoring. Bootloader options include the board-specific 3.1 build, a custom .boot and stock boot from a compatible FWSC. A failed boot write may require hardware repair.
 
-Android requires **14+**, USB Host/OTG, MIDI, a data cable and stable power. A powered hub is recommended. For iPhone (iOS 15+), check the [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.0) for the unsigned IPA. Sign it locally before installation. The iPhone app supports public catalogs, FWSC imports, queued FM-1 updates and DX7 bank reception. Keep it open during transfers.
+Android requires **14+**, USB Host/OTG, MIDI, a data cable and stable power. A powered hub is recommended. For iPhone (iOS 15+), check the [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.1) for the unsigned IPA. Sign it locally before installation. The iPhone app supports public catalogs, FWSC imports, queued FM-1 updates and DX7 bank reception. Keep it open during transfers.
 
 ## Privacy and licenses
 

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="install_model_unconfirmed">インストール前にアプリケーションモードで楽器のモデルを確認してください。</string>
+    <string name="install_model_mismatch">このパッケージは別のモデル用です。</string>
+    <string name="install_continuity_required">この操作では再起動の前後で同じ楽器を一意に識別できる必要があります。</string>
+    <string name="install_transition_unsupported">この更新元ファームウェアとパッケージの組み合わせには対応していません。</string>
+    <string name="smk_open_verification">OPEN の系統、ビルド、またはアプリケーションの状態を確認できませんでした。</string>
+    <string name="smk_restore_usr">公式 V016 の USR リソースを復元中</string>
+    <string name="smk_usr_verification">V016 の USR 検証に失敗しました。同じキーボードを再接続し、M-VAVE ワークベンチで公式 V016 の復旧を再試行してください。</string>
+    <string name="smk_samples_unverified">OPEN をインストールしました。サンプルバンクの検証が完了していません。M-VAVE ワークベンチでバンクを確認してください。</string>
+    <string name="fwsc_read_failed">選択したファイルを読み取れません。ファイル選択画面で選び直してください。</string>
+    <string name="import_fwsc">FWSC ファイルをインポート…</string>
+    <string name="user_file">ユーザーファイル</string>
+    <string name="smk_export_open">OPEN のワークスペース、音色、サンプルをエクスポート</string>
+    <string name="smk_export_open_scope">現在のワークスペース、DX7 バンク A～D、独立したオーディオサンプルバンクを含みます。ほかの保存済みプロジェクトは読み込んで個別にバックアップしてください。復元は M-VAVE ワークベンチで行います。</string>
+    <string name="smk_file_unavailable">OPEN が返したファイルデータは不完全か未対応の形式です。</string>
+    <string name="smk_migration_backup">V016 と OPEN を切り替えると保存済みの設定が置き換わる場合があります。インストール前に楽器のデータと OPEN サンプルバンクをエクスポートしてください。</string>
+    <string name="smk_confirm_backup">モデルとバックアップを確認</string>
+    <string name="smk_confirm_devices">プラン内の各キーボードで Pro または Elite の表記を確認してください。復元に必要なデータをエクスポート済みであることを確認してください。</string>
+    <string name="smk_confirm_install">モデル確認済み、バックアップのエクスポート済み</string>
+    <string name="smk_import_open">OPEN バックアップを復元</string>
+    <string name="smk_import_open_confirm">現在のワークスペース、DX7 バンク A～D、サンプルバンク全体が置き換わります。再起動後も保持するには、復元後にワークスペースをプロジェクトスロットに保存してください。</string>
+    <string name="smk_restore_open">OPEN のワークスペース、音色、サンプルを復元中</string>
+    <string name="smk_open_restored">OPEN ファイルを復元して読み戻しました。再起動後も保持するには、ワークスペースをプロジェクトスロットに保存してください。</string>
+    <string name="smk_samples_restore_capacity">このサンプルバンクは OPEN V01 の書き込み上限を超えています。復元前に M-VAVE ワークベンチでバンクのサイズを小さくしてください。</string>
+    <string name="filter_device_model">機器のモデル</string>
+    <string name="filter_all_models">すべてのモデル</string>
+</resources>

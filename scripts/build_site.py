@@ -31,6 +31,7 @@ LANGUAGES = {
             'index.html': 'FM-1 Flasher — firmware over USB MIDI',
             'iphone.html': 'iPhone installation', 'dx7.html': 'DX7 banks', 'verification.html': 'Verification and limits',
             'documentation.html': 'Technical guide', 'about.html': 'About the app',
+            'faq.html': 'USB and installation FAQ',
             'privacy.html': 'Privacy policy', 'license.html': 'MIT License',
             'publication.html': 'Publication materials',
             'github-actions.html': 'GitHub Actions and distribution',
@@ -56,30 +57,34 @@ LANGUAGES = {
         'description': 'FM-1 Flasher 安卓版和 iPhone 实验版可通过 USB MIDI 更新 M-VAVE FM-1 固件。使用指南、技术文档与隐私政策。',
         'titles': {'privacy.html': '隐私政策'},
     },
+    'ja': {'html': 'ja', 'name': '日本語', 'skip': '本文へ移動', 'languages': '言語を選択', 'navigation': 'プロジェクト内の移動', 'social': '関連サイトとSNS', 'developers': '開発者向け', 'guide': '使い方', 'about': 'アプリについて', 'privacy': 'プライバシー', 'releases': 'リリース', 'license': 'ライセンス', 'independent': 'ファームウェアを探し、USB MIDI 経由で M-VAVE FM-1 を更新できる Android アプリです。ファームウェアと画像の権利は各作者に帰属します。', 'awesome_text': 'M-VAVE FM-1 のコミュニティが公開するファームウェア、プロジェクト、資料を探せます。', 'awesome_cta': 'Awesome FM-1 を見る', 'description': 'Android 版 FM-1 Flasher で USB MIDI 経由で M-VAVE FM-1 を更新する方法、技術資料とプライバシーポリシー。', 'titles': {'index.html': 'FM-1 Flasher — USB MIDI でファームウェアを更新', 'documentation.html': '技術ガイド', 'about.html': 'アプリについて', 'privacy.html': 'プライバシーポリシー', 'license.html': 'MIT ライセンス', 'publication.html': '公開用資料', 'github-actions.html': 'GitHub Actions と Google Play', 'pages.html': 'ウェブサイトの公開', 'developers.html': 'ファームウェア開発者向けガイド', 'commonmark-license.html': 'CommonMark — BSD-2-Clause ライセンス'}},
 }
 PAGES = {
-    'developers.html': {'en': 'website/developers.md'},
-    'index.html': {'en': 'website/index.md'},
-    'documentation.html': {'en': 'docs/user-guide.md'},
+    'developers.html': {'en': 'website/developers.md', 'ja': 'website/ja/developers.md'},
+    'index.html': {'en': 'website/index.md', 'ja': 'website/ja/index.md'},
+    'documentation.html': {'en': 'docs/user-guide.md', 'ja': 'website/ja/documentation.md'},
+    'faq.html': {'en': 'docs/faq.md'},
     'iphone.html': {'en': 'docs/ios/iphone.md'},
     'dx7.html': {'en': 'docs/dx7-banks.md'},
     'verification.html': {'en': 'docs/verification.md'},
-    'about.html': {'en': 'about/README.md'},
-    'privacy.html': {'en': 'PRIVACY_POLICY.md', 'pl': 'website/pl/privacy.md', 'zh-CN': 'website/zh-CN/privacy.md'},
-    'license.html': {'en': 'LICENSE.md'},
-    'publication.html': {'en': 'publication/README.txt'},
-    'github-actions.html': {'en': 'publication/github-actions.txt'},
-    'pages.html': {'en': 'website/pages.md'},
-    'commonmark-license.html': {'en': 'third_party/commonmark-LICENSE.txt'},
+    'about.html': {'en': 'about/README.md', 'ja': 'about/README.ja.md'},
+    'privacy.html': {'en': 'PRIVACY_POLICY.md', 'pl': 'website/pl/privacy.md', 'zh-CN': 'website/zh-CN/privacy.md', 'ja': 'website/ja/privacy.md'},
+    'license.html': {'en': 'LICENSE.md', 'ja': 'website/ja/license.md'},
+    'publication.html': {'en': 'publication/README.txt', 'ja': 'website/ja/publication.txt'},
+    'github-actions.html': {'en': 'publication/github-actions.txt', 'ja': 'website/ja/github-actions.txt'},
+    'pages.html': {'en': 'website/pages.md', 'ja': 'website/ja/pages.md'},
+    'commonmark-license.html': {'en': 'third_party/commonmark-LICENSE.txt', 'ja': 'website/ja/commonmark-license.md'},
 }
 SOURCE_PAGES = {source: page for page, translations in PAGES.items() for source in translations.values()}
 # The project overview is the website equivalent of the root README.
 SOURCE_PAGES['README.md'] = 'index.html'
-POLICY_PATHS = {'en': 'privacy.html', 'pl': 'privacy-pl.html', 'zh-CN': 'privacy-zh-CN.html'}
+POLICY_PATHS = {'en': 'privacy.html', 'pl': 'privacy-pl.html', 'zh-CN': 'privacy-zh-CN.html', 'ja': 'ja/privacy.html'}
 
 
 def public_path(page, language):
-    return POLICY_PATHS[language] if page == 'privacy.html' else page
+    if page == 'privacy.html':
+        return POLICY_PATHS[language]
+    return f'ja/{page}' if language == 'ja' and 'ja' in PAGES[page] else page
 
 
 ALIASES = {page: ('en', page) for page in PAGES}
@@ -134,7 +139,9 @@ class Links(Treeprocessor):
                 continue
             source = posixpath.normpath(posixpath.join(posixpath.dirname(self.source), url.path))
             page = SOURCE_PAGES.get(source)
-            language = self.language if page == 'privacy.html' else 'en'
+            language = next((code for code, path in PAGES.get(page, {}).items() if path == source), 'en')
+            if source == 'PRIVACY_POLICY.md':
+                language = self.language
             if source == 'about':
                 page = 'about.html'
             elif source == 'publication':
@@ -174,7 +181,7 @@ class SiteLinks(Extension):
 def write_page(language, page, output):
     # Old language URLs serve the English original even when scripts are blocked.
     requested = language
-    if page != 'privacy.html':
+    if requested not in PAGES[page]:
         language = 'en'
     ui = LANGUAGES[language]
     source = PAGES[page][language]
@@ -184,10 +191,10 @@ def write_page(language, page, output):
         body = f'<h1>{escape(title)}</h1><pre>{escape(content)}</pre>'
     else:
         body = markdown.markdown(content, extensions=[
-            'fenced_code', 'tables', 'toc', SiteLinks(source, output, language),
+            'fenced_code', 'tables', 'toc', *(['attr_list'] if language == 'ja' else []), SiteLinks(source, output, language),
         ])
     body = body.replace('<code>', '<code translate="no">').replace('<code class=', '<code translate="no" class=')
-    if requested != 'en':
+    if requested in ('pl', 'zh-CN'):
         for target, pl, zh in SECTIONS.get(page, []):
             fragment = pl if requested == 'pl' else zh
             if fragment and fragment != target:
@@ -201,12 +208,17 @@ def write_page(language, page, output):
     languages = ''
     alternates = ''
     if page != 'privacy.html':
-        preferred = requested if requested != 'en' else ''
+        preferred = requested if requested != 'en' and language == 'en' else ''
         languages = translation(
             relative('assets/translate.js', output), preferred=preferred, protected_pattern=PROTECTED_NAMES,
         )
+        if 'ja' in PAGES[page]:
+            other = 'en' if language == 'ja' else 'ja'
+            target = relative(public_path(page, other), output)
+            label = LANGUAGES[other]['name']
+            languages += f'<a href="{target}" lang="{other}" hreflang="{other}">{label}</a>'
     else:
-        flags = {'en': '🇬🇧', 'pl': '🇵🇱', 'zh-CN': '🇨🇳'}
+        flags = {'en': '🇬🇧', 'pl': '🇵🇱', 'zh-CN': '🇨🇳', 'ja': '🇯🇵'}
         for code in LANGUAGES:
             target = relative(POLICY_PATHS[code], output)
             html_language = LANGUAGES[code]['html']
@@ -219,9 +231,9 @@ def write_page(language, page, output):
                                         ('privacy.html', 'privacy')])
     if repository_url:
         nav += f'<a href="{escape(repository_url, quote=True)}/releases">{ui["releases"]}</a>'
-    nav += f'<a href="{relative("license.html", output)}">{ui["license"]}</a>'
+    nav += f'<a href="{relative(public_path('license.html', language), output)}">{ui["license"]}</a>'
 
-    if page == 'index.html':
+    if page == 'index.html' and language == 'en':
         intro, separator, rest = body.partition('<h2')
         quick_start, marker, remaining = rest.partition('<!-- end-quick-start -->')
         assert marker, f'Missing end of quick start in {source}'
@@ -246,7 +258,7 @@ def write_page(language, page, output):
 <link rel="stylesheet" href="{relative('assets/style.css', output)}">
 <link rel="stylesheet" href="{relative('assets/translate.css', output)}">'''
     content_html = f'''<a class="skip" href="#content">{ui['skip']}</a>
-<header><a class="brand" translate="no" href="{relative('index.html', output)}"><img src="{relative('assets/icon.svg', output)}" alt="" width="48" height="48"><span class="brand-name">FM-1 <span>Flasher</span></span></a>
+<header><a class="brand" translate="no" href="{relative(public_path('index.html', language), output)}"><img src="{relative('assets/icon.svg', output)}" alt="" width="48" height="48"><span class="brand-name">FM-1 <span>Flasher</span></span></a>
 <nav class="languages" aria-label="{ui['languages']}">{languages}</nav>
 <nav class="project-nav" aria-label="{ui['navigation']}">{nav}</nav>
 <a class="header-github" href="{escape(repository_url or 'https://github.com/ekim-pl/android-fm1-flasher', quote=True)}" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1-4-2-6-2m12 4v-3c0-1 .1-1.5-.5-2 3-.3 6-1.5 6-6a4.5 4.5 0 0 0-1.2-3.1A4 4 0 0 0 19.2 3S18 2.6 15 4.5a14 14 0 0 0-6 0C6 2.6 4.8 3 4.8 3a4 4 0 0 0-.1 3.9A4.5 4.5 0 0 0 3.5 10c0 4.5 3 5.7 6 6-.5.5-.6 1-.5 2v3"/></svg></a></header>
@@ -263,7 +275,9 @@ def write_page(language, page, output):
 
 def build():
     for page, translations in PAGES.items():
-        assert set(translations) == (set(LANGUAGES) if page == 'privacy.html' else {'en'})
+        assert 'en' in translations and set(translations) <= set(LANGUAGES)
+        if page == 'privacy.html':
+            assert set(translations) == set(LANGUAGES)
         for source in translations.values():
             assert (ROOT / source).is_file(), f'Missing translation source: {source}'
     if OUT.exists():

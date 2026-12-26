@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="panel_title">タッチパネル</string>
+    <string name="panel_to">楽器へ</string>
+    <string name="panel_from">楽器から</string>
+    <string name="panel_protocol">プロトコル</string>
+    <string name="panel_connect">接続</string>
+    <string name="panel_disconnect">切断</string>
+    <string name="panel_choose">ポートを選択</string>
+    <string name="panel_model">モデル</string>
+    <string name="panel_unknown">不明</string>
+    <string name="panel_auto">自動 · 表示のみ</string>
+    <string name="panel_preview">表示のみ</string>
+    <string name="panel_midi">MIDI のみ</string>
+    <string name="panel_confirm">リモート操作を有効にする</string>
+    <string name="panel_warning">このファームウェアが選択したプロトコルに対応している場合のみ続けてください。操作によって楽器の設定が変更または保存されることがあります。</string>
+    <string name="panel_no_image">画面の応答がありません。両方のポートを確認するか、MIDI のみを選択してください。</string>
+    <string name="panel_ports">USB MIDI の入出力ポートが見つかりません。機器一覧を更新してください。</string>
+    <string name="panel_permission">USB アクセスの許可を待っています…</string>
+    <string name="panel_opening">ポートを開いています…</string>
+    <string name="panel_detecting">画面の応答を待っています…</string>
+    <string name="panel_closing">ポートを閉じています…</string>
+    <string name="panel_image">画面</string>
+    <string name="panel_controls">操作</string>
+    <string name="panel_enlarge">拡大</string>
+    <string name="panel_fit">画面に合わせる</string>
+    <string name="panel_stale">最後のフレーム · 更新なし</string>
+    <string name="panel_release">解除</string>
+    <string name="panel_nav">ナビゲーション</string>
+    <string name="panel_sound">サウンド</string>
+    <string name="panel_seq">シーケンサー</string>
+    <string name="panel_play">演奏</string>
+    <string name="panel_pads">パッド</string>
+    <string name="panel_faders">フェーダー</string>
+    <string name="panel_sent">送信済み</string>
+    <string name="panel_unmapped">割り当てなし</string>
+    <string name="panel_step">ステップ</string>
+    <string name="panel_octave">オクターブ</string>
+    <string name="panel_full">全画面</string>
+    <string name="panel_exit">全画面を終了</string>
+    <string name="panel_profiles">MIDI プロファイル</string>
+    <string name="panel_retry">再試行</string>
+</resources>
