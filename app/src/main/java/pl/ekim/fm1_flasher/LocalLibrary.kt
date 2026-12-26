@@ -222,7 +222,17 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
 
         private fun resolveDeclarations(entry: CatalogEntry, declarations: List<CatalogEntry>, catalog: Catalog?): CatalogEntry {
             val claims = declarations + entry
-            check(claims.none { catalog?.removed(it) == true }) { failed(msg(R.string.firmware_removed)) }
+            check(claims.none { claim ->
+                catalog?.removed(claim) == true && (
+                    claim.key == entry.key || claim.repo.isBlank() || catalog.knownEntries.none { replacement ->
+                        // The original catalog still offers the same publisher's binary under another ID.
+                        replacement.key != claim.key && replacement.sourceId == claim.sourceId &&
+                            replacement.repo.equals(claim.repo, ignoreCase = true) &&
+                            replacement.sha256 == claim.sha256 && replacement.product == claim.product &&
+                            replacement.downloadable && !catalog.removed(replacement)
+                    }
+                )
+            }) { failed(msg(R.string.firmware_removed)) }
             check(claims.none { it.chip == "unsupported" }) { failed(msg("chip_not_supported")) }
             val chips = (claims.map { it.chip } + catalog?.sources.orEmpty().mapNotNull { it.packageChips[entry.sha256] })
                 .filter { it == "old" || it == "new" }.distinct()

@@ -1,0 +1,9 @@
+FM-1 Flasher 0.16.2 fixes a false withdrawal warning on Android when a catalog moves the same firmware to a new entry. The app checks that the original source still lists a downloadable package with the same repository, product ID and SHA-256.
+
+For SOL-1 0.3.6, refresh your firmware sources and select the current offer in **Library → SOL-1 → Package offers**. Download it and select that copy in **Devices**. The old entry remains retired. Flash memory compatibility checks still apply.
+
+Teachie Beachie now appears in the sorted firmware list. Tap its row to open the browser installer.
+
+Android 14 or later is required. Use the F-Droid APK for the stable channel. Nightly users should update through the Nightly channel.
+
+[User guide](https://github.com/ekim-pl/android-fm1-flasher/blob/v0.16.2/docs/user-guide.md) · [USB FAQ](https://github.com/ekim-pl/android-fm1-flasher/blob/v0.16.2/docs/faq.md)

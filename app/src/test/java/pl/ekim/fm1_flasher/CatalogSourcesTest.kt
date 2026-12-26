@@ -89,4 +89,29 @@ class CatalogSourcesTest {
         assertEquals("unknown", LocalLibrary.localFlashEntry(chosen, catalog).chip)
         assertEquals("new", LocalLibrary.localFlashEntry(alternate, catalog).chip)
     }
+
+    @Test fun renamedOfferDoesNotBlockTheSameBinaryFromAnExplicitlySelectedOffer() {
+        val original = localEntry().copy(
+            id = "mutant-sol-1", sourceId = CatalogSource.awesome.id, chip = "unknown",
+            repo = "ekim-pl/solfeggio-fm1", tag = "v0.3.6", assetId = "943379487",
+        )
+        val replacement = original.copy(id = "sol-1")
+        val compatible = replacement.copy(sourceId = CatalogSource.AWESOME_MUTANT, chip = "new")
+        val catalog = Catalog(listOf(replacement, compatible), "", 1, true,
+            CatalogSource.androidDefaults(8), listOf(original, replacement, compatible), setOf(original.key))
+
+        assertEquals(compatible, LocalLibrary.localFlashEntry(compatible, catalog))
+        assertEquals("unknown", LocalLibrary.localFlashEntry(replacement, catalog).chip)
+        assertThrows(IllegalStateException::class.java) { LocalLibrary.localFlashEntry(original, catalog) }
+
+        val unconfirmedReplacements = listOf(
+            replacement.copy(sha256 = "b".repeat(64)),
+            replacement.copy(repo = "another/publisher"),
+            replacement.copy(chip = "unsupported"),
+        )
+        for (unconfirmed in unconfirmedReplacements) {
+            val withdrawn = catalog.copy(knownEntries = listOf(original, unconfirmed, compatible))
+            assertThrows(IllegalStateException::class.java) { LocalLibrary.localFlashEntry(compatible, withdrawn) }
+        }
+    }
 }

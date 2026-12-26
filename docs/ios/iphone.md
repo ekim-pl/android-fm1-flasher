@@ -4,7 +4,7 @@ FM-1 Flasher targets iOS 15 or later. GitHub Actions builds an unsigned device I
 
 ## Download and verify the IPA
 
-Open the [0.16.1 release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.1) and look for the unsigned IPA, its `.ipa.sha256` file and `ios-build.json` in Assets.
+Open the [0.16.2 release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.2) and look for the unsigned IPA, its `.ipa.sha256` file and `ios-build.json` in Assets.
 
 For other versions, choose a [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases) with an iPhone attachment. Always save all three files from the same release in an empty directory and open a terminal there.
 

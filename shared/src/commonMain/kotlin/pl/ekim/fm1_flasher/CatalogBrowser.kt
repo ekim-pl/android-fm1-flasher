@@ -85,8 +85,12 @@ object CatalogBrowser {
             val primary = matching.firstOrNull() ?: return@mapNotNull null
             Row(key, primary, offers, matching.maxOf { saved[it.key]?.downloadedAt ?: 0L })
         }
+        return Results(rows.sortedWith(rowOrder(filters.sort, catalog)), groups.size)
+    }
+
+    fun rowOrder(sort: FirmwareSort, catalog: Catalog?): Comparator<Row> {
         val byName = compareBy<Row> { it.primary.name.lowercase() }.thenBy { it.groupKey }
-        val order = when (filters.sort) {
+        return when (sort) {
             FirmwareSort.NAME -> byName
             FirmwareSort.AUTHOR -> compareBy<Row> { it.primary.author.lowercase() }.then(byName)
             FirmwareSort.NEWEST -> compareByDescending<Row> { it.primary.dateMillis }.then(byName)
@@ -95,7 +99,6 @@ object CatalogBrowser {
                 catalog?.popularity?.lookup(it.primary.repo)?.score ?: -1.0
             }.then(byName)
         }
-        return Results(rows.sortedWith(order), groups.size)
     }
 
     fun updates(catalog: Catalog?, local: List<LocalPackage>): List<CatalogEntry> {
