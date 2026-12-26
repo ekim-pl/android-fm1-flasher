@@ -63,6 +63,16 @@ SECTIONS = {
         ('editing-content', 'edycja-tresci', '_4'),
         ('sharing-deployment-with-an-f-droid-repository', 'wspolna-publikacja-z-repozytorium-f-droid', 'f-droid'),
     ],
+    'privacy.html': [
+        ('privacy-policy-fm1-flasher', 'polityka-prywatnosci-fm-1-flasher', 'fm-1-flasher'),
+        ('publisher-and-contact', 'wydawca-i-kontakt', '_1'),
+        ('local-information', 'dane-lokalne', '_2'),
+        ('network-connections', 'poaczenia-sieciowe', '_3'),
+        ('information-visible-to-external-services', 'dane-widoczne-dla-serwisow-zewnetrznych', '_4'),
+        ('storage-deletion-and-offline-use', 'przechowywanie-usuwanie-i-offline', '_5'),
+        ('changes-and-questions', 'zmiany-i-pytania', '_6'),
+        ('experimental-backups-and-rom-tools', 'eksperymentalne-kopie-i-narzedzia-rom', 'rom'),
+    ],
     'license.html': [
         ('content', 'licencja-mit', 'mit'),
     ],
@@ -70,3 +80,39 @@ SECTIONS = {
         ('content', 'commonmark-licencja-bsd-2-clause', 'commonmark-bsd-2-clause'),
     ],
 }
+
+# Most automatic Japanese IDs matched the Chinese IDs. The guide and
+# developer page also used explicit IDs and a different section order.
+JAPANESE = {
+    'documentation.html': {
+        'fm-1-flasher-user-guide': 'fm-1-flasher',
+        'finding-your-way-around': 'navigation',
+        'tasks-stopping-and-failures': 'tasks',
+        'diagnostics-and-storage-cleanup': 'diagnostics',
+        'ios-development': 'ios',
+        'privacy-and-attribution': 'privacy',
+        'forced-installation-when-compatibility-is-unknown': 'force-installation',
+        'select-and-install-firmware': 'smk-install',
+        'choose-a-backup-and-recovery-path': 'smk-backup',
+        'verification-status': 'smk-verification',
+    },
+    'developers.html': {
+        'for-firmware-developers': '_1',
+        'join-awesome-fm-1': 'awesome-fm-1',
+        'private-github-repository': 'github',
+        'authentication-and-licensed-access': '_2',
+        'integration-checklist': '_3',
+    },
+}
+
+
+def historical_sections(page, language):
+    if language == 'ja' and page in JAPANESE:
+        yield from JAPANESE[page].items()
+    elif language != 'en':
+        for target, pl, zh in SECTIONS.get(page, []):
+            fragment = pl if language == 'pl' else zh
+            if language == 'ja' and target == 'privacy-policy-fm1-flasher':
+                fragment = 'fm1-flasher'
+            if fragment and fragment != target:
+                yield target, fragment

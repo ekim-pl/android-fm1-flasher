@@ -4,9 +4,9 @@ Use this guide to set up Android, import firmware, manage several instruments an
 
 Android supports MIDI installation tasks, a local library and experimental USB ROM tools. Check the physical model before choosing a package or a backup.
 
-[Project overview](../README.md) · [日本語](../website/ja/documentation.md) · [Privacy](../PRIVACY_POLICY.md)
+[Project overview](../README.md) · [USB and installation FAQ](faq.md) · [Privacy](../PRIVACY_POLICY.md)
 
-**Contents:** [Getting started](#getting-started) · [Local files and offline use](#local-files-and-offline-use) · [Firmware sources](#library-and-sources) · [Several instruments](#multiple-instruments-on-a-hub) · [USB touch panel](#usb-touch-panel) · [X/Y controller](#xy-midi-controller) · [DX7 banks](#dx7-banks) · [iPhone](#ios-development) · [SMK-37 setup and recovery](#experimental-smk-37-pro-and-elite) · [Full-flash backups](#full-flash-backups) · [Experimental tools](#settings-and-experimental-tools) · [Build and tests](#building-and-testing)
+**Quick links** · [Getting started](#getting-started) · [Local files and offline use](#local-files-and-offline-use) · [Firmware sources](#library-and-sources) · [Several instruments](#multiple-instruments-on-a-hub) · [MIDI Hub](#midi-hub-experimental-android-14) · [USB touch panel](#usb-touch-panel) · [X/Y controller](#xy-midi-controller) · [DX7 banks](#dx7-banks) · [iPhone](#ios-development) · [SMK-37 setup and recovery](#experimental-smk-37-pro-and-elite) · [Full-flash backups](#full-flash-backups) · [Experimental tools](#settings-and-experimental-tools) · [Build and tests](#building-and-testing)
 
 ## Platform support
 
@@ -246,7 +246,7 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`. Test APK: `app/build/outputs/a
 
 Android XML under `app/src/main/res/values*` is authoritative for UI translations. Run `python3 tools/sync-resources.py` after changing it. Android uses `about/app*.md` for About. The iPhone screen uses the localized `ios_about` string. Android bundles the Markdown files with license/third-party documents through `:app:bundleProjectDocs`. The root README is not the in-app About document.
 
-See [implementation and reproducible test commands](../MIGRATION.md), [acceptance checklist](../tests/android14-acceptance.txt) and [website build instructions](../website/pages.md). The [publication guide](../publication/github-actions.txt) covers signing, upload to internal testing and promotion.
+See [implementation and reproducible test commands](../MIGRATION.md), [acceptance checklist](../tests/android14-acceptance.txt) and [website build instructions](../website/pages.md). The [publication guide](../website/workflows.md) covers signing, upload to internal testing and promotion.
 
 ## iOS development
 

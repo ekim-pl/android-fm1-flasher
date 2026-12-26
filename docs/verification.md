@@ -1,6 +1,10 @@
-# FM-1 Flasher 0.15.1 verification
+# Verification and hardware limits
 
-[Download Nightly 52](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/nightly-1000052) · [Source revision](https://github.com/ekim-pl/android-fm1-flasher/commit/6fc131e4cfbe88539c32c5699b80e5b1cf1d1b96) · [User guide](user-guide.md)
+The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
+
+## FM-1 Flasher 0.15.1 verification
+
+[Nightly 52 archive](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/nightly-1000052) · [Source revision](https://github.com/ekim-pl/android-fm1-flasher/commit/6fc131e4cfbe88539c32c5699b80e5b1cf1d1b96) · [User guide](user-guide.md)
 
 Both packages were checked against their manifests and the digests reported by GitHub after publication.
 

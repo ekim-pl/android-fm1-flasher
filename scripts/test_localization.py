@@ -44,7 +44,7 @@ class LocalizationTest(unittest.TestCase):
                     self.assertIn(error, result.stderr)
 
     @unittest.skipUnless(find_spec('markdown'), 'Install website/requirements.txt for Pages tests')
-    def test_japanese_links_and_aliases(self):
+    def test_english_pages_and_legacy_links(self):
         import build_site
         import check_site
 
@@ -52,11 +52,22 @@ class LocalizationTest(unittest.TestCase):
             site = Path(temp) / 'site'
             with patch.object(build_site, 'OUT', site), patch.object(check_site, 'ROOT', site):
                 build_site.build()
+                for output in build_site.FDROID_PAGES:
+                    index = site / output
+                    index.parent.mkdir(parents=True)
+                    link = 'https://fdroid.link/#https://example.org/repo?fingerprint=' + 'A' * 64
+                    index.write_text(f'<a href="{link}">Repository</a>')
+                    index.with_name('index.png').touch()
+                build_site.style_fdroid_pages()
+                self.assertIn(link, index.read_text())
                 check_site.check()
                 for name, old, new, error in [
                     ('ja/index.html', 'documentation.html#getting-started', 'documentation.html#missing', 'missing anchor'),
-                    ('privacy/ja/index.html', 'canonical" href="../../ja/privacy.html', 'canonical" href="../../privacy.html', 'wrong canonical'),
-                    ('ja/privacy.html', 'alternate" hreflang="ja"', 'alternate" hreflang="en"', 'privacy pages require static translations only'),
+                    ('privacy/ja/index.html', 'canonical" href="../../privacy.html', 'canonical" href="../../ja/privacy.html', 'wrong canonical'),
+                    ('ja/privacy.html', 'gtranslate_wrapper', 'no_widget', 'expected one translation widget'),
+                    ('privacy-pl.html', 'lang="en"', 'lang="pl"', 'wrong page language'),
+                    ('zh-CN/index.html', 'data-preferred=""', 'data-preferred="zh-CN"', 'forced language'),
+                    ('fdroid/repo/index.html', 'assets/translate.js', 'assets/other.js', 'translation scripts'),
                 ]:
                     with self.subTest(name=name):
                         path = site / name

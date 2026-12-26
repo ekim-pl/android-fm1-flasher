@@ -1,91 +1,104 @@
-# FM-1 Flasher for Android and iPhone
-
 <span id="fm-1-flasher-for-android"></span>
+<span id="fm-1-flasher-for-android-and-iphone"></span>
 
-Manage firmware for the M-VAVE FM-1 on Android 14+ and iPhone (iOS 15+).
+[Stable · 0.16.2](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.2){.release #0162-stable}
 
-Download firmware in **Library** or choose **Import FWSC file…** to save a local package. Android checks the package contents and keeps a private copy for offline installation. SMK-37 Pro and Elite imports must match an official V016 or OPEN V01 package for that model.
+# Update your<span translate="no" class="notranslate"> FM-1 </span>over USB MIDI
 
-Android 14+ offers experimental support for **SMK-37 Pro and Elite**. See the [installation and recovery guide](../docs/user-guide.md#experimental-smk-37-pro-and-elite).
+Choose firmware for each M-VAVE FM-1, save a copy offline and follow the update from your phone.
 
+[Download Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.2/fm1-flasher-v0.16.2-fdroid.apk){.button} [iPhone setup →](../docs/ios/iphone.md){.secondary}
+{: .actions}
 
-[Ekim](https://ekim-pl.github.io/) · [Read the current guide](../docs/user-guide.md) · [About](../about/README.md) · [Acknowledgements](../about/README.md#acknowledgements) · [Release history](https://github.com/ekim-pl/android-fm1-flasher/releases)
+Android 14+ · [F-Droid repository](https://ekim-pl.github.io/android-fm1-flasher/fdroid/repo/) · [Checksums](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.2)
+{: .meta}
 
-## 0.16.2 stable
+<!-- end-hero -->
 
-[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.2/fm1-flasher-v0.16.2-fdroid.apk) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.2)
-
-The Android build requires Android 14+ and includes the experimental X/Y controller. On iOS 15+, [sign the IPA locally](../docs/ios/iphone.md) before installation.
+<div class="start" markdown="1">
 
 ## Getting started
 
-[Installation and daily use](../docs/user-guide.md#getting-started) · [USB and installation FAQ](../docs/faq.md) · [日本語](ja/documentation.md)
+<span id="devices-library-tasks"></span>
 
-## Devices · Library · Tasks
+1. **Save a package**<br>
+   Open **Library** to download firmware or import a local `.fwsc` file. Back up your instrument data before updating.
+2. **Check the instrument**<br>
+   Connect a USB data cable, open **Devices** and tap **Read instrument**. Match the package to the model and flash memory.
+3. **Review and install**<br>
+   Add the package to your plan. Check the version and checksum in **Tasks**. Keep power and USB connected through verification.
 
-- **DX7 banks** lets you organize sounds and import or export bank files.
-- **Devices** lets you read each instrument, name it and assign its own downloaded firmware.
-- **Library** lets you search multiple sources, keep favorites and use verified local packages offline.
-- **Tasks** lets you review one plan, install sequentially and keep individual results. Stop after the current instrument without interrupting its write.
+[Full installation guide →](../docs/user-guide.md#getting-started) · [Troubleshoot USB access](../docs/faq.md)
 
-<!-- end-quick-start -->
+</div>
+
+<section class="feature" markdown="1">
+<div markdown="1">
 
 ## Play two parameters with one finger
 
-On Android, enable **Experimental features** and open **Devices → Touch panel → X/Y · MIDI CC** for your FM-1. Choose a firmware map and two controls, then drag across the grid. The last values stay in place when you lift your finger.
+On Android, enable **Experimental features** and open **Devices → Touch panel → X/Y · MIDI CC**. Assign a control to each axis and move your finger across the grid.
 
-[![Landscape X/Y pad with MIDI channel, axis assignments and live values](../assets/xy/controller.png)](../docs/user-guide.md#xy-midi-controller)
+[Set up the X/Y controller →](../docs/user-guide.md#xy-midi-controller)
 
-[Configure the X/Y controller](../docs/user-guide.md#xy-midi-controller) · [Check firmware support](../docs/user-guide.md#usb-touch-panel) · [Test results](../docs/verification.md)
+</div>
 
-## Returning after a restart
+[![X/Y pad sending Cutoff and Resonance on MIDI channel 1](../assets/xy/controller.png)](../docs/user-guide.md#xy-midi-controller)
 
-Multiple instruments require inline pairing of the unique returning unit. A lost neighbor, ambiguous return or hub reset blocks further writing. USB addresses are not physical socket numbers, and automatic multi-device matching is disabled. Interrupted writes never resume automatically.
+</section>
 
-Use data cables and stable power; a powered hub is recommended. The app cannot certify power quality.
+<div class="topics" markdown="1">
+<section markdown="1">
 
-## iPhone
+## Connect several instruments
 
-For iPhone (iOS 15+), check the [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.2) for the unsigned IPA. Follow the [iPhone installation guide](../docs/ios/iphone.md) to verify and sign it locally. The USB touch panel and X/Y controller require Android. Keep the app open during FM-1 transfers. SMK-37 installation and USB ROM recovery require Android.
+Use a powered USB hub to update one instrument at a time. For live playback, the experimental Android MIDI Hub sends a shared clock to up to three USB or Bluetooth LE outputs.
+
+[Plan a group update](../docs/user-guide.md#multiple-instruments-on-a-hub) · [Set up MIDI Hub](../docs/user-guide.md#midi-hub-experimental-android-14)
+
+### Returning after a restart
+
+Confirm which instrument returned before continuing. If another unit disappears or the hub resets, stop and check the connections. Interrupted writes never resume automatically.
+
+</section>
+<section markdown="1">
+
+## Explore more tools
+
+[Organize DX7 banks](../docs/dx7-banks.md) to search voices offline, edit copies and export sets. Check [hardware test results](../docs/verification.md) before trying experimental transfers.
+
+### iPhone
+
+The experimental iOS 15+ build requires [local signing](../docs/ios/iphone.md). Keep the app open during transfers. The USB touch panel, ROM recovery and [SMK-37 Pro and Elite installation](../docs/user-guide.md#experimental-smk-37-pro-and-elite) require Android.
+
+</section>
+<section markdown="1">
 
 ## For developers
 
-Building firmware for the M-VAVE FM-1? Submit your project to the Awesome FM-1 community catalog or share your own source directly with selected users.
+[Publish a firmware source](developers.md), share a private release or [submit a project to Awesome FM-1](https://github.com/ekim-pl/awesome-fm1#contributing).
 
-To join Awesome FM-1, fork the repository, add a short project proposal and open a pull request. For private distribution, publish `.fwsc` files as GitHub Release assets and add the repository in **Settings → Firmware sources** using your own access token. Each recipient needs their own repository access and token.
+### Documentation
 
-[Submit a project to Awesome FM-1](https://github.com/ekim-pl/awesome-fm1#contributing) · [Developer guide](developers.md)
+[Build and test the app](../docs/user-guide.md#building-and-testing) · [Compare release channels](distribution.md) · [Build this website](pages.md)
 
-## Documentation
-
-- [Several instruments through a hub](../docs/user-guide.md#multiple-instruments-on-a-hub)
-- [Build and tests](../docs/user-guide.md#building-and-testing)
-- [Architecture and platform boundaries](../MIGRATION.md)
-- [DX7 banks and backups](../docs/dx7-banks.md)
-- [Release notes and downloads](https://github.com/ekim-pl/android-fm1-flasher/releases)
-- [Publication status and workflow limitations](../publication/README.txt)
-- [Building this website](pages.md)
+</section>
+<section markdown="1">
 
 ## Privacy and open source
 
-No account or advertising. Stable F-Droid builds and the unsigned IPA contain no analytics SDK. Android Nightly uses a test Firebase project. Nightly and Google Play builds collect usage statistics by default. You can turn them off in Settings → Usage statistics. The library, instrument names, observed serials and task history remain local. External catalog/download services receive connection metadata.
+The stable F-Droid build and unsigned IPA contain no analytics SDK. Your library, instrument names and task history stay on your device.
 
-[Privacy policy](../PRIVACY_POLICY.md) · [MIT license](../LICENSE.md) · [CommonMark license](../third_party/commonmark-LICENSE.txt)
+[Privacy policy](../PRIVACY_POLICY.md) · [MIT license](../LICENSE.md) · [Acknowledgements](../about/README.md#acknowledgements) · [Contact Ekim](mailto:ekim.pl@gmail.com)
 
-Contact: [ekim.pl@gmail.com](mailto:ekim.pl@gmail.com).
+</section>
+</div>
+
+<span id="google-play"></span>
+<span id="f-droid"></span>
+
+[Compare Android downloads and Google Play availability →](distribution.md)
 
 ## Latest video
 
-<iframe src="https://www.youtube-nocookie.com/embed/VHEe8KECsPo" title="Latest video" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="width: 100%; max-width: 720px; aspect-ratio: 16 / 9; border: 0;"></iframe>
-
-## Google Play
-
-Google Play availability is planned.
-
-## F-Droid
-
-
-[![Get it on F-Droid](https://img.shields.io/badge/Get%20it%20on-F--Droid-1976D2?style=for-the-badge&logo=fdroid&logoColor=white)](https://ekim-pl.github.io/android-fm1-flasher/fdroid/repo/)
-![Google Play — coming soon](https://img.shields.io/badge/Google%20Play-Coming%20soon-777777?style=for-the-badge&logo=googleplay&logoColor=cccccc)
-
-Add the [project repository](https://ekim-pl.github.io/android-fm1-flasher/fdroid/repo/) to an F-Droid client to install and update FM-1 Flasher. APKs are also available in [GitHub releases](https://github.com/ekim-pl/android-fm1-flasher/releases). This repository is separate from the official F-Droid catalog; switching distributions requires compatible signing certificates.
+<iframe src="https://www.youtube-nocookie.com/embed/VHEe8KECsPo" title="FM-1 Flasher video" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>

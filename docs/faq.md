@@ -17,3 +17,7 @@ If all tasks are still queued and the same instruments are connected, turn **Mic
 ## Why does only one instrument update at a time?
 
 FM-1 Flasher updates and verifies each instrument before starting the next. Keep the hub powered and all instruments connected. If **Tasks** asks you to identify a returning instrument after a restart, confirm only the one being updated. See [Multiple instruments on a hub](user-guide.md#multiple-instruments-on-a-hub).
+
+## Why does SOL-1 0.3.6 appear withdrawn?
+
+A catalog change moved this package to a new entry. On Android, update to [0.16.2](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.2) or later, refresh your sources and open **Library → SOL-1 → Package offers**. Download the current offer and select that copy in **Devices**. The old entry stays retired. Check flash memory compatibility before installing.

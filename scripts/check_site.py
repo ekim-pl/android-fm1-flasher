@@ -6,8 +6,8 @@ from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
 
-from build_site import ALIASES, LANGUAGES, PAGES, POLICY_PATHS, public_path
-from site_sections import SECTIONS
+from build_site import ALIASES, FDROID_PAGES, PAGES
+from site_sections import historical_sections
 
 ROOT = Path(__file__).resolve().parent.parent / 'build/site'
 
@@ -23,6 +23,8 @@ class Document(HTMLParser):
         self.page = None
         self.language_links = []
         self.widgets = []
+        self.styles = []
+        self.headings = 0
         self.scripts = []
         self.canonical = []
         self.alternates = []
@@ -41,9 +43,13 @@ class Document(HTMLParser):
             self.html_language = attrs.get('lang')
         elif tag == 'body':
             self.language, self.page = attrs.get('data-language'), attrs.get('data-page')
+        elif tag == 'h1':
+            self.headings += 1
+        elif tag == 'link' and attrs.get('rel') == 'stylesheet':
+            self.styles.append(attrs['href'])
         elif tag == 'main':
             self.in_main = True
-        elif tag == 'a' and 'data-language' in attrs:
+        elif tag == 'a' and ('data-language' in attrs or 'hreflang' in attrs):
             self.language_links.append(attrs)
         elif tag == 'script' and 'src' in attrs:
             self.scripts.append(attrs)
@@ -70,65 +76,46 @@ class Document(HTMLParser):
 
 def check():
     documents = {path: Document(path) for path in ROOT.rglob('*.html')}
-    expected = {ROOT / language / page: (language, page)
-                for language in LANGUAGES for page in PAGES}
+    expected = {ROOT / page: ('en', page) for page in PAGES}
+    expected.update({ROOT / page: ('en', page) for page in FDROID_PAGES if (ROOT / page).parent.exists()})
     expected.update({ROOT / path: value for path, value in ALIASES.items()})
     assert documents.keys() == expected.keys(), 'Missing or unexpected generated pages'
     errors = []
-    if (documents[ROOT / 'index.html'].html_language, documents[ROOT / 'index.html'].language) != ('en', 'en'):
-        errors.append('index.html: default language must be English')
     for path, document in documents.items():
         requested, page = expected[path]
-        policy = page == 'privacy.html'
-        language = requested if requested in PAGES[page] else 'en'
         prefix = str(path.relative_to(ROOT))
         if re.search(r'pl\.ekim\.[a-z0-9.-]*multiplatform', path.read_text(encoding='utf-8'), re.IGNORECASE):
             errors.append(f'{prefix}: outdated application identifier')
-        if (document.html_language != LANGUAGES[language]['html']
-                or document.language != language or document.page != page):
+        if (document.html_language, document.language, document.page) != ('en', 'en', page):
             errors.append(f'{prefix}: wrong page language or identity')
         if document.duplicate_ids:
             errors.append(f'{prefix}: duplicate anchors: {document.duplicate_ids}')
-        if not ''.join(document.main_text).strip():
-            errors.append(f'{prefix}: empty translated content')
-        if len(document.canonical) != 1 or (path.parent / document.canonical[0]).resolve() != ROOT / public_path(page, language):
+        content = ''.join(document.main_text).strip()
+        if not content or document.headings != 1 or re.search(r'[ぁ-ヿ一-鿿]', content):
+            errors.append(f'{prefix}: expected English content and one main heading')
+        if content != ''.join(documents[ROOT / page].main_text).strip():
+            errors.append(f'{prefix}: content differs from English original')
+        if len(document.canonical) != 1 or (path.parent / document.canonical[0]).resolve() != ROOT / page:
             errors.append(f'{prefix}: wrong canonical page')
         scripts = [script for script in document.scripts if 'gtranslate' in script['src']
                    or script['src'].endswith('/translate.js')]
         if document.unprotected_code:
             errors.append(f'{prefix}: code exposed to translation')
-        if policy:
-            if scripts or document.widgets or document.alternates != [ui['html'] for ui in LANGUAGES.values()]:
-                errors.append(f'{prefix}: privacy pages require static translations only')
-            if [link.get('aria-label') for link in document.language_links] != [LANGUAGES[code]['name'] for code in LANGUAGES]:
-                errors.append(f'{prefix}: incorrect language menu labels')
-            selected = [link['data-language'] for link in document.language_links
-                        if link.get('aria-current') == 'true']
-            if selected != [language]:
-                errors.append(f'{prefix}: wrong selected language')
-            if len(document.language_links) != len(LANGUAGES):
-                errors.append(f'{prefix}: missing language links')
-            for link in document.language_links:
-                code = link['data-language']
-                target = (path.parent / unquote(urlsplit(link['href']).path)).resolve()
-                if code not in LANGUAGES or target != ROOT / POLICY_PATHS[code]:
-                    errors.append(f'{prefix}: language switch does not preserve page: {link["href"]}')
-                elif link.get('hreflang') != LANGUAGES[code]['html']:
-                    errors.append(f'{prefix}: wrong language hint')
-        else:
-            if document.language_links or document.alternates or document.widgets != [requested if requested != 'en' and language == 'en' else '']:
-                errors.append(f'{prefix}: incorrect globe or language hints')
-            if (len(scripts) != 2 or any('defer' not in script for script in scripts)
-                    or (path.parent / scripts[0]['src']).resolve() != ROOT / 'assets/translate.js'
-                    or scripts[1]['src'] != 'https://cdn.gtranslate.net/widgets/latest/globe.js'):
-                errors.append(f'{prefix}: incorrect translation scripts or order')
-            for target, pl, zh in SECTIONS.get(page, []):
-                fragment = {'en': target, 'pl': pl, 'zh-CN': zh}.get(requested)
-                if requested in ('en', 'pl', 'zh-CN') and fragment and fragment not in document.ids:
-                    errors.append(f'{prefix}: missing historical section {fragment}')
+        if document.language_links or document.alternates or document.widgets != ['']:
+            errors.append(f'{prefix}: expected one translation widget without a forced language')
+        styles = [(path.parent / style).resolve() for style in document.styles]
+        if styles.count(ROOT / 'assets/translate.css') != 1:
+            errors.append(f'{prefix}: missing shared widget styles')
+        if (len(scripts) != 2 or any('defer' not in script for script in scripts)
+                or (path.parent / scripts[0]['src']).resolve() != ROOT / 'assets/translate.js'
+                or scripts[1]['src'] != 'https://cdn.gtranslate.net/widgets/latest/globe.js'):
+            errors.append(f'{prefix}: incorrect translation scripts or order')
+        for _, fragment in historical_sections(page, requested):
+            if fragment not in document.ids:
+                errors.append(f'{prefix}: missing historical section {fragment}')
         for link in document.links:
             url = urlsplit(link)
-            if url.hostname == 'ekim-pl.github.io' and re.search(r'/android-fm1-flasher/(?:privacy/)?(?:en|pl|zh-CN)(?:/|$)', url.path):
+            if url.hostname == 'ekim-pl.github.io' and re.search(r'/android-fm1-flasher/(?:privacy/)?(?:en|pl|zh-CN|ja)(?:/|$)', url.path):
                 errors.append(f'{prefix}: legacy language URL {link}')
             if url.scheme or url.netloc:
                 continue
@@ -138,15 +125,12 @@ def check():
                 continue
             if target.is_dir():
                 target /= 'index.html'
-            if url.path and target in documents and set(target.relative_to(ROOT).parts[:-1]).intersection(('en', 'pl', 'zh-CN')):
+            if url.path and target in documents and target.relative_to(ROOT).as_posix() in ALIASES:
                 errors.append(f'{prefix}: link to legacy language directory: {link}')
             if not target.is_file():
                 errors.append(f'{path.relative_to(ROOT)}: missing {link}')
             elif url.fragment and target in documents and unquote(url.fragment) not in documents[target].ids:
                 errors.append(f'{path.relative_to(ROOT)}: missing anchor {link}')
-    policies = {''.join(documents[ROOT / POLICY_PATHS[lang]].main_text).strip() for lang in LANGUAGES}
-    if len(policies) != len(LANGUAGES):
-        errors.append('Repeated privacy policy instead of a translation')
     assert not errors, '\n'.join(errors)
     print(f'Checked {len(documents)} HTML pages: links, anchors, translations and language switching')
 
