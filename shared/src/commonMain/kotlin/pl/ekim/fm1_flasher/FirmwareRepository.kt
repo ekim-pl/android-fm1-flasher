@@ -78,7 +78,10 @@ object CatalogCodec {
                 else item.string("chip", "unknown")
             val kind = item["kind"]
             val artwork = item.optional("card") ?: if (mutant) item.optional("image") else null
-            val card = artwork?.let { source.resolve(if (mutant) it.substringBefore('?') else it) }?.takeIf(source::permitsArtwork)
+            val card = artwork?.let {
+                val path = if (mutant || source.permitsMutantArtwork(it)) it.substringBefore('?') else it
+                source.resolve(path)
+            }?.takeIf(source::permitsArtwork)
             val direct = if (source.id == CatalogSource.HUB || !supported) null else
                 item.optional("pkg")?.let { source.resolve(it) }?.takeUnless {
                     source.id == CatalogSource.AWESOME_TFH && it.startsWith("https://github.com/$repo/releases/download/", true)

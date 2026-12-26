@@ -54,9 +54,15 @@ data class CatalogSource(
         permitsPackageDownload(it) || isMutantRelease(entry)
     } == true
 
-    fun permitsArtwork(url: String) = artworkScopes.any { UrlScope.contains(it, url) }
+    // Apply the built-in grant to persisted subscriptions as well as fresh presets.
+    internal fun permitsMutantArtwork(url: String) =
+        builtin && (id == AWESOME || id == AWESOME_MUTANT) && UrlScope.contains(MUTANT_ARTWORK, url)
+
+    fun permitsArtwork(url: String) =
+        permitsMutantArtwork(url) || artworkScopes.any { UrlScope.contains(it, url) }
 
     companion object {
+        private const val AWESOME = "awesome-fm1"
         const val LOCAL = "user-file"
         const val HUB = "firmwarehub"
         const val MVAVE_OPEN = "mvave-open"
@@ -67,11 +73,12 @@ data class CatalogSource(
         const val HOUR = 3_600_000L
         val hub get() = CatalogSource(HUB, "The Firmware Hub", "https://thefirmwarehub.com/catalog.json",
             enabled = true, builtin = true, intervalHours = 24, artworkScopes = setOf("https://thefirmwarehub.com/"))
-        val awesome get() = CatalogSource("awesome-fm1", "Awesome FM-1",
+        val awesome get() = CatalogSource(AWESOME, "Awesome FM-1",
             "https://raw.githubusercontent.com/ekim-pl/awesome-fm1/main/catalog.json", builtin = true)
         const val MUTANT = "mutant-cloud"
         const val AWESOME_MUTANT = "awesome-mutant"
         private const val MUTANT_URL = "https://mutant.cloud/catalog.json"
+        private const val MUTANT_ARTWORK = "https://mutant.cloud/shots/"
         private val githubRepo = Regex("[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+")
         const val AWESOME_TFH = "awesome-tfh"
         const val AWESOME_UNSTABLE = "awesome-unstable"
@@ -96,7 +103,7 @@ data class CatalogSource(
                     provider = CatalogProviderType.JSON_URL),
                 CatalogSource(MUTANT, "Mutant Cloud", MUTANT_URL,
                     builtin = true, intervalHours = 24, provider = CatalogProviderType.JSON_URL,
-                    artworkScopes = setOf("https://mutant.cloud/shots/")),
+                    artworkScopes = setOf(MUTANT_ARTWORK)),
                 mirror(AWESOME_UNSTABLE, "Awesome Unstable", "third-party/catalog.json"),
                 mvaveOpen.copy(name = "M-VAVE Open", enabled = false),
                 hub.copy(enabled = false),

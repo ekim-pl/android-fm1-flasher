@@ -102,6 +102,25 @@ class PortableSourcesTest {
         assertNotNull(retained.source(entry)!!.error)
     }
 
+    @Test fun builtinAwesomeCatalogsPermitOnlyTheMutantArtworkPath() {
+        val path = "https://mutant.cloud/shots/demo.png"
+        val versioned = "$path?v=f42162b6"
+        val sources = CatalogSource.androidDefaults(8).filter { it.id in setOf("awesome-fm1", CatalogSource.AWESOME_MUTANT) }
+        val row = """{"id":"demo","name":"Demo","product":"FM-1_900","size":1000,"sha256":"$hash","pkg":"https://example.org/demo.fwsc","card":"$versioned"}"""
+        val body = """{"count":1,"updated":"today","firmwares":[$row]}"""
+        assertEquals(2, sources.size)
+        for (source in sources) {
+            val saved = source.copy(artworkScopes = setOf("https://example.org/covers/"), revision = 2)
+            assertEquals(path, CatalogCodec.parse(body, saved).first.single().cardUrl)
+            assertTrue(saved.permitsArtwork(versioned))
+            assertTrue(saved.permitsArtwork("https://example.org/covers/demo.png"))
+            assertFalse(saved.permitsArtwork("https://mutant.cloud/private/demo.png"))
+            assertFalse(saved.permitsArtwork("https://mutant.cloud/shots/../private/demo.png"))
+            assertFalse(saved.permitsArtwork("https://mutant.cloud.example/shots/demo.png"))
+            assertFalse(saved.copy(builtin = false).permitsArtwork(versioned))
+        }
+    }
+
     @Test fun customScopesWithdrawalAndHistory() {
         val repo = repository()
         network[url] = json
