@@ -28,7 +28,7 @@ Android 14+ · [F-Droid repository](https://ekim-pl.github.io/android-fm1-flashe
 3. **Review and install**<br>
    Add the package to your plan. Check the version and checksum in **Tasks**. Keep power and USB connected through verification.
 
-[Full installation guide →](../docs/user-guide.md#getting-started) · [Troubleshoot USB access](../docs/faq.md)
+[Full installation guide →](../docs/user-guide.md#getting-started) · [Troubleshoot USB access](../docs/faq.md) · [Watch the demos](#latest-video)
 
 </div>
 
@@ -99,6 +99,31 @@ The stable F-Droid build and unsigned IPA contain no analytics SDK. Your library
 
 [Compare Android downloads and Google Play availability →](distribution.md)
 
-## Latest video
+<section class="videos" markdown="1" aria-labelledby="latest-video">
 
-<iframe src="https://www.youtube-nocookie.com/embed/VHEe8KECsPo" title="FM-1 Flasher video" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+## FM-1 Flasher videos {#latest-video}
+
+<div class="video-grid">
+  <figure>
+    <iframe src="https://www.youtube-nocookie.com/embed/BNluoral0fU" title="Explore 17 firmware builds" loading="lazy" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
+    <figcaption><a href="https://www.youtube.com/watch?v=BNluoral0fU">Explore 17 firmware builds</a> <span translate="no">2:01</span></figcaption>
+  </figure>
+  <figure>
+    <iframe src="https://www.youtube-nocookie.com/embed/VHEe8KECsPo" title="Back up and flash your FM-1" loading="lazy" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
+    <figcaption><a href="https://www.youtube.com/watch?v=VHEe8KECsPo">Back up and flash your FM-1</a> <span translate="no">0:46</span></figcaption>
+  </figure>
+  <figure>
+    <iframe src="https://www.youtube-nocookie.com/embed/UsjvYn6Yjjo" title="Top 10 FM-1 firmwares on Android" loading="lazy" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
+    <figcaption><a href="https://www.youtube.com/watch?v=UsjvYn6Yjjo">Top 10 FM-1 firmwares on Android</a> <span translate="no">2:20</span></figcaption>
+  </figure>
+  <figure>
+    <iframe src="https://www.youtube-nocookie.com/embed/0mCsxZayMhk" title="Meet ChoralRoot, SHRUB and SLOOP" loading="lazy" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
+    <figcaption><a href="https://www.youtube.com/watch?v=0mCsxZayMhk">Meet ChoralRoot, SHRUB and SLOOP</a> <span translate="no">0:31</span></figcaption>
+  </figure>
+</div>
+
+**Installation Shorts** · [ChoralRoot](https://www.youtube.com/shorts/As2ouS9CZiI) · [SHRUB](https://www.youtube.com/shorts/z9VDK7fnq0I) · [SLOOP](https://www.youtube.com/shorts/1gBzKoBhB_Q)
+
+[More from Ekim on YouTube →](https://www.youtube.com/@ekim-pl/videos)
+
+</section>
