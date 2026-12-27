@@ -1,8 +1,15 @@
 package pl.ekim.fm1_flasher
 
+import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import java.io.File
+
+internal fun ContentResolver.writeBankFile(uri: Uri, bytes: ByteArray) {
+    checkNotNull(openOutputStream(uri, "wt")).use { it.write(bytes) }
+    val saved = checkNotNull(openInputStream(uri)).use { BackupImport.bounded(it, bytes.size) }
+    check(saved.contentEquals(bytes))
+}
 
 internal class BankController(context: Context) {
     val library = BankLibrary(File(context.filesDir, "banks"))
@@ -13,7 +20,6 @@ internal class BankController(context: Context) {
     fun run(action: BankAction, uri: Uri?, offline: Boolean) {
         val local = library.list().associateBy { it.id }
         fun input() = checkNotNull(resolver.openInputStream(requireNotNull(uri)))
-        fun output() = checkNotNull(resolver.openOutputStream(requireNotNull(uri), "wt"))
         fun acquire(entry: BankEntry) = local.values.find {
             it.source == entry.key && it.revision == entry.revision && it.sha256 == entry.sha256
         }?.also { library.load(it) } ?: run {
@@ -38,16 +44,27 @@ internal class BankController(context: Context) {
                     }
                     library.importSyx(copy.current.syx(), name)
                 }
+                BankOp.IMPORT_FILE -> {
+                    val bytes = input().use { BackupImport.bounded(it, 98304) }
+                    when (Dx7Bank.importFormat(bytes)) {
+                        BankOp.SYX -> library.importSyx(bytes, name)
+                        BankOp.PACKED -> library.importSet(Dx7Bank.splitPacked128(bytes), name)
+                        BankOp.ZIP -> BankArchive(library).importSet(bytes.inputStream())
+                        else -> error("Invalid DX7 file")
+                    }
+                }
                 BankOp.SYX -> library.importSyx(input().use { it.readNBytes(4105) }, name)
                 BankOp.PACKED -> library.importSet(Dx7Bank.splitPacked128(input().use { it.readNBytes(16385) }), name)
                 BankOp.ZIP -> input().use { BankArchive(library).importSet(it) }
                 BankOp.EXPORT -> {
                     val bytes = library.load(local.getValue(id)).syx()
-                    output().use { it.write(bytes) }
+                    resolver.writeBankFile(requireNotNull(uri), bytes)
                 }
                 BankOp.EXPORT_SET -> {
                     val set = library.sets().single { it.id == id }
-                    output().use { BankArchive(library).exportSet(set, it) }
+                    val bytes = java.io.ByteArrayOutputStream()
+                    BankArchive(library).exportSet(set, bytes)
+                    resolver.writeBankFile(requireNotNull(uri), bytes.toByteArray())
                 }
                 BankOp.DOWNLOAD -> acquire(repository.catalog().single { it.key == id && it.sha256 == name })
                 BankOp.FACTORY -> {

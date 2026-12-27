@@ -183,7 +183,7 @@ class BankTransferUiTest : InstrumentationTestCase() {
         try {
             assertTrue(ready.await(10, TimeUnit.SECONDS))
             instrumentation.runOnMainSync { activity.setContent { FlasherApp(backend) } }
-            tap("DX7 banks")
+            tap("Banks")
             backend.state.value = backend.state.value.copy(appearance = "DARK")
             assertTrue(f.sent.isEmpty())
             tap("Approve this plan once")

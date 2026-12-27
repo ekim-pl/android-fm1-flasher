@@ -69,10 +69,10 @@ class AndroidMidi(private val manager: MidiManager?, private val main: Handler) 
             current.any { port -> port.endpoint == target.endpoint } && matching.singleOrNull() == target.usb.deviceName }
     }
 
-    fun open(target: UsbMidi, firstPortForRom: Boolean = false, dx7: Boolean = false): MidiConnection {
+    fun open(target: UsbMidi, firstPortForRom: Boolean = false, dx7: Boolean = false, bankRead: Boolean = false, mapper: Boolean = false): MidiConnection {
         MidiSessionGuard.acquire()
         try {
-            val connection = openUnlocked(target, firstPortForRom, dx7)
+            val connection = openUnlocked(target, firstPortForRom, dx7, bankRead, mapper)
             return object : MidiConnection by connection {
                 override val unitSerial get() = this@AndroidMidi.unitSerial(target)
                 private var closed = false
@@ -85,7 +85,7 @@ class AndroidMidi(private val manager: MidiManager?, private val main: Handler) 
         } catch (failure: Exception) { MidiSessionGuard.release(); throw failure }
     }
 
-    private fun openUnlocked(target: UsbMidi, firstPortForRom: Boolean, dx7: Boolean): MidiConnection {
+    private fun openUnlocked(target: UsbMidi, firstPortForRom: Boolean, dx7: Boolean, bankRead: Boolean, mapper: Boolean): MidiConnection {
         val manager = manager ?: failed(msg(R.string.midi_unavailable))
         check(devices().any { it.endpoint == target.endpoint }) { failed(msg(R.string.usb_port_gone)) }
         check(devices().count { it.usb.deviceName == target.usb.deviceName } == 1) { failed(msg("fleet_ports_ambiguous")) }
@@ -122,7 +122,7 @@ class AndroidMidi(private val manager: MidiManager?, private val main: Handler) 
             val input = device.openInputPort(inputIndex) ?: failed(msg(R.string.midi_write_busy))
             try {
                 val output = device.openOutputPort(outputIndex) ?: failed(msg(R.string.midi_read_busy))
-                try { return Link(target.endpoint, device, input, output, dx7) }
+                try { return Link(target.endpoint, device, input, output, dx7, bankRead, mapper) }
                 catch (failure: Exception) { output.close(); throw failure }
             } catch (failure: Exception) { input.close(); throw failure }
         } catch (failure: Exception) { device.close(); throw failure }
@@ -130,9 +130,9 @@ class AndroidMidi(private val manager: MidiManager?, private val main: Handler) 
 
     private inner class Link(
         override val endpoint: Endpoint, private val device: MidiDevice,
-        private val input: MidiInputPort, private val output: MidiOutputPort, dx7: Boolean,
+        private val input: MidiInputPort, private val output: MidiOutputPort, dx7: Boolean, bankRead: Boolean, mapper: Boolean,
     ) : MidiConnection {
-        private val queue = MidiFrames(dx7)
+        private val queue = MidiFrames(dx7, bankRead, mapper)
         private val failure = AtomicReference<Exception?>()
         @Volatile private var closed = false
         @Volatile private var disconnected = false
@@ -187,11 +187,20 @@ class AndroidMidi(private val manager: MidiManager?, private val main: Handler) 
     }
 }
 
-internal class MidiFrames(dx7: Boolean) {
-    private val frames = LinkedBlockingQueue<ByteArray>(128)
-    private val assembler = SysExAssembler(dx7) {
+internal class MidiFrames(dx7: Boolean, bankRead: Boolean = false, mapper: Boolean = false) {
+    // A SUPER16 backup is pushed in a burst, unlike the request/response installer.
+    private val frames = LinkedBlockingQueue<ByteArray>(if (bankRead) 2048 else 128)
+    private val assembler = SysExAssembler(dx7 || bankRead) {
         check(frames.offer(it)) { failed(msg(R.string.midi_buffer_full)) }
     }
-    fun accept(bytes: ByteArray, offset: Int, count: Int) = assembler.accept(bytes, offset, count)
+    private val controls = if (!mapper) null else MidiStreamParser { packet, error ->
+        if (error.isEmpty() && packet.size == 3 && packet[0].toInt() == -65 && packet[1].toInt() == 119)
+            check(frames.offer(packet)) { failed(msg(R.string.midi_buffer_full)) }
+    }
+
+    @Synchronized fun accept(bytes: ByteArray, offset: Int, count: Int) {
+        assembler.accept(bytes, offset, count)
+        controls?.accept(bytes.copyOfRange(offset, offset + count))
+    }
     fun poll(timeoutMs: Long): ByteArray? = frames.poll(timeoutMs, TimeUnit.MILLISECONDS)
 }

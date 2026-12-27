@@ -30,7 +30,7 @@ import androidx.compose.ui.semantics.semantics
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun FleetScreen(state: AppSnapshot, language: String, requestedKey: String?, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit, openPanel: ((FleetDevice) -> Unit)? = null, openHub: (() -> Unit)? = null) {
+@Composable internal fun FleetScreen(state: AppSnapshot, language: String, requestedKey: String?, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit, openPanel: ((FleetDevice) -> Unit)? = null, openHub: (() -> Unit)? = null, openBanks: ((String) -> Unit)? = null) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val online = state.fleet.filter { it.endpoint != null }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -102,6 +102,12 @@ import androidx.compose.ui.semantics.semantics
                 } else if (device.identity?.supportsFirmwareInstall == false || (state.isIos && device.identity?.instrumentModel != InstrumentModel.FM1)) {
                     Text(t(if (device.identity?.isLoader == true) "ekim_loader_read_only" else "ekim_read_only"))
                 } else {
+                    if (openBanks != null && (device.identity == Dx7Transfer.profile ||
+                            !state.isIos && (FirmwareSounds.forDevice(device.identity) != null || FirmwareSounds.SHRUB.candidate(device.identity)))) {
+                        OutlinedButton({ openBanks(portId) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                            Text(t("banks_tab"))
+                        }
+                    }
                     Choice(t("flash_chip_label"), t(device.chip.labelKey), FlashChip.entries.map { it.name to t(it.labelKey) },
                         { send(AppAction(AppActionKind.DEVICE_CHIP, device.id, it)) }, enabled = !state.busy && !pinned)
                     if (expanded || state.isIos) Text(t(if (state.isIos) "ios_chip_help" else "fleet_chip_evidence"), style = MaterialTheme.typography.bodySmall)

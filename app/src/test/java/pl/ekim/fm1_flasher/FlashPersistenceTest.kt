@@ -59,6 +59,14 @@ class FlashPersistenceTest {
         override fun close() { closed = true }
     }
 
+    @Test fun bankFailureDoesNotUndoFirmwareConfirmationAfterRestart() = Fixture().use { f ->
+        f.persistence.begin()
+        assertTrue(f.persistence.confirmed(SoundTransferResult.FAILED))
+        val job = FleetStore(f.fleetFile).jobs.single()
+        assertEquals(JobOutcome.CONFIRMED, job.outcome)
+        assertEquals("firmware_sounds_failed", job.phase)
+    }
+
     @Test fun eitherRequiredWriteFailingPreventsAllDeviceCommands() {
         for (journalFailure in listOf(false, true)) Fixture().use { f ->
             f.failJournal = journalFailure; f.failFleet = !journalFailure

@@ -22,20 +22,33 @@ internal fun JsonObject.number(key: String) = (get(key) as? JsonPrimitive)?.long
 internal fun JsonObject.array(key: String) = get(key) as? JsonArray ?: JsonArray(emptyList())
 internal fun parseObject(text: String, limit: Int = 4 * 1024 * 1024): JsonObject {
     require(text.length <= limit)
+    return parseJsonObject(text, 0, 32768, embedded = false)
+}
+
+// An installer embeds a JSON object in JavaScript. Only its strings may contain large Base64 payloads.
+internal fun parseEmbeddedObject(text: String, start: Int): JsonObject =
+    parseJsonObject(text, start, DanZaiInstaller.MAX_HTML_BYTES, embedded = true)
+
+private fun parseJsonObject(text: String, start: Int, stringLimit: Int, embedded: Boolean): JsonObject {
     var quoted = false; var escaped = false; var depth = 0; var token = 0
-    for (c in text) {
+    for (index in start until text.length) {
+        val c = text[index]
         if (quoted) {
-            require(++token <= 32768)
+            require(++token <= stringLimit)
             if (escaped) escaped = false else if (c == '\\') escaped = true else if (c == '"') { quoted = false; token = 0 }
         } else when (c) {
             '"' -> { quoted = true; token = 0 }
             '[', '{' -> { require(++depth <= 32); token = 0 }
-            ']', '}' -> { require(--depth >= 0); token = 0 }
+            ']', '}' -> {
+                require(--depth >= 0)
+                if (embedded && depth == 0) return Json.parseToJsonElement(text.substring(start, index + 1)).jsonObject
+                token = 0
+            }
             ',', ':', ' ', '\r', '\n', '\t' -> token = 0
             else -> require(++token <= 256)
         }
     }
-    require(!quoted && depth == 0)
+    require(!embedded && !quoted && depth == 0)
     return Json.parseToJsonElement(text).jsonObject
 }
 
@@ -308,6 +321,10 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
     }
 
     private fun fetch(entry: CatalogEntry): ByteArray {
+        entry.embeddedInstallerUrl?.let { url ->
+            check(sources != null) { failed(msg("network_url_blocked")) }
+            return DanZaiInstaller.extract(entry, http.getExact(url, DanZaiInstaller.MAX_HTML_BYTES))
+        }
         val url = entry.directUrl ?: run {
             check(entry.tag != null && entry.assetId != null) { failed(msg("release_not_identified")) }
             val tag = entry.tag.encodeToByteArray().joinToString("") { byte ->

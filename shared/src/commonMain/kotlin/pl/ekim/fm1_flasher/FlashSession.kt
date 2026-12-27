@@ -60,11 +60,111 @@ class FlashSession(
         failed(msg("flash_identity_missing"))
     }
 
-    fun flash(image: FirmwarePackage, initial: MidiConnection, expectedCurrent: FirmwareIdentity): FirmwareIdentity {
+    var soundResult: SoundTransferResult? = null
+        private set
+
+    private fun installedIdentity(link: MidiConnection, expected: FirmwareIdentity): FirmwareIdentity {
+        val short = identify(link)
+        // Felucca firmware may report just three version digits to the standard query.
+        if (short.model != "FM-1" || short.version.length != 3 || expected.version.length <= 3 ||
+            !expected.toString().startsWith(short.toString())) return short
+        val full = exchange(link, 0x11, byteArrayOf(1))
+        return Protocol.identity(Protocol.frame(0x11, full)) ?: failed(msg("flash_identity_missing"))
+    }
+
+    // This path never requests an upgrade, opens a loader, or reconnects to another port.
+    // The caller owns the link and closes it even when the preflight fails.
+    fun sendBanks(link: MidiConnection, request: BankTransferRequest, sounds: ByteArray?,
+                  backup: ((ByteArray) -> Unit)? = null): SoundTransferResult {
+        sessionDeadline = now() + MAX_SESSION_MS
+        val custom = request.custom
+        if (custom == null) request.bank.verify(requireNotNull(sounds)) else require(sounds == null)
+        verifyBankTarget(link, request)
+        fun validatePort() {
+            checkTime()
+            validate(link.endpoint)
+        }
+        if (custom == null) return transferSounds(link, request.bank, checkNotNull(sounds), request.options, ::validatePort)
+        val progress = { percent: Int -> report(msg("firmware_sounds_sending"), percent) }
+        progress(0)
+        return when (request.bank) {
+            FirmwareSounds.SHRUB -> ShrubTransfer(link, now, ::validatePort, progress).install(custom, requireNotNull(backup))
+            FirmwareSounds.INFEKT -> InfektTransfer(link, now, ::validatePort, progress).install(custom)
+            FirmwareSounds.SUPER16 -> DanZaiTransfer(link, now, ::validatePort, progress)
+                .sendSuper16(checkNotNull(custom.file.samples))
+            FirmwareSounds.BANG_BANG -> error("Unsupported bank")
+        }
+    }
+
+    fun readBanks(link: MidiConnection, request: BankReadRequest): BankBackup {
+        sessionDeadline = now() + MAX_SESSION_MS
+        check(request.validSelection()) { failed(msg("fleet_plan_changed")) }
+        verifyBankDevice(link, request.device, request.bank)
+        fun validatePort() {
+            checkTime()
+            validate(link.endpoint)
+        }
+        val progress = { percent: Int -> report(msg("banks_reading"), percent) }
+        progress(0)
+        val data = when (request.bank) {
+            FirmwareSounds.INFEKT -> InfektTransfer(link, now, ::validatePort, progress).read(request.infektBanks)
+            FirmwareSounds.SHRUB -> ShrubTransfer(link, now, ::validatePort, progress).read()
+            FirmwareSounds.SUPER16 -> DanZaiTransfer(link, now, ::validatePort, progress).readSuper16()
+            FirmwareSounds.BANG_BANG -> error("Unsupported bank")
+        }
+        validatePort()
+        return BankBackup(request, data)
+    }
+
+    internal fun verifyBankTarget(link: MidiConnection, request: BankTransferRequest) {
+        check(request.validSelection()) { failed(msg("fleet_plan_changed")) }
+        verifyBankDevice(link, request.device, request.bank)
+    }
+
+    fun liveSession(link: MidiConnection, device: FleetDevice, bank: FirmwareSounds): LiveSession {
+        require(bank != FirmwareSounds.BANG_BANG)
+        verifyBankDevice(link, device, bank)
+        return LiveSession(bank, link, now) { validate(link.endpoint) }
+    }
+
+    private fun verifyBankDevice(link: MidiConnection, device: FleetDevice, bank: FirmwareSounds) {
+        check(link.endpoint == device.endpoint && bank.candidate(device.identity)) {
+            failed(msg("fleet_plan_changed"))
+        }
+        validate(link.endpoint)
+        check(device.serial == null || device.serial == link.unitSerial) { failed(msg("fleet_serial_changed")) }
+        val expected = checkNotNull(FirmwareIdentity.fromProduct(bank.product))
+        val actual = installedIdentity(link, expected)
+        check(actual == expected) { failed(msg("banks_version_mismatch", actual, expected)) }
+    }
+
+    private fun transferSounds(link: MidiConnection, bank: FirmwareSounds, sounds: ByteArray,
+                               options: Set<SoundOption>, verify: () -> Unit): SoundTransferResult {
+        val progress = { percent: Int -> report(msg("firmware_sounds_sending"), percent) }
+        progress(0)
+        return when (bank) {
+            FirmwareSounds.SHRUB -> error("No installation sound pack")
+            FirmwareSounds.SUPER16 -> DanZaiTransfer(link, now, verify, progress).sendSuper16(sounds)
+            FirmwareSounds.BANG_BANG -> DanZaiTransfer(link, now, verify, progress).sendVocals(sounds)
+            FirmwareSounds.INFEKT -> InfektTransfer(link, now, verify, progress).install(sounds, options)
+        }
+    }
+
+    fun flash(image: FirmwarePackage, initial: MidiConnection, expectedCurrent: FirmwareIdentity,
+              sounds: ByteArray? = null, options: Set<SoundOption> = emptySet()): FirmwareIdentity {
+        soundResult = null
         var link = initial
         val started = now()
         sessionDeadline = started + MAX_SESSION_MS
         try {
+            check((sounds == null) == options.isEmpty()) { failed(msg("firmware_sounds_invalid")) }
+            val bank = sounds?.let {
+                val match = FirmwareSounds.forFirmware(image.sha256)
+                check(match != null && match.product == image.identity.toString() &&
+                    match.options.containsAll(options)) { failed(msg("firmware_sounds_invalid")) }
+                match.verify(it)
+                match
+            }
             val current = identify(link)
             check(current.sameAs(expectedCurrent)) { failed(msg("flash_identity_changed")) }
             val serial = link.unitSerial
@@ -116,7 +216,7 @@ class FlashSession(
             link = reconnect(previous, false)
             checkTime()
             verifyUnit()
-            val installed = identify(link)
+            val installed = installedIdentity(link, image.identity)
             check(installed.sameAs(image.identity)) {
                 failed(msg("flash_identity_mismatch", installed, image.identity))
             }
@@ -126,7 +226,15 @@ class FlashSession(
                 SmkOpenFiles(link, now, pause, ::verifyUnit).sampleSize()
             }
             verifyUnit()
-            report(msg("flash_completed", installed), 100)
+            if (bank != null) {
+                soundResult = try {
+                    transferSounds(link, bank, sounds, options, ::verifyUnit)
+                } catch (_: Exception) {
+                    // The device already confirmed the firmware before this separate write.
+                    SoundTransferResult.FAILED
+                }
+            }
+            report(soundResult?.let { msg(it.key) } ?: msg("flash_completed", installed), 100)
             return installed
         } finally {
             link.close()

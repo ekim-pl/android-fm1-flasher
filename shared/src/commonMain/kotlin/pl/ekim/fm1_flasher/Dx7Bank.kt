@@ -21,6 +21,13 @@ class Dx7Bank private constructor(private val data: ByteArray, val channel: Int)
 
     companion object {
         const val SIZE = 4104
+        // Determine the container before passing the bytes to the strict format parser.
+        fun importFormat(bytes: ByteArray): BankOp = when {
+            bytes.size >= 4 && bytes.copyOfRange(0, 4).contentEquals(byteArrayOf(80, 75, 3, 4)) -> BankOp.ZIP
+            bytes.size == SIZE && bytes.first().toInt() == -16 -> BankOp.SYX
+            bytes.size == 16384 -> BankOp.PACKED
+            else -> invalid(msg("dx_invalid"))
+        }
         fun parseSyx(raw: ByteArray): Dx7Bank {
             require(raw.size == SIZE) { "DX7 • 4104 bytes" }
             require(raw[0] == 0xf0.toByte() && raw[1] == 0x43.toByte() && raw[2] in 0..15 &&

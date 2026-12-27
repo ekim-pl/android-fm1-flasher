@@ -1,0 +1,194 @@
+package pl.ekim.fm1_flasher
+
+import kotlin.math.pow
+import kotlin.math.roundToInt
+
+/** Values are the firmware's native codes. A label can describe a signed or enumerated code. */
+data class SynthControl(
+    val id: Int, val section: String, val label: String, val max: Int = 127,
+    val min: Int = 0, val shift: Int = 0, val options: Map<Int, String> = emptyMap(),
+) {
+    fun accepts(value: Int) = if (options.isEmpty()) value in min..max else value in options
+    fun display(value: Int): String {
+        options[value]?.let { return it }
+        return when {
+            label == "Wavetable" && value == -1 -> "User"
+            max >= 65535 && min == 0 -> "${(value * 1000.0 / max).roundToInt() / 10.0}% · $value"
+            label == "Root note" || label == "Key base" ->
+                listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")[value % 12] +
+                    (value / 12 - 1) + " · " + value
+            label == "GAIN" -> if (value < 128) "Direct · $value" else
+                listOf("Linear ↓", "Exponential ↓", "Linear ↑", "Bent ↑")[value / 32 - 4] + " · " + value % 32
+            label == "Shape" -> when (value) {
+                0 -> "Wave · 0"
+                64 -> "Saw · 64"
+                127 -> "Square · 127"
+                else -> value.toString()
+            }
+            else -> (value + shift).toString()
+        }
+    }
+}
+
+private fun choices(vararg names: String) = names.indices.associateWith { names[it] }
+private val superControls = listOf(
+    SynthControl(23, "Sample", "Level"),
+    SynthControl(21, "Sample", "Drum", options = choices("Off", "On")),
+    SynthControl(22, "Sample", "Root note", 108, min = 12),
+    SynthControl(36, "Sample", "Pitch", 16383, min = 1),
+    SynthControl(24, "Envelope", "Mode", options = choices("GAIN", "ADSR")),
+    SynthControl(25, "Envelope", "Attack", 15),
+    SynthControl(26, "Envelope", "Decay", 7),
+    SynthControl(27, "Envelope", "Sustain level", 7),
+    SynthControl(28, "Envelope", "Sustain rate", 31),
+    SynthControl(29, "Envelope", "GAIN", 255),
+)
+
+// InfeKt 1.32.2. Extensions store shimmer routing separately from the classic destination.
+private val routes = listOf(193, 196, 198, 201, 203, 205, 232, 235, 238, 207, 209, 139)
+private val defaults = byteArrayOf(0, 0, 100, 64, 0, 0, 0, 57, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5)
+
+/** A private copy of a single patch or sample descriptor. Never includes sample audio. */
+class SynthPatch private constructor(val infekt: Boolean, private val data: ByteArray,
+                                     internal val shrub: ShrubTone? = null) {
+    val super16 get() = !infekt && shrub == null
+    val shrubSize get() = shrub?.patch?.size ?: 0
+    companion object {
+        // The remote buffer stores routing codes inline and wave glide at 264.
+        internal fun infektLive(raw: ByteArray): SynthPatch {
+            require(raw.size in listOf(256, 264, 265))
+            val bytes = raw.copyOf(256) + defaults
+            raw.copyInto(bytes, 256, 256, minOf(raw.size, 264))
+            if (raw.size == 265) bytes[276] = raw[264]
+            routes.forEachIndexed { index, id ->
+                val code = raw.u(id)
+                if (code in 200..201) {
+                    bytes[264 + index] = (code - 199).toByte()
+                    bytes[id] = if (id == 139) 3 else 0
+                }
+            }
+            return SynthPatch(true, bytes)
+        }
+
+        internal fun shrubPatch(tone: ShrubTone) =
+            SynthPatch(false, byteArrayOf(tone.category.toByte()) + tone.patch, tone)
+
+        internal fun read(file: UserBank, bank: Int, slot: Int): SynthPatch {
+            file.shrub?.let { return shrubPatch(checkNotNull(it.slots[slot]).tone) }
+            val image = file.samples
+            if (image != null) {
+                val start = 32 + slot * 40
+                return SynthPatch(false, image.copyOfRange(start, start + 40))
+            }
+            val patch = file.patches.getValue(bank).getValue(slot)
+            val bytes = patch.single.copyOfRange(9, 265) + defaults
+            patch.extension?.let { it.copyInto(bytes, 256, 8, it.size - 2) }
+            return SynthPatch(true, bytes)
+        }
+
+        fun tune(pitch: Int, cents: Int): Int = (pitch * 2.0.pow(cents / 1200.0)).roundToInt()
+    }
+
+    override fun equals(other: Any?) = other is SynthPatch && (shrub == null) == (other.shrub == null) && data.contentEquals(other.data)
+    override fun hashCode() = data.contentHashCode()
+
+    private fun byte(index: Int) = data[index].toInt() and 255
+    val controls: List<SynthControl> get() = when {
+        shrub != null -> shrubControls
+        !infekt -> superControls
+        byte(112) in 2..4 -> reverbControls
+        else -> delayControls
+    }
+
+    operator fun get(id: Int): Int {
+        shrub?.let { return it[id] }
+        if (infekt) {
+            val index = routes.indexOf(id)
+            if (index >= 0 && byte(264 + index) in 1..2) return 199 + byte(264 + index)
+            return byte(id)
+        }
+        return when (id) {
+            21 -> (byte(21) shr 1) and 1
+            22, 23 -> byte(id)
+            24 -> byte(24) shr 7
+            25 -> byte(24) and 15
+            26 -> (byte(24) shr 4) and 7
+            27 -> byte(25) shr 5
+            28 -> byte(25) and 31
+            29 -> byte(26)
+            36 -> byte(36) + byte(37) * 256
+            else -> error("Unknown sample parameter")
+        }
+    }
+
+    /** UI changes are relative to the patch at editor entry. Root changes keep key tuning. */
+    fun adjust(changes: Map<Int, Int>, key: Int, code: Int): Map<Int, Int> {
+        val next = changes.toMutableMap()
+        fun put(id: Int, value: Int) {
+            if (value == get(id)) next.remove(id) else next[id] = value
+        }
+        if (super16 && key == 22) {
+            val root = changes[22] ?: get(22)
+            val pitch = changes[36] ?: get(36)
+            val reference = tune(get(36), (root - get(22)) * 100)
+            val adjusted = if (pitch == reference) tune(get(36), (code - get(22)) * 100)
+                else tune(pitch, (code - root) * 100)
+            if (adjusted !in 1..16383) return changes
+            put(36, adjusted)
+        }
+        if (infekt && key == 112 && (code in 2..4) != ((changes[112] ?: get(112)) in 2..4)) {
+            // Depth and room share a byte, with different domains.
+            next.remove(117)
+        }
+        put(key, code)
+        return next
+    }
+
+    fun edit(changes: Map<Int, Int>): SynthPatch {
+        shrub?.let { return shrubPatch(it.edit(changes)) }
+        val out = data.copyOf()
+        val specs = if (infekt && (changes[112] ?: byte(112)) in 2..4) reverbControls
+            else if (infekt) delayControls else superControls
+        fun bits(index: Int, mask: Int, value: Int) {
+            out[index] = ((out[index].toInt() and mask.inv()) or (value and mask)).toByte()
+        }
+        for ((key, value) in changes) {
+            require(specs.singleOrNull { it.id == key }?.accepts(value) == true)
+            if (infekt) {
+                val index = routes.indexOf(key)
+                if (index >= 0) out[264 + index] = (if (value >= 200) value - 199 else 0).toByte()
+                out[key] = (if (value < 200) value else if (key == 139) 3 else 0).toByte()
+            } else when (key) {
+                21 -> bits(21, 2, value shl 1)
+                22, 23 -> out[key] = value.toByte()
+                24 -> bits(24, 128, value shl 7)
+                25 -> bits(24, 15, value)
+                26 -> bits(24, 112, value shl 4)
+                27 -> bits(25, 224, value shl 5)
+                28 -> bits(25, 31, value)
+                29 -> out[26] = value.toByte()
+                36 -> { out[36] = value.toByte(); out[37] = (value shr 8).toByte() }
+            }
+        }
+        return SynthPatch(infekt, out)
+    }
+
+    internal fun writeSample(out: ByteArray, offset: Int) {
+        check(!infekt)
+        data.copyInto(out, offset + 21, 21, 27)
+        data.copyInto(out, offset + 36, 36, 38)
+    }
+
+    internal fun writeSingle(single: ByteArray, previous: ByteArray?): ByteArray? {
+        check(infekt)
+        data.copyInto(single, 9, 0, 256)
+        val ext = data.copyOfRange(256, 277)
+        if (previous == null && ext.contentEquals(defaults)) return null
+        val size = if (previous?.size == 30 && ext.last() == defaults.last()) 20 else 21
+        val frame = byteArrayOf(-16, 125, 73, 88, 1, single[7], single[8], size.toByte()).copyOf(size + 10)
+        ext.copyInto(frame, 8, 0, size)
+        frame[frame.lastIndex] = -9
+        frame[size + 8] = InfektFile.checksum(frame, 4)
+        return frame
+    }
+}

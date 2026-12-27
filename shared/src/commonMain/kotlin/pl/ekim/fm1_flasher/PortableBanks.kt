@@ -104,9 +104,10 @@ class PortableBanks(
             load(ref(id))
             return id
         }
-        fun saveSet(slots: Map<BankSlot, String>, name: String) {
+        fun saveSet(slots: Map<BankSlot, String>, name: String): String {
             require(slots.size == 4)
-            sets[Uuid.random().toString()] = buildJsonObject {
+            val setId = Uuid.random().toString()
+            sets[setId] = buildJsonObject {
                 put("name", name.trim().take(128).ifBlank { "DX7" }); put("created", epochMillis())
                 for (slot in BankSlot.entries) {
                     val id = slots.getValue(slot)
@@ -114,10 +115,11 @@ class PortableBanks(
                     put(slot.name, id)
                 }
             }
+            return setId
         }
-        fun addSet(banks: List<Dx7Bank>, name: String) {
+        fun addSet(banks: List<Dx7Bank>, name: String): String {
             require(banks.size == 4)
-            saveSet(BankSlot.entries.associateWith { add(banks[it.ordinal].syx(), "$name · $it") }, name)
+            return saveSet(BankSlot.entries.associateWith { add(banks[it.ordinal].syx(), "$name · $it") }, name)
         }
         fun refresh(url: String) {
             val max = 256 * 1024
@@ -154,8 +156,9 @@ class PortableBanks(
     }
 
     fun saveCapture(banks: List<Dx7Bank>, name: String) = with(Index()) {
-        if (banks.size == 1) add(banks.single().syx(), name) else addSet(banks, name)
+        val id = if (banks.size == 1) add(banks.single().syx(), name) else addSet(banks, name)
         save()
+        id
     }
 
     fun run(action: BankAction, offline: Boolean, input: ByteArray? = null): ByteArray? = with(Index()) {
@@ -171,7 +174,8 @@ class PortableBanks(
         }
         val id = action.id
         val name = action.name
-        when (action.op) {
+        val op = if (action.op == BankOp.IMPORT_FILE) Dx7Bank.importFormat(requireNotNull(input)) else action.op
+        when (op) {
             BankOp.FILTER -> { query = name.take(128); filter = id.toInt().coerceIn(0, 3) }
             BankOp.FAVORITE -> if (id in stars) stars.remove(id) else stars[id] = JsonPrimitive(true)
             BankOp.SYX -> add(requireNotNull(input), name)

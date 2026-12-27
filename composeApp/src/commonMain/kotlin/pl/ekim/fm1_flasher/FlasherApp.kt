@@ -125,7 +125,9 @@ fun FlasherApp(backend: AppBackend) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             BoxWithConstraints(Modifier.ekimBackdrop(LocalEkim.current.dark).safeDrawingPadding()) {
                 val wide = maxWidth >= 600.dp
+                val live = state.liveSynth
                 when {
+                    live != null -> key(live.token) { LiveScreen(live, state.sounds, language, backend) }
                     showHub && hub != null -> MidiHubScreen(hub,language) { showHub = false }
                     host != null && target != null -> TouchPanelScreen(host, target, language) { panelKey = null }
                     detailId != null -> {
@@ -222,6 +224,10 @@ fun FlasherApp(backend: AppBackend) {
                                                 FleetScreen(state, language, requestedKey, backend::perform, { review = it },
                                                     { tabName = LibraryTab.CATALOG.name }, { tabName = LibraryTab.TASKS.name },
                                                     { tabName = LibraryTab.FLASHER.name }, { tabName = MIDI_TOOLS_ROUTE },
+                                                    openBanks = if (state.banks == null) null else { port ->
+                                                        bankPort = port
+                                                        tabName = LibraryTab.BANKS.name
+                                                    },
                                                     openHub = if (hub != null) ({ showHub = true }) else null,
                                                     openPanel = if (host == null) null else { device -> panelKey = keyFor(device) })
                                             }

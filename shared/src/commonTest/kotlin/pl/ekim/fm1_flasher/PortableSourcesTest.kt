@@ -1,5 +1,6 @@
 package pl.ekim.fm1_flasher
 
+import kotlin.io.encoding.Base64
 import kotlin.test.*
 
 class PortableSourcesTest {
@@ -25,6 +26,39 @@ class PortableSourcesTest {
             return network.getValue(url).also { check(it.size <= limit) }
         }
     }, { time }, multiSource = true)
+
+    @Test fun danZaiInstallersUseOnlyTheFirmwareAndPersistVerifiedPackages() {
+        val catalog = CatalogSource.awesome
+        val data = Base64.encode(raw)
+        val placeholder = "data:application/octet-stream;base64,AAAA"
+        val meta = """"product":"FM-1_900","version":"1.0","boot":{"pkg":"$placeholder"},"res":"$placeholder""""
+        val pages = mapOf(
+            "streets" to """const meta = {$meta,"pkg":"data:application/octet-stream;base64,$data"};""",
+            "sampla" to """const FW_B64 = "$data"; const meta = {$meta,"sha256":"$hash"};""",
+            "steppa" to """<script type="text/plain" id="fw-data">
+                $data
+                </script><script>const meta = {$meta};</script>""",
+        )
+        val rows = pages.map { (slug, body) ->
+            val file = if (slug == "steppa") "install/" else "${slug.uppercase()}-1.0-Installer.html"
+            val url = "https://danzaimusic.com/firmware/$slug/$file"
+            network[url] = """<script id="v15-data">AAAA</script>$body""".encodeToByteArray()
+            """{"id":"danzai-$slug","name":"$slug","author":"DanZai","version":"1.0","install":"$url",
+                "pkg":null,"product":"FM-1_900","sha256":"$hash"}"""
+        }
+        network[catalog.url] = """{"firmwares":[${rows.joinToString()}]}""".encodeToByteArray()
+        val snapshot = repository().refresh()
+        assertEquals(3, snapshot.entries.size)
+        assertFalse(requests.any { it.startsWith("https://danzaimusic.com/") })
+        val repo = repository()
+        for (entry in repo.cached()!!.entries) {
+            assertTrue(snapshot.canDownload(entry, time))
+            repo.download(entry)
+            assertEquals(entry.installerUrl, requests.last())
+            assertEquals(hash, repo.load(entry.key).second.sha256)
+            assertEquals("unknown", repo.load(entry.key).first.entry.chip)
+        }
+    }
 
     @Test fun defaultsAndIndependentSnapshotsSurviveOfflineRestart() {
         val repo = repository()

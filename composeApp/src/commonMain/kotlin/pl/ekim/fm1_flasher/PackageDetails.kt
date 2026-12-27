@@ -46,6 +46,23 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
         val description = if (entry.stock) t("stock_description") else entry.description
         if (description.isNotBlank()) MarkdownText(description) { send(AppActionKind.OPEN_LINK, it) }
         else Text(entry.product)
+        val sounds = FirmwareSounds.forFirmware(entry.sha256)
+        val hasSounds = saved?.entry?.sha256 == entry.sha256 && saved.soundsAvailable
+        val showSounds = when (sounds) {
+            null -> false
+            FirmwareSounds.INFEKT -> !state.isIos && (hasSounds ||
+                state.catalog?.source(entry)?.let { InfektFactory.available(it, entry) } == true)
+            else -> true
+        }
+        if (showSounds) {
+            val notice = when {
+                state.isIos -> "danzai_firmware_only"
+                saved?.entry?.sha256 == entry.sha256 && !saved.soundsAvailable -> "firmware_sounds_invalid"
+                sounds == FirmwareSounds.INFEKT || sounds == FirmwareSounds.SUPER16 -> "banks_available"
+                else -> "firmware_sounds_available"
+            }
+            StatusNotice(t(notice), NoticeTone.Info)
+        }
         if (retired) StatusNotice(t("package_retired"), NoticeTone.Error)
         if (pinned) StatusNotice(t("fleet_package_pinned"), NoticeTone.Info)
         if (saved != null) {

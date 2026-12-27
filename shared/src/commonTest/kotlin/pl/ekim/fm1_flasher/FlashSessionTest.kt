@@ -40,6 +40,9 @@ class FlashSessionTest {
             check(!closed)
             sent += bytes
             if (name != null && bytes.contentEquals(Protocol.identityQuery)) queued += identity(name)
+            if (name == "FM-1_860" && bytes.contentEquals(Protocol.frame(0x11, byteArrayOf(1)))) {
+                queued += identity("FM-1_86010002")
+            }
             if (bytes.contentEquals(Protocol.upgrade) && terminal != null) {
                 queued += readRequest(0, 4)
                 queued += readRequest(terminal, 8)
@@ -74,6 +77,17 @@ class FlashSessionTest {
         assertFalse(installed.sent.any { it.contentEquals(Protocol.upgrade) })
         assertTrue(target.closed && loader.closed && installed.closed)
         assertEquals(100, progress.last())
+    }
+
+    @Test fun verifiesTheFullProductAfterATruncatedFeluccaReply() {
+        val image = FirmwarePackage.inspect(testPackage("FM-1_86010002"))
+        val target = Link(Endpoint(1, "usb/1"), "FM-1_015", Protocol.VERIFIED)
+        val loader = Link(Endpoint(2, "usb/2"), "ota-FM-1_015", Protocol.FINISHED)
+        val installed = Link(Endpoint(3, "usb/3"), "FM-1_860", null)
+        val engine = session({ _, boot -> if (boot) loader else installed })
+        assertEquals(image.identity, engine.flash(image, target, FirmwareIdentity("FM-1", "015")))
+        assertEquals(2, installed.sent.size)
+        assertNull(engine.soundResult)
     }
 
     @Test fun failedContinuityValidationSendsZeroUpgradeCommands() {

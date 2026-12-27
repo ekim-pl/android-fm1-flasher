@@ -1,0 +1,81 @@
+package pl.ekim.fm1_flasher
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class LiveMidiTest {
+    @Test fun onlyMapperLinkReceivesCC119AcrossReadsAndRunningStatus() {
+        val input = MidiFrames(false, mapper = true)
+        val standard = MidiFrames(false)
+        val bytes = byteArrayOf(-65, 8, 90, 119, -8, 32, -66, 119, 64, -16, 1, 2, -9)
+        for (i in bytes.indices) {
+            input.accept(bytes, i, 1)
+            standard.accept(bytes, i, 1)
+        }
+        assertArrayEquals(byteArrayOf(-65, 119, 32), input.poll(1))
+        assertArrayEquals(byteArrayOf(-16, 1, 2, -9), input.poll(1))
+        assertArrayEquals(byteArrayOf(-16, 1, 2, -9), standard.poll(1))
+        assertNull(input.poll(1))
+        assertNull(standard.poll(1))
+    }
+
+    @Test fun coalescesSlidersWithoutDroppingStepsAndDiscardsPendingWhenStopped() {
+        val flow = LiveMidiFlow(LiveView(1, FirmwareSounds.SUPER16, "FM"))
+        repeat(128) { flow.offer(8, it) }
+        repeat(2) { flow.offer(130, 1) }
+        assertEquals(mapOf(8 to 127, 130 to 1), flow.take())
+        assertEquals(mapOf(130 to 1), flow.take())
+        flow.offer(8, 17)
+        flow.stop()
+        flow.offer(9, 34)
+        assertTrue(flow.take().isEmpty())
+    }
+
+    @Test fun captureWaitsForPriorBatchesAndSeparatesRepeatedSliderValues() {
+        val flow = LiveMidiFlow(LiveView(5, FirmwareSounds.SHRUB, "FM"))
+        repeat(17) { flow.offer(it, 5) }
+        assertTrue(flow.requestSave("New", 0))
+        assertFalse(flow.requestSave("Duplicate", 0))
+        flow.offer(16, 10)
+        assertNull(flow.takeSave())
+        assertEquals(16, flow.take().size)
+        assertNull(flow.takeSave())
+        assertEquals(mapOf(16 to 5), flow.take())
+        assertTrue(flow.take().isEmpty())
+        assertEquals(LiveMidiFlow.Capture("New", 0), flow.takeSave())
+        assertEquals(mapOf(16 to 10), flow.take())
+        assertTrue(flow.requestSave("Cancelled", 0))
+        flow.stop()
+        assertNull(flow.takeSave())
+        assertFalse(flow.requestSave("Gone", 0))
+        assertFalse(LiveMidiFlow(LiveView(4, FirmwareSounds.SUPER16, "FM")).requestSave("Mixer", 0))
+    }
+
+    @Test fun loadWaitsBehindChangesAndBlocksAnotherRequestAndLateGestures() {
+        val flow = LiveMidiFlow(LiveView(5, FirmwareSounds.INFEKT, "FM"))
+        flow.offer(17, 81)
+        assertTrue(flow.requestLoad("copy", 384))
+        flow.offer(17, 57)
+        assertFalse(flow.requestSave("Old", 0))
+        assertFalse(flow.requestLoad("other", 385))
+        assertNull(flow.takeLoad())
+        assertEquals(mapOf(17 to 81), flow.take())
+        assertEquals(LiveMidiFlow.Load("copy", 384), flow.takeLoad())
+        assertTrue(flow.take().isEmpty())
+        assertTrue(flow.requestLoad("copy", 384))
+        flow.stop()
+        assertNull(flow.takeLoad())
+        assertFalse(LiveMidiFlow(LiveView(5, FirmwareSounds.SUPER16, "FM")).requestLoad("bank", 0))
+    }
+
+    @Test fun preservesModeChangeOrderingAndDoesNotTreatSynthFieldsAsSteps() {
+        val flow = LiveMidiFlow(LiveView(2, FirmwareSounds.INFEKT, "FM"))
+        flow.offer(117, 125)
+        flow.offer(112, 3)
+        flow.offer(117, 2)
+        flow.offer(130, 1)
+        flow.offer(130, 2)
+        assertEquals(mapOf(117 to 125), flow.take())
+        assertEquals(mapOf(112 to 3, 117 to 2, 130 to 2), flow.take())
+    }
+}

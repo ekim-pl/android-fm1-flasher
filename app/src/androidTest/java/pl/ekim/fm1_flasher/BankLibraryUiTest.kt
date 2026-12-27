@@ -22,7 +22,7 @@ class BankLibraryUiTest : InstrumentationTestCase() {
         instrumentation.runOnMainSync { ViewRootForTest.onViewCreatedCallback = { roots += it } }
         var activity = launch()
         fun click(key: String) {
-            val label = AppLanguage.wrap(activity).getString(if (key == "dx_banks") R.string.dx_banks else R.string.dx_copies)
+            val label = AppLanguage.wrap(activity).getString(if (key == "dx_banks") R.string.banks_tab else R.string.dx_copies)
             repeat(60) {
                 var clicked = false
                 instrumentation.runOnMainSync {

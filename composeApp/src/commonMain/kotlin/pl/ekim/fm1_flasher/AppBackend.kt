@@ -31,7 +31,14 @@ data class AppUpdate(
     val version: String? = null,
 )
 data class AppBuildInfo(val version: String, val kind: String, val date: String?)
+data class BankPreview(val device: FleetDevice, val filename: String, val file: UserBank)
+data class LiveView(val token: Long, val firmware: FirmwareSounds, val device: String, val buffer: LivePatch? = null,
+                    val saving: Boolean = false, val loading: Boolean = false, val revision: Long = 0,
+                    val notice: AppText? = null)
 data class AppSnapshot(
+    val liveSynth: LiveView? = null,
+    val sounds: List<SoundBank> = emptyList(), val recentSound: String? = null,
+    val bankPreview: BankPreview? = null, val bankBackup: BankBackup? = null,
     val isIos: Boolean = false,
     val bankWriteAvailable: Boolean = true,
     val bankProgress: BankProgress? = null,
@@ -67,7 +74,7 @@ data class AppSnapshot(
 )
 enum class AppActionKind {
     HISTORY_RETENTION, HISTORY_CLEAR, ANALYTICS_PREFERENCE, LOG_EXPORT, LOG_CLEAR, LOG_RETENTION, CLEAR_DOWNLOADS,
-    UNDO_REMOVE, DEVICE_COLOR, DEVICE_ALIAS, DEVICE_CHIP, DEVICE_PAIR, QUEUE_ADD, QUEUE_REMOVE, QUEUE_START, QUEUE_STOP,
+    UNDO_REMOVE, DEVICE_COLOR, DEVICE_ALIAS, DEVICE_CHIP, DEVICE_PAIR, PICK_BANK, NEW_SHRUB, COPY_FACTORY_SOUNDS, EDIT_SOUND, REMOVE_SOUND, PREVIEW_SOUND, DISMISS_BANK, SEND_BANKS, READ_BANKS, SAVE_BANKS, DISCARD_BANKS, QUEUE_ADD, QUEUE_REMOVE, QUEUE_START, QUEUE_STOP,
     AUTH_LOGIN, SOURCE_COLOR, SOURCE_MOVE, SOURCE_ENABLE, SOURCE_CHECK, SOURCE_REMOVE, SOURCE_RESTORE, SOURCE_SAVE, BACKGROUND_SYNC,
     PORTS_REFRESH, REFRESH, OFFLINE, FAVORITE, DOWNLOAD, USE, REMOVE, UPDATE_ALL, CONNECT, CHIP, FLASH, RECONNECT,
     EXPERIMENTAL, LOGGER_PORT, LOGGER_TOGGLE, LOGGER_CLEAR, LOGGER_EXPORT, LOGGER_REFRESH,
@@ -78,10 +85,17 @@ enum class AppActionKind {
 data class SourceConfiguration(val name: String, val url: String, val hours: Int, val packages: Set<String>, val artwork: Set<String>,
     val provider: CatalogProviderType? = null, val authentication: HttpCredentials? = null, val packageChips: Map<String, String> = emptyMap())
 data class AppAction(val kind: AppActionKind, val id: String = "", val value: String = "", val source: SourceConfiguration? = null, val forceUnknown: Boolean = false, val confirmedHash: String = "",
-    val romPort: String? = null, val board: RomBoard? = null, val bootUri: String? = null)
+    val romPort: String? = null, val board: RomBoard? = null, val bootUri: String? = null, val soundJobs: Set<Pair<String, SoundOption>> = emptySet(),
+    val bankTransfer: BankTransferRequest? = null, val bankRead: BankReadRequest? = null,
+    val soundEdits: List<SoundEdit> = emptyList(), val shrubSlot: Int? = null)
 interface AppBackend {
     val hub: HubBackend? get() = null
     val panel: PanelBackend? get() = null
+    fun startLive(device: FleetDevice, firmware: FirmwareSounds) {}
+    fun liveChange(token: Long, revision: Long, key: Int, code: Int) {}
+    fun loadLive(token: Long, id: String, address: Int) {}
+    fun saveLive(token: Long, name: String, slot: Int) {}
+    fun stopLive(token: Long) {}
     fun bank(action: BankAction) {}
     val state: StateFlow<AppSnapshot>
     fun screen(screen: AnalyticsScreen) {}

@@ -68,8 +68,8 @@ internal class PortableBankReceiver(
             }
             alive()
             val name = "FM-1 V016 · ${slots.joinToString("")} · ${formatCatalogTime(epochMillis())}"
-            banks.saveCapture(copies, name)
-            show(progress.copy(stage = BankStage.SAVED, slot = null, backup = name))
+            val savedId = banks.saveCapture(copies, name)
+            show(progress.copy(stage = BankStage.SAVED, slot = null, backup = name, savedId = savedId))
         } catch (failure: Exception) {
             show(progress.copy(stage = BankStage.STOPPED, token = ""))
             failed(msg("dx_stopped"))

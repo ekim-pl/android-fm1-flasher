@@ -2,7 +2,7 @@
 
 ## Organize sounds offline
 
-1. Open **DX7 banks** between Library and Devices. Import a SYX bank, explicitly choose **DX7 packed BIN** for 16,384 bytes or import an A–D ZIP. The app keeps a private copy. Full ROM images and OPEN archives use separate tools.
+1. Open **Banks** between Library and Devices. Select **DX7** on Android. Use **Import from file** for a SYX bank, a 16,384-byte packed BIN or an A–D ZIP. The app detects the format automatically. The app keeps a private copy. Full ROM images and OPEN archives use separate tools.
 2. Download a bank to search its 32 voices offline. Slot numbers distinguish identical names. Check the SHA-256, revision and source in Details. Star favorites to find them later.
 3. Assign banks to A–D, name the set and choose **Save new set**. You can reuse one bank. In **My copies**, open **Use set** to change assignments and save another version. Each letter shows the changed slots. A dash means the sounds match.
 4. Export a SYX or ZIP outside the app and test reimport. Uninstalling removes the private library. A ZIP contains A.syx through D.syx and manifest.json with schema 1, a name and a slots map containing file and sha256. The uncompressed limit is 64 KiB.

@@ -111,7 +111,9 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
                     BankOp.ZIP -> "zip" to 98304
                     else -> null
                 }
-                val file = format?.let { host.pick(listOf(it.first), it.second) ?: return@task }
+                val file = if (action.op == BankOp.IMPORT_FILE)
+                    host.pick(listOf("syx", "bin", "zip"), 98304) ?: return@task
+                else format?.let { host.pick(listOf(it.first), it.second) ?: return@task }
                 val command = if (file != null) action.copy(name = file.name) else action
                 try {
                     banks.run(command, state.value.offline, file?.data)?.let {

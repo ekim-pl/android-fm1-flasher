@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.dp
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             TextButton(back) { Text(t("back")) }
-            if (state.banks != null) TextButton({ banks(port?.id) }) { Text(t("dx_banks")) }
+            if (state.banks != null) TextButton({ banks(port?.id) }) { Text(t("banks_tab")) }
             Text(t("device_midi_tools"), Modifier.semantics { heading() }, style = typography.headlineMedium)
         }
         item {

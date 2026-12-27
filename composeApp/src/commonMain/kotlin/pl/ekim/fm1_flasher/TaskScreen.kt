@@ -26,6 +26,12 @@ import androidx.compose.ui.unit.dp
             FleetPolicy.ready(job, snapshot.fleet.singleOrNull { it.id == job.deviceId }) &&
                 snapshot.downloads.any { it.entry.key == job.packageKey && it.entry.sha256 == job.hash }
         }
+    val soundOptions = if (state.isIos) emptyList() else queued.mapNotNull { job ->
+        val bank = FirmwareSounds.forFirmware(job.hash) ?: return@mapNotNull null
+        val saved = state.downloads.singleOrNull { it.entry.key == job.packageKey && it.entry.sha256 == job.hash }
+        if (saved?.soundsAvailable == true) job to bank else null
+    }
+    var soundJobs by remember(soundOptions) { mutableStateOf(emptySet<Pair<String, SoundOption>>()) }
     val ready = valid(state)
     val enabled = ready && !state.busy && !state.queueRunning
     // The transport token contains IDs only. Bind the dialog to the full pending jobs as well.
@@ -35,7 +41,8 @@ import androidx.compose.ui.unit.dp
         if (!enabled || latest.busy || latest.queueRunning || !valid(latest)) return
         if (requiresConfirmation && !confirmation) return
         confirmation = false
-        backend.perform(AppAction(AppActionKind.QUEUE_START, token, confirmedHash = if (requiresConfirmation) token else ""))
+        backend.perform(AppAction(AppActionKind.QUEUE_START, token, confirmedHash = if (requiresConfirmation) token else "",
+            soundJobs = soundJobs))
     }
     if (confirmation && state.isIos && enabled) AlertDialog(
         onDismissRequest = { confirmation = false },
@@ -88,6 +95,20 @@ import androidx.compose.ui.unit.dp
             EkimCard {
                 Text(t("fleet_review"), style = MaterialTheme.typography.titleLarge)
                 Text(t("fleet_review_help"), style = MaterialTheme.typography.bodyMedium)
+                if (!state.queueRunning) for ((job, bank) in soundOptions) {
+                    if (bank == FirmwareSounds.INFEKT) {
+                        StatusNotice(t("infekt_backup"), NoticeTone.Warning)
+                    }
+                    for (option in bank.options) {
+                        val choice = job.id to option
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = choice in soundJobs, enabled = enabled, onCheckedChange = { checked ->
+                                soundJobs = if (checked) soundJobs + choice else soundJobs - choice
+                            })
+                            Text("${job.alias} · ${t(option.key)}", modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
                 if (smkConfirmation) {
                     StatusNotice(t("smk_migration_backup"), NoticeTone.Warning)
                 }
@@ -148,6 +169,10 @@ import androidx.compose.ui.unit.dp
                 details = !details
             }
             if (editable && job.outcome == JobOutcome.QUEUED) EkimIconButton(EkimIcon.Delete, t("fleet_remove_job"), onClick = remove)
+        }
+        if (job.outcome == JobOutcome.RUNNING && job.phase == "firmware_sounds_sending") Text(t(job.phase))
+        if (job.outcome == JobOutcome.CONFIRMED && SoundTransferResult.entries.any { it.key == job.phase }) {
+            StatusNotice(t(job.phase), if (job.phase == SoundTransferResult.FAILED.key) NoticeTone.Warning else NoticeTone.Info)
         }
         if (job.outcome == JobOutcome.UNCONFIRMED && job.phase !in listOf("fleet_unconfirmed", "flash_completed", "flash_progress")) Text(t(job.phase), style = MaterialTheme.typography.bodySmall)
         if (details) {

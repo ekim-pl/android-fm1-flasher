@@ -131,11 +131,9 @@ internal class BankMidiFlow(
             alive()
             val date = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)
             val name = "FM-1 V016 · ${slots.joinToString("")} · $date"
-            val copy = if (slots.size == 1) {
-                library.importSyx(banks.single().syx(), name)
-                null
-            } else library.importSet(banks, name)
-            show(progress.copy(stage = BankStage.SAVED, backup = name, slot = null))
+            val copy = if (slots.size == 1) null else library.importSet(banks, name)
+            val savedId = copy?.id ?: library.importSyx(banks.single().syx(), name).id
+            show(progress.copy(stage = BankStage.SAVED, backup = name, slot = null, savedId = savedId))
             if (selected.isNotEmpty()) transfer(checkNotNull(copy), selected)
         } catch (failure: Exception) {
             show(progress.copy(stage = BankStage.STOPPED, token = "", possibleEcho = failure is AmbiguousBankEcho))

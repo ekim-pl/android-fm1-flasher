@@ -181,8 +181,48 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     private val permissionAction get() = "$packageName.COMPOSE_USB_PERMISSION"
     private fun port(device: UsbMidi) = AppPort("${device.info.id}:${device.usb.deviceName}:${device.generation}", device.label)
     override fun attachBaseContext(base: Context) { super.attachBaseContext(AppLanguage.wrap(base)) }
+    private var bankSaveId: String? = null
+    private var bankSaveUri: Uri? = null
+    private val saveBanks = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        bankSaveUri = uri
+        if (uri == null) bankSaveId = null else dispatchBankSave()
+    }
+
+    private fun dispatchBankSave() {
+        val active = service ?: return
+        val uri = bankSaveUri ?: return
+        if (active.state.busy) return
+        val id = bankSaveId
+        bankSaveId = null
+        bankSaveUri = null
+        if (id == null || active.state.bankBackup?.id != id && active.state.sounds.none { it.id == id }) showFailure(msg("banks_save_failed"))
+        else active.saveBankBackup(id, uri)
+    }
+
+    private var pickingBankFor: String? = null
+    private var soundUri: Uri? = null
+    private val pickBank = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        soundUri = uri
+        if (uri == null) pickingBankFor = null else dispatchSoundImport()
+    }
+
+    private fun dispatchSoundImport() {
+        val active = service ?: return
+        val uri = soundUri ?: return
+        if (!state.value.initialized || active.state.busy) return
+        val firmware = FirmwareSounds.entries.singleOrNull { it.name == pickingBankFor }
+        soundUri = null
+        pickingBankFor = null
+        if (firmware != null && firmware != FirmwareSounds.BANG_BANG) active.importSound(uri, firmware)
+        else showFailure(msg("banks_invalid_file"))
+    }
+
     private val observer: (UiState) -> Unit = { next ->
-        state.value = state.value.copy(bankProgress = next.bankProgress, banks = next.banks, sourceColors = next.sourceColors, analyticsAvailable = AndroidAnalytics.get(this).available, analyticsPreference = AndroidAnalytics.get(this).preference, undoAvailable = next.undoAvailable, fleet = next.fleet, jobs = next.jobs,
+        state.value = state.value.copy(bankPreview = next.bankPreview?.takeIf { it.device in next.fleet },
+            liveSynth = next.liveSynth, sounds = next.sounds, recentSound = next.recentSound,
+            bankBackup = next.bankBackup, bankProgress = next.bankProgress, banks = next.banks, sourceColors = next.sourceColors, analyticsAvailable = AndroidAnalytics.get(this).available, analyticsPreference = AndroidAnalytics.get(this).preference, undoAvailable = next.undoAvailable, fleet = next.fleet, jobs = next.jobs,
             historyRetentionMillis = service?.historyRetentionMillis, queueRunning = next.queueRunning, queueStopping = next.queueStopping, catalog = next.catalog, downloads = next.downloads, favorites = next.favorites,
             defaultSourceRefreshHours = BuildConfig.DEFAULT_SOURCE_REFRESH_HOURS, offline = next.offline, backgroundSync = next.backgroundSync, backgroundAvailable = true, busy = next.busy, flashing = next.flashing, experimental = next.experimental,
             ports = next.devices.map(::port), target = next.target?.let(::port), identity = next.identity, chip = next.chip, diagnostics = next.diagnostics, tools = next.tools,
@@ -199,6 +239,8 @@ class ComposeActivity : ComponentActivity(), AppBackend {
                 automaticPermission = target.endpoint; withPermission(target.usb) {}
             }
         }
+        dispatchBankSave()
+        dispatchSoundImport()
         dispatchBankDocument()
         dispatchRomDocuments()
         dispatchBackupExport()
@@ -224,7 +266,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             panel = null
             service?.unobserve(observer)
             service = null
-            state.value = state.value.copy(busy = true, status = msg(R.string.service_stopped))
+            state.value = state.value.copy(liveSynth = null, busy = true, status = msg(R.string.service_stopped))
         }
     }
     private val receiver = object : BroadcastReceiver() {
@@ -249,6 +291,10 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         super.onCreate(savedInstanceState)
         bankId = savedInstanceState?.getString("dxId").orEmpty()
         bankCode = savedInstanceState?.getInt("dxCode") ?: 0
+        pickingBankFor = savedInstanceState?.getString("soundFirmware")
+        soundUri = savedInstanceState?.getString("soundUri")?.let(Uri::parse)
+        bankSaveId = savedInstanceState?.getString("bankSaveId")
+        bankSaveUri = savedInstanceState?.getString("bankSaveUri")?.let(Uri::parse)
         bankUri = savedInstanceState?.getString("dxUri")?.let(Uri::parse)
         captureOAuthCallback(intent)
         AndroidOperationLogger.get(this).execute { log ->
@@ -363,6 +409,10 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         outState.putString("exportBackupId", exportBackupId); outState.putString("exportBackupUri", exportBackupUri?.toString())
         outState.putString("dxId", bankId)
         outState.putInt("dxCode", bankCode)
+        outState.putString("soundFirmware", pickingBankFor)
+        outState.putString("soundUri", soundUri?.toString())
+        outState.putString("bankSaveId", bankSaveId)
+        outState.putString("bankSaveUri", bankSaveUri?.toString())
         outState.putString("dxUri", bankUri?.toString())
         super.onSaveInstanceState(outState)
     }
@@ -488,13 +538,58 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             AppActionKind.DEVICE_ALIAS -> active.configureDevice(action.id, alias = action.value)
             AppActionKind.DEVICE_CHIP -> active.configureDevice(action.id, chip = FlashChip.valueOf(action.value))
             AppActionKind.DEVICE_PAIR -> active.pairDevice(action.id, action.value)
+            AppActionKind.READ_BANKS -> active.readBanks(requireNotNull(action.bankRead))
+            AppActionKind.DISCARD_BANKS -> active.discardBankBackup(action.id)
+            AppActionKind.SAVE_BANKS -> {
+                val filename = next.bankBackup?.takeIf { it.id == action.id }?.filename
+                    ?: next.sounds.singleOrNull { it.id == action.id }?.filename ?: return
+                if (next.busy || bankSaveId != null) return
+                bankSaveId = action.id
+                try { saveBanks.launch(filename) }
+                catch (_: ActivityNotFoundException) {
+                    bankSaveId = null
+                    showFailure(msg("banks_save_failed"))
+                }
+            }
+            AppActionKind.PICK_BANK -> {
+                if (next.busy || pickingBankFor != null) return
+                pickingBankFor = action.id
+                try { pickBank.launch(arrayOf("*/*")) }
+                catch (_: ActivityNotFoundException) {
+                    pickingBankFor = null
+                    showFailure(msg("banks_invalid_file"))
+                }
+            }
+            AppActionKind.COPY_FACTORY_SOUNDS -> active.copyFactorySounds(action.id)
+            AppActionKind.NEW_SHRUB -> active.newShrub()
+            AppActionKind.EDIT_SOUND -> active.editSound(action)
+            AppActionKind.REMOVE_SOUND -> active.removeSound(action.id)
+            AppActionKind.PREVIEW_SOUND -> {
+                val device = next.fleet.singleOrNull { it.id == action.value && it.endpoint != null } ?: return
+                active.previewSound(action.id, device)
+            }
+            AppActionKind.DISMISS_BANK -> active.dismissSound()
+            AppActionKind.SEND_BANKS -> {
+                val request = requireNotNull(action.bankTransfer)
+                request.custom?.let { selection ->
+                    val preview = state.value.bankPreview
+                    if (preview?.device != request.device || preview.file !== selection.file) return
+                    active.dismissSound()
+                }
+                active.sendBanks(request)
+            }
             AppActionKind.QUEUE_ADD -> active.enqueue(action.id, action.value, action.forceUnknown, action.confirmedHash)
             AppActionKind.QUEUE_REMOVE -> active.cancelJob(action.id)
             AppActionKind.QUEUE_STOP -> active.stopQueue()
             AppActionKind.QUEUE_START -> {
                 if (next.busy || action.id != FleetPolicy.token(next.jobs)) return
                 foreground(Intent(this, FlasherService::class.java).setAction("QUEUE")
-                    .putExtra("plan", action.id).putExtra("smkConfirmation", action.confirmedHash))
+                    .putExtra("plan", action.id).putExtra("smkConfirmation", action.confirmedHash)
+                    .apply {
+                        for ((option, jobs) in action.soundJobs.groupBy({ it.second }, { it.first })) {
+                            putExtra("sounds_${option.name}", jobs.toTypedArray())
+                        }
+                    })
             }
             AppActionKind.BACKGROUND_SYNC -> active.setBackgroundSync(action.id.toBooleanStrict())
             AppActionKind.SOURCE_COLOR -> active.setSourceColor(action.id, action.value.takeIf(String::isNotEmpty)?.let(SourceColor::valueOf))
@@ -749,7 +844,15 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     private var bankId = ""
     private var bankCode = 0
     private var bankUri: Uri? = null
-    private val documents = listOf(BankOp.SYX, BankOp.PACKED, BankOp.ZIP, BankOp.EXPORT, BankOp.EXPORT_SET)
+    private val documents = listOf(BankOp.SYX, BankOp.PACKED, BankOp.ZIP, BankOp.EXPORT, BankOp.EXPORT_SET, BankOp.IMPORT_FILE)
+
+    override fun startLive(device: FleetDevice, firmware: FirmwareSounds) { service?.startLive(device, firmware) }
+    override fun liveChange(token: Long, revision: Long, key: Int, code: Int) {
+        service?.liveChange(token, revision, key, code)
+    }
+    override fun loadLive(token: Long, id: String, address: Int) { service?.loadLive(token, id, address) }
+    override fun saveLive(token: Long, name: String, slot: Int) { service?.saveLive(token, name, slot) }
+    override fun stopLive(token: Long) { service?.stopLive(token) }
 
     override fun bank(action: BankAction) {
         if (action.op == BankOp.RECEIVE || action.op == BankOp.PLAN) {
@@ -770,7 +873,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         }
         bankId = action.id
         bankCode = documents.indexOf(action.op) + 71
-        val export = bankCode >= 74
+        val export = bankCode in 74..75
         val intent = Intent(if (export) Intent.ACTION_CREATE_DOCUMENT else Intent.ACTION_OPEN_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
         intent.type = if (!export) "*/*" else if (bankCode == 74) "application/octet-stream" else "application/zip"
@@ -790,7 +893,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode in 71..75) {
+        if (requestCode in 71..76) {
             bankCode = requestCode
             bankUri = if (resultCode == RESULT_OK) data?.data else null
             dispatchBankDocument()

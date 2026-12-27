@@ -44,6 +44,23 @@ class PortableBanksTest {
         assertEquals(0, requests)
     }
 
+    @Test fun unifiedPickerRoundTripsCapturesAndRejectsDamagedFiles() {
+        val lib = library()
+        val pick = BankAction(BankOp.IMPORT_FILE, name = "Imported")
+        lib.run(pick, true, bytes)
+        val one = lib.view().local.single()
+        assertContentEquals(bytes, lib.run(BankAction(BankOp.EXPORT, one.id), true))
+        val id = lib.saveCapture(List(4) { Dx7Bank.fromPacked(ByteArray(4096)) }, "FM-1")
+        val zip = lib.run(BankAction(BankOp.EXPORT_SET, id), true)!!
+        lib.run(pick, true, zip)
+        lib.run(pick, true, ByteArray(16384))
+        assertFails { lib.run(pick, true, bytes.copyOf().also { it[17]++ }) }
+        assertFails { lib.run(pick, true, zip.copyOf(100)) }
+        assertFails { lib.run(pick, true, ByteArray(16384).also { it[0] = -1 }) }
+        assertEquals(3, lib.view().sets.size)
+        assertEquals(13, lib.view().local.size)
+    }
+
     @Test fun archiveAndPackedSetsRoundTripAtomically() {
         val lib = library()
         val packed = ByteArray(16384) { (it / 4096).toByte() }

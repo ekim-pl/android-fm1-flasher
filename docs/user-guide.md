@@ -6,7 +6,7 @@ Android supports MIDI installation tasks, a local library and experimental USB R
 
 [Project overview](../README.md) · [USB and installation FAQ](faq.md) · [Privacy](../PRIVACY_POLICY.md)
 
-**Quick links** · [Getting started](#getting-started) · [Local files and offline use](#local-files-and-offline-use) · [Firmware sources](#library-and-sources) · [Several instruments](#multiple-instruments-on-a-hub) · [MIDI Hub](#midi-hub-experimental-android-14) · [USB touch panel](#usb-touch-panel) · [X/Y controller](#xy-midi-controller) · [DX7 banks](#dx7-banks) · [iPhone](#ios-development) · [SMK-37 setup and recovery](#experimental-smk-37-pro-and-elite) · [Full-flash backups](#full-flash-backups) · [Experimental tools](#settings-and-experimental-tools) · [Build and tests](#building-and-testing)
+**Quick links** · [Getting started](#getting-started) · [Local files and offline use](#local-files-and-offline-use) · [Firmware sources](#library-and-sources) · [Several instruments](#multiple-instruments-on-a-hub) · [MIDI Hub](#midi-hub-experimental-android-14) · [USB touch panel](#usb-touch-panel) · [X/Y controller](#xy-midi-controller) · [Banks](#import-and-export-banks) · [DX7 banks](#dx7-banks) · [iPhone](#ios-development) · [SMK-37 setup and recovery](#experimental-smk-37-pro-and-elite) · [Full-flash backups](#full-flash-backups) · [Experimental tools](#settings-and-experimental-tools) · [Build and tests](#building-and-testing)
 
 ## Platform support
 
@@ -18,7 +18,7 @@ The Android application ID is `pl.ekim.fm1_flasher`. English, Polish, Simplified
 
 ## Finding your way around
 
-Use **Library** for firmware. **DX7 banks** has its own keyboard tab between **Library** and **Devices** on supported hosts. The badge by each title shows how many items you can see. With a filter, **3 / 12** means three matches out of twelve. **Downloads** and **Favorites** can be combined. **All** clears these two filters. Use **Filters** to reset the other criteria.
+Use **Library** for firmware. **Banks** has its own keyboard tab between **Library** and **Devices** on supported hosts. The badge by each title shows how many items you can see. With a filter, **3 / 12** means three matches out of twelve. **Downloads** and **Favorites** can be combined. **All** clears these two filters. Use **Filters** to reset the other criteria.
 
 Open the gear to select **App language** and **App theme** from separate expandable lists. On wider screens the navigation panel moves to the side. In single-instrument mode **More** opens additional destinations. **Continue to confirmation** shows the final dialog for the selected instrument.
 
@@ -53,6 +53,94 @@ To use a package directly from the online catalog, download it in **Library** be
 Enable **Settings → Offline mode** to stop catalog, artwork and firmware-download requests and pause background checking. You can browse cached catalog information, use favorites and install already downloaded packages. Offline mode cannot discover new releases or newly withdrawn packages. Previously known withdrawal and conflict information still applies.
 
 Local files remain available while kept in app storage. Clearing downloaded firmware removes the package files; clearing app data or uninstalling removes locally stored app data. Export recovery backups separately if you need to retain them outside the app.
+
+### DanZai and InfeKt-FM1 sounds
+
+Choose **Download** in the firmware details to save the FWSC from DanZai. For installers that embed the package, FM-1 Flasher reads the data from the official page, checks the product and version, and verifies the package hash and CRCs. **Open installer in browser** opens the publisher’s full installation flow.
+
+On Android, downloading [SUPER16 1.0.2](https://danzaimusic.com/firmware/super16/) or [BANG BANG 1.2.1 (The Puppet)](https://danzaimusic.com/firmware/bangbang/readme/install/) also saves the matching sound pack when available. If an older download lacks the sounds, download it again. In **Tasks → Review & install**, select the sound transfer for each instrument that should receive it. The option starts unchecked. SUPER16 replaces the current bank with 200 factory sounds. BANG BANG keeps a user sample in slot 1 and skips the vocals if the slot is occupied by that sample.
+
+On Android, download **InfeKt-FM1 1.32.2** again if you saved it before bank support was added. FM-1 Flasher checks the two factory banks from [J0KERPACK’s editor](https://j0kerpack.github.io/InfeKt-FM1/app.html) and saves them for offline installation. The factory sounds are by Manuel Schleis (Vengeance Sound), Alan Marcero and Sete.
+
+Back up your patches in the editor first. In **Tasks → Review & install**, select **A**, **B**, both or neither for each FM-1. Both options start unchecked. Each selected bank replaces 128 slots. The transfer leaves banks C–F alone. The app checks each acknowledgement and reads back the names after writing each bank. An interruption can leave a partly written bank.
+
+Keep USB connected after the restart. Transfer starts once the FM-1 reports the expected firmware. Task history shows the sound result separately. If the device fails to confirm the sounds, the queue stops and the verified firmware installation stays recorded.
+
+### Import and export banks
+
+Open **Banks** and choose the firmware. On Android, use **Read instrument** to identify the connected FM-1 and select its bank format automatically. If several instruments are connected, choose the port first. InfeKt, SUPER16 and SHRUB transfers require Android. Select SHRUB manually because several firmwares share its FM-1 identifier. Importing or exporting your own banks works offline without downloading or installing firmware.
+
+Use **Import from file** to add a bank to the local library. You can import, edit and export banks without connecting an instrument. Importing a file leaves the instrument unchanged.
+
+Use **Export to file** to choose a source and **Read from FM-1** to start a USB MIDI backup. Keep the app open and USB connected. After verification, choose **Save file** and pick a destination. The app also saves successful reads in **My copies**. If the library cannot save an InfeKt or SUPER16 copy, use **Save file** before closing the app to keep the temporary backup.
+
+| Firmware | Export | Restore |
+| --- | --- | --- |
+| DX7 (FM-1 V016) | One bank A–D as SYX or all four as ZIP. Enable experimental features and use Bank Export on the instrument for each letter. | Import into the library and follow the [DX7 transfer steps](#dx7-banks). You can also export a local bank or set without connecting an instrument. |
+| InfeKt-FM1 1.32.2 | One or more banks A–F in a single SYX file. Empty slots are skipped. | Choose one source and destination bank per transfer. Missing slots stay unchanged. |
+| SUPER16 1.0.2 | One S16BANK file with 200 slots and their samples. Songs are separate. Built-in sounds alone do not form an exportable bank. | All 200 slots are replaced, including empty slots. |
+| SHRUB 2.75 | Read 128 slots, user wavetables, MIDI assignments and drums as a SHRUBBANK. | Send a complete bank or choose one destination for a SHRUB patch. |
+
+### Edit InfeKt and SUPER16 copies on Android
+
+1. In **Banks**, select **InfeKt** or **SUPER16**. Import a file, read the FM-1 or choose **Copy factory sounds to My copies** if you have downloaded the matching sound pack.
+2. In **My copies**, search by bank or sound name. Choose **Edit a copy**. Pick a sound from the current draft or another copy for the same firmware, then choose a destination slot. **Copy voice** replaces that slot in the draft. **Swap slots** exchanges two positions in the draft. Swap with an empty slot to move a sound.
+3. You can rename a sound, clear a slot or undo the last change. InfeKt names use up to 10 printable ASCII characters. SUPER16 uses up to 19 and displays them in uppercase. SUPER16 copies include samples and loop settings. The editor checks the total size before saving.
+4. Choose **Save as new bank**. The original stays in the library. You can export the new copy or select **Send to FM-1** to review the transfer. Deleting a local copy leaves exported files and the instrument unchanged.
+
+InfeKt saves patches and their extensions in SYX, including when you import a MIDI file. Clearing a slot omits it from the file and leaves the corresponding hardware slot untouched. SUPER16 restores the entire bank, so clearing a slot also clears that position on the instrument when you send it.
+
+### Edit synthesis parameters on Android
+
+In **Banks → InfeKt** or **Banks → SUPER16**, choose **Edit a copy**. Select a filled **Destination position** and tap **Synth parameters**. Swipe the row of sections to browse them. Use the sliders, step buttons or lists to change settings. A dot marks a changed parameter or section.
+
+- **InfeKt 1.32.2** includes the oscillators, filters, envelopes, LFOs, modulation matrix, arpeggiator and effects. Delay and reverb share several parameters. Select the mode before setting the depth or room size. The editor adds the Shimmer extension when a patch needs it.
+- **SUPER16 1.0.2** includes sample level, drum mode, root note, pitch and the ADSR or GAIN envelope. Changing the root compensates the pitch where the hardware range allows it. Use the cent buttons to retune the sample. Editing keeps the BRR sample data and loop settings intact.
+
+**Apply** adds the changes to the draft as one undo step. **Save as new bank** stores that draft in **My copies**. The editor works offline. To hear the result on the instrument, review and send the saved copy to the matching FM-1.
+
+### SHRUB banks
+
+Select **Banks → SHRUB** on Android. Use **Import from file** for a `.shrubbank` (version 1) or a `.shrub` preset (version 2). You can also choose **New SHRUB bank**, select **Edit a copy** and create an INIT sound in a free slot. Factory slots in a backup refer to sounds stored in firmware. They do not contain editable synthesizer data. Creating INIT at a factory position starts a new user preset there.
+
+Choose **Synth parameters** for a filled slot. The sections include oscillator wavetables, filters, envelopes, LFOs, modulation matrix, effects and arpeggiator. **Apply** changes the draft locally. **Save as new bank** keeps the whole draft. **Save slot as .shrub** saves only the selected sound in **My copies**. Use **Export** on a saved copy to create a file. Keep the whole bank for older single-pattern drum records that cannot be converted losslessly.
+
+For USB MIDI, use **Read instrument** and select **SHRUB**. Flasher requires the FM-1 running SHRUB V2.75 with editor protocol 8. **Export to file → Read from FM-1** creates a local backup. **Send to FM-1** first saves another backup, writes changes, then reads them back for verification. Keep USB connected and close other MIDI editors during transfer.
+
+A single preset replaces one destination, adding required user wavetables if they fit and their names do not conflict. A full restore includes all 128 positions, including factory or empty slots, and replaces the user wavetable banks. An included MIDI map or drum bank also replaces the corresponding device data. A slot can hold up to 1,536 bytes including sequence and drum data. See the [SHRUB Operation Guide](https://shrub.audio/guide/) and [publisher’s editor](https://shrub.audio/editor/) for additional formats and live auditioning.
+
+### Live control over USB MIDI
+
+On Android, connect the FM-1, open **Banks**, select its port and choose **Read instrument**. Select **SHRUB** manually if needed. Open **Live control** with the sound you want to play already selected. Close other MIDI editors first. You can use this mode without a bank file or a firmware download.
+
+- **[InfeKt-FM1 1.32.2](https://j0kerpack.github.io/InfeKt-FM1/app.html)** opens the selected part’s edit buffer. Adjust the synth, modulation and effects while playing. Available controls follow the extensions reported by the instrument.
+- **[SHRUB V2.75](https://shrub.audio/editor/)** reads the working patch and sends individual synth parameters. Category belongs to the saved preset and stays in the file editor.
+- **[SUPER16 1.0.2](https://danzaimusic.com/firmware/super16/midi-mapper/)** supports four mixer levels, tempo and seven relative knobs. The knobs act on the page displayed on the FM-1. Enable JAM on the FM-1 before connecting to access part selection, part volume, loop length and loop selection. A dash means the current value is unknown. Moving a slider sends its absolute MIDI value. Sample ADSR and GAIN remain in the bank editor.
+
+For InfeKt and SHRUB, choose **Load** in Live. Search **My copies** by bank, sound name or program number. Select one sound and confirm. Loading replaces the current edit buffer, so save any changes you want to keep first. Stored slots and library files stay unchanged. After the FM-1 responds, the controls show the values read back from the instrument. Loading the same sound again discards edits made since the last load.
+
+InfeKt loads the selected program and its extension into the current part. SHRUB loads synthesis parameters from either a preset or a filled bank slot. Sequences, drum patterns and wavetable banks remain untouched. If a custom wavetable is missing or differs, Live stops before replacing the sound. Use the regular preset transfer separately if you want to install the table. SUPER16 has no single-sound Live loader.
+
+For InfeKt or SHRUB, tap **Save to library**, enter the sound name and confirm. Flasher sends pending edits, reads the current sound back over USB and adds a new entry to **My copies**. Keep the FM-1 connected until the confirmation appears. You can continue playing and save another variation under the same name. Each copy is independent.
+
+- InfeKt saves a single program in a `.syx` file. Choose A001–A128 for its position in the file. Choose the destination bank later if you send it to the instrument.
+- SHRUB saves a `.shrub` preset with the sound category, synthesis parameters and any referenced user wavetables. Use a bank backup for patterns and drum data.
+- SUPER16 provides live controls without a readable sample edit buffer. Use **Export to file → Read from FM-1** to back up the sample bank. This does not capture mixer or JAM settings.
+
+Saving a copy leaves hardware slots unchanged. **Disconnect** ends the session and leaves applied changes in place. Use SAVE on the FM-1 to store a preset on the instrument. Reopen live control to refresh values after editing on the instrument, changing sounds or switching JAM mode. Moving the app to the background ends the session.
+
+### Send banks without reinstalling firmware
+
+On Android, download the matching package once to cache its factory sounds. Connect the FM-1 running **InfeKt-FM1 1.32.2** or **SUPER16 1.0.2**, open **Banks → Read instrument → Send factory sounds**, select the banks and confirm. This also works offline. If the device is already identified, use **Send factory sounds** directly. Finish or remove any pending firmware job for that device first.
+
+The app checks the full running version before writing. It leaves the firmware in place. InfeKt lets you replace A, B or both. SUPER16 replaces all 200 sounds together. BANG BANG uses a sample slot and shares its firmware ID with unrelated builds, so vocal transfer remains part of its verified installation. STREETS 1.0 bundles its tapes and sounds with the firmware. Its CRATE sampler records temporary USB audio.
+
+### Load a custom bank on Android
+
+Import the file in **Banks**, connect the matching instrument and choose **Read instrument**. Select **Send to FM-1** on the saved copy. This works without a downloaded firmware package. Review the slot numbers and names before choosing **Send selected**. Keep the USB cable connected through verification.
+
+- **InfeKt-FM1 1.32.2** accepts single-patch dumps and bank files from [the patch manager](https://j0kerpack.github.io/InfeKt-FM1/app.html) as raw SysEx (`.syx`) or single-track MIDI type 0 (`.mid`) with SysEx events. For a multi-bank backup, select one source bank at a time. Choose destination A–F. Each patch keeps its slot number. Slots missing from the file stay untouched. DX7 banks and MIDI songs are incompatible.
+- **SUPER16 1.0.2** accepts a nonempty `.s16bank` backup from FM-1 Flasher or one created with **Back up the bank as a file** in [SUPER16 Companion](https://danzaimusic.com/firmware/super16/companion/). All 200 slots are replaced, including empty slots in the file. Back up the current bank before sending. Song files are separate.
 
 ## Library and sources
 
@@ -331,6 +419,6 @@ On iOS, the catalog and package handling are available in the shared backend. SM
 
 ## DX7 banks
 
-Open the **DX7 banks** tab. Import one SYX bank, a 16,384-byte DX7 packed BIN or an A–D ZIP. Search downloaded voices by name, assign banks to slots and save a named set. Use **My copies → Export ZIP** to keep an independent copy. **Restore factory voices** prepares the recovered KingParamount banks on the phone. Select the desired letters and start a separate backup and preview for a hardware transfer.
+Open **Banks** and select **DX7** on Android. Use **Import from file** for one SYX bank, a 16,384-byte DX7 packed BIN or an A–D ZIP. Search downloaded voices by name, assign banks to slots and save a named set. Use **My copies → Export ZIP** to keep an independent copy. **Restore factory voices** prepares the recovered KingParamount banks on the phone. Select the desired letters and start a separate backup and preview for a hardware transfer.
 
 Experimental USB MIDI requires one FM-1 V016. Save edits on the instrument. Use Bank Export for each requested letter and keep a separate full backup for other settings. After preview approval, export the current bank again before each send. Select and save the actual destination on FM-1, report the letter and perform a fresh control export. Stop if echo is possible. Matching data cannot prove the selected letter. Reset restores the latest import. [DX7 guide and hardware acceptance](dx7-banks.md)

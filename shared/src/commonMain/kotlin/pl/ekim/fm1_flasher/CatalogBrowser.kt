@@ -12,7 +12,7 @@ enum class LibraryTab(val labelKey: String, val icon: String, val analyticsScree
     DEVICES("fleet_devices", "▤", AnalyticsScreen.DEVICES),
     TASKS("fleet_tasks", "⇅", AnalyticsScreen.TASKS),
     CATALOG("tab_catalog", "▦", AnalyticsScreen.CATALOG),
-    BANKS("dx_banks", "♬", AnalyticsScreen.CATALOG),
+    BANKS("banks_tab", "♬", AnalyticsScreen.CATALOG),
     FAVORITES("tab_favorites", "★", AnalyticsScreen.FAVORITES),
     DOWNLOADS("tab_downloads", "↓", AnalyticsScreen.DOWNLOADS),
     LOGGER("tab_logger", "≋", AnalyticsScreen.LOGGER),

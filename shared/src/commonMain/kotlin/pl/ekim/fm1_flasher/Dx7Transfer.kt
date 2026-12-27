@@ -25,4 +25,5 @@ data class BankProgress(
     val preview: List<BankChange> = emptyList(),
     val results: List<BankResult> = emptyList(),
     val captured: List<BankSlot> = emptyList(),
+    val savedId: String? = null,
 )

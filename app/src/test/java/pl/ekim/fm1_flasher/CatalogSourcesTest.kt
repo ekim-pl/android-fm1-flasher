@@ -34,6 +34,18 @@ class CatalogSourcesTest {
         assertFalse(CatalogProviders.permits(source, url))
     }
 
+    @Test fun cachedDanZaiOfferCanDownloadThroughTheOfficialInstaller() {
+        val source = CatalogSource.awesome.copy(enabled = true, snapshot = true, checkedAt = 1000)
+        val url = "https://danzaimusic.com/firmware/fm-ai/install/"
+        val json = """{"firmwares":[{"id":"danzai-fm-ai","name":"FM-AI","author":"DanZai","version":"1.0",
+            "install":"$url","pkg":null,"product":"FM-1_93010000","sha256":"${"a".repeat(64)}"}]}"""
+        val parsed = CatalogParser.parse(json, source).first.single()
+        val entry = LocalLibrary.entryFromJson(LocalLibrary.entryToJson(parsed))
+        assertEquals(url, entry.embeddedInstallerUrl)
+        assertTrue(Catalog(listOf(entry), "", 1000, true, listOf(source)).canDownload(entry, 1000))
+        assertEquals("unknown", entry.chip)
+    }
+
     @Test fun hubNeverUsesPkgAsMirror() {
         val json = """{"firmwares":[{"id":"demo","name":"Demo","pkg":"fw/demo.fwsc","product":"FM-1_901","sha256":"${"a".repeat(64)}"}]}"""
         assertFalse(CatalogParser.parse(json).first.single().downloadable)

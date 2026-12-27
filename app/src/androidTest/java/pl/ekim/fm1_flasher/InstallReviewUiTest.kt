@@ -249,7 +249,7 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         snapshot.value = snapshot.value.copy(banks = BankLibraryView(local = listOf(bank),
             voices = mapOf(bank.id to List(32) { "Voice $it" })))
         scenario {
-            await("Banki DX7", true)
+            await("Banki", true)
             await("Edytuj kopię", true)
             await("Kopiuj brzmienie", true)
             await("• 01 · Voice 0")

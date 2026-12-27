@@ -4,6 +4,7 @@ import android.app.*
 import android.content.Intent
 import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.ContentResolver
 import android.content.IntentFilter
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
@@ -27,6 +28,10 @@ internal fun Context.flashNotification(text: AppText): Notification {
 }
 
 data class UiState(
+    val liveSynth: LiveView? = null,
+    val sounds: List<SoundBank> = emptyList(), val recentSound: String? = null,
+    val bankPreview: BankPreview? = null,
+    val bankBackup: BankBackup? = null,
     val bankProgress: BankProgress? = null,
     val banks: BankLibraryView? = null,
     val sourceColors: Map<String, SourceColor> = emptyMap(),
@@ -103,7 +108,8 @@ class FlasherService : Service() {
     @Volatile private var toolPlan: ToolPlan? = null
     private lateinit var recoveryStore: RecoveryStore
     private lateinit var library: LocalLibrary
-    private var removedPackage: Pair<CatalogEntry, ByteArray>? = null
+    private data class RemovedPackage(val entry: CatalogEntry, val raw: ByteArray, val sounds: ByteArray?)
+    private var removedPackage: RemovedPackage? = null
     private lateinit var fleet: FleetStore
     @Volatile private var stopQueue = false
     @Volatile private var activeGate: ReconnectGate? = null
@@ -254,7 +260,8 @@ class FlasherService : Service() {
                 File(filesDir, "previews").deleteRecursively()
                 publishLibrary()
                 runCatching { bankController.view() }.onSuccess { view -> update { it.copy(banks = view) } }
-                update { it.copy(recoveryBackups = recoveryStore.list()) }
+                val copies = soundLibrary.list()
+                update { it.copy(recoveryBackups = recoveryStore.list(), sounds = copies) }
                 val cached = repository.cached()
                 if (cached.entries.isNotEmpty()) {
                     update { it.copy(catalog = cached) }
@@ -382,6 +389,7 @@ class FlasherService : Service() {
     }
 
     fun onAppClosed() {
+        liveFlow?.stop()
         hub.stop()
         panel.stop()
         bankFlow?.cancel()
@@ -512,6 +520,270 @@ class FlasherService : Service() {
         }
     }
 
+    fun sendBanks(request: BankTransferRequest) = bankOperation(request.device, reading = false,
+        current = { request.current(state.fleet, state.jobs, state.downloads) }) { session, link ->
+        val bytes = if (request.custom == null) library.loadSounds(request.bank.firmwareHash) else null
+        val result = session.sendBanks(link, request, bytes) { copy ->
+            val saved = soundLibrary.save("SHRUB · ${System.currentTimeMillis()}", copy)
+            check(soundLibrary.bytes(saved.id).contentEquals(copy))
+            update { it.copy(sounds = listOf(saved) + it.sounds) }
+        }
+        status(msg(result.key), 100)
+    }
+
+    fun readBanks(request: BankReadRequest) = bankOperation(request.device, reading = true,
+        current = { state.bankBackup == null && request.current(state.fleet, state.jobs) }) { session, link ->
+        val backup = session.readBanks(link, request)
+        try {
+            saveSound(backup.filename.substringBeforeLast('.'), backup.bytes(), capture = true)
+        } catch (failure: Exception) {
+            recordFailure(failure)
+            update { it.copy(bankBackup = backup, recentSound = null) }
+            status(msg("banks_ready"), 100)
+        }
+    }
+
+    private val soundLibrary by lazy { SoundLibrary(File(filesDir, "sound-copies")) }
+
+    private fun saveSound(name: String, data: ByteArray, capture: Boolean = false) {
+        val copy = soundLibrary.save(name, data)
+        update { it.copy(sounds = listOf(copy) + it.sounds, recentSound = if (capture) copy.id else null) }
+        status(msg("sound_saved"))
+    }
+
+    fun importSound(uri: android.net.Uri, firmware: FirmwareSounds) = libraryTask {
+        val data = try {
+            require(uri.scheme == ContentResolver.SCHEME_CONTENT)
+            val raw = checkNotNull(contentResolver.openInputStream(uri)).use { BackupImport.bounded(it, UserBank.FILE_LIMIT) }
+            SoundBank.importBytes(raw, firmware)
+        } catch (_: Exception) { failed(msg("banks_invalid_file")) }
+        val name = runCatching {
+            contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+        }.getOrNull().orEmpty().substringBeforeLast('.')
+        saveSound(name, data)
+    }
+
+    fun copyFactorySounds(hash: String) = libraryTask {
+        val firmware = FirmwareSounds.forFirmware(hash)
+        require(firmware == FirmwareSounds.INFEKT || firmware == FirmwareSounds.SUPER16)
+        val pack = state.downloads.first { it.entry.sha256 == hash && it.soundsAvailable }
+        val raw = library.loadSounds(hash)
+        require(UserBank.parse(raw).firmware == firmware)
+        saveSound("${pack.entry.name} ${pack.entry.version}", raw)
+    }
+
+    fun newShrub() = libraryTask { saveSound("SHRUB", UserBank.newShrubBank()) }
+
+    fun editSound(action: AppAction) = libraryTask {
+        val base = state.sounds.single { it.id == action.id }
+        require(action.value.isNotBlank())
+        val draft = SoundDraft(base, state.sounds, action.soundEdits)
+        val data = draft.encode(action.value, soundLibrary::load)
+        val slot = action.shrubSlot
+        if (slot == null) saveSound(action.value, data)
+        else saveSound(draft.voices.getValue(slot).name.ifBlank { "SHRUB" }, UserBank.parse(data).extractShrub(slot))
+    }
+
+    fun removeSound(id: String) = libraryTask {
+        check(state.sounds.any { it.id == id })
+        soundLibrary.delete(id)
+        update { it.copy(sounds = it.sounds.filterNot { copy -> copy.id == id },
+            recentSound = it.recentSound?.takeUnless { recent -> recent == id }) }
+        status(msg("library_ready"))
+    }
+
+    fun previewSound(id: String, device: FleetDevice) = libraryTask {
+        val ref = state.sounds.single { it.id == id }
+        val file = soundLibrary.load(id)
+        require(file.firmware.candidate(device.identity) && device in state.fleet)
+        update { it.copy(bankPreview = BankPreview(device, ref.filename, file)) }
+    }
+
+    fun dismissSound() = update { it.copy(bankPreview = null) }
+
+    fun discardBankBackup(id: String) {
+        update {
+            when {
+                it.busy || it.bankBackup?.id != id -> it
+                it.status == msg("banks_ready") || it.status == msg("banks_save_failed") ->
+                    it.copy(bankBackup = null, status = msg("library_ready"), progress = -1)
+                else -> it.copy(bankBackup = null)
+            }
+        }
+    }
+
+    fun saveBankBackup(id: String, uri: android.net.Uri) = libraryTask {
+        val backup = state.bankBackup?.takeIf { it.id == id }
+        try {
+            require(uri.scheme == ContentResolver.SCHEME_CONTENT)
+            val bytes = backup?.bytes() ?: soundLibrary.bytes(id)
+            contentResolver.writeBankFile(uri, bytes)
+            update { it.copy(bankBackup = if (backup != null) null else it.bankBackup,
+                recentSound = it.recentSound?.takeUnless { recent -> recent == id }) }
+            status(msg("banks_saved"))
+        } catch (failure: Exception) {
+            recordFailure(failure)
+            status(msg("banks_save_failed"))
+        }
+    }
+
+    @Volatile private var liveFlow: LiveMidiFlow? = null
+
+    @Synchronized fun liveChange(token: Long, revision: Long, key: Int, code: Int) {
+        val live = state.liveSynth ?: return
+        if (live.loading || live.revision != revision) return
+        liveFlow?.takeIf { it.view.token == token }?.offer(key, code)
+    }
+
+    @Synchronized fun loadLive(token: Long, id: String, address: Int) {
+        val live = state.liveSynth ?: return
+        if (token != live.token || live.buffer?.synth == null || live.saving || live.loading || !uiVisible) return
+        val bank = state.sounds.singleOrNull { it.id == id && it.firmware == live.firmware } ?: return
+        if (address !in bank.voices) return
+        val flow = liveFlow?.takeIf { it.view.token == token } ?: return
+        if (flow.requestLoad(id, address)) {
+            update { it.copy(liveSynth = live.copy(loading = true, notice = null)) }
+        }
+    }
+
+    @Synchronized fun saveLive(token: Long, name: String, slot: Int) {
+        val live = state.liveSynth ?: return
+        if (token != live.token || live.buffer?.synth == null || live.saving || live.loading || !uiVisible) return
+        val flow = liveFlow?.takeIf { it.view.token == token } ?: return
+        if (flow.requestSave(name.trim(), slot)) {
+            update { it.copy(liveSynth = live.copy(saving = true, notice = null)) }
+        }
+    }
+
+    fun stopLive(token: Long) {
+        liveFlow?.takeIf { it.view.token == token }?.stop()
+    }
+
+    fun startLive(device: FleetDevice, firmware: FirmwareSounds) = stopPanelThen {
+        if (!libraryReady || !uiVisible || state.busy || state.flashing || state.queueRunning) return@stopPanelThen
+        val target = state.devices.singleOrNull { it.endpoint == device.endpoint }
+        if (target == null || !getSystemService(UsbManager::class.java).hasPermission(target.usb) ||
+            device !in state.fleet || !firmware.candidate(device.identity) || firmware == FirmwareSounds.BANG_BANG ||
+            state.jobs.any { it.deviceId == device.id && it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }) {
+            status(msg("fleet_plan_changed"))
+            return@stopPanelThen
+        }
+        monitor.stop()
+        val epoch = usbEpoch(target.usb.deviceName)
+        val flow = LiveMidiFlow(LiveView(System.nanoTime(), firmware, device.displayAlias))
+        liveFlow = flow
+        update { it.copy(liveSynth = flow.view) }
+        libraryTask(msg("banks_checking")) {
+            fun validate() {
+                check(!flow.stopped && uiVisible && usbEpoch(target.usb.deviceName) == epoch &&
+                    state.devices.any { it.endpoint == target.endpoint }) { failed(msg("usb_port_gone")) }
+            }
+            try {
+                validate()
+                val flash = FlashSession({ _, _ -> error("Live cannot reconnect") }, { _, _ -> }, validate = { validate() })
+                midi.open(target, bankRead = true, mapper = firmware == FirmwareSounds.SUPER16).use { link ->
+                    flash.liveSession(link, device, firmware).use { session ->
+                        fun capture(request: LiveMidiFlow.Capture) {
+                            val result = try {
+                                val data = session.capture(request.name, request.slot)
+                                validate()
+                                saveSound(request.name, data, capture = true)
+                                msg("live_saved", request.name)
+                            } catch (failure: Exception) {
+                                validate()
+                                recordFailure(failure)
+                                (failure as? LocalizedFailure)?.text ?: msg("live_save_failed")
+                            }
+                            update { it.copy(liveSynth = it.liveSynth?.copy(saving = false, notice = result)) }
+                        }
+                        fun load(request: LiveMidiFlow.Load) {
+                            val live = checkNotNull(state.liveSynth)
+                            val next = try {
+                                val file = try { soundLibrary.load(request.id) }
+                                    catch (_: Exception) { invalid(msg("banks_invalid_file")) }
+                                val buffer = session.load(file, request.address)
+                                validate()
+                                live.copy(buffer = buffer, loading = false, revision = live.revision + 1,
+                                    notice = msg("live_loaded"))
+                            } catch (failure: InvalidInput) {
+                                live.copy(loading = false, notice = failure.text)
+                            } catch (failure: Exception) {
+                                // A partially delivered patch makes the old controls unsafe to use.
+                                recordFailure(failure)
+                                failed(msg("live_load_failed"))
+                            }
+                            update { it.copy(liveSynth = next) }
+                        }
+                        flow.run(session, ::validate, ::capture, ::load) { view ->
+                            update { it.copy(liveSynth = view) }
+                            status(msg("live_title"))
+                        }
+                    }
+                }
+                status(msg("live_closed"))
+            } catch (failure: Exception) {
+                if (flow.stopped) status(msg("live_closed")) else {
+                    recordFailure(failure)
+                    status((failure as? LocalizedFailure)?.text ?: msg("live_failed"))
+                }
+            } finally {
+                flow.stop()
+                liveFlow = null
+                update { it.copy(liveSynth = null) }
+            }
+        }
+    }
+
+    private fun bankOperation(device: FleetDevice, reading: Boolean, current: () -> Boolean,
+                              transfer: (FlashSession, MidiConnection) -> Unit) = stopPanelThen {
+        if (!uiVisible || state.busy || state.flashing || state.queueRunning) return@stopPanelThen
+        val target = state.devices.singleOrNull { it.endpoint == device.endpoint }
+        val usb = getSystemService(UsbManager::class.java)
+        if (target == null || !usb.hasPermission(target.usb) || !current()) {
+            status(msg("fleet_plan_changed"))
+            return@stopPanelThen
+        }
+        val epoch = usbEpoch(target.usb.deviceName)
+        monitor.stop()
+        libraryTask(msg("banks_checking")) {
+            val wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fm1:banks")
+            fun validate(endpoint: Endpoint) {
+                // SUPER16 streams the entire bank without waiting between packets.
+                // Use the attachment events and the open link during that burst.
+                val devices = if (reading) state.devices else midi.devices()
+                check(endpoint == target.endpoint && usbEpoch(target.usb.deviceName) == epoch &&
+                    devices.any { it.endpoint == endpoint }) { failed(msg("usb_port_gone")) }
+            }
+            var started = false
+            try {
+                startForeground(1, flashNotification(msg(if (reading) "banks_reading" else "firmware_sounds_sending")))
+                wake.acquire(16 * 60_000L)
+                check(current() && midi.devices().any { it.endpoint == target.endpoint }) { failed(msg("fleet_plan_changed")) }
+                validate(target.endpoint)
+                val session = FlashSession({ _, _ -> error("Bank transfer cannot reconnect") }, { text, percent ->
+                    started = true
+                    status(text, percent)
+                }, validate = ::validate)
+                midi.open(target, bankRead = reading || FirmwareSounds.SHRUB.candidate(device.identity)).use { transfer(session, it) }
+            } catch (failure: Exception) {
+                recordFailure(failure)
+                val reason = (failure as? LocalizedFailure)?.text
+                status(when {
+                    reason == msg("shrub_identity") || reason == msg("shrub_tables") ||
+                        reason == msg("banks_empty_selection") || reason == msg("banks_no_super16") -> checkNotNull(reason)
+                    started && reading -> msg("banks_read_failed")
+                    started -> msg("banks_interrupted")
+                    reason == null || reason == msg("flash_timeout") -> msg("banks_unverified")
+                    else -> reason
+                })
+            } finally {
+                if (wake.isHeld) wake.release()
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            }
+        }
+    }
+
     private val bankController by lazy { BankController(this) }
 
     @Volatile private var bankFlow: BankMidiFlow? = null
@@ -564,11 +836,15 @@ class FlasherService : Service() {
                 bankController.run(action, uri, state.offline)
                 val view = bankController.view()
                 update { it.copy(banks = view) }
-                status(msg(R.string.dx_ok))
+                status(if (action.op in listOf(BankOp.EXPORT, BankOp.EXPORT_SET)) msg("banks_saved") else msg(R.string.dx_ok))
             } catch (error: BankHashMismatch) {
                 update { it.copy(status = msg(R.string.dx_hash, error.expected, error.actual)) }
             } catch (error: Exception) {
-                status(msg(if (error.message == "DX7 • storage") R.string.dx_space else R.string.dx_error))
+                status(when {
+                    action.op in listOf(BankOp.EXPORT, BankOp.EXPORT_SET) -> msg("banks_save_failed")
+                    action.op == BankOp.IMPORT_FILE && error.message != "DX7 • storage" -> msg("banks_invalid_file")
+                    else -> msg(if (error.message == "DX7 • storage") R.string.dx_space else R.string.dx_error)
+                })
             }
         }
     }
@@ -734,7 +1010,11 @@ class FlasherService : Service() {
 
     fun removeLocal(id: String) = libraryTask {
         check(!FleetPolicy.pinned(fleet.jobs, id)) { failed(msg("fleet_package_pinned")) }
-        val removed = runCatching { library.removalBackup(id) }.getOrNull()
+        val removed = runCatching { library.removalBackup(id) }.getOrNull()?.let { (entry, raw) ->
+            val sounds = if (FirmwareSounds.forFirmware(entry.sha256) != null)
+                runCatching { library.loadSounds(entry.sha256) }.getOrNull() else null
+            RemovedPackage(entry, raw, sounds)
+        }
         invalidateToolPlan()
         library.remove(id)
         removedPackage = removed
@@ -754,8 +1034,8 @@ class FlasherService : Service() {
 
     fun undoRemove() = libraryTask {
         val removed = removedPackage ?: return@libraryTask
-        check(!FleetPolicy.pinned(fleet.jobs, removed.first.key) && library.list().none { it.entry.key == removed.first.key }) { failed(msg("fleet_package_pinned")) }
-        library.restoreRemoved(removed.first, removed.second)
+        check(!FleetPolicy.pinned(fleet.jobs, removed.entry.key) && library.list().none { it.entry.key == removed.entry.key }) { failed(msg("fleet_package_pinned")) }
+        library.restoreRemoved(removed.entry, removed.raw, removed.sounds)
         removedPackage = null; update { it.copy(undoAvailable = false) }
         status(msg("fleet_restored"))
     }
@@ -763,10 +1043,11 @@ class FlasherService : Service() {
     private fun storeDownload(entry: CatalogEntry) = analytics.measure(AnalyticsOperation.DOWNLOAD) {
         check(!FleetPolicy.pinned(fleet.jobs, entry.key)) { failed(msg("fleet_package_pinned")) }
         check(!state.offline) { failed(msg(R.string.download_offline_blocked)) }
-        val raw = repository.download(entry)
+        var sounds: ByteArray? = null
+        val raw = repository.download(entry) { sounds = it }
         val verified = repository.cached().entries.single { it.key == entry.key && it.sha256 == entry.sha256 }
         invalidateToolPlan()
-        library.save(verified, raw)
+        library.save(verified, raw, sounds = sounds)
         if (state.ready?.key == entry.key) {
             library.saveSettings(library.settings().copy(selectedId = null))
             update { it.copy(ready = null) }
@@ -822,6 +1103,15 @@ class FlasherService : Service() {
             check(intent.getStringExtra("plan") == FleetPolicy.token(fleet.jobs)) { failed(msg("fleet_plan_changed")) }
             val plan = fleet.jobs.filter { it.outcome == JobOutcome.QUEUED }
             check(plan.isNotEmpty()) { failed(msg("fleet_empty_tasks")) }
+            val soundJobs = SoundOption.entries.flatMap { option ->
+                intent.getStringArrayExtra("sounds_${option.name}").orEmpty().map { it to option }
+            }.groupBy({ it.first }, { it.second })
+            check(soundJobs.all { (id, options) ->
+                val job = plan.singleOrNull { it.id == id }
+                job != null && FirmwareSounds.forFirmware(job.hash)?.options?.containsAll(options) == true
+            }) {
+                failed(msg("fleet_plan_changed"))
+            }
             check(!FleetPolicy.needsSmkConfirmation(plan) || intent.getStringExtra("smkConfirmation") == FleetPolicy.token(plan)) {
                 failed(msg("smk_confirm_backup"))
             }
@@ -836,9 +1126,10 @@ class FlasherService : Service() {
                     FleetPolicy.runPlan(plan, { stopQueue }, prepare = { job ->
                         val device = fleet.devices.single { it.id == job.deviceId }
                         library.loadForJob(job, repository.cached(), device.serial)
+                        if (job.id in soundJobs) library.loadSounds(job.hash)
                     }, run = { job ->
                         check(FleetPolicy.ready(job, fleet.devices.singleOrNull { it.id == job.deviceId })) { failed(msg("fleet_plan_changed")) }
-                        runJob(job)
+                        runJob(job, soundJobs[job.id].orEmpty().toSet())
                     })
                 } catch (failure: Exception) {
                     status(if (state.status == msg("fleet_storage_error")) state.status
@@ -860,7 +1151,7 @@ class FlasherService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun runJob(job: FlashJob) {
+    private fun runJob(job: FlashJob, options: Set<SoundOption>) {
         val measurement = analytics.begin(AnalyticsOperation.FLASH)
         var analyticsPhase = AnalyticsStage.PREPARING
         val wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fm1:flash")
@@ -878,6 +1169,7 @@ class FlasherService : Service() {
             val originalSerial = fleet.devices.single { it.id == job.deviceId }.serial
             check(originalSerial == null || liveSerial == originalSerial) { failed(msg("fleet_serial_changed")) }
             val firmware = library.loadForJob(job, repository.cached(), liveSerial)
+            val sounds = if (options.isNotEmpty()) library.loadSounds(job.hash) else null
             persistence.begin(); activeJob = job.id; publishFleet()
             update { it.copy(target = target, identity = job.expected, chip = job.chip, progress = -1) }
             val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(FlashSession.MAX_SESSION_MS)
@@ -915,11 +1207,13 @@ class FlasherService : Service() {
                     check(endpoint in current && activeGate?.valid(current) == true) { failed(msg("fleet_continuity_lost")) }
                 }
             })
-            val installed = session.flash(firmware, midi.open(target), job.expected)
+            val installed = session.flash(firmware, midi.open(target), job.expected, sounds, options)
             persistence.rebind(checkNotNull(state.target).endpoint, installed)
-            val durable = persistence.confirmed()
+            val result = session.soundResult
+            val durable = persistence.confirmed(result)
+            if (result == SoundTransferResult.FAILED) stopQueue()
             publishFleet()
-            if (durable) status(msg("flash_completed", installed), 100)
+            if (durable) status(result?.let { msg(it.key) } ?: msg("flash_completed", installed), 100)
             else status(msg("fleet_storage_error"))
             update { it.copy(identity = installed) }
             measurement.complete()
@@ -1423,6 +1717,7 @@ class FlasherService : Service() {
     }
 
     override fun onDestroy() {
+        liveFlow?.stop()
         hub.stop()
         panel.destroy()
         monitor.stop()

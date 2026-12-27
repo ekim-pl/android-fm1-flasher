@@ -43,10 +43,10 @@ internal class FlashPersistence(
         try { action() } catch (error: Exception) { failedWrite(error) }
     }
 
-    fun confirmed(): Boolean {
+    fun confirmed(sounds: SoundTransferResult? = null): Boolean {
         if (failure != null) { unconfirmed("fleet_storage_error"); return false }
         try {
-            fleet.result(job.id, JobOutcome.CONFIRMED, "fleet_confirmed", 100)
+            fleet.result(job.id, JobOutcome.CONFIRMED, sounds?.key ?: "fleet_confirmed", 100)
             return true
         } catch (error: Exception) {
             failedWrite(error)

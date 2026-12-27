@@ -21,7 +21,9 @@ data class CatalogEntry(
     val dateMillis get() = CatalogDates.millis(date)
     val key get() = CatalogSource.key(sourceId, id)
     val sourceUrl get() = site ?: if (repo.isNotEmpty()) "https://github.com/$repo" else ""
-    val downloadable get() = chip != "unsupported" && (directUrl != null || (repo.isNotEmpty() && tag != null && assetId != null))
+    val embeddedInstallerUrl get() = DanZaiInstaller.urlFor(this)
+    val downloadable get() = chip != "unsupported" &&
+        (directUrl != null || (repo.isNotEmpty() && tag != null && assetId != null) || embeddedInstallerUrl != null)
     val shortDescription get(): String {
         val clean = description.replace(Regex("\\s+"), " ").trim()
         if (clean.length <= 165) return clean
@@ -43,6 +45,8 @@ data class Catalog(val entries: List<CatalogEntry>, val updated: String, val fet
         !entry.downloadable -> msg("release_not_identified")
         sources.isNotEmpty() && source(entry)?.active != true -> msg("source_disabled")
         !(if (sources.isEmpty()) fresh else source(entry)?.fresh(now) == true) -> msg("download_stale")
+        entry.embeddedInstallerUrl?.let { source(entry)?.permitsPackageDownload(it) != true } == true ->
+            msg("network_url_blocked")
         entry.directUrl != null && sources.isNotEmpty() &&
             !(entry.sourceId == CatalogSource.HUB && StockFirmware.eligible(entry)) &&
             source(entry)?.permitsDirectDownload(entry) != true -> msg("network_url_blocked")

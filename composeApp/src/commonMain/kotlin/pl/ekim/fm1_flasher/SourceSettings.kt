@@ -69,7 +69,7 @@ internal fun SourceSettings(state: AppSnapshot, language: String, backend: AppBa
                     if (source.authMethod == HttpAuthMethod.OAUTH2) OutlinedButton({ send(AppActionKind.AUTH_LOGIN, source.id) }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy && !state.offline) { Text(text("oauth_connect")) }
                     SourceNote(text("source_next", if (source.nextAttemptAt == 0L) text("source_never") else formatCatalogTime(source.nextAttemptAt)))
                     val hosts = remember(state.catalog, source.id) {
-                        state.catalog?.knownEntries.orEmpty().filter { it.sourceId == source.id }.flatMap { listOfNotNull(it.directUrl, it.cardUrl) }.map { it.substringAfter("://").substringBefore('/') }.distinct().sorted()
+                        state.catalog?.knownEntries.orEmpty().filter { it.sourceId == source.id }.flatMap { listOfNotNull(it.directUrl, it.embeddedInstallerUrl, it.cardUrl) }.map { it.substringAfter("://").substringBefore('/') }.distinct().sorted()
                     }
                     SourceNote(text("source_domains", hosts.joinToString(", ").ifEmpty { "—" }))
                     OutlinedButton({ send(AppActionKind.SOURCE_CHECK, source.id) }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy && !state.offline) { Text(text("source_check")) }

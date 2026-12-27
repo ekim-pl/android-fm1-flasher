@@ -16,6 +16,20 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
         private set
     val problems = mutableListOf<AppText>()
 
+    private fun soundFile(bank: FirmwareSounds) = File(packages, bank.firmwareHash + ".sounds")
+
+    private fun withSounds(saved: LocalPackage): LocalPackage {
+        val bank = FirmwareSounds.forFirmware(saved.entry.sha256) ?: return saved
+        return saved.copy(soundsAvailable = soundFile(bank).length() == bank.size.toLong())
+    }
+
+    fun loadSounds(hash: String): ByteArray {
+        val bank = FirmwareSounds.forFirmware(hash) ?: failed(msg("firmware_sounds_invalid"))
+        val file = soundFile(bank)
+        check(file.length() == bank.size.toLong()) { failed(msg("firmware_sounds_invalid")) }
+        return file.readBytes().also(bank::verify)
+    }
+
     fun list(): List<LocalPackage> {
         problems.clear()
         if (database != null) {
@@ -25,33 +39,38 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
                 val valid = packageFile(saved.entry).length() == saved.bytes && saved.bytes in 960..FirmwarePackage.MAX_SIZE.toLong()
                 if (!valid) problems += msg(R.string.local_package_unreadable, saved.entry.name)
                 valid
-            }.sortedBy { it.entry.name.lowercase() }
+            }.map(::withSounds).sortedBy { it.entry.name.lowercase() }
         }
         return records.listFiles().orEmpty().filter { it.extension == "json" }.mapNotNull { file ->
             try {
                 val saved = readRecord(file)
                 check(file.name == recordFile(saved.entry.id).name)
                 check(packageFile(saved.entry).length() == saved.bytes && saved.bytes in 960..FirmwarePackage.MAX_SIZE.toLong())
-                saved
+                withSounds(saved)
             } catch (_: Exception) { problems += msg(R.string.local_package_unreadable, file.name.take(12)); null }
         }.sortedBy { it.entry.name.lowercase() }
     }
 
-    fun save(entry: CatalogEntry, raw: ByteArray, now: Long = System.currentTimeMillis()): LocalPackage {
+    fun save(entry: CatalogEntry, raw: ByteArray, now: Long = System.currentTimeMillis(), sounds: ByteArray? = null): LocalPackage {
         FirmwarePackage.parse(raw, entry.sha256, entry.product)
-        return persist(entry, raw, now)
+        return persist(entry, raw, now, sounds)
     }
 
-    private fun persist(entry: CatalogEntry, raw: ByteArray, now: Long): LocalPackage {
+    private fun persist(entry: CatalogEntry, raw: ByteArray, now: Long, sounds: ByteArray? = null): LocalPackage {
         require(entry.id.length in 1..256) { invalid(msg(R.string.local_invalid_id)) }
         val saved = LocalPackage(entry, now, raw.size.toLong())
         val json = JSONObject().put("entry", entryToJson(entry)).put("downloadedAt", now).put("bytes", raw.size)
         val metadata = json.toString().toByteArray(Charsets.UTF_8)
         require(metadata.size <= 128_000) { invalid(msg(R.string.local_metadata_large)) }
+        if (sounds != null) {
+            val bank = FirmwareSounds.forFirmware(entry.sha256) ?: invalid(msg("firmware_sounds_invalid"))
+            bank.verify(sounds)
+            atomicWrite(soundFile(bank), sounds)
+        }
         atomicWrite(packageFile(entry), raw)
         if (database != null) database.savePackage(saved) else atomicWrite(recordFile(entry.id), metadata)
         pruneUnusedBytes()
-        return saved
+        return withSounds(saved)
     }
 
     fun importFirmware(raw: ByteArray, catalog: Catalog?, rom: Boolean = false, filename: String? = null): LocalPackage {
@@ -114,9 +133,9 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
         return image
     }
 
-    fun restoreRemoved(entry: CatalogEntry, raw: ByteArray) {
+    fun restoreRemoved(entry: CatalogEntry, raw: ByteArray, sounds: ByteArray? = null) {
         FirmwarePackage.parseRom(raw, entry.sha256, entry.product)
-        persist(entry, raw, System.currentTimeMillis())
+        persist(entry, raw, System.currentTimeMillis(), sounds)
     }
 
     fun romEntry(id: String, catalog: Catalog?): CatalogEntry {
@@ -208,7 +227,7 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
         // A damaged metadata record might still own bytes; keep them until the record is repaired or removed.
         if (database?.setting("migrationProblems") != null) return
         val valid = if (database != null) database.downloaded().map { it.entry.sha256 }.toSet() else runCatching { records.listFiles().orEmpty().filter { it.extension == "json" }.map { readRecord(it).entry.sha256 }.toSet() }.getOrNull() ?: return
-        packages.listFiles().orEmpty().filter { it.extension == "fwsc" && it.nameWithoutExtension !in valid }.forEach { it.delete() }
+        packages.listFiles().orEmpty().filter { it.extension in setOf("fwsc", "sounds") && it.nameWithoutExtension !in valid }.forEach { it.delete() }
     }
 
     companion object {

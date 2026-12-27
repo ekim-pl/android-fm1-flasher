@@ -66,7 +66,7 @@ class PortableBankFlowTest {
         val state = idle()
         assertFalse(state.bankWriteAvailable)
         assertEquals(4, state.banks!!.catalog.size)
-        backend.bank(BankAction(BankOp.SYX))
+        backend.bank(BankAction(BankOp.IMPORT_FILE))
         val ref = idle().banks!!.local.single()
         backend.bank(BankAction(BankOp.EXPORT, ref.id))
         idle()
@@ -92,7 +92,11 @@ class PortableBankFlowTest {
         backend.bank(BankAction(BankOp.ARM, second))
         val final = idle()
         assertEquals(BankStage.SAVED, final.bankProgress!!.stage)
-        assertEquals(1, final.banks!!.local.size)
+        val saved = requireNotNull(final.bankProgress!!.savedId)
+        assertEquals(final.banks!!.local.single().id, saved)
+        backend.bank(BankAction(BankOp.EXPORT, saved))
+        idle()
+        assertArrayEquals(raw, host.exported)
         assertEquals(3, midi.opens)
     }
 

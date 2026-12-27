@@ -76,16 +76,35 @@ class CatalogRepository(private val database: CatalogDatabase,
         return cached(now)
     }
 
-    fun download(entry: CatalogEntry): ByteArray {
+    fun download(entry: CatalogEntry, saveSounds: (ByteArray) -> Unit = {}): ByteArray {
         check(!database.settings().offline) { failed(msg(R.string.download_offline_blocked)) }
         val catalog = load()
         val current = catalog.entries.singleOrNull { it.key == entry.key && it.sha256 == entry.sha256 }
         check(current != null && catalog.canDownload(current)) { failed(msg(R.string.download_stale)) }
         val source = database.source(entry.sourceId)
+        fun active() = !database.settings().offline && database.source(source.id).let { it.active && it.revision == source.revision }
+        current.embeddedInstallerUrl?.let { installer ->
+            check(source.permitsPackageDownload(installer)) { failed(msg(R.string.network_url_blocked)) }
+            val response = SourceNetwork.request(installer, DanZaiInstaller.MAX_HTML_BYTES,
+                { it == installer }, active = ::active)
+            check(response.code == 200) { failed(msg(R.string.http_error, response.code)) }
+            val firmware = DanZaiInstaller.extract(current, response.bytes)
+            if (FirmwareSounds.forFirmware(current.sha256) == FirmwareSounds.SUPER16) {
+                val bank = try {
+                    DanZaiInstaller.super16Bank(response.bytes)
+                } catch (_: IllegalArgumentException) {
+                    event("DANZAI_BANK_ERROR", current.id)
+                    null
+                }
+                check(active()) { failed(msg(R.string.source_changed)) }
+                bank?.let(saveSounds)
+            }
+            check(active()) { failed(msg(R.string.source_changed)) }
+            return firmware
+        }
         val authScope = CatalogProviders.authenticationScope(source)
         val credentials = authenticate(source)
         fun auth(address: String) = if (UrlScope.contains(authScope, address)) credentials?.headers().orEmpty() else emptyMap()
-        fun active() = !database.settings().offline && database.source(source.id).let { it.active && it.revision == source.revision }
         val url: String
         val permitted: (String) -> Boolean
         if (source.provider == CatalogProviderType.REPO_URL) {
@@ -123,6 +142,28 @@ class CatalogRepository(private val database: CatalogDatabase,
         check(response.code == 200) { failed(if (source.provider == CatalogProviderType.REPO_URL) githubError(response.code) else msg(R.string.http_error, response.code)) }
         check(active()) { failed(msg(R.string.source_changed)) }
         FirmwarePackage.parse(response.bytes, current.sha256, current.product)
+        val vocalsUrl = FirmwareSounds.VOCALS_URL
+        // Never forward catalog credentials or accept a redirect to a different sound provider.
+        fun extra(address: String, limit: Int): ByteArray {
+            val result = SourceNetwork.request(address, limit, { it == address }, active = ::active)
+            check(result.code == 200)
+            return result.bytes
+        }
+        val sounds = try {
+            when {
+                InfektFactory.available(source, current) ->
+                    InfektFactory.extract(extra(InfektFactory.EDITOR, InfektFactory.MAX_HTML_BYTES))
+                FirmwareSounds.forFirmware(current.sha256) == FirmwareSounds.BANG_BANG &&
+                    url == vocalsUrl.removeSuffix(".bbdata") + ".fwsc" && source.permitsPackageDownload(vocalsUrl) ->
+                    extra(vocalsUrl, FirmwareSounds.BANG_BANG.size).also(FirmwareSounds.BANG_BANG::verify)
+                else -> null
+            }
+        } catch (_: Exception) {
+            event("SOUND_PACK_ERROR", current.id)
+            null
+        }
+        check(active()) { failed(msg(R.string.source_changed)) }
+        sounds?.let(saveSounds)
         return response.bytes
     }
 }
