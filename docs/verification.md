@@ -2,6 +2,10 @@
 
 The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
 
+## Renamed firmware offers 0.28.3 development build
+
+Regression tests reopen a saved SOL-1 copy under its original library key after the catalog entry changes. They verify the analyzer, saved selection, installation preflight and catalog state without fetching firmware again. Explicit blocks and mismatched repositories, products or hashes still reject the saved copy.
+
 ## Firmware artwork 0.28.2 development build
 
 Shared and Android regression tests cover repository images, GitHub file links, publisher websites and rejection of URLs outside the permitted project. Native iOS rendering and image loading on a physical Android device remain unverified.

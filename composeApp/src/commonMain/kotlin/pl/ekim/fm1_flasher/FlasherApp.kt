@@ -231,10 +231,10 @@ fun FlasherApp(backend: AppBackend) {
                             if (!state.busy) LaunchedEffect(key) { detailId = null }
                         } else PackageDetails(state, key, !watches && tab == LibraryTab.DOWNLOADS, language, backend,
                             row = row, analyze = ::analyze, select = { detailId = it }, close = { detailId = null },
-                            use = {
+                            use = { savedKey ->
                                 detailId = null
                                 watches = false
-                                requestedKey = key
+                                requestedKey = savedKey
                                 screenState.removeState("fleet")
                                 tabName = if (state.fleetAvailable) LibraryTab.DEVICES.name else LibraryTab.FLASHER.name
                             })

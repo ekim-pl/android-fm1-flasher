@@ -143,7 +143,9 @@ class FirmwareRepositoryKeysTest {
 
     @Test fun withdrawalBlocksBothFormatsWithoutDeletingPackageOrSelection() {
         for (selected in listOf(entry.id, entry.key)) {
-            val storage = Storage(); val repository = repo(storage) { catalog(entry.copy(id = "other")).encodeToByteArray() }
+            val storage = Storage(); val repository = repo(storage) {
+                catalog(entry.copy(id = "other", repo = "another/publisher")).encodeToByteArray()
+            }
             repository.save(entry, raw)
             repository.saveSettings(LibrarySettings(selectedId = selected))
             repository.refresh()

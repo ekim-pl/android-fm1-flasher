@@ -13,6 +13,10 @@ FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. S
 
 [Ekim](https://ekim-pl.github.io/) · [Download an APK](https://github.com/ekim-pl/android-fm1-flasher/releases) · [User guide](docs/user-guide.md) · [日本語](website/ja/documentation.md)
 
+## 0.28.3 development build
+
+Refresh your sources to reuse a saved firmware copy after its catalog ID changes. When the source, repository, firmware identity and SHA-256 match, the current offer can use the existing download in Flash Analyzer and Devices. [SOL-1 example](docs/faq.md#why-does-sol-1-036-appear-withdrawn) · [Verification](docs/verification.md#renamed-firmware-offers-0283-development-build)
+
 ## 0.28.2 development build
 
 Firmware thumbnails can use images from the project's GitHub repository, GitHub Pages or a publisher website listed in a built-in catalog. Refresh Mutant Cloud to see covers for firmware such as Alpha DCO and ANDROMEDA. [Verification](docs/verification.md#firmware-artwork-0282-development-build)

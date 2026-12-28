@@ -19,19 +19,21 @@ internal fun AppSnapshot.downloadAllowed(entry: CatalogEntry) =
 @Composable
 internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolean, language: String,
     backend: AppBackend, row: CatalogBrowser.Row?, select: (String) -> Unit,
-    close: () -> Unit, analyze: (CatalogEntry) -> Unit, use: () -> Unit) {
+    close: () -> Unit, analyze: (CatalogEntry) -> Unit, use: (String) -> Unit) {
     fun t(name: String, vararg args: Any) = resolveCoreText(msg(name, *args), language)
     fun send(kind: AppActionKind, id: String = key) = backend.perform(AppAction(kind, id))
-    val saved = state.downloads.singleOrNull { it.entry.key == key }
-    val latest = state.catalog?.entries?.singleOrNull { it.key == key }
+    val savedOffers = remember(state.downloads, state.catalog) { CatalogBrowser.savedOffers(state.catalog, state.downloads) }
+    val saved = savedOffers[key]
+    val latest = saved?.entry?.takeIf { it.key == key }?.let { state.catalog?.renamedOffer(it) }
+        ?: state.catalog?.entries?.singleOrNull { it.key == key }
         ?: state.catalog?.knownEntries?.singleOrNull { it.key == key }
     val entry = if (preferLocal) saved?.entry ?: latest else latest ?: saved?.entry
     if (entry == null) {
         if (!state.busy) LaunchedEffect(key) { close() }
         return
     }
-    val retired = state.catalog?.removed(entry) == true
-    val pinned = FleetPolicy.pinned(state.jobs, key)
+    val retired = state.catalog?.localPackageWithdrawn(saved?.entry ?: entry) == true
+    val pinned = FleetPolicy.pinned(state.jobs, saved?.entry?.key ?: key)
     var technical by remember(key) { mutableStateOf(false) }
     SettingsPage(t("source_details_show"), t("back"), close, busy = state.busy) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -41,7 +43,7 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
         Text(listOf(entry.author, entry.version).filter(String::isNotBlank).joinToString(" · "),
             style = MaterialTheme.typography.titleSmall)
         if (row != null && row.offers.size > 1) {
-            OfferDropdown(row, entry, state, language, select)
+            OfferDropdown(row, row.offers.firstOrNull { it.key == key } ?: entry, state, language, savedOffers.keys, select)
         } else SourceBadge(entry, state)
         val description = if (entry.stock) t("stock_description") else entry.description
         if (description.isNotBlank()) MarkdownText(description) { send(AppActionKind.OPEN_LINK, it) }
@@ -71,8 +73,8 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
             Text(t("local_version", saved.entry.version, (saved.bytes / 1024).toString() + " KiB"))
             OutlinedButton({ analyze(saved.entry) }, enabled = !state.busy) { Text("Flash Analyzer") }
             PrimaryAction(t("use_to_flash"), !state.busy && !retired) {
-                send(AppActionKind.USE)
-                use()
+                send(AppActionKind.USE, saved.entry.key)
+                use(saved.entry.key)
             }
         }
         if (latest != null && latest.sourceId != CatalogSource.LOCAL) {
@@ -111,7 +113,7 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
                 Text(t("catalog_license"), style = MaterialTheme.typography.bodyMedium)
             }
         }
-        if (saved != null) TextButton({ send(AppActionKind.REMOVE); close() }, enabled = !state.busy && !pinned) {
+        if (saved != null) TextButton({ send(AppActionKind.REMOVE, saved.entry.key); close() }, enabled = !state.busy && !pinned) {
             Text(t("remove_local"), color = MaterialTheme.colorScheme.error)
         }
     }
@@ -120,7 +122,7 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 private fun OfferDropdown(row: CatalogBrowser.Row, entry: CatalogEntry, state: AppSnapshot,
-    language: String, select: (String) -> Unit) {
+    language: String, savedKeys: Set<String>, select: (String) -> Unit) {
     fun t(name: String) = resolveCoreText(msg(name), language)
     var expanded by remember(row.groupKey, entry.key) { mutableStateOf(false) }
     val aliases = row.offers.groupingBy { it.sourceId }.eachCount()
@@ -144,7 +146,7 @@ private fun OfferDropdown(row: CatalogBrowser.Row, entry: CatalogEntry, state: A
                     if (offer == row.primary) t("preferred_offer") else null,
                     if (aliases.getValue(offer.sourceId) > 1) offer.id else null,
                     if (offer.key in state.favorites) "★" else null,
-                    if (state.downloads.any { it.entry.key == offer.key }) t("offer_saved") else null
+                    if (offer.key in savedKeys) t("offer_saved") else null
                 )
                 DropdownMenuItem(
                     modifier = Modifier.semantics { selected = chosen },

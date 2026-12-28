@@ -255,11 +255,12 @@ class PortableSelectionTest {
     }
 
     @Test fun withdrawalAndMalformedKeysNeverRestoreOrSelectAnotherPackage() = runBlocking {
+        val differentPublisher = other.copy(repo = "another/publisher")
         for (selected in ids(entry) + listOf("other/demo", "firmwarehub/firmwarehub/demo", "firmwarehub/", "../demo")) {
             val storage = Storage(); val http = Http(raw); val repository = repository(storage, http)
-            repository.save(entry, raw); repository.save(other, raw)
+            repository.save(entry, raw); repository.save(differentPublisher, raw)
             repository.saveSettings(LibrarySettings(offline = true, selectedId = selected))
-            cache(storage, listOf(other))
+            cache(storage, listOf(differentPublisher))
             val backend = backend(storage, http); idle(backend)
             assertNull(backend.state.value.ready)
             assertEquals(selected, repository.settings().selectedId)

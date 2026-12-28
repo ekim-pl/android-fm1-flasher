@@ -20,4 +20,4 @@ FM-1 Flasher updates and verifies each instrument before starting the next. Keep
 
 ## Why does SOL-1 0.3.6 appear withdrawn?
 
-A catalog change moved this package to a new entry. On Android, update to [0.16.2](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.2) or later, refresh your sources and open **Library → SOL-1 → Package offers**. Download the current offer and select that copy in **Devices**. The old entry stays retired. Check flash memory compatibility before installing.
+A catalog change moved SOL-1 0.3.6 from `mutant-sol-1` to `sol-1`. The current development build recognizes a saved copy after refreshing the source if the repository, firmware identity and SHA-256 still match. In older builds, open **Library → SOL-1 → Package offers** and download the current offer to use it in **Devices**.

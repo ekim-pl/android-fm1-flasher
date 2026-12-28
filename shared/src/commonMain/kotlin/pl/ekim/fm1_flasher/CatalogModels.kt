@@ -66,6 +66,17 @@ data class Catalog(val entries: List<CatalogEntry>, val updated: String, val fet
             it.key == entry.key && it.product == entry.product && it.sha256 == entry.sha256
         }
     }
+
+    fun renamedOffer(entry: CatalogEntry): CatalogEntry? {
+        if (entry.blocked || entry.key in blockedKeys || entry.repo.isBlank() || !removed(entry)) return null
+        return knownEntries.singleOrNull { offer ->
+            offer.key != entry.key && offer.sourceId == entry.sourceId &&
+                offer.repo.equals(entry.repo, ignoreCase = true) && offer.sha256 == entry.sha256 &&
+                offer.product == entry.product && offer.chip != "unsupported" && offer.downloadable && !removed(offer)
+        }
+    }
+
+    fun localPackageWithdrawn(entry: CatalogEntry) = removed(entry) && renamedOffer(entry) == null
     fun conflicting(entry: CatalogEntry) = knownEntries.any { it.sha256 == entry.sha256 &&
         it.key !in removedKeys && (it.product != entry.product || it.chip in listOf("old", "new") && entry.chip in listOf("old", "new") && it.chip != entry.chip) }
 }

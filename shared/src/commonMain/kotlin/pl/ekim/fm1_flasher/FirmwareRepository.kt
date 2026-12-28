@@ -277,10 +277,10 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
     }
 
     private fun effectiveEntry(saved: LocalPackage, catalog: Catalog?): CatalogEntry {
-        val latest = catalog?.knownEntries?.singleOrNull { it.key == saved.entry.key }
+        val latest = catalog?.renamedOffer(saved.entry) ?: catalog?.knownEntries?.singleOrNull { it.key == saved.entry.key }
         val current = if (latest?.sha256 == saved.entry.sha256) latest else saved.entry
         return resolveDeclarations(current.withPolicy(catalog?.source(current)),
-            catalog?.knownEntries.orEmpty().filter { it.sha256 == saved.entry.sha256 }, catalog)
+            catalog?.knownEntries.orEmpty().filter { it.sha256 == saved.entry.sha256 }, catalog).copy(id = saved.entry.id)
     }
 
     val archive = FirmwareArchive(storage)

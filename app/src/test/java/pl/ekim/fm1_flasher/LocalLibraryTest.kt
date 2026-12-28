@@ -23,6 +23,27 @@ class LocalLibraryTest {
         assertTrue(runCatching { reopened.analysisFile(saved.entry, null) }.isFailure)
     }
 
+    @Test fun analyzerAndInstallReuseSavedFirmwareAfterOfferRename() = withLibrary { dir, library ->
+        val raw = testPackage()
+        val old = localEntry(raw).copy(id = "mutant-sol-1", repo = "ekim-pl/solfeggio-fm1",
+            directUrl = "https://example.org/sol-1.fwsc")
+        library.save(old, raw)
+        library.saveSettings(library.settings().copy(selectedId = old.key))
+        val current = old.copy(id = "sol-1", name = "SOL-1")
+        val catalog = Catalog(listOf(current), "", 1, true,
+            knownEntries = listOf(old, current), removedKeys = setOf(old.key))
+        val reopened = LocalLibrary(dir)
+
+        assertArrayEquals(raw, reopened.analysisFile(old, catalog).data)
+        assertEquals(current.copy(id = old.id), reopened.romEntry(old.key, catalog))
+        assertEquals(old.key, reopened.load(old.key, catalog).first.entry.key)
+        assertEquals(old.key, reopened.settings().selectedId)
+
+        val blocked = catalog.copy(knownEntries = listOf(old.copy(blocked = true), current))
+        assertThrows(OperationFailed::class.java) { reopened.analysisFile(old, blocked) }
+        assertThrows(OperationFailed::class.java) { reopened.load(old.key, blocked) }
+    }
+
     @Test fun discoveredFirmwareUsesNormalCatalogChecksAndDoesNotSelectADevice() = withLibrary { _, library ->
         val raw = testPackage()
         val file = FirmwareDiscovery { _, _ -> CatalogResponse(200, raw) }.search("https://example.org/a.fwsc").files.single()

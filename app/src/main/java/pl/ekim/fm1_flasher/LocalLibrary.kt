@@ -162,7 +162,7 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
     fun romEntry(id: String, catalog: Catalog?): CatalogEntry {
         val (entry, _) = readRom(id)
         checkWithdrawal(entry, catalog)
-        return entry
+        return if (catalog?.renamedOffer(entry) != null) localFlashEntry(entry, catalog) else entry
     }
 
     fun romInput(selected: CatalogEntry, catalog: Catalog?): ByteArray {
@@ -173,8 +173,8 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
     }
 
     private fun checkWithdrawal(entry: CatalogEntry, catalog: Catalog?) {
-        check(catalog?.removed(entry) != true && catalog?.knownEntries.orEmpty().none {
-            it.sha256 == entry.sha256 && catalog?.removed(it) == true
+        check(catalog?.localPackageWithdrawn(entry) != true && catalog?.knownEntries.orEmpty().none {
+            it.sha256 == entry.sha256 && catalog?.localPackageWithdrawn(it) == true
         }) { failed(msg(R.string.firmware_removed)) }
     }
 
@@ -266,25 +266,18 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
     companion object {
         fun localFlashEntry(local: CatalogEntry, catalog: Catalog?): CatalogEntry {
             if (catalog == null) return local
-            check(!catalog.removed(local)) { failed(msg(R.string.firmware_removed)) }
-            val latest = catalog.knownEntries.singleOrNull { it.key == local.key }
+            val replacement = catalog.renamedOffer(local)
+            check(replacement != null || !catalog.removed(local)) { failed(msg(R.string.firmware_removed)) }
+            val latest = replacement ?: catalog.knownEntries.singleOrNull { it.key == local.key }
             val effective = if (latest?.sha256 == local.sha256) latest else local
+            // The saved key still owns device selections, queued jobs and archived copies.
             return resolveDeclarations(effective, catalog.knownEntries.filter { it.sha256 == local.sha256 }, catalog)
+                .copy(id = local.id)
         }
 
         private fun resolveDeclarations(entry: CatalogEntry, declarations: List<CatalogEntry>, catalog: Catalog?): CatalogEntry {
             val claims = declarations + entry
-            check(claims.none { claim ->
-                catalog?.removed(claim) == true && (
-                    claim.key == entry.key || claim.repo.isBlank() || catalog.knownEntries.none { replacement ->
-                        // The original catalog still offers the same publisher's binary under another ID.
-                        replacement.key != claim.key && replacement.sourceId == claim.sourceId &&
-                            replacement.repo.equals(claim.repo, ignoreCase = true) &&
-                            replacement.sha256 == claim.sha256 && replacement.product == claim.product &&
-                            replacement.downloadable && !catalog.removed(replacement)
-                    }
-                )
-            }) { failed(msg(R.string.firmware_removed)) }
+            check(claims.none { catalog?.localPackageWithdrawn(it) == true }) { failed(msg(R.string.firmware_removed)) }
             check(claims.none { it.chip == "unsupported" }) { failed(msg("chip_not_supported")) }
             val chips = (claims.map { it.chip } + catalog?.sources.orEmpty().mapNotNull { it.packageChips[entry.sha256] })
                 .filter { it == "old" || it == "new" }.distinct()

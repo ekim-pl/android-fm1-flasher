@@ -102,7 +102,7 @@ class CatalogSourcesTest {
         assertEquals("new", LocalLibrary.localFlashEntry(alternate, catalog).chip)
     }
 
-    @Test fun renamedOfferDoesNotBlockTheSameBinaryFromAnExplicitlySelectedOffer() {
+    @Test fun renamedOfferAutomaticallyReusesTheSavedCopy() {
         val original = localEntry().copy(
             id = "mutant-sol-1", sourceId = CatalogSource.awesome.id, chip = "unknown",
             repo = "ekim-pl/solfeggio-fm1", tag = "v0.3.6", assetId = "943379487",
@@ -114,16 +114,29 @@ class CatalogSourcesTest {
 
         assertEquals(compatible, LocalLibrary.localFlashEntry(compatible, catalog))
         assertEquals("unknown", LocalLibrary.localFlashEntry(replacement, catalog).chip)
-        assertThrows(IllegalStateException::class.java) { LocalLibrary.localFlashEntry(original, catalog) }
+        assertEquals(original, LocalLibrary.localFlashEntry(original, catalog))
+        assertTrue(catalog.removed(original))
+        assertFalse(catalog.localPackageWithdrawn(original))
+        val saved = LocalPackage(original, 1, 1000)
+        assertEquals(saved, CatalogBrowser.savedOffers(catalog, listOf(saved))[replacement.key])
+        val filters = BrowseFilters(downloadedOnly = true)
+        assertEquals(listOf(replacement), CatalogBrowser.entries(catalog, listOf(saved), emptySet(), filters, LibraryTab.CATALOG))
+        assertEquals(listOf(original), CatalogBrowser.entries(catalog, listOf(saved), emptySet(), filters, LibraryTab.DOWNLOADS))
 
         val unconfirmedReplacements = listOf(
             replacement.copy(sha256 = "b".repeat(64)),
+            replacement.copy(product = "FM-1_901"),
             replacement.copy(repo = "another/publisher"),
             replacement.copy(chip = "unsupported"),
+            replacement.copy(blocked = true),
         )
         for (unconfirmed in unconfirmedReplacements) {
             val withdrawn = catalog.copy(knownEntries = listOf(original, unconfirmed, compatible))
             assertThrows(IllegalStateException::class.java) { LocalLibrary.localFlashEntry(compatible, withdrawn) }
+            assertThrows(IllegalStateException::class.java) { LocalLibrary.localFlashEntry(original, withdrawn) }
+        }
+        assertThrows(IllegalStateException::class.java) {
+            LocalLibrary.localFlashEntry(original, catalog.copy(knownEntries = listOf(original.copy(blocked = true), replacement)))
         }
     }
 }

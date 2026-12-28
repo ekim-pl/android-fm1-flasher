@@ -71,9 +71,12 @@ internal fun FirmwareHistoryScreen(
                 devices.firstOrNull { it.first == deviceId }?.second ?: t("fh_all"),
                 listOf("" to t("fh_all")) + devices, { deviceId = it }, enabled = enabled) }
             items(jobs.filter { deviceId.isEmpty() || it.deviceId == deviceId }, key = { "job-${it.id}" }) { job ->
-                val withdrawn = state.catalog?.removedKeys?.contains(job.packageKey) == true
                 val saved = rows.firstOrNull { it.available && it.entry.key == job.packageKey && it.entry.sha256 == job.hash }
                     ?: rows.singleOrNull { it.available && it.entry.sha256 == job.hash && it.entry.sourceId == CatalogSource.LOCAL }
+                val original = saved?.entry?.takeIf { it.key == job.packageKey }
+                val withdrawn = state.catalog?.let { catalog ->
+                    if (original != null) catalog.localPackageWithdrawn(original) else job.packageKey in catalog.removedKeys
+                } == true
                 EkimCard {
                     Text("${job.alias} · ${job.title} ${job.version}", style = MaterialTheme.typography.titleMedium)
                     Text("${formatCatalogTime(job.updatedAt)} · " + t(when (job.outcome) {

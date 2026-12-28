@@ -35,7 +35,7 @@ internal fun FirmwareLibraryScreen(
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     fun send(kind: AppActionKind, id: String = "") = backend.perform(AppAction(kind, id))
     val duplicates = remember(results, language) { results.entries.groupingBy { title(it, language) }.eachCount() }
-    val saved = remember(state.downloads) { state.downloads.associateBy { it.entry.key } }
+    val saved = remember(state.downloads, state.catalog) { CatalogBrowser.savedOffers(state.catalog, state.downloads) }
     val latestByKey = remember(state.catalog) { state.catalog?.entries.orEmpty().associateBy { it.key } }
     val focus = LocalFocusManager.current
     val colors = MaterialTheme.colorScheme

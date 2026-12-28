@@ -13,7 +13,7 @@ interface PortableFiles {
 /** Merge declarations for exactly one binary, including disabled sources and known withdrawals. */
 internal fun resolveDeclarations(entry: CatalogEntry, declarations: List<CatalogEntry>, catalog: Catalog?): CatalogEntry {
     val claims = declarations + entry
-    check(claims.none { catalog?.removed(it) == true }) { failed(msg("firmware_removed")) }
+    check(claims.none { catalog?.localPackageWithdrawn(it) == true }) { failed(msg("firmware_removed")) }
     check(claims.all { it.sha256 == entry.sha256 && it.product == entry.product }) { failed(msg("source_conflict")) }
     val chips = claims.map { it.chip } + catalog?.sources.orEmpty().mapNotNull { it.packageChips[entry.sha256] }
     check("unsupported" !in chips) { failed(msg("chip_not_supported")) }

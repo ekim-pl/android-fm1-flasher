@@ -552,11 +552,16 @@ class FlasherService : Service() {
     private fun publishLibrary() {
         val settings = library.settings()
         analytics.setOffline(settings.offline)
-        val downloads = library.list()
+        val catalog = repository.cached()
+        val downloads = library.list().map { saved ->
+            if (catalog?.renamedOffer(saved.entry) == null) saved
+            else saved.copy(entry = runCatching { LocalLibrary.localFlashEntry(saved.entry, catalog) }
+                .getOrElse { saved.entry.copy(chip = "unsupported") })
+        }
         val sets = runCatching { library.archive.sets.list() }
         val revisions = library.archive.list()
         update { it.copy(sourceColors = sourceColors.load(), downloads = downloads, revisions = revisions, instrumentSets = sets.getOrDefault(emptyList()), setsDamaged = sets.isFailure, favorites = settings.favorites, offline = settings.offline,
-            catalog = repository.cached(), backgroundSync = database.setting("background") == "true", browse = database.browseSettings()) }
+            catalog = catalog, backgroundSync = database.setting("background") == "true", browse = database.browseSettings()) }
         if (library.problems.isNotEmpty()) status(AppText.Joined(library.problems.toList()))
         if (library.settingsRepaired) status(msg(R.string.settings_repaired))
     }

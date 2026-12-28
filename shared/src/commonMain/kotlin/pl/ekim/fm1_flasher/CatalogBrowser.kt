@@ -46,20 +46,30 @@ object CatalogBrowser {
     fun entries(catalog: Catalog?, local: List<LocalPackage>, favorites: Set<String>, filters: BrowseFilters,
         tab: LibraryTab): List<CatalogEntry> = results(catalog, local, favorites, filters, tab).entries
 
+    fun savedOffers(catalog: Catalog?, local: List<LocalPackage>): Map<String, LocalPackage> =
+        local.associateByTo(linkedMapOf()) { it.entry.key }.apply {
+            for (saved in local) {
+                val offer = catalog?.renamedOffer(saved.entry) ?: continue
+                if (offer.key !in this) put(offer.key, saved)
+            }
+        }
+
     fun results(catalog: Catalog?, local: List<LocalPackage>, favorites: Set<String>, filters: BrowseFilters,
         tab: LibraryTab): Results {
-        val saved = local.associateBy { it.entry.key }
+        val saved = savedOffers(catalog, local)
         val combined = linkedMapOf<String, CatalogEntry>()
         (if (tab == LibraryTab.FAVORITES) catalog?.knownEntries else catalog?.entries)?.forEach { combined[it.key] = it }
         local.forEach { saved ->
             val visibleSource = catalog?.source(saved.entry)?.active != false
+            val replacement = catalog?.renamedOffer(saved.entry)
+            if (tab == LibraryTab.CATALOG && replacement != null && replacement.key in combined && saved.entry.key !in favorites) return@forEach
             if ((visibleSource || tab == LibraryTab.DOWNLOADS || tab == LibraryTab.FAVORITES) &&
                 (saved.entry.key !in combined || tab == LibraryTab.DOWNLOADS)) combined[saved.entry.key] = saved.entry
         }
         // Count distinct firmware in this tab before applying the user's filters.
         when (tab) {
             LibraryTab.FAVORITES -> combined.keys.retainAll(favorites)
-            LibraryTab.DOWNLOADS -> combined.keys.retainAll(saved.keys)
+            LibraryTab.DOWNLOADS -> combined.keys.retainAll(local.map { it.entry.key }.toSet())
             else -> Unit
         }
         val terms = filters.query.trim().searchText().split(whitespace).filter(String::isNotEmpty)

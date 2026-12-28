@@ -246,9 +246,24 @@ class FirmwareRepositoryTest {
         assertTrue(repo.list().isEmpty()); assertEquals(1, repo.problems.size)
     }
     @Test fun withdrawnPackageBlocksOfflineLoad() {
-        val storage = Storage(); val repo = repo(storage, { catalog("other").encodeToByteArray() })
+        val storage = Storage()
+        val repo = repo(storage, { catalog("other").replace("author/demo", "another/publisher").encodeToByteArray() })
         repo.save(entry(), raw); repo.refresh()
         assertFails { repo.load("demo") }
+    }
+    @Test fun sameBinaryWithRenamedOfferReusesTheSavedKeyOffline() {
+        val storage = Storage()
+        val saved = entry()
+        repo(storage).save(saved, raw)
+        val updated = entry("renamed").copy(name = "Renamed")
+        val catalog = Catalog(listOf(updated), "", 1, true,
+            knownEntries = listOf(saved, updated), removedKeys = setOf(saved.key))
+        val reopened = repo(storage)
+        val (local, image) = reopened.load(saved.key, catalog, hash)
+        assertEquals(updated.copy(id = saved.id), local.entry)
+        assertEquals(hash, image.sha256)
+        assertEquals(saved, reopened.list().single().entry)
+        assertContentEquals(raw, reopened.analysisFile(local.entry).data)
     }
     @Test fun parserBoundsAndArtworkOriginApplyBeforeUse() {
         assertFails { CatalogCodec.parse("[".repeat(33) + "]".repeat(33)) }
