@@ -2,6 +2,12 @@
 
 The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
 
+## Instrument sets 0.27.0 development build
+
+The local build passed 314 shared JVM tests, 324 Android unit tests and 39 firmware integration tests. Set tests cover profile snapshots, stale edits, interrupted writes, corrupt metadata, bank destinations, replacement of a sound copy under the same name, archive rotation, cleanup and manual pins. Synthetic device readings exercise reconnects, swapped devices, same-version hash conflicts and unconfirmed restarts.
+
+On an Android 16 emulator (API 36), BankLibraryUiTest, BankTransferUiTest and InstallReviewUiTest passed 33 tests together. The new UI test uses a simulated backend to open a set offline, duplicate it and check that withdrawal blocks further steps without sending a device action. Storage tests independently reopen saved files. No physical firmware installation, bank transfer, MIDI profile activation or native iOS build was tested for this version.
+
 ## InfeKt bank migration 0.26.0 development build
 
 The local build passed 309 shared JVM tests, 321 Android unit tests and 39 firmware integration tests. Synthetic InfeKt banks exercise the three-of-four and four-of-four scenarios, duplicate sounds, full banks, empty sources, invalid destinations, bulk conflict handling, legacy and Shimmer extensions, unknown extensions, stale inputs, interrupted writes and verification of untouched slots. Tests also cover missing SHRUB wavetable references.

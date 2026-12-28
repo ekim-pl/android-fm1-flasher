@@ -9,6 +9,17 @@ import org.junit.rules.TemporaryFolder
 class BankLibraryTest {
     @get:Rule val temp = TemporaryFolder()
     private val raw = Dx7Bank.fromPacked(ByteArray(4096)).syx()
+    @Test fun instrumentSetProtectsOnlyTheReferencedDownload() {
+        val lib = BankLibrary(temp.root)
+        val keep = lib.save(raw, "web", "source/x", "v1")
+        lib.save(raw, "web", "source/y", "v1")
+        lib.clearDownloads(setOf(keep.id))
+        assertEquals(listOf(keep), lib.list())
+        assertArrayEquals(raw, lib.load(keep).syx())
+        lib.clearDownloads()
+        assertTrue(lib.list().isEmpty())
+    }
+
     @Test fun reopenAndClearKeepsIndependentSlotsAndOriginals() {
         val lib = BankLibrary(temp.root)
         val a = lib.importSyx(raw, "../A")

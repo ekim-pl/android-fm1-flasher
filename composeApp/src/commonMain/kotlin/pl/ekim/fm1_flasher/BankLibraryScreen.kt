@@ -227,6 +227,7 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
                     if (entry != null) Text("${entry.author} · ${entry.tags} · ${entry.revision.take(12)}",
                         style = MaterialTheme.typography.bodyMedium, color = muted)
                     if (expanded == rowId) {
+                        if (ref != null) SetAction(language, SetSeed(bank = SetBank.dx(ref)))
                         Text("SHA-256 " + (ref?.sha256 ?: entry!!.sha256), style = MaterialTheme.typography.bodySmall)
                         if (entry != null) {
                             Text(entry.revision)
@@ -250,9 +251,17 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
 }
 
 @Composable
-private fun BankTransferPanel(state: AppSnapshot, language: String, backend: AppBackend, slots: Map<BankSlot, String>, bankPort: String?) {
+internal fun BankTransferPanel(state: AppSnapshot, language: String, backend: AppBackend, slots: Map<BankSlot, String>, bankPort: String?,
+                               expected: Map<BankSlot, String>? = null) {
     fun t(key: String) = resolveCoreText(msg("dx_$key"), language)
     val progress = state.bankProgress
+    if (expected != null && progress != null && progress.preview.isNotEmpty() &&
+        (progress.preview.associate { it.slot to it.ref.id } != slots ||
+            progress.preview.associate { it.slot to it.ref.sha256 } != expected) && state.busy) {
+        StatusNotice(resolveCoreText(msg("kit_blocked"), language), NoticeTone.Warning)
+        OutlinedButton({ backend.bank(BankAction(BankOp.CANCEL)) }) { Text(t("cancel")) }
+        return
+    }
     val target = state.ports.singleOrNull()?.takeIf { bankPort == null || bankPort == it.id }
     val enabled = target != null && !state.busy && !state.queueRunning && !state.flashing
     EkimCard {

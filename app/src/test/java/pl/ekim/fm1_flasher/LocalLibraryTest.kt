@@ -10,6 +10,19 @@ class LocalLibraryTest {
         try { test(directory, LocalLibrary(directory)) } finally { directory.deleteRecursively() }
     }
 
+    @Test fun instrumentSetResolvesAnImportedPackageAfterCleanupAndRejectsTampering() = withLibrary { dir, library ->
+        val raw = testPackage()
+        val saved = library.importFirmware(raw, null)
+        val item = InstrumentSet("1".repeat(32), 1, "Stage", "", "", saved)
+        library.archive.sets.edit(item, false)
+        library.clearDownloads()
+        val reopened = LocalLibrary(dir)
+        assertArrayEquals(raw, reopened.analysisFile(saved.entry, null).data)
+        val file = File(dir, "packages/${saved.entry.sha256}.fwsc")
+        file.writeBytes(ByteArray(raw.size))
+        assertTrue(runCatching { reopened.analysisFile(saved.entry, null) }.isFailure)
+    }
+
     @Test fun discoveredFirmwareUsesNormalCatalogChecksAndDoesNotSelectADevice() = withLibrary { _, library ->
         val raw = testPackage()
         val file = FirmwareDiscovery { _, _ -> CatalogResponse(200, raw) }.search("https://example.org/a.fwsc").files.single()

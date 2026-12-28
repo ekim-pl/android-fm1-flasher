@@ -242,14 +242,14 @@ private data class ExportSource(val label: String, val action: BankAction? = nul
     )
 }
 
-@Composable private fun UserBankDialog(preview: BankPreview, state: AppSnapshot, language: String,
-                                       enabled: Boolean, send: (AppAction) -> Unit) {
+@Composable internal fun UserBankDialog(preview: BankPreview, state: AppSnapshot, language: String,
+                                       enabled: Boolean, send: (AppAction) -> Unit, fixed: SetBank? = null) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val file = preview.file
     val infekt = file.firmware == FirmwareSounds.INFEKT
     fun sourceLabel(code: Int) = ('A' + (code - 3)).toString()
-    var source by remember(preview) { mutableStateOf(file.names.keys.singleOrNull()) }
-    var destination by remember(preview) { mutableStateOf(if (infekt || file.singlePreset) null else 0) }
+    var source by remember(preview) { mutableStateOf(fixed?.source ?: file.names.keys.singleOrNull()) }
+    var destination by remember(preview) { mutableStateOf(fixed?.slot ?: if (infekt || file.singlePreset) null else 0) }
     val entries = source?.let { file.names[it] }
     val request = source?.let { from -> destination?.let { to ->
         BankTransferRequest(preview.device, file.firmware, emptySet(), UserBankSelection(file, from, to))
@@ -263,7 +263,8 @@ private data class ExportSource(val label: String, val action: BankAction? = nul
                 Text("${preview.device.displayAlias} · ${file.firmware.product}")
                 if (preview.filename.isNotBlank()) Text(preview.filename, style = MaterialTheme.typography.bodyMedium)
                 Text(t("banks_only_help"))
-                if (infekt) {
+                if (fixed != null) Text(t("banks_destination") + " · " + fixed.label())
+                else if (infekt) {
                     if (file.names.size > 1) Choice(t("banks_source"),
                         source?.let(::sourceLabel) ?: t("banks_choose"),
                         file.names.keys.sorted().map { it.toString() to sourceLabel(it) },
@@ -272,7 +273,7 @@ private data class ExportSource(val label: String, val action: BankAction? = nul
                         (0..5).map { it.toString() to ('A' + it).toString() },
                         { destination = it.toInt() }, enabled = source != null)
                 }
-                if (file.singlePreset) Choice(t("banks_destination"), destination?.let { (it + 1).toString() } ?: "—",
+                if (fixed == null && file.singlePreset) Choice(t("banks_destination"), destination?.let { (it + 1).toString() } ?: "—",
                     (0..127).map { it.toString() to (it + 1).toString() }, { destination = it.toInt() })
                 if (entries != null) {
                     StatusNotice(when {

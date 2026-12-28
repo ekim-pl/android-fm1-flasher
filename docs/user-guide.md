@@ -6,7 +6,7 @@ Android supports MIDI installation tasks, a local library and experimental USB R
 
 [Project overview](../README.md) · [USB and installation FAQ](faq.md) · [Privacy](../PRIVACY_POLICY.md)
 
-**Quick links** · [Getting started](#getting-started) · [Local files and offline use](#local-files-and-offline-use) · [Firmware sources](#library-and-sources) · [Several instruments](#multiple-instruments-on-a-hub) · [MIDI Hub](#midi-hub-experimental-android-14) · [USB touch panel](#usb-touch-panel) · [X/Y controller](#xy-midi-controller) · [Banks](#import-and-export-banks) · [DX7 banks](#dx7-banks) · [iPhone](#ios-development) · [SMK-37 setup and recovery](#experimental-smk-37-pro-and-elite) · [Full-flash backups](#full-flash-backups) · [Experimental tools](#settings-and-experimental-tools) · [Build and tests](#building-and-testing)
+**Quick links** · [Getting started](#getting-started) · [Instrument sets](#instrument-sets) · [Local files and offline use](#local-files-and-offline-use) · [Firmware sources](#library-and-sources) · [Several instruments](#multiple-instruments-on-a-hub) · [MIDI Hub](#midi-hub-experimental-android-14) · [USB touch panel](#usb-touch-panel) · [X/Y controller](#xy-midi-controller) · [Banks](#import-and-export-banks) · [DX7 banks](#dx7-banks) · [iPhone](#ios-development) · [SMK-37 setup and recovery](#experimental-smk-37-pro-and-elite) · [Full-flash backups](#full-flash-backups) · [Experimental tools](#settings-and-experimental-tools) · [Build and tests](#building-and-testing)
 
 ## Platform support
 
@@ -39,6 +39,16 @@ Add the [project repository](https://ekim-pl.github.io/android-fm1-flasher/fdroi
 Preserve power and USB connections until verification finishes. Use firmware-specific tools to back up instrument data when available; an OTA update is not an automatic backup. Firmware can change instrument settings.
 
 **Android USB access:** Some FM-1 firmware exposes an audio input alongside MIDI. If Android denies USB access or a plan stays queued after you start it, turn on **Microphone access** in Android Quick Settings. Keep it on until verification finishes for every instrument. See the [USB and installation FAQ](faq.md).
+
+## Instrument sets
+
+1. Open **Library → Instrument sets → New set**, or choose **Add to set** on a local firmware package, a sound copy, an expanded DX7 bank or a saved MIDI profile. **From last confirmed install** fills in the package and instrument hint when the exact file is available. Choose banks and the profile separately.
+2. Enter a name, optional notes and a hint. Select the FWSC by source, product and hash. Assign each bank a different destination. Android supports InfeKt A–F and SUPER16 for the recognized firmware hashes, and DX7 A–D for FM-1_016. The shared SHRUB 901 identifier cannot establish the exact build, so SHRUB banks stay in the bank library. iOS supports local DX7 checks. Panel profiles and bank writes require Android.
+3. Save and open **Check local files**. This checks the FWSC and bank contents against the saved revision. The catalog can only report withdrawals it has already received. Refresh sources online for current information. Replace missing items explicitly in **New revision**. Reusing the same filename or editing a panel profile does not update a saved revision.
+4. Choose the connected instrument and read it again. A matching MIDI version cannot prove the device contains the exact firmware or sounds. Review the FM-1 plan in Recovery Assistant. For SMK-37, the normal review requires the exact active download. After a confirmed restart, reopen the set and read the device again. If the previous install is unconfirmed, check Recovery Assistant first.
+5. Review each bank destination and overwrite warning. DX7 planning requires experimental tools and a single connected port. To use the saved MIDI mappings, enable the experimental panel, choose a current port pair and explicitly load the profile. You can stop after any step. Opening a set never sends a write or starts a queue.
+
+**New revision** keeps older versions. Select two revision numbers to compare them. **Duplicate** starts a separate history. Clearing downloads preserves files referenced by any revision. Deleting the set releases these references for future cleanup and leaves sound copies and manual firmware pins intact. Sets are local to the app. A set is not a full-flash backup.
 
 ## Watching firmware
 

@@ -54,6 +54,16 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
         state.update { it.copy(catalog = repository.cached()) }
     }
 
+    override fun editSet(item: InstrumentSet, delete: Boolean) = task {
+        repository.archive.sets.edit(item, delete)
+    }
+
+    override suspend fun checkBank(bank: SetBank): Unit = withContext(operations) {
+        val ref = banks.view().local.single { SetBank.dx(it) == bank.copy(slot = 0) }
+        banks.load(ref)
+        Unit
+    }
+
     override fun editRevision(entry: CatalogEntry, edit: RevisionEdit) = task {
         check(!FleetPolicy.pinned(state.value.jobs, entry.key)) { failed(msg("fleet_package_pinned")) }
         repository.editRevision(entry, edit)
@@ -219,9 +229,10 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
         val prefs = repository.settings()
         analytics.setOffline(prefs.offline)
         val downloads = repository.downloads(state.value.catalog)
+        val sets = runCatching { repository.archive.sets.list() }
         val revisions = repository.archive.list()
         val colors = sourceColors.load()
-        state.update { it.copy(sourceColors = colors, downloads = downloads, revisions = revisions, undoAvailable = removals.available, favorites = prefs.favorites.map { id -> if ('/' in id) id else CatalogSource.key(CatalogSource.HUB, id) }.toSet(), offline = prefs.offline) }
+        state.update { it.copy(sourceColors = colors, downloads = downloads, revisions = revisions, instrumentSets = sets.getOrDefault(emptyList()), setsDamaged = sets.isFailure, undoAvailable = removals.available, favorites = prefs.favorites.map { id -> if ('/' in id) id else CatalogSource.key(CatalogSource.HUB, id) }.toSet(), offline = prefs.offline) }
         if (repository.problems.isNotEmpty()) report(AppText.Joined(repository.problems.toList(), "\n"))
         if (repository.settingsRepaired && !settingsRepairReported) { settingsRepairReported = true; report(msg("settings_repaired")) }
     }

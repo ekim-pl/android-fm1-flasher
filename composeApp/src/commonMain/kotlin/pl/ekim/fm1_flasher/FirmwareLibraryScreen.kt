@@ -149,6 +149,7 @@ internal fun FirmwareLibraryScreen(
                     }
                     TextButton(discover, enabled = !state.busy) { Text("Firmware Discovery", style = type.labelMedium) }
                     TextButton(history, enabled = !state.busy) { Text(t("fh_archive"), style = type.labelMedium) }
+                    SetAction(language, SetSeed(), "kit_title")
                     TextButton(watches) {
                         val unread = state.catalog?.watch?.unread ?: 0
                         Text(t("fw_title") + if (unread == 0) "" else " · $unread", style = type.labelMedium)

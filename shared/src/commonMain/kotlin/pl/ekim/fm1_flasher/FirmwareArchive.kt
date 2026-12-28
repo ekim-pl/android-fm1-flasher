@@ -28,15 +28,21 @@ class FirmwareArchive(private val storage: AppStorage) {
     }
 
     private fun files() = storage.list(dir).filter { it.endsWith(".json") }.map { "$dir/$it" }
-    fun retained() = files().map { read(it).entry.sha256 }.toSet()
+    val sets = InstrumentSetStore(storage)
+    fun retained() = files().map { read(it).entry.sha256 }.toSet() + sets.list().map { it.entry.sha256 }
+    private fun fromSets(key: String, hash: String) = sets.list().lastOrNull {
+        it.entry.key == key && it.entry.sha256 == hash
+    }?.saved
     fun list() = files().mapNotNull { runCatching { read(it) }.getOrNull() }
-        .sortedByDescending { it.saved.downloadedAt }
+        .plus(runCatching { sets.list() }.getOrDefault(emptyList()).map {
+            FirmwareRevision(it.saved, false, storage.size("library/packages/${it.entry.sha256}.fwsc") == it.saved.bytes)
+        }).distinctBy { RecoveryFile(it.entry) }.sortedByDescending { it.saved.downloadedAt }
 
     fun resolve(key: String, hash: String?, current: () -> LocalPackage?): LocalPackage {
         val active = current()
         if (hash == null || active?.entry?.sha256 == hash) return active ?: failed(msg("local_file_invalid"))
         val file = path(key, hash)
-        if (storage.size(file) == null) failed(msg("local_package_changed"))
+        if (storage.size(file) == null) return fromSets(key, hash) ?: failed(msg("local_package_changed"))
         return read(file).saved.also { check(it.entry.key == key && it.entry.sha256 == hash) }
     }
 
@@ -72,13 +78,13 @@ class FirmwareArchive(private val storage: AppStorage) {
         val file = path(entry.key, entry.sha256)
         val archived = if (storage.size(file) != null) read(file) else null
         val active = current?.takeIf { RecoveryFile(entry).matches(it.entry) }
-        val saved = active ?: archived?.saved ?: failed(msg("local_package_changed"))
+        val saved = active ?: archived?.saved ?: fromSets(entry.key, entry.sha256) ?: failed(msg("local_package_changed"))
         check(RecoveryFile(entry).matches(saved.entry))
         when (edit) {
             RevisionEdit.PIN -> write(saved, true)
             RevisionEdit.UNPIN -> if (active != null) storage.remove(file) else write(saved, false)
             RevisionEdit.DELETE -> {
-                check(active == null && archived?.pinned == false)
+                check(active == null && archived?.pinned == false && fromSets(entry.key, entry.sha256) == null)
                 storage.remove(file)
             }
         }

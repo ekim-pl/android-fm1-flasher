@@ -89,6 +89,7 @@ internal fun PanelMappingScreen(backend: PanelBackend, device: FleetDevice, lang
         TextButton(close) { Text("‹ " + resolveCoreText(msg("back"),language)) }
         Text("MIDI Learn",style = MaterialTheme.typography.headlineMedium)
         Text(model.productName + " · " + version.ifBlank { "?" })
+        selected?.takeIf { it in saved }?.let { SetAction(language, SetSeed(profile = it)) }
         val new = t("New profile","Nowy profil","新建配置")
         Choice(PanelText(language)("profiles"), selected?.let { "${it.name} · ${it.firmware}" } ?: new,
             listOf("-1" to new) + saved.mapIndexed { i,p -> i.toString() to "${p.name} · ${p.firmware}" },

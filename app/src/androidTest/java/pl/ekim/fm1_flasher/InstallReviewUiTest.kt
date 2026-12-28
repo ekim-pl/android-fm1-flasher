@@ -92,6 +92,10 @@ class InstallReviewUiTest : InstrumentationTestCase() {
                 val output = state.value.sounds.last().copy(id = "result", name = name)
                 state.value = state.value.copy(sounds = listOf(output) + state.value.sounds, recentSound = output.id)
             }
+            override fun editSet(item: InstrumentSet, delete: Boolean) {
+                val rows = snapshot.value.instrumentSets
+                snapshot.value = snapshot.value.copy(instrumentSets = if (delete) rows.filterNot { it.id == item.id } else rows + item)
+            }
             override fun editWatch(edit: WatchEdit) {
                 val catalog = checkNotNull(snapshot.value.catalog)
                 snapshot.value = snapshot.value.copy(catalog = catalog.copy(watch = catalog.watch.edit(edit, catalog)))
@@ -373,6 +377,28 @@ class InstallReviewUiTest : InstrumentationTestCase() {
             snapshot.value = snapshot.value.copy(fleet = listOf(device.copy(
                 identity = FirmwareIdentity("SMK-37 Elite", "016"), model = InstrumentModel.SMK37_ELITE)))
             await("Paczka jest przeznaczona dla innego modelu instrumentu.")
+            assertTrue(actions.isEmpty())
+        }
+    }
+
+    fun testInstrumentSetOfflineCheckDuplicateAndWithdrawal() {
+        val raw = testPackage()
+        val item = InstrumentSet("a".repeat(32), 1, "Scena", "", "", LocalPackage(entry, 1, raw.size.toLong()))
+        snapshot.value = snapshot.value.copy(instrumentSets = listOf(item), offline = true, fleet = emptyList())
+        analysisFiles.add(PickedFile("demo.fwsc", raw))
+        analysisFiles.add(PickedFile("demo.fwsc", raw))
+        scenario {
+            await("Zestawy", true)
+            await("Sprawdź pliki lokalne", true)
+            await("✓ Pliki dostępne")
+            await("Wymaga połączenia")
+            await("Duplikuj", true)
+            await("Zapisz nowy zestaw · r1", true)
+            await("Scena 2 · r1")
+            await("✓ Pliki dostępne")
+            assertEquals(2, snapshot.value.instrumentSets.size)
+            snapshot.value = snapshot.value.copy(catalog = Catalog(emptyList(), "", 0, true, removedKeys = setOf(entry.key)))
+            await("Zablokowano · Ten firmware został usunięty z ostatniego znanego katalogu. Zapis zablokowany.")
             assertTrue(actions.isEmpty())
         }
     }

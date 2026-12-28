@@ -51,6 +51,8 @@ data class UiState(
     val chip: FlashChip = FlashChip.UNKNOWN,
     val catalog: Catalog? = null,
     val downloads: List<LocalPackage> = emptyList(),
+    val instrumentSets: List<InstrumentSet> = emptyList(),
+    val setsDamaged: Boolean = false,
     val revisions: List<FirmwareRevision> = emptyList(),
     val favorites: Set<String> = emptySet(),
     val offline: Boolean = false,
@@ -347,6 +349,20 @@ class FlasherService : Service() {
 
     fun editWatch(edit: WatchEdit) = libraryTask { database.editWatch(edit) }
 
+    fun editSet(item: InstrumentSet, delete: Boolean) = libraryTask {
+        library.archive.sets.edit(item, delete)
+    }
+
+    fun checkBank(bank: SetBank) {
+        if (bank.dx) {
+            val ref = bankController.library.list().single { SetBank.dx(it) == bank.copy(slot = 0) }
+            bankController.library.load(ref)
+            return
+        }
+        val sound = soundLibrary.inspect(bank.id).first
+        check(sound.missingTables.isEmpty() && bank.copy(slot = 0) in SetBank.choices(sound))
+    }
+
     fun editRevision(entry: CatalogEntry, edit: RevisionEdit) = libraryTask {
         check(!FleetPolicy.pinned(fleet.jobs, entry.key)) { failed(msg("fleet_package_pinned")) }
         library.editRevision(entry, edit)
@@ -369,7 +385,7 @@ class FlasherService : Service() {
             val (saved, image) = library.load(packageKey, repository.cached(), recovery?.first?.hash)
             image.requireMidiPlan()
             val entry = saved.entry
-            check(!forceUnknown || entry.sha256 == confirmedHash) { failed(msg("local_package_changed")) }
+            check((!forceUnknown && confirmedHash.isEmpty()) || entry.sha256 == confirmedHash) { failed(msg("local_package_changed")) }
             recovery?.checkFiles(saved to image) { library.load(it, repository.cached(), recovery.next?.hash) }
             fleet.enqueue(id, entry, forceUnknown, recovery)
             publishFleet()
@@ -537,8 +553,9 @@ class FlasherService : Service() {
         val settings = library.settings()
         analytics.setOffline(settings.offline)
         val downloads = library.list()
+        val sets = runCatching { library.archive.sets.list() }
         val revisions = library.archive.list()
-        update { it.copy(sourceColors = sourceColors.load(), downloads = downloads, revisions = revisions, favorites = settings.favorites, offline = settings.offline,
+        update { it.copy(sourceColors = sourceColors.load(), downloads = downloads, revisions = revisions, instrumentSets = sets.getOrDefault(emptyList()), setsDamaged = sets.isFailure, favorites = settings.favorites, offline = settings.offline,
             catalog = repository.cached(), backgroundSync = database.setting("background") == "true", browse = database.browseSettings()) }
         if (library.problems.isNotEmpty()) status(AppText.Joined(library.problems.toList()))
         if (library.settingsRepaired) status(msg(R.string.settings_repaired))
@@ -659,7 +676,7 @@ class FlasherService : Service() {
         val ref = state.sounds.single { it.id == id }
         val file = soundLibrary.load(id)
         require(file.firmware.candidate(device.identity) && device in state.fleet)
-        update { it.copy(bankPreview = BankPreview(device, ref.filename, file)) }
+        update { it.copy(bankPreview = BankPreview(device, ref.filename, file, id)) }
     }
 
     fun dismissSound() = update { it.copy(bankPreview = null) }
@@ -846,7 +863,7 @@ class FlasherService : Service() {
         }
     }
 
-    private val bankController by lazy { BankController(this) }
+    private val bankController by lazy { BankController(this) { library.archive.sets.protectedBanks() } }
 
     @Volatile private var bankFlow: BankMidiFlow? = null
 

@@ -13,6 +13,10 @@ FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. S
 
 [Ekim](https://ekim-pl.github.io/) · [Download an APK](https://github.com/ekim-pl/android-fm1-flasher/releases) · [User guide](docs/user-guide.md) · [日本語](website/ja/documentation.md)
 
+## 0.27.0 development build
+
+Open **Library → Instrument sets** to keep an exact firmware revision, bank destinations and a MIDI profile together. Check the files offline, compare revisions and review each hardware step separately. [Instrument sets](docs/user-guide.md#instrument-sets) · [Verification](docs/verification.md#instrument-sets-0270-development-build)
+
 ## 0.26.0 development build
 
 On Android, open **Banks → InfeKt → My copies → Move sounds** to combine programs from two local copies. Review occupied slots and duplicates, then save a verified third copy offline. [Moving sounds](docs/user-guide.md#move-sounds-between-infekt-banks-on-android) · [Verification](docs/verification.md#infekt-bank-migration-0260-development-build)

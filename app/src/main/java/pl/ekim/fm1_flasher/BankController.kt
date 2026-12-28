@@ -11,7 +11,7 @@ internal fun ContentResolver.writeBankFile(uri: Uri, bytes: ByteArray) {
     check(saved.contentEquals(bytes))
 }
 
-internal class BankController(context: Context) {
+internal class BankController(context: Context, private val protected: () -> Set<String> = { emptySet() }) {
     val library = BankLibrary(File(context.filesDir, "banks"))
     private val repository = BankRepository(library, context.assets.open("dx7-catalog.json").bufferedReader().use { it.readText() })
     private val resolver = context.contentResolver
@@ -74,7 +74,7 @@ internal class BankController(context: Context) {
                 }
                 BankOp.FAVORITE -> library.favorite(id)
                 BankOp.SAVE_SET -> library.saveSet(slots.mapValues { local.getValue(it.value) }, name)
-                BankOp.CLEAR -> library.clearDownloads()
+                BankOp.CLEAR -> library.clearDownloads(protected())
                 BankOp.FILTER -> library.filters(name, id.toInt())
             }
         }

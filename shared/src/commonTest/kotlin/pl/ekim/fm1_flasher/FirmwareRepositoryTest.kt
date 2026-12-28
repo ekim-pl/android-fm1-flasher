@@ -19,6 +19,103 @@ class FirmwareRepositoryTest {
     private fun repo(storage: Storage, fetch: (String) -> ByteArray = { error("Network unexpected: $it") }, clock: () -> Long = { FirmwareRepository.DAY * 3 }) = FirmwareRepository(storage, object : HttpClient {
         override fun get(url: String, limit: Int, artworkOnly: Boolean) = fetch(url).also { require(it.size <= limit) }
     }, clock)
+    private fun instrumentSet() = InstrumentSet("a".repeat(32), 1, "Stage", "🎹", "Blue",
+        LocalPackage(entry(), 1, raw.size.toLong()))
+
+    @Test fun setRevisionsKeepIndependentProfileContentsAndRejectStaleEdits() {
+        val storage = Storage()
+        val store = InstrumentSetStore(storage)
+        val control = panelLayout(InstrumentModel.FM1).first().control
+        val mapping = mutableMapOf(control to PanelBinding(control.types().first(), 1))
+        val profile = PanelMidiProfile(InstrumentModel.FM1, "Demo", "900", "Pads", mapping)
+        val set = instrumentSet().copy(profile = profile)
+        store.edit(set, false)
+        mapping[control] = mapping.getValue(control).copy(channel = 2)
+        val second = set.copy(revision = 2)
+        store.edit(second, false)
+        val rows = InstrumentSetStore(storage).list()
+        assertEquals(1, rows.first().profile!!.bindings.getValue(control).channel)
+        assertEquals(second, rows.last())
+        assertNotEquals(rows.first().profileHash, rows.last().profileHash)
+        assertFails { store.edit(second, false) }
+        assertFails { store.edit(rows.first(), true) }
+        assertFails { set.copy(profile = profile.copy(version = "901")).validate() }
+        storage.failingPath = "library/instrument-sets.json"
+        assertFails { store.edit(second, true) }
+        assertEquals(rows, store.list())
+    }
+
+    @Test fun allSetRevisionsRetainExactFilesWithoutChangingManualPins() {
+        val storage = Storage()
+        var time = 0L
+        val repo = repo(storage, clock = { ++time })
+        repo.save(entry(), raw)
+        val first = instrumentSet()
+        repo.archive.sets.edit(first, false)
+        for (number in 901..905) {
+            val file = testPackage(product = "FM-1_$number")
+            repo.save(entry().copy(product = "FM-1_$number", sha256 = FirmwarePackage.sha256(file)), file)
+        }
+        val latest = first.copy(revision = 2, saved = repo.list().single())
+        repo.archive.sets.edit(latest, false)
+        repo.editRevision(latest.entry, RevisionEdit.PIN)
+        repo.clearDownloads()
+        assertContentEquals(raw, repo.analysisFile(first.entry).data)
+        assertFails { repo.editRevision(first.entry, RevisionEdit.DELETE) }
+        repo.archive.sets.edit(repo.archive.sets.list().last(), true)
+        repo.clearDownloads()
+        assertTrue(repo.archive.list().single { it.entry == latest.entry }.pinned)
+        assertFalse(hash in repo.archive.retained())
+        assertFails { repo.analysisFile(first.entry) }
+    }
+
+    @Test fun corruptSetStopsCleanupAndEdits() {
+        val storage = Storage()
+        val repo = repo(storage)
+        repo.save(entry(), raw)
+        repo.archive.sets.edit(instrumentSet(), false)
+        val path = "library/instrument-sets.json"
+        storage.files[path] = storage.files.getValue(path).decodeToString().replace("Stage", "Other").encodeToByteArray()
+        assertFails { repo.clearDownloads() }
+        assertFails { repo.archive.sets.edit(instrumentSet(), false) }
+        assertContentEquals(raw, repo.analysisFile(entry()).data)
+    }
+
+    @Test fun setBanksAreBoundToFormatDigestAndUniqueSlots() {
+        val store = InstrumentSetStore(Storage())
+        val base = instrumentSet()
+        val bank = SetBank("file", "Scene", "b".repeat(64), "DX7", 0, 1)
+        assertFails { base.copy(banks = listOf(bank)).validate() }
+        val set = base.copy(saved = base.saved.copy(entry = entry().copy(product = "FM-1_016")), banks = listOf(bank))
+        store.edit(set, false)
+        assertEquals(set, store.list().single())
+        assertEquals(setOf("file"), store.protectedBanks())
+        assertFails { set.copy(banks = listOf(bank, bank.copy(id = "copy"))).validate() }
+        assertFails { set.copy(banks = listOf(bank.copy(slot = 4))).validate() }
+        val sound = SetBank(hash, "Scene", hash, "INFEKT", 3, 5)
+        val pack = FirmwareSounds.INFEKT
+        assertFalse(sound.compatible(entry().copy(product = pack.product)))
+        assertTrue(sound.compatible(entry().copy(product = pack.product, sha256 = pack.firmwareHash)))
+    }
+
+    @Test fun setNeedsFreshReadingFromSameConnectionAndConfirmedRestart() {
+        val item = instrumentSet()
+        val endpoint = Endpoint(1, "port", 1)
+        val device = FleetDevice("id", "alias", endpoint = endpoint, identity = item.identity)
+        val log = InspectionLog().midi(device, 10)
+        fun checkDevice(d: FleetDevice = device, after: Long = 9, jobs: List<FlashJob> = emptyList()) =
+            item.readiness(d, log, after, jobs)
+        assertEquals(SetReadiness.VERSION, checkDevice())
+        assertEquals(SetReadiness.CONNECT, checkDevice(after = 10))
+        assertEquals(SetReadiness.CONNECT, checkDevice(device.copy(endpoint = endpoint.copy(generation = 2))))
+        assertEquals(SetReadiness.CONNECT, checkDevice(device.copy(id = "swap")))
+        val job = FlashJob("j", "id", "", endpoint, item.entry.key, hash, "", "", item.identity,
+            FlashChip.NEW, JobOutcome.CONFIRMED, updatedAt = 8)
+        assertEquals(SetReadiness.BLOCKED, checkDevice(jobs = listOf(job.copy(updatedAt = 11))))
+        assertEquals(SetReadiness.CHANGE, checkDevice(jobs = listOf(job.copy(hash = "c".repeat(64)))))
+        assertEquals(SetReadiness.UNCONFIRMED, checkDevice(jobs = listOf(job.copy(outcome = JobOutcome.UNCONFIRMED))))
+    }
+
     @Test fun previousRevisionRemainsAvailableOfflineByExactHash() {
         val storage = Storage()
         val repo = repo(storage)

@@ -103,11 +103,11 @@ class BankLibrary(private val dir: File, private val available: (File) -> Long =
         commit(json)
         return sets().single { it.id == id }.also { it.slots.values.forEach(::load) }
     }
-    fun clearDownloads() {
+    fun clearDownloads(protected: Set<String> = emptySet()) {
         val json = read()
         val pinned = sets(json).flatMap { it.slots.values }.toSet()
         val all = refs(json)
-        val removed = all.filter { it.source.isNotEmpty() && it !in pinned }
+        val removed = all.filter { it.source.isNotEmpty() && it !in pinned && it.id !in protected }
         removed.forEach { json.getJSONObject("banks").remove(it.id) }
         commit(json)
         val keep = refs(json).map { it.sha256 }.toSet()

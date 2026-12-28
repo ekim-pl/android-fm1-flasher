@@ -14,6 +14,17 @@ class SoundLibraryTest {
         this[266] = -9
     }
 
+    @Test fun sameNamedSoundCannotReplaceASetBank() {
+        val library = SoundLibrary(temp.root)
+        val first = library.save("Stage", bytes)
+        val second = library.save("Stage", bytes)
+        val ref = SetBank.choices(first).single()
+        assertEquals(3, ref.source)
+        assertFalse(ref in SetBank.choices(second))
+        File(temp.root, "${second.id}.bank").copyTo(File(temp.root, "${first.id}.bank"), overwrite = true)
+        assertThrows(IllegalStateException::class.java) { library.inspect(ref.id) }
+    }
+
     @Test fun migrationReopensBothInputsAndOnlyPublishesVerifiedOutput() {
         val library = SoundLibrary(temp.root)
         val source = library.save("Source", bytes)

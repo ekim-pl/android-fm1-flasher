@@ -50,7 +50,7 @@ class PortableBanks(
         return "banks/$hash.syx"
     }
 
-    private fun load(ref: BankRef): Dx7Bank {
+    fun load(ref: BankRef): Dx7Bank {
         val raw = checkNotNull(storage.read(file(ref.sha256), Dx7Bank.SIZE))
         check(FirmwarePackage.sha256(raw) == ref.sha256)
         return Dx7Bank.parseSyx(raw).also { check(it.payloadHash == ref.payloadHash) }
@@ -136,8 +136,9 @@ class PortableBanks(
             require(sources.size <= 16)
         }
         fun clearDownloads() {
+            val protected = InstrumentSetStore(storage).protectedBanks()
             val pinned = sets.keys.flatMap { set(it).slots.values.map(BankRef::id) }.toSet()
-            val remove = rows.keys.map(::ref).filter { it.source.isNotEmpty() && it.id !in pinned }
+            val remove = rows.keys.map(::ref).filter { it.source.isNotEmpty() && it.id !in pinned && it.id !in protected }
             remove.forEach { rows.remove(it.id) }
             save()
             val keep = rows.keys.map { ref(it).sha256 }.toSet()

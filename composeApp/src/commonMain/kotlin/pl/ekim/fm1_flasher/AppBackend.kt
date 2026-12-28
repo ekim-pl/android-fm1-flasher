@@ -31,7 +31,7 @@ data class AppUpdate(
     val version: String? = null,
 )
 data class AppBuildInfo(val version: String, val kind: String, val date: String?)
-data class BankPreview(val device: FleetDevice, val filename: String, val file: UserBank)
+data class BankPreview(val device: FleetDevice, val filename: String, val file: UserBank, val soundId: String? = null)
 data class LiveView(val token: Long, val firmware: FirmwareSounds, val device: String, val buffer: LivePatch? = null,
                     val saving: Boolean = false, val loading: Boolean = false, val revision: Long = 0,
                     val notice: AppText? = null)
@@ -56,6 +56,8 @@ data class AppSnapshot(
     val sourceError: AppText? = null,
     val initialized: Boolean = false,
     val catalog: Catalog? = null, val downloads: List<LocalPackage> = emptyList(),
+    val instrumentSets: List<InstrumentSet> = emptyList(),
+    val setsDamaged: Boolean = false,
     val revisions: List<FirmwareRevision> = emptyList(),
     val favorites: Set<String> = emptySet(), val offline: Boolean = false,
     val busy: Boolean = true, val flashing: Boolean = false, val experimental: Boolean = false,
@@ -114,6 +116,8 @@ interface AppBackend {
     fun watchesOpened() = Unit
     fun migrateSounds(plan: SoundMigration, name: String) = Unit
     fun editWatch(edit: WatchEdit) = Unit
+    fun editSet(item: InstrumentSet, delete: Boolean = false) = Unit
+    suspend fun checkBank(bank: SetBank): Unit = failed(msg("not_applicable"))
     fun editRevision(entry: CatalogEntry, edit: RevisionEdit) = Unit
     suspend fun analysisFile(entry: CatalogEntry?): PickedFile? = failed(msg("not_applicable"))
     suspend fun inspectMidi(entry: CatalogEntry): SmartFlash = failed(msg("local_file_invalid"))

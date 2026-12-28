@@ -56,6 +56,8 @@ internal fun LazyListScope.soundCopies(state: AppSnapshot, language: String, cop
             }, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (sounds.size > 4) TextButton({ expanded = !expanded }) { Text(t(if (expanded) "dx_close" else "dx_info")) }
+                if (bank.shrub) Text(t("kit_shrub"), style = MaterialTheme.typography.bodySmall)
+                else SetBank.choices(bank).firstOrNull()?.let { SetAction(language, SetSeed(bank = it)) }
                 FilledTonalButton({ edit(bank.id) }, enabled = idle) { Text(t("dx_edit")) }
                 OutlinedButton({ backend.perform(AppAction(AppActionKind.SAVE_BANKS, bank.id)) }, enabled = idle) {
                     Text(t("dx_export"))
@@ -67,7 +69,14 @@ internal fun LazyListScope.soundCopies(state: AppSnapshot, language: String, cop
         }
         if (deleting) AlertDialog(
             onDismissRequest = { deleting = false },
-            title = { Text(bank.name) }, text = { Text(t("sound_confirm")) },
+            title = { Text(bank.name) }, text = {
+                val affected = state.instrumentSets.filter { row -> row.banks.any { it.id == bank.id } }
+                Column {
+                    Text(t("sound_confirm"))
+                    if (affected.isNotEmpty()) StatusNotice(t("kit_affected") + "\n" +
+                        affected.joinToString("\n") { "${it.name} · r${it.revision}" }, NoticeTone.Warning)
+                }
+            },
             confirmButton = { TextButton({
                 deleting = false
                 backend.perform(AppAction(AppActionKind.REMOVE_SOUND, bank.id))

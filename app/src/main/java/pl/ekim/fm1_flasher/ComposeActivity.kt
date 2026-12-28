@@ -50,6 +50,14 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         }
     }
 
+    override fun editSet(item: InstrumentSet, delete: Boolean) {
+        service?.editSet(item, delete)
+    }
+
+    override suspend fun checkBank(bank: SetBank) = runInterruptible(Dispatchers.IO) {
+        checkNotNull(service).checkBank(bank)
+    }
+
     override fun editRevision(entry: CatalogEntry, edit: RevisionEdit) {
         service?.editRevision(entry, edit)
     }
@@ -300,7 +308,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         state.value = state.value.copy(bankPreview = next.bankPreview?.takeIf { it.device in next.fleet },
             liveSynth = next.liveSynth, sounds = next.sounds, recentSound = next.recentSound,
             bankBackup = next.bankBackup, bankProgress = next.bankProgress, banks = next.banks, sourceColors = next.sourceColors, analyticsAvailable = AndroidAnalytics.get(this).available, analyticsPreference = AndroidAnalytics.get(this).preference, undoAvailable = next.undoAvailable, fleet = next.fleet, jobs = next.jobs,
-            historyRetentionMillis = service?.historyRetentionMillis, queueRunning = next.queueRunning, queueStopping = next.queueStopping, catalog = next.catalog, downloads = next.downloads, revisions = next.revisions, favorites = next.favorites,
+            historyRetentionMillis = service?.historyRetentionMillis, queueRunning = next.queueRunning, queueStopping = next.queueStopping, catalog = next.catalog, downloads = next.downloads, revisions = next.revisions, instrumentSets = next.instrumentSets, setsDamaged = next.setsDamaged, favorites = next.favorites,
             defaultSourceRefreshHours = BuildConfig.DEFAULT_SOURCE_REFRESH_HOURS, offline = next.offline, backgroundSync = next.backgroundSync, backgroundAvailable = true, busy = next.busy, flashing = next.flashing, experimental = next.experimental,
             ports = next.devices.map(::port), target = next.target?.let(::port), identity = next.identity, chip = next.chip, inspections = next.inspections, diagnostics = next.diagnostics, tools = next.tools,
             ready = next.ready, awaitingPort = next.awaitingPort, candidates = next.reconnectCandidates.map(::port),

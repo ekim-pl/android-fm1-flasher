@@ -112,7 +112,7 @@ internal fun FirmwareHistoryScreen(
                             enabled = editable && (revision.available || revision.pinned)) {
                             Text(t(if (revision.pinned) "fh_unpin" else "fh_pin"))
                         }
-                        if (!current && !revision.pinned) TextButton({ removing = entry }, enabled = editable) {
+                        if (!current && !revision.pinned && state.instrumentSets.none { RecoveryFile(entry).matches(it.entry) }) TextButton({ removing = entry }, enabled = editable) {
                             Text(t("remove_package"))
                         }
                     }

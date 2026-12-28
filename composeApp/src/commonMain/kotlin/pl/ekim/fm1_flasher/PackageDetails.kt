@@ -85,6 +85,7 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
         TextButton({ send(AppActionKind.FAVORITE) }, enabled = !state.busy) {
             Text(t(if (key in state.favorites) "favorite_remove" else "favorite_add"))
         }
+        if (saved?.entry?.sha256 == entry.sha256) SetAction(language, SetSeed(saved = saved))
         if (latest != null) WatchButton(latest, state, language, backend)
         val installerUrl = entry.installerUrl ?: latest?.installerUrl
         val projectUrl = installerUrl ?: entry.sourceUrl

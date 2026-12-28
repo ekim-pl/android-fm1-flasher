@@ -64,6 +64,8 @@ fun FlasherApp(backend: AppBackend) {
     var inspector by rememberSaveable { mutableStateOf<String?>(null) }
     var backupManager by rememberSaveable { mutableStateOf(false) }
     var analysisBackup by remember { mutableStateOf<String?>(null) }
+    var setDevice by remember { mutableStateOf<FleetDevice?>(null) }
+    var setSeed by remember { mutableStateOf<SetSeed?>(null) }
     var watches by rememberSaveable { mutableStateOf(false) }
     var historyDevice by remember { mutableStateOf<String?>(null) }
     var discovery by remember { mutableStateOf(false) }
@@ -144,6 +146,14 @@ fun FlasherApp(backend: AppBackend) {
         else CatalogBrowser.Results(emptyList(), 0)
     }
     EkimTheme(state.appearance, state.language) {
+        CompositionLocalProvider(LocalSetAction provides { seed ->
+            if (panelKey != null) {
+                host?.disconnect()
+                panelKey = null
+            }
+            setDevice = null
+            setSeed = seed
+        }) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             BoxWithConstraints(Modifier.ekimBackdrop(LocalEkim.current.dark).safeDrawingPadding()) {
                 val wide = maxWidth >= 600.dp
@@ -152,14 +162,38 @@ fun FlasherApp(backend: AppBackend) {
                     live != null -> key(live.token) { LiveScreen(live, state.sounds, language, backend) }
                     showHub && hub != null -> MidiHubScreen(hub,language) { showHub = false }
                     host != null && target != null -> TouchPanelScreen(host, target, language) { panelKey = null }
+                    setSeed != null && setDevice != null && state.fleet.none {
+                        it.id == setDevice?.id && it.endpoint == setDevice?.endpoint && it.identity == setDevice?.identity
+                    } -> LaunchedEffect(setDevice) {
+                        setDevice = null
+                        assistant = null
+                        review = null
+                    }
+                    setSeed != null && review != null -> {
+                        val targetReview = checkNotNull(review)
+                        InstallReview(targetReview, state, backend, language, { review = null; setDevice = null }) {
+                            if (review == targetReview && targetReview.current(backend.state.value)) {
+                                backend.perform(targetReview.action().copy(confirmedHash = targetReview.entry.sha256))
+                                review = null
+                                setDevice = null
+                            }
+                        }
+                    }
                     assistant != null -> {
                         val (id, entry) = checkNotNull(assistant)
-                        RecoveryAssistantScreen(state, language, backend, id, entry, exact = historyDevice != null,
-                            back = { assistant = null },
-                            library = { assistant = null; historyDevice = null; tabName = LibraryTab.CATALOG.name },
-                            tools = { assistant = null; historyDevice = null; tabName = LibraryTab.FLASHER.name },
-                            tasks = { assistant = null; historyDevice = null; tabName = LibraryTab.TASKS.name })
+                        RecoveryAssistantScreen(state, language, backend, id, entry, exact = historyDevice != null || setSeed != null,
+                            back = { assistant = null; setDevice = null },
+                            library = { assistant = null; historyDevice = null; setSeed = null; tabName = LibraryTab.CATALOG.name },
+                            tools = { assistant = null; historyDevice = null; setSeed = null; tabName = LibraryTab.FLASHER.name },
+                            tasks = { assistant = null; historyDevice = null; setSeed = null; tabName = LibraryTab.TASKS.name })
                     }
+                    setSeed != null -> InstrumentSetsScreen(state, language, backend, checkNotNull(setSeed),
+                        back = { setSeed = null }, review = { id, entry ->
+                            val d = state.fleet.single { it.id == id }
+                            setDevice = d
+                            if (d.model == InstrumentModel.FM1) assist(id, entry)
+                            else review = ReviewTarget(entry, checkNotNull(d.identity), d.chip, d)
+                        }, panel = { panelKey = keyFor(it) })
                     discovery -> FirmwareDiscoveryScreen(state, language, backend) { discovery = false }
                     analyzer -> FlashAnalyzerScreen(state, language, backend, analysisEntry, comparison, analysisBackup) {
                         analysisBackup = null
@@ -354,6 +388,7 @@ fun FlasherApp(backend: AppBackend) {
                 }
             }, enabled = !state.busy) { Text(text(when(action.kind) { AppActionKind.FLASH -> "install_this_device"; AppActionKind.REMOVE -> "remove_package"; AppActionKind.CLEAR_DOWNLOADS -> "downloads_clear"; AppActionKind.LOG_CLEAR -> "operation_log_clear"; AppActionKind.HISTORY_CLEAR -> "history_clear"; AppActionKind.RECOVERY_ENTER -> "recovery_enter"; AppActionKind.TOOLS_WRITE -> "tools_write"; else -> "recovery_write" })) } },
             dismissButton = { TextButton({ confirmation = null }) { Text(text("cancel")) } }) }
+    }
     }
 }
 
