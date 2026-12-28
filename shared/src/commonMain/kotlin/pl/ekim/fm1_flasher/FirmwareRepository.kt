@@ -250,7 +250,7 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
     }
     private fun record(path: String): LocalPackage {
         val json = parseObject(text(path) ?: error("Missing package"))
-        val saved = LocalPackage(CatalogCodec.decode(json.getValue("entry").jsonObject), json.number("downloadedAt"), json.number("bytes"))
+        val saved = LocalPackage(CatalogCodec.decode(json.getValue("entry").jsonObject), json.number("downloadedAt"), json.number("bytes"), origin = json.optional("origin"))
         require(saved.bytes in 960..FirmwarePackage.MAX_SIZE.toLong())
         return saved
     }
@@ -278,8 +278,16 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
             catalog?.knownEntries.orEmpty().filter { it.sha256 == saved.entry.sha256 }, catalog)
     }
 
+    val archive = FirmwareArchive(storage)
+    private fun current(id: String) = recordPath(id).takeIf { storage.size(it) != null }?.let(::record)
+
+    fun editRevision(entry: CatalogEntry, edit: RevisionEdit) {
+        archive.edit(entry, edit, current(entry.key))
+        prune()
+    }
+
     fun analysisFile(entry: CatalogEntry): PickedFile {
-        val saved = record(recordPath(entry.key))
+        val saved = archive.resolve(entry.key, entry.sha256) { current(entry.key) }
         check(saved.entry.key == entry.key && saved.entry.sha256 == entry.sha256 &&
             saved.entry.product == entry.product) { failed(msg("local_package_changed")) }
         val raw = storage.read(packagePath(entry.sha256), FirmwarePackage.MAX_SIZE) ?: failed(msg("local_file_invalid"))
@@ -289,19 +297,23 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
         return PickedFile("${entry.product}.fwsc", raw)
     }
 
-    fun load(id: String, catalog: Catalog? = cached()): Pair<LocalPackage, FirmwarePackage> {
-        val saved = record(recordPath(id)); check(saved.entry.id == id || saved.entry.key == id)
+    fun load(id: String, catalog: Catalog? = cached(), hash: String? = null): Pair<LocalPackage, FirmwarePackage> {
+        val saved = archive.resolve(id, hash) { current(id) }
+        check(saved.entry.id == id || saved.entry.key == id)
         val effective = effectiveEntry(saved, catalog)
         val bytes = storage.read(packagePath(saved.entry.sha256), FirmwarePackage.MAX_SIZE) ?: failed(msg("local_file_invalid"))
         check(bytes.size.toLong() == saved.bytes) { failed(msg("local_file_invalid")) }
         return saved.copy(entry = effective) to FirmwarePackage.parse(bytes, effective.sha256, effective.product)
     }
-    fun save(entry: CatalogEntry, bytes: ByteArray) {
+    fun save(entry: CatalogEntry, bytes: ByteArray, origin: String? = null) {
         FirmwarePackage.parse(bytes, entry.sha256, entry.product)
         require(CatalogCodec.valid(entry.id, entry.repo, entry.sha256, entry.product))
-        val record = buildJsonObject { put("entry", CatalogCodec.encode(entry)); put("downloadedAt", clock()); put("bytes", bytes.size) }.toString()
+        val record = buildJsonObject { put("entry", CatalogCodec.encode(entry)); put("downloadedAt", clock()); put("bytes", bytes.size); put("origin", origin) }.toString()
         require(record.encodeToByteArray().size <= 128000)
-        storage.write(packagePath(entry.sha256), bytes); writeText(recordPath(entry.key), record)
+        storage.write(packagePath(entry.sha256), bytes)
+        archive.beforeReplace(current(entry.key), entry)
+        writeText(recordPath(entry.key), record)
+        runCatching { archive.afterReplace(entry) }
         prune()
     }
     fun remove(id: String) {
@@ -313,13 +325,15 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
         if (prefs.selectedId?.let(::localId) == localId(id)) saveSettings(prefs.copy(selectedId = null))
     }
     fun clearDownloads() {
-        for (directory in listOf("library/records", "library/packages"))
-            storage.list(directory).forEach { storage.remove("$directory/$it") }
+        val keep = archive.retained()
+        storage.list("library/records").forEach { storage.remove("library/records/$it") }
+        storage.list("library/packages").filterNot { it.removeSuffix(".fwsc") in keep }
+            .forEach { storage.remove("library/packages/$it") }
         saveSettings(settings().copy(selectedId = null))
     }
     private fun prune() {
         val records = storage.list("library/records").filter { it.endsWith(".json") }
-        val used = runCatching { records.map { record("library/records/$it").entry.sha256 }.toSet() }.getOrNull() ?: return
+        val used = runCatching { records.map { record("library/records/$it").entry.sha256 }.toSet() + archive.retained() }.getOrNull() ?: return
         storage.list("library/packages").filter { it.endsWith(".fwsc") && it.removeSuffix(".fwsc") !in used }.forEach { storage.remove("library/packages/$it") }
     }
     fun downloadBytes(entry: CatalogEntry): ByteArray {

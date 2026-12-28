@@ -251,7 +251,7 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
         writableDatabase.delete("downloaded_packages", "source_id=? AND entry_id=?", arrayOf(saved.entry.sourceId, saved.entry.id))
         writableDatabase.insertOrThrow("downloaded_packages", null, ContentValues().apply {
             put("source_id", saved.entry.sourceId); put("entry_id", saved.entry.id); put("sha256", saved.entry.sha256)
-            put("json", JSONObject().put("entry", LocalLibrary.entryToJson(saved.entry)).put("downloadedAt", saved.downloadedAt).put("bytes", saved.bytes).toString())
+            put("json", JSONObject().put("entry", LocalLibrary.entryToJson(saved.entry)).put("downloadedAt", saved.downloadedAt).put("bytes", saved.bytes).put("origin", saved.origin).toString())
         })
     }
     fun removePackage(key: String) {
@@ -334,7 +334,7 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
             instance ?: CatalogDatabase(context.applicationContext).also { instance = it }
         }
         private fun URIHost(url: String) = java.net.URI(url).host
-        private fun packageFromJson(j: JSONObject) = LocalPackage(LocalLibrary.entryFromJson(j.getJSONObject("entry")), j.getLong("downloadedAt"), j.getLong("bytes"))
+        private fun packageFromJson(j: JSONObject) = LocalPackage(LocalLibrary.entryFromJson(j.getJSONObject("entry")), j.getLong("downloadedAt"), j.getLong("bytes"), origin = j.optString("origin").ifBlank { null })
         private fun sourceToJson(s: CatalogSource) = JSONObject().apply {
             put("id", s.id); put("name", s.name); put("url", s.url); put("enabled", s.enabled); put("builtin", s.builtin); put("deleted", s.deleted)
             put("hours", s.intervalHours); put("packages", JSONArray(s.packageScopes.toList())); put("artwork", JSONArray(s.artworkScopes.toList()))

@@ -50,6 +50,7 @@ data class UiState(
     val chip: FlashChip = FlashChip.UNKNOWN,
     val catalog: Catalog? = null,
     val downloads: List<LocalPackage> = emptyList(),
+    val revisions: List<FirmwareRevision> = emptyList(),
     val favorites: Set<String> = emptySet(),
     val offline: Boolean = false,
     val refreshingCatalog: Boolean = false,
@@ -333,12 +334,17 @@ class FlasherService : Service() {
         return PickedFile("$id.bin", recoveryStore.load(backup))
     }
 
+    fun editRevision(entry: CatalogEntry, edit: RevisionEdit) = libraryTask {
+        check(!FleetPolicy.pinned(fleet.jobs, entry.key)) { failed(msg("fleet_package_pinned")) }
+        library.editRevision(entry, edit)
+    }
+
     fun analysisFile(entry: CatalogEntry): PickedFile = CatalogOperations.lock.withLock {
-        PickedFile("${entry.product}.fwsc", library.romInput(entry, repository.cached()))
+        library.analysisFile(entry, repository.cached())
     }
 
     fun inspectMidi(entry: CatalogEntry): SmartFlash = CatalogOperations.lock.withLock {
-        val image = library.load(entry.key, repository.cached()).second
+        val image = library.load(entry.key, repository.cached(), entry.sha256).second
         check(image.sha256 == entry.sha256 && image.identity.toString() == entry.product) { failed(msg("local_package_changed")) }
         image.smartFlash ?: failed(msg("ufw_missing_images"))
     }
@@ -347,11 +353,11 @@ class FlasherService : Service() {
                 recovery: RecoveryRequest? = null) {
         if (state.busy) return
         libraryTask {
-            val (saved, image) = library.load(packageKey, repository.cached())
+            val (saved, image) = library.load(packageKey, repository.cached(), recovery?.first?.hash)
             image.requireMidiPlan()
             val entry = saved.entry
             check(!forceUnknown || entry.sha256 == confirmedHash) { failed(msg("local_package_changed")) }
-            recovery?.checkFiles(saved to image) { library.load(it, repository.cached()) }
+            recovery?.checkFiles(saved to image) { library.load(it, repository.cached(), recovery.next?.hash) }
             fleet.enqueue(id, entry, forceUnknown, recovery)
             publishFleet()
         }
@@ -507,7 +513,8 @@ class FlasherService : Service() {
         val settings = library.settings()
         analytics.setOffline(settings.offline)
         val downloads = library.list()
-        update { it.copy(sourceColors = sourceColors.load(), downloads = downloads, favorites = settings.favorites, offline = settings.offline,
+        val revisions = library.archive.list()
+        update { it.copy(sourceColors = sourceColors.load(), downloads = downloads, revisions = revisions, favorites = settings.favorites, offline = settings.offline,
             catalog = repository.cached(), backgroundSync = database.setting("background") == "true", browse = database.browseSettings()) }
         if (library.problems.isNotEmpty()) status(AppText.Joined(library.problems.toList()))
         if (library.settingsRepaired) status(msg(R.string.settings_repaired))
@@ -987,8 +994,8 @@ class FlasherService : Service() {
         library.saveSettings(settings.copy(favorites = favorites))
     }
 
-    fun importDiscovered(firmware: DiscoveredFirmware) = libraryTask(msg(R.string.checking_local_package)) {
-        val entry = library.importDiscovered(firmware, repository.cached()).entry
+    fun importDiscovered(firmware: DiscoveredFirmware, build: FirmwareBuild?) = libraryTask(msg(R.string.checking_local_package)) {
+        val entry = library.importDiscovered(firmware, repository.cached(), build).entry
         status(msg("package_downloaded", entry.name, entry.version))
     }
 

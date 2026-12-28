@@ -40,6 +40,16 @@ Preserve power and USB connections until verification finishes. Use firmware-spe
 
 **Android USB access:** Some FM-1 firmware exposes an audio input alongside MIDI. If Android denies USB access or a plan stays queued after you start it, turn on **Microphone access** in Android Quick Settings. Keep it on until verification finishes for every instrument. See the [USB and installation FAQ](faq.md).
 
+## Firmware history and rollback
+
+1. Open **Devices → History and rollback** on the instrument card, or **Library → Firmware archive**. Select an instrument to filter its tasks. The archive below the history is shared by all instruments. A task records the expected starting identity, intended target, date and result. Only a confirmed task received the expected response after restart.
+2. **Pin** a downloaded FWSC to keep it through updates and download cleanup. When a download replaces a different file under the same offer, the app retains the two most recent unpinned previous downloads plus pinned revisions. Older tasks may have only a digest. Choose **File missing** to import the original FWSC. A different SHA-256 is rejected even if the filename matches.
+3. **Compare** opens Flash Analyzer. When a newer download exists under the same key it opens as A and the selected historical revision as B. Otherwise select another file manually. Check the addresses that both files actually contain.
+4. Identify the connected FM-1 and choose **Review rollback**. Check the physical instrument, flash memory, product and full digest. Recovery Assistant checks the selected revision and any required intermediate package. Confirm each step separately in Tasks. Stop after an unconfirmed restart and identify the instrument again.
+5. A rollback installs firmware only. Save your sounds and settings before starting. Use the appropriate bank or recovery tools to restore data separately.
+
+The archive counts unique FWSC bytes and prompts for review above 128 MiB. Unpin an archived version before removing it. Files shared with another download or archived offer remain in storage. Queued and running plans protect their packages. Clearing task history keeps archived files. Existing 0.21 downloads participate on the next update. An upgrade cannot recover bytes already deleted by an older build.
+
 ## Firmware Discovery
 
 Open **Library → Firmware Discovery**. You can inspect firmware without connecting an instrument or adding a catalog source.
@@ -370,7 +380,7 @@ ROM tools read JEDEC automatically. The shared B36014 ID alone cannot distinguis
 
 The app always records a bounded local operation log (daily files, seven days by default; up to 256 KiB per day and 10 MiB total). It survives app restarts and includes timestamps, actions, USB/MIDI port changes, firmware-transfer stages and caught errors. Raw MIDI traffic and firmware bytes are not recorded. Open **Settings → Experimental features** to access **Export operation log** (JSON Lines, `.jsonl`) and **Clear operation log**. Export uses the system file picker; no log is uploaded automatically. Clearing requires one confirmation and does not delete copies you already exported. New events continue to be logged. The separate MIDI Logger remains a live raw-MIDI diagnostic tool.
 
-In **Settings → Clear downloaded firmware**, confirm once to delete all downloaded package files and metadata, including damaged/orphan files. The selected package and single-package Undo are cleared. Favorites, catalog sources, device names, task history and recovery backups remain. Remove queued tasks first; cleanup is blocked during work and while any queued/running job owns a package. Offline installation requires downloading packages again.
+In **Settings → Clear downloaded firmware**, confirm once to remove active download records and unreferenced package files. Archived and pinned revisions remain available in Firmware archive. The selected package and single-package Undo are cleared. Favorites, catalog sources, device names, task history and recovery backups remain. Remove queued tasks first; cleanup is blocked during work and while any queued/running job owns a package. For offline use, download any required files that are absent from the archive again.
 
 **Devices → Instrument tools** shows the board evidence, bootloader, firmware and sector map after a ROM read. USB changes invalidate the current plan. Device names, colors and queued targets remain available.
 

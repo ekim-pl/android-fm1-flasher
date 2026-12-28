@@ -1,0 +1,16 @@
+<resources>
+    <string name="fh_title">历史与回退</string>
+    <string name="fh_archive">固件归档</string>
+    <string name="fh_pin">固定</string>
+    <string name="fh_unpin">取消固定</string>
+    <string name="fh_review">查看回退方案</string>
+    <string name="fh_warning">仅恢复固件。安装前请另行备份音色和设置。</string>
+    <string name="fh_missing">文件缺失 · 查找原始 FWSC</string>
+    <string name="fh_compare">比较</string>
+    <string name="fh_delete">从归档中删除此版本？安装历史将保留。</string>
+    <string name="fh_empty">没有已保存的版本</string>
+    <string name="fh_help">清除下载后仍保留旧版本和固定文件。可在此删除。</string>
+    <string name="fh_space">归档超过 128 MiB。请检查旧版本。</string>
+    <string name="fh_current">当前下载</string>
+    <string name="fh_all">全部乐器</string>
+</resources>

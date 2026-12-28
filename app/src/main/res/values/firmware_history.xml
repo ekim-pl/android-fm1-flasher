@@ -1,0 +1,16 @@
+<resources>
+    <string name="fh_title">History and rollback</string>
+    <string name="fh_archive">Firmware archive</string>
+    <string name="fh_pin">Pin</string>
+    <string name="fh_unpin">Unpin</string>
+    <string name="fh_review">Review rollback</string>
+    <string name="fh_warning">Firmware only. Back up sounds and settings separately before installing.</string>
+    <string name="fh_missing">File missing · find original FWSC</string>
+    <string name="fh_compare">Compare</string>
+    <string name="fh_delete">Remove this revision from the archive? Its installation history will remain.</string>
+    <string name="fh_empty">No saved versions</string>
+    <string name="fh_help">Replaced versions and pinned files survive clearing downloads. Remove them here.</string>
+    <string name="fh_space">Archive exceeds 128 MiB. Review older versions.</string>
+    <string name="fh_current">Current download</string>
+    <string name="fh_all">All instruments</string>
+</resources>

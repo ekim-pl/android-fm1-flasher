@@ -147,13 +147,46 @@ class LocalLibraryTest {
         assertEquals(entry.id, library.settings().selectedId)
     }
 
-    @Test fun successfulUpdateAtomicallyReplacesVersionAndPrunesOldBytes() = withLibrary { directory, library ->
+    @Test fun successfulUpdateRetainsPreviousRevisionOffline() = withLibrary { directory, library ->
         val raw = testPackage(); val entry = localEntry(raw)
         library.save(entry, raw, 1)
         val next = updatedPackage(); val nextEntry = localEntry(next).copy(version = "2", product = "FM-1_901")
         library.save(nextEntry, next, 2)
-        assertEquals(nextEntry, LocalLibrary(directory).load(entry.id, null).first.entry)
-        assertEquals(1, File(directory, "packages").listFiles()!!.count { it.extension == "fwsc" })
+        val restarted = LocalLibrary(directory)
+        assertEquals(nextEntry, restarted.load(entry.id, null).first.entry)
+        assertEquals(entry, restarted.load(entry.key, null, entry.sha256).first.entry)
+        restarted.editRevision(entry, RevisionEdit.PIN)
+        restarted.clearDownloads()
+        assertEquals(entry, restarted.load(entry.key, null, entry.sha256).first.entry)
+        assertThrows(IllegalStateException::class.java) { restarted.editRevision(entry, RevisionEdit.DELETE) }
+        restarted.editRevision(entry, RevisionEdit.UNPIN)
+        restarted.editRevision(entry, RevisionEdit.DELETE)
+        assertFalse(File(directory, "packages/${entry.sha256}.fwsc").exists())
+    }
+
+    @Test fun damagedArchiveMetadataSuspendsCleanupAndDoesNotAuthorizeRollback() = withLibrary { dir, library ->
+        val old = localEntry()
+        library.save(old, testPackage())
+        val newer = updatedPackage()
+        val next = localEntry(newer).copy(version = "2", product = "FM-1_901")
+        library.save(next, newer)
+        File(dir, "revisions").listFiles()!!.single().writeText("broken")
+        library.remove(next.id)
+        assertTrue(File(dir, "packages/${old.sha256}.fwsc").isFile)
+        assertThrows(Exception::class.java) { library.load(old.key, null, old.sha256) }
+    }
+
+    @Test fun archivedDiscoveryKeepsBuildAndFilenameWithoutQueryParameters() = withLibrary { dir, library ->
+        val raw = testPackage()
+        val file = FirmwareDiscovery { _, _ -> CatalogResponse(200, raw) }
+            .search("https://example.org/demo.fwsc?token=redacted").files.single()
+        val entry = localEntry(raw)
+        library.importDiscovered(file, Catalog(listOf(entry), "", 1, true), FirmwareBuild("main", "0123456789abcdef", "test"))
+        library.editRevision(entry, RevisionEdit.PIN)
+        val origin = LocalLibrary(dir).archive.list().single().saved.origin!!
+        assertTrue(origin.contains("demo.fwsc"))
+        assertTrue(origin.contains("0123456789abcdef"))
+        assertFalse(origin.contains("redacted"))
     }
 
     @Test fun corruptionOnDiskIsDetectedBeforeFlash() = withLibrary { directory, library ->

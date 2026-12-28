@@ -74,7 +74,7 @@
     <string name="operation_log_cleared">Operation log cleared.</string>
     <string name="operation_log_saved">Operation log exported.</string>
     <string name="downloads_clear">Clear downloaded firmware</string>
-    <string name="downloads_clear_confirm">Delete all %1$d downloaded firmware packages? You will need to download them again for offline installation. Favorites, device names, history and recovery backups are kept.</string>
+    <string name="downloads_clear_confirm">Delete all %1$d downloaded firmware packages? You will need to download them again for offline installation. Favorites, device names, history and recovery backups are kept. Replaced versions and pinned files survive clearing downloads.</string>
     <string name="downloads_cleared">Downloaded firmware cleared.</string>
     <string name="settings_interface">Interface</string>
     <string name="settings_library">Firmware library</string>

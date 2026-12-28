@@ -74,7 +74,7 @@
     <string name="operation_log_cleared">Wyczyszczono log operacji.</string>
     <string name="operation_log_saved">Wyeksportowano log operacji.</string>
     <string name="downloads_clear">Wyczyść pobrane firmware</string>
-    <string name="downloads_clear_confirm">Usunąć wszystkie pobrane paczki firmware (%1$d)? Instalacja offline będzie wymagała ponownego pobrania. Ulubione, nazwy instrumentów, historia i kopie odzyskiwania pozostaną zachowane.</string>
+    <string name="downloads_clear_confirm">Usunąć wszystkie pobrane paczki firmware (%1$d)? Instalacja offline będzie wymagała ponownego pobrania. Ulubione, nazwy instrumentów, historia i kopie odzyskiwania pozostaną zachowane. Poprzednie wersje i przypięte pliki pozostają po wyczyszczeniu pobrań.</string>
     <string name="downloads_cleared">Wyczyszczono pobrane firmware.</string>
     <string name="settings_interface">Interfejs</string>
     <string name="settings_library">Biblioteka firmware</string>

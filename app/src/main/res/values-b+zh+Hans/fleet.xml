@@ -74,7 +74,7 @@
     <string name="operation_log_cleared">操作日志已清除。</string>
     <string name="operation_log_saved">操作日志已导出。</string>
     <string name="downloads_clear">清除已下载固件</string>
-    <string name="downloads_clear_confirm">删除全部 %1$d 个已下载固件包？离线安装前需要重新下载。收藏、乐器名称、历史记录和恢复备份将保留。</string>
+    <string name="downloads_clear_confirm">删除全部 %1$d 个已下载固件包？离线安装前需要重新下载。收藏、乐器名称、历史记录和恢复备份将保留。 清除下载后仍保留旧版本和固定文件。可在此删除。</string>
     <string name="downloads_cleared">已清除下载的固件。</string>
     <string name="settings_interface">界面</string>
     <string name="settings_library">固件库</string>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="fh_title">Historia i powrót</string>
+    <string name="fh_archive">Archiwum firmware</string>
+    <string name="fh_pin">Przypnij</string>
+    <string name="fh_unpin">Odepnij</string>
+    <string name="fh_review">Zobacz plan powrotu</string>
+    <string name="fh_warning">Powrót dotyczy firmware. Przed instalacją zabezpiecz osobno brzmienia i ustawienia.</string>
+    <string name="fh_missing">Brak pliku · wskaż oryginalny FWSC</string>
+    <string name="fh_compare">Porównaj</string>
+    <string name="fh_delete">Usunąć tę wersję z archiwum? Historia instalacji pozostanie.</string>
+    <string name="fh_empty">Brak zapisanych wersji</string>
+    <string name="fh_help">Poprzednie wersje i przypięte pliki pozostają po wyczyszczeniu pobrań. Możesz je usunąć tutaj.</string>
+    <string name="fh_space">Archiwum przekracza 128 MiB. Przejrzyj starsze wersje.</string>
+    <string name="fh_current">Bieżące pobranie</string>
+    <string name="fh_all">Wszystkie instrumenty</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="fh_title">履歴と復元</string>
+    <string name="fh_archive">ファームウェア保管庫</string>
+    <string name="fh_pin">固定</string>
+    <string name="fh_unpin">固定解除</string>
+    <string name="fh_review">復元手順を確認</string>
+    <string name="fh_warning">ファームウェアのみ復元します。事前に音色と設定を別途バックアップしてください。</string>
+    <string name="fh_missing">ファイルなし · 元の FWSC を選択</string>
+    <string name="fh_compare">比較</string>
+    <string name="fh_delete">保管庫からこの版を削除しますか？インストール履歴は残ります。</string>
+    <string name="fh_empty">保存済みの版はありません</string>
+    <string name="fh_help">ダウンロードを消去しても旧版と固定ファイルは残ります。ここで削除できます。</string>
+    <string name="fh_space">保管庫が 128 MiB を超えました。旧版を確認してください。</string>
+    <string name="fh_current">現在のダウンロード</string>
+    <string name="fh_all">すべての機器</string>
+</resources>

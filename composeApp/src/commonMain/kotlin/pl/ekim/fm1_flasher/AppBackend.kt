@@ -56,6 +56,7 @@ data class AppSnapshot(
     val sourceError: AppText? = null,
     val initialized: Boolean = false,
     val catalog: Catalog? = null, val downloads: List<LocalPackage> = emptyList(),
+    val revisions: List<FirmwareRevision> = emptyList(),
     val favorites: Set<String> = emptySet(), val offline: Boolean = false,
     val busy: Boolean = true, val flashing: Boolean = false, val experimental: Boolean = false,
     val ports: List<AppPort> = emptyList(), val target: AppPort? = null, val identity: FirmwareIdentity? = null,
@@ -88,7 +89,7 @@ data class AppAction(val kind: AppActionKind, val id: String = "", val value: St
     val romPort: String? = null, val board: RomBoard? = null, val bootUri: String? = null, val soundJobs: Set<Pair<String, SoundOption>> = emptySet(),
     val bankTransfer: BankTransferRequest? = null, val bankRead: BankReadRequest? = null,
     val soundEdits: List<SoundEdit> = emptyList(), val shrubSlot: Int? = null,
-    val recovery: RecoveryRequest? = null, val discovered: DiscoveredFirmware? = null)
+    val recovery: RecoveryRequest? = null, val discovered: DiscoveredFirmware? = null, val build: FirmwareBuild? = null)
 interface AppBackend {
     val hub: HubBackend? get() = null
     val panel: PanelBackend? get() = null
@@ -106,6 +107,7 @@ interface AppBackend {
     /** Blocking, anonymous transport, called only from the discovery worker. */
     fun discoveryGet(url: String, limit: Int): CatalogResponse = failed(msg("not_applicable"))
     suspend fun analysisBackup(id: String): PickedFile = failed(msg("not_applicable"))
+    fun editRevision(entry: CatalogEntry, edit: RevisionEdit) = Unit
     suspend fun analysisFile(entry: CatalogEntry?): PickedFile? = failed(msg("not_applicable"))
     suspend fun inspectMidi(entry: CatalogEntry): SmartFlash = failed(msg("local_file_invalid"))
     suspend fun artwork(entry: CatalogEntry): androidx.compose.ui.graphics.ImageBitmap?

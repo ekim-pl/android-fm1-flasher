@@ -102,7 +102,7 @@ class FirmwareRepositoryKeysTest {
             val restarted = repo(storage)
             assertEquals(LibrarySettings(setOf(entry.key), true), restarted.settings())
             assertEquals(latest.sha256, restarted.load(entry.key).second.sha256)
-            assertFalse(storage.files.containsKey("library/packages/${entry.sha256}.fwsc"))
+            assertEquals(entry.sha256, restarted.load(entry.key, hash = entry.sha256).second.sha256)
         }
     }
 

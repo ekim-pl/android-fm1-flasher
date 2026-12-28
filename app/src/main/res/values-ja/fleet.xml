@@ -73,7 +73,7 @@
     <string name="operation_log_cleared">操作ログを消去しました。</string>
     <string name="operation_log_saved">操作ログをエクスポートしました。</string>
     <string name="downloads_clear">ダウンロード済みファームウェアを削除</string>
-    <string name="downloads_clear_confirm">ダウンロード済みのファームウェアパッケージ %1$d 件をすべて削除しますか？ オフラインでインストールするには再ダウンロードが必要です。お気に入り、機器名、履歴、復旧用バックアップは残ります。</string>
+    <string name="downloads_clear_confirm">ダウンロード済みのファームウェアパッケージ %1$d 件をすべて削除しますか？ オフラインでインストールするには再ダウンロードが必要です。お気に入り、機器名、履歴、復旧用バックアップは残ります。 ダウンロードを消去しても旧版と固定ファイルは残ります。ここで削除できます。</string>
     <string name="downloads_cleared">ダウンロード済みファームウェアを削除しました。</string>
     <string name="settings_interface">インターフェース</string>
     <string name="settings_library">ファームウェアライブラリ</string>

@@ -7,14 +7,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.CancellationException
 
-internal fun AppSnapshot.recoveryPackages() = downloads.map { it.entry }.filter {
+internal fun AppSnapshot.revisionPackages() =
+    (downloads + revisions.filter { it.available }.map { it.saved }).distinctBy { RecoveryFile(it.entry) }
+
+internal fun AppSnapshot.recoveryPackages() = revisionPackages().map { it.entry }.filter {
     FirmwareIdentity.fromProduct(it.product)?.instrumentModel == InstrumentModel.FM1 && installBlock(it) == null
 }
 
 @Composable
 internal fun RecoveryAssistantScreen(
     state: AppSnapshot, language: String, backend: AppBackend, id: String, initial: CatalogEntry?,
-    back: () -> Unit, library: () -> Unit, tools: () -> Unit, tasks: () -> Unit,
+    exact: Boolean = false, back: () -> Unit, library: () -> Unit, tools: () -> Unit, tasks: () -> Unit,
 ) {
     fun t(key: String) = resolveCoreText(msg(key), language)
     val device = state.fleet.singleOrNull { it.id == id && it.endpoint != null }
@@ -29,7 +32,7 @@ internal fun RecoveryAssistantScreen(
         } else {
             val identity = checkNotNull(device.identity)
             var selected by remember(id, device.endpoint, identity) {
-                mutableStateOf(RecoveryAssistant.suggested(device, saved, last)
+                mutableStateOf(if (exact) initial else RecoveryAssistant.suggested(device, saved, last)
                     ?: initial?.takeIf { !RecoveryAssistant.tagged(identity) })
             }
             val entry = selected?.takeIf { it in saved }
@@ -42,8 +45,8 @@ internal fun RecoveryAssistantScreen(
                         { backend.perform(AppAction(AppActionKind.DEVICE_CHIP, id, it)) }, enabled = editable)
                     Text(t(if (state.isIos) "ios_chip_help" else "fleet_chip_evidence"), style = MaterialTheme.typography.bodySmall)
                     if (saved.isNotEmpty()) Choice(t("fleet_package"), entry?.let(state::offerLabel) ?: t("no_package_selected"),
-                        saved.map { it.key to state.offerLabel(it) },
-                        { key -> selected = saved.singleOrNull { it.key == key } }, enabled = editable)
+                        saved.mapIndexed { i, file -> i.toString() to "${state.offerLabel(file)} · ${file.sha256.take(8)}" },
+                        { key -> selected = saved.getOrNull(key.toInt()) }, enabled = editable && !exact)
                 }
             }
             if (locked) StatusNotice(t("ra_queue"), NoticeTone.Warning)

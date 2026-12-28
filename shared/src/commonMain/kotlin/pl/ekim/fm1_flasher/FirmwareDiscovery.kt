@@ -19,10 +19,20 @@ class DiscoveredFirmware internal constructor(
     val size = raw.size
     val writer = image.smartFlash?.writer
     val buildId = if (image.identity.isFm1Open) Fm1Open.targetTag(image.identity, hash) else null
+    private val filename get() = source?.substringBefore('?')?.substringBefore('#')?.substringAfterLast('/')
+        ?.takeIf { it.endsWith(".fwsc", true) } ?: "$product.fwsc"
+
+    // Keep only the public host or repository, never a query, token or full URL.
+    fun origin(build: FirmwareBuild?) = listOfNotNull(
+        repository ?: source?.substringBefore('?')?.substringAfter("://")?.substringBefore('/')?.substringAfterLast('@'),
+        filename.take(120),
+        build?.commit?.takeIf { it.matches(Regex("[0-9a-fA-F]{7,64}")) },
+        buildId,
+    ).joinToString(" · ")
+
     fun file(): PickedFile {
         check(FirmwarePackage.sha256(raw) == hash) { failed(msg("local_package_changed")) }
-        val name = source?.substringBefore('?')?.substringAfterLast('/')?.takeIf { it.endsWith(".fwsc", true) }
-        return PickedFile(name ?: "$product.fwsc", raw.copyOf())
+        return PickedFile(filename, raw.copyOf())
     }
 }
 

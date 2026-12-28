@@ -26,14 +26,14 @@ import androidx.compose.ui.unit.dp
         queued == snapshot.jobs.filter { it.outcome == JobOutcome.QUEUED } &&
         queued.all { job ->
             FleetPolicy.ready(job, snapshot.fleet.singleOrNull { it.id == job.deviceId }) &&
-                snapshot.downloads.any { it.entry.key == job.packageKey && it.entry.sha256 == job.hash } &&
+                snapshot.revisionPackages().any { it.entry.key == job.packageKey && it.entry.sha256 == job.hash } &&
                 (job.recovery == null || recovery != null && listOfNotNull(recovery.first, recovery.next).all { file ->
                     snapshot.recoveryPackages().any(file::matches)
                 })
         }
     val soundOptions = if (state.isIos || recovery != null) emptyList() else queued.mapNotNull { job ->
         val bank = FirmwareSounds.forFirmware(job.hash) ?: return@mapNotNull null
-        val saved = state.downloads.singleOrNull { it.entry.key == job.packageKey && it.entry.sha256 == job.hash }
+        val saved = state.revisionPackages().singleOrNull { it.entry.key == job.packageKey && it.entry.sha256 == job.hash }
         if (saved?.soundsAvailable == true) job to bank else null
     }
     var soundJobs by remember(soundOptions) { mutableStateOf(emptySet<Pair<String, SoundOption>>()) }
@@ -75,7 +75,7 @@ import androidx.compose.ui.unit.dp
                 queued.forEach { job ->
                     val portId = "${job.endpoint.id}:${job.endpoint.generation}"
                     val label = state.ports.singleOrNull { it.id == portId }?.label ?: portId
-                    val entry = state.downloads.first { it.entry.key == job.packageKey && it.entry.sha256 == job.hash }.entry
+                    val entry = state.revisionPackages().first { it.entry.key == job.packageKey && it.entry.sha256 == job.hash }.entry
                     Text(t("ios_flash_confirmation", "${job.alias} · $label", job.expected, job.title, job.version,
                         entry.product, t(job.chip.labelKey), job.hash))
                 }
@@ -166,7 +166,7 @@ import androidx.compose.ui.unit.dp
 @Composable private fun JobCard(job: FlashJob, state: AppSnapshot, backend: AppBackend, language: String, editable: Boolean, remove: () -> Unit) {
     fun t(key: String) = resolveCoreText(msg(key), language)
     var details by rememberSaveable(job.id) { mutableStateOf(false) }
-    val entry = state.downloads.firstOrNull { it.entry.key == job.packageKey && it.entry.sha256 == job.hash }?.entry
+    val entry = state.revisionPackages().firstOrNull { it.entry.key == job.packageKey && it.entry.sha256 == job.hash }?.entry
         ?: state.catalog?.entries?.firstOrNull { it.key == job.packageKey && it.sha256 == job.hash }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     EkimCard {

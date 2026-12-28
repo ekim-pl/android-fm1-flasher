@@ -34,6 +34,10 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         analysisSelection = null
     }
 
+    override fun editRevision(entry: CatalogEntry, edit: RevisionEdit) {
+        service?.editRevision(entry, edit)
+    }
+
     override suspend fun analysisBackup(id: String): PickedFile {
         val active = service ?: failed(msg("local_file_invalid"))
         return runInterruptible(Dispatchers.IO) { active.analysisBackup(id) }
@@ -275,7 +279,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         state.value = state.value.copy(bankPreview = next.bankPreview?.takeIf { it.device in next.fleet },
             liveSynth = next.liveSynth, sounds = next.sounds, recentSound = next.recentSound,
             bankBackup = next.bankBackup, bankProgress = next.bankProgress, banks = next.banks, sourceColors = next.sourceColors, analyticsAvailable = AndroidAnalytics.get(this).available, analyticsPreference = AndroidAnalytics.get(this).preference, undoAvailable = next.undoAvailable, fleet = next.fleet, jobs = next.jobs,
-            historyRetentionMillis = service?.historyRetentionMillis, queueRunning = next.queueRunning, queueStopping = next.queueStopping, catalog = next.catalog, downloads = next.downloads, favorites = next.favorites,
+            historyRetentionMillis = service?.historyRetentionMillis, queueRunning = next.queueRunning, queueStopping = next.queueStopping, catalog = next.catalog, downloads = next.downloads, revisions = next.revisions, favorites = next.favorites,
             defaultSourceRefreshHours = BuildConfig.DEFAULT_SOURCE_REFRESH_HOURS, offline = next.offline, backgroundSync = next.backgroundSync, backgroundAvailable = true, busy = next.busy, flashing = next.flashing, experimental = next.experimental,
             ports = next.devices.map(::port), target = next.target?.let(::port), identity = next.identity, chip = next.chip, diagnostics = next.diagnostics, tools = next.tools,
             ready = next.ready, awaitingPort = next.awaitingPort, candidates = next.reconnectCandidates.map(::port),
@@ -694,7 +698,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             }
             AppActionKind.IMPORT_FIRMWARE -> if (!next.busy) {
                 val discovered = action.discovered
-                if (discovered != null) active.importDiscovered(discovered)
+                if (discovered != null) active.importDiscovered(discovered, action.build)
                 else startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 64)
             }

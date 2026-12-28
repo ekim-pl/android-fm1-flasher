@@ -61,9 +61,11 @@ fun FlasherApp(backend: AppBackend) {
     var settings by rememberSaveable { mutableStateOf(false) }
     var assistant by remember { mutableStateOf<Pair<String, CatalogEntry?>?>(null) }
     fun assist(id: String, entry: CatalogEntry?) { assistant = id to entry }
+    var historyDevice by remember { mutableStateOf<String?>(null) }
     var discovery by remember { mutableStateOf(false) }
     var analyzer by remember { mutableStateOf(false) }
     var analysisEntry by remember { mutableStateOf<CatalogEntry?>(null) }
+    var comparison by remember { mutableStateOf<CatalogEntry?>(null) }
     fun analyze(entry: CatalogEntry?) {
         analysisEntry = entry
         analyzer = true
@@ -141,17 +143,26 @@ fun FlasherApp(backend: AppBackend) {
                     host != null && target != null -> TouchPanelScreen(host, target, language) { panelKey = null }
                     assistant != null -> {
                         val (id, entry) = checkNotNull(assistant)
-                        RecoveryAssistantScreen(state, language, backend, id, entry,
+                        RecoveryAssistantScreen(state, language, backend, id, entry, exact = historyDevice != null,
                             back = { assistant = null },
-                            library = { assistant = null; tabName = LibraryTab.CATALOG.name },
-                            tools = { assistant = null; tabName = LibraryTab.FLASHER.name },
-                            tasks = { assistant = null; tabName = LibraryTab.TASKS.name })
+                            library = { assistant = null; historyDevice = null; tabName = LibraryTab.CATALOG.name },
+                            tools = { assistant = null; historyDevice = null; tabName = LibraryTab.FLASHER.name },
+                            tasks = { assistant = null; historyDevice = null; tabName = LibraryTab.TASKS.name })
                     }
                     discovery -> FirmwareDiscoveryScreen(state, language, backend) { discovery = false }
-                    analyzer -> FlashAnalyzerScreen(state, language, backend, analysisEntry) {
+                    analyzer -> FlashAnalyzerScreen(state, language, backend, analysisEntry, comparison) {
+                        comparison = null
                         analyzer = false
                         analysisEntry = null
                     }
+                    historyDevice != null -> FirmwareHistoryScreen(state, language, backend, checkNotNull(historyDevice),
+                        back = { historyDevice = null }, analyze = { target ->
+                            val current = state.downloads.singleOrNull {
+                                it.entry.key == target.key && it.entry.sha256 != target.sha256
+                            }?.entry
+                            if (current != null) comparison = target
+                            analyze(current ?: target)
+                        }, review = ::assist)
                     detailId != null -> {
                         val key = requireNotNull(detailId)
                         val row = results.rows.firstOrNull { it.groupKey == detailGroup && it.offers.any { offer -> offer.key == key } }
@@ -246,7 +257,7 @@ fun FlasherApp(backend: AppBackend) {
                                                 FleetScreen(state, language, requestedKey, backend::perform, { review = it },
                                                     { tabName = LibraryTab.CATALOG.name }, { tabName = LibraryTab.TASKS.name },
                                                     { tabName = LibraryTab.FLASHER.name }, { tabName = MIDI_TOOLS_ROUTE },
-                                                    assist = ::assist,
+                                                    assist = ::assist, history = { historyDevice = it },
                                                     openBanks = if (state.banks == null) null else { port ->
                                                         bankPort = port
                                                         tabName = LibraryTab.BANKS.name
@@ -271,7 +282,7 @@ fun FlasherApp(backend: AppBackend) {
                                             }, selectTab, { row ->
                                                 detailGroup = row.groupKey
                                                 detailId = row.primary.key
-                                            }, { sources = true }, libraryScroll, { analyze(null) }, { discovery = true })
+                                            }, { sources = true }, libraryScroll, { analyze(null) }, { discovery = true }, { historyDevice = "" })
                                         }
                                         LibraryTab.FLASHER -> if (state.fleetAvailable) {
                                             DeviceToolsScreen(state, language, ::toolAction,

@@ -13,6 +13,10 @@ FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. S
 
 [Ekim](https://ekim-pl.github.io/) · [Download an APK](https://github.com/ekim-pl/android-fm1-flasher/releases) · [User guide](docs/user-guide.md) · [日本語](website/ja/documentation.md)
 
+## 0.22.0 development build
+
+Open **Devices → History and rollback** or **Library → Firmware archive** to review previous installations, pin an exact FWSC and compare versions offline. Review an FM-1 rollback in Recovery Assistant and confirm each step in Tasks. Back up sounds and settings separately. [History and retention](docs/user-guide.md#firmware-history-and-rollback) · [Verification](docs/verification.md#firmware-history-and-rollback-0220-development-build)
+
 ## 0.21.0 development build
 
 Open **Library → Firmware Discovery** to inspect saved HTML installers, find FWSC links on a public HTTPS page, or browse GitHub releases and repository files. Review each package and choose whether to save it for offline use. [Discovery and build information](docs/user-guide.md#firmware-discovery) · [Verification](docs/verification.md#firmware-discovery-0210-development-build)

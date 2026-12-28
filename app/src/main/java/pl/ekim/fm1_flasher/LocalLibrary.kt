@@ -9,6 +9,18 @@ import java.nio.file.StandardCopyOption
 
 /** Immutable package files are committed before their metadata; legacy JSON is read only for migration. */
 class LocalLibrary(private val directory: File, private val database: CatalogDatabase? = null) {
+    val archive = FirmwareArchive(AndroidStorage(directory, libraryOnly = true))
+    private fun current(key: String): LocalPackage? {
+        if (database != null) return database.downloaded().singleOrNull { it.entry.key == key }
+        val file = recordFile(key.substringAfter('/'))
+        return if (file.exists()) readRecord(file) else null
+    }
+
+    fun editRevision(entry: CatalogEntry, edit: RevisionEdit) {
+        archive.edit(entry, edit, current(entry.key))
+        pruneUnusedBytes()
+    }
+
     private val packages = File(directory, "packages").apply { mkdirs() }
     private val records = File(directory, "records").apply { mkdirs() }
     private val settingsFile = File(directory, "settings.json")
@@ -56,10 +68,10 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
         return persist(entry, raw, now, sounds)
     }
 
-    private fun persist(entry: CatalogEntry, raw: ByteArray, now: Long, sounds: ByteArray? = null): LocalPackage {
+    private fun persist(entry: CatalogEntry, raw: ByteArray, now: Long, sounds: ByteArray? = null, origin: String? = null): LocalPackage {
         require(entry.id.length in 1..256) { invalid(msg(R.string.local_invalid_id)) }
-        val saved = LocalPackage(entry, now, raw.size.toLong())
-        val json = JSONObject().put("entry", entryToJson(entry)).put("downloadedAt", now).put("bytes", raw.size)
+        val saved = LocalPackage(entry, now, raw.size.toLong(), origin = origin)
+        val json = JSONObject().put("entry", entryToJson(entry)).put("downloadedAt", now).put("bytes", raw.size).put("origin", origin)
         val metadata = json.toString().toByteArray(Charsets.UTF_8)
         require(metadata.size <= 128_000) { invalid(msg(R.string.local_metadata_large)) }
         if (sounds != null) {
@@ -68,17 +80,19 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
             atomicWrite(soundFile(bank), sounds)
         }
         atomicWrite(packageFile(entry), raw)
+        archive.beforeReplace(current(entry.key), entry)
         if (database != null) database.savePackage(saved) else atomicWrite(recordFile(entry.id), metadata)
+        runCatching { archive.afterReplace(entry) }
         pruneUnusedBytes()
         return withSounds(saved)
     }
 
-    fun importDiscovered(firmware: DiscoveredFirmware, catalog: Catalog?): LocalPackage {
+    fun importDiscovered(firmware: DiscoveredFirmware, catalog: Catalog?, build: FirmwareBuild? = null): LocalPackage {
         val file = firmware.file()
-        return importFirmware(file.data, catalog, filename = file.name)
+        return importFirmware(file.data, catalog, filename = file.name, origin = firmware.origin(build))
     }
 
-    fun importFirmware(raw: ByteArray, catalog: Catalog?, rom: Boolean = false, filename: String? = null): LocalPackage {
+    fun importFirmware(raw: ByteArray, catalog: Catalog?, rom: Boolean = false, filename: String? = null, origin: String? = filename): LocalPackage {
         val image = if (rom) FirmwarePackage.parseRom(raw) else FirmwarePackage.inspect(raw)
         val product = image.identity.toString()
         val local = CatalogEntry(id = image.sha256, name = filename?.take(120)?.takeIf { it.isNotBlank() } ?: product, author = "", description = "",
@@ -108,7 +122,7 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
         val occupied = saved.any { it.key == effective.key && it.sha256 != image.sha256 }
         val entry = if (occupied) effective.copy(sourceId = CatalogSource.LOCAL, id = image.sha256,
             directUrl = null, repo = "", tag = null, assetId = null) else effective
-        return persist(entry, raw, System.currentTimeMillis())
+        return persist(entry, raw, System.currentTimeMillis(), origin = origin)
     }
 
     private fun record(id: String): LocalPackage {
@@ -122,8 +136,8 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
         return saved
     }
 
-    fun load(id: String, catalog: Catalog?): Pair<LocalPackage, FirmwarePackage> {
-        val saved = record(id)
+    fun load(id: String, catalog: Catalog?, hash: String? = null): Pair<LocalPackage, FirmwarePackage> {
+        val saved = if (hash == null) record(id) else archive.resolve(id, hash) { current(id) }
         val effective = localFlashEntry(saved.entry, catalog)
         val file = packageFile(saved.entry)
         check(file.isFile && file.length() == saved.bytes && file.length() <= FirmwarePackage.MAX_SIZE) { failed(msg(R.string.local_file_invalid)) }
@@ -132,9 +146,9 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
     }
 
     fun loadForJob(job: FlashJob, catalog: Catalog?, serial: String?): FirmwarePackage {
-        val (saved, image) = load(job.packageKey, catalog)
+        val (saved, image) = load(job.packageKey, catalog, job.recovery?.first?.hash)
         check(saved.entry.sha256 == job.hash) { failed(msg("local_package_changed")) }
-        job.recovery?.checkFiles(saved to image) { load(it, catalog) }
+        job.recovery?.checkFiles(saved to image) { load(it, catalog, job.recovery?.next?.hash) }
         InstallPolicy.block(job.expected, saved.entry, job.chip, serial, job.forceUnknown, job.recovery != null)?.let { failed(it) }
         image.requireMidiPlan()
         return image
@@ -164,10 +178,19 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
         }) { failed(msg(R.string.firmware_removed)) }
     }
 
+    fun analysisFile(entry: CatalogEntry, catalog: Catalog?): PickedFile {
+        val saved = archive.resolve(entry.key, entry.sha256) { current(entry.key) }
+        check(RecoveryFile(entry).matches(saved.entry))
+        checkWithdrawal(saved.entry, catalog)
+        val raw = readRom(saved).second
+        return PickedFile("${entry.product}.fwsc", raw)
+    }
+
     fun removalBackup(id: String) = readRom(id)
 
-    private fun readRom(id: String): Pair<CatalogEntry, ByteArray> {
-        val saved = record(id)
+    private fun readRom(id: String) = readRom(record(id))
+
+    private fun readRom(saved: LocalPackage): Pair<CatalogEntry, ByteArray> {
         val entry = saved.entry
         val file = packageFile(entry)
         check(file.length() == saved.bytes && saved.bytes in 960..FirmwarePackage.MAX_SIZE.toLong()) { failed(msg(R.string.local_file_invalid)) }
@@ -186,8 +209,10 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
     }
 
     fun clearDownloads() {
+        val keep = archive.retained()
         database?.clearPackages()
         for (directory in listOf(records, packages)) directory.listFiles().orEmpty().forEach {
+            if (directory == packages && it.nameWithoutExtension in keep) return@forEach
             check(it.isFile && it.delete()) { failed(msg(R.string.local_remove_error)) }
         }
         saveSettings(settings().copy(selectedId = null))
@@ -221,7 +246,7 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
     private fun readRecord(file: File): LocalPackage {
         check(file.length() in 1..128_000) { failed(msg(R.string.local_metadata_invalid)) }
         val json = JSONObject(file.readText())
-        return LocalPackage(entryFromJson(json.getJSONObject("entry")), json.getLong("downloadedAt"), json.getLong("bytes"))
+        return LocalPackage(entryFromJson(json.getJSONObject("entry")), json.getLong("downloadedAt"), json.getLong("bytes"), origin = json.optString("origin").ifBlank { null })
     }
 
     private fun recordFile(id: String) = File(records, FirmwarePackage.sha256(id.toByteArray(Charsets.UTF_8)) + ".json")
@@ -234,7 +259,8 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
         // A damaged metadata record might still own bytes; keep them until the record is repaired or removed.
         if (database?.setting("migrationProblems") != null) return
         val valid = if (database != null) database.downloaded().map { it.entry.sha256 }.toSet() else runCatching { records.listFiles().orEmpty().filter { it.extension == "json" }.map { readRecord(it).entry.sha256 }.toSet() }.getOrNull() ?: return
-        packages.listFiles().orEmpty().filter { it.extension in setOf("fwsc", "sounds") && it.nameWithoutExtension !in valid }.forEach { it.delete() }
+        val kept = runCatching { valid + archive.retained() }.getOrNull() ?: return
+        packages.listFiles().orEmpty().filter { it.extension in setOf("fwsc", "sounds") && it.nameWithoutExtension !in kept }.forEach { it.delete() }
     }
 
     companion object {

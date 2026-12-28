@@ -2,6 +2,10 @@
 
 The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
 
+## Firmware history and rollback 0.22.0 development build
+
+Local JVM tests exercise offline reopening after replacement, digest matching, pinning, rotation, failed metadata writes, withdrawal and corruption. The Android integration test loads the official V15 and V16 fixtures under one catalog key. It checks the archived target directly and as the second step of a recovery plan, then replaces its bytes and verifies that preflight stops before the first transfer. These checks use local storage and simulated transport. Physical rollback and native iOS execution remain unverified for this build.
+
 ## Firmware Discovery 0.21.0 development build
 
 The local JVM check used the [M-VAVE Workbench V14 release](https://github.com/m-vave/fm1_open/releases/tag/V14). The HTML SHA-256 matched the published checksum `4b3197fdb23d9922a122b72fd11cdf9100215cc9c812de381b0888662d59e6c8`. The two extracted packages matched the known OPEN V14 and V15 digests. The embedded simulator was ignored.

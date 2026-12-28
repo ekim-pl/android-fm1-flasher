@@ -15,6 +15,34 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
         return FirmwarePackage.parse(raw, item.getString("sha256"), item.getString("product"))
     }
 
+    @Test fun rollbackPreflightResolvesBothStepsUnderOneCatalogKey() {
+        val fixtures = File(checkNotNull(System.getProperty("fm1.fixtureDir")))
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val library = LocalLibrary(dir)
+            val stock = CatalogEntry("same", "V15", "", "", "15", "", null, null,
+                packageFor("v15").sha256, "FM-1_015", "old", false)
+            val target = stock.copy(name = "V16", version = "16", product = "FM-1_016",
+                sha256 = packageFor("v16").sha256, chip = "new")
+            library.save(target, File(fixtures, "v16.fwsc").readBytes())
+            library.save(stock, File(fixtures, "v15.fwsc").readBytes())
+            val device = FleetDevice("one", "FM", endpoint = Endpoint(1, "usb"),
+                identity = FirmwareIdentity("FM-1", "918"), chip = FlashChip.OLD)
+            val failure = FlashJob("j", device.id, device.alias, device.endpoint!!, target.key, target.sha256, "V16", "16",
+                device.identity!!, device.chip, JobOutcome.UNCONFIRMED, "smart_size_refusal")
+            val files = listOf(stock, target)
+            val request = RecoveryAssistant.plan(device, target, files, failure).approve(device)
+            assertEquals(target.sha256, request.next?.hash)
+            val job = failure.copy(hash = stock.sha256, recovery = request, outcome = JobOutcome.QUEUED)
+            val reopened = LocalLibrary(dir)
+            assertEquals(stock.sha256, reopened.loadForJob(job, null, null).sha256)
+            val direct = RecoveryAssistant.plan(device, target, files).approve(device)
+            assertEquals(target.sha256, reopened.loadForJob(job.copy(hash = target.sha256, recovery = direct), null, null).sha256)
+            File(dir, "packages/${target.sha256}.fwsc").writeBytes(File(fixtures, "v15.fwsc").readBytes())
+            assertThrows(IllegalStateException::class.java) { reopened.loadForJob(job, null, null) }
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun bothRecoveryPackagesAreVerifiedBeforeTheIntermediateWrite() {
         val v15 = packageFor("v15")
         val v16 = packageFor("v16")

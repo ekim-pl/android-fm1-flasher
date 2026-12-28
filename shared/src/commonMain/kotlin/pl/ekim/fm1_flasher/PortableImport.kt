@@ -22,7 +22,7 @@ internal fun resolveDeclarations(entry: CatalogEntry, declarations: List<Catalog
     return known.singleOrNull()?.let { entry.copy(chip = it) } ?: entry
 }
 
-fun FirmwareRepository.importFirmware(raw: ByteArray, catalog: Catalog?, filename: String? = null): CatalogEntry {
+fun FirmwareRepository.importFirmware(raw: ByteArray, catalog: Catalog?, filename: String? = null, origin: String? = filename): CatalogEntry {
     require(raw.size in 960..FirmwarePackage.MAX_SIZE) { invalid(msg("package_invalid_size")) }
     val image = FirmwarePackage.inspect(raw)
     val product = image.identity.toString()
@@ -43,7 +43,7 @@ fun FirmwareRepository.importFirmware(raw: ByteArray, catalog: Catalog?, filenam
     // An existing older version might already be pinned to a job. Keep both versions.
     val entry = if (saved.any { it.key == effective.key && it.sha256 != hash })
         local.copy(chip = effective.chip, stock = effective.stock) else effective
-    save(entry, raw)
+    save(entry, raw, origin)
     return entry
 }
 

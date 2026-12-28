@@ -19,6 +19,55 @@ class FirmwareRepositoryTest {
     private fun repo(storage: Storage, fetch: (String) -> ByteArray = { error("Network unexpected: $it") }, clock: () -> Long = { FirmwareRepository.DAY * 3 }) = FirmwareRepository(storage, object : HttpClient {
         override fun get(url: String, limit: Int, artworkOnly: Boolean) = fetch(url).also { require(it.size <= limit) }
     }, clock)
+    @Test fun previousRevisionRemainsAvailableOfflineByExactHash() {
+        val storage = Storage()
+        val repo = repo(storage)
+        repo.save(entry(), raw)
+        val newer = testPackage(product = "FM-1_901")
+        val next = entry().copy(product = "FM-1_901", sha256 = FirmwarePackage.sha256(newer))
+        repo.save(next, newer)
+        val reopened = repo(storage)
+        assertEquals(next, reopened.list().single().entry)
+        assertEquals(hash, reopened.load(entry().key, null, hash).second.sha256)
+        assertContentEquals(raw, reopened.analysisFile(entry()).data)
+        assertFails { reopened.load(entry().key, null, "f".repeat(64)) }
+        reopened.clearDownloads()
+        assertEquals(hash, reopened.load(entry().key, null, hash).second.sha256)
+        reopened.editRevision(entry(), RevisionEdit.DELETE)
+        assertFails { reopened.load(entry().key, null, hash) }
+    }
+
+    @Test fun failedArchiveCommitKeepsCurrentAndPinnedRevisionsSurviveRotation() {
+        val storage = Storage()
+        var time = 0L
+        val repo = repo(storage, clock = { ++time })
+        fun save(n: Int): CatalogEntry {
+            val data = testPackage(product = "FM-1_$n")
+            val file = entry().copy(product = "FM-1_$n", sha256 = FirmwarePackage.sha256(data))
+            repo.save(file, data)
+            return file
+        }
+        val first = save(900)
+        val keyHash = FirmwarePackage.sha256(first.key.encodeToByteArray())
+        storage.failingPath = "library/revisions/$keyHash-${first.sha256}.json"
+        assertFails { save(901) }
+        assertEquals(first, repo.load(first.key, null).first.entry)
+        storage.failingPath = null
+        repo.editRevision(first, RevisionEdit.PIN)
+        val expired = save(901)
+        val older = save(902)
+        val recent = save(903)
+        save(904)
+        assertEquals(setOf(first, older, recent), repo.archive.list().map { it.entry }.toSet())
+        assertFails { repo.load(expired.key, null, expired.sha256) }
+        val withdrawn = Catalog(emptyList(), "", 0, false, removedKeys = setOf(first.key))
+        assertFails { repo.load(first.key, withdrawn, first.sha256) }
+        assertFails { matchingFirmware(PickedFile("demo.fwsc", raw), expired.sha256) }
+        val path = "library/packages/${first.sha256}.fwsc"
+        storage.files[path] = storage.files.getValue(path).copyOf().apply { this[1000]++ }
+        assertFails { repo.load(first.key, null, first.sha256) }
+    }
+
     @Test fun analyzerRejectsReplacedOrTamperedLibraryFilesWithoutNetwork() {
         val storage = Storage()
         val repo = repo(storage)

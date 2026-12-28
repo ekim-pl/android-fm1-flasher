@@ -144,7 +144,7 @@ internal fun FirmwareDiscoveryScreen(state: AppSnapshot, language: String, backe
                             val live = backend.state.value
                             if (!live.busy && !live.flashing && live.downloads.none { it.entry.sha256 == file.hash }) {
                                 saving = file.hash
-                                backend.perform(AppAction(AppActionKind.IMPORT_FIRMWARE, discovered = file))
+                                backend.perform(AppAction(AppActionKind.IMPORT_FIRMWARE, discovered = file, build = build))
                             }
                         }
                     }

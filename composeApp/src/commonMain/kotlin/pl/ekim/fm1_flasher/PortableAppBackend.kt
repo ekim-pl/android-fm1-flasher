@@ -49,13 +49,18 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
         val client = http as? DiscoveryHttpClient ?: failed(msg("not_applicable"))
         return client.getPublic(url, limit)?.let { CatalogResponse(200, it) } ?: CatalogResponse(404)
     }
+    override fun editRevision(entry: CatalogEntry, edit: RevisionEdit) = task {
+        check(!FleetPolicy.pinned(state.value.jobs, entry.key)) { failed(msg("fleet_package_pinned")) }
+        repository.editRevision(entry, edit)
+    }
+
     override suspend fun analysisFile(entry: CatalogEntry?): PickedFile? = withContext(operations) {
         if (entry != null) repository.analysisFile(entry)
         else (host as? PortableFiles ?: failed(msg("not_applicable")))
             .pick(listOf("bin", "zip", "fwsc"), FirmwarePackage.MAX_SIZE)
     }
     override suspend fun inspectMidi(entry: CatalogEntry): SmartFlash = withContext(operations) {
-        val image = repository.load(entry.key).second
+        val image = repository.load(entry.key, hash = entry.sha256).second
         check(image.sha256 == entry.sha256 && image.identity.toString() == entry.product) { failed(msg("local_package_changed")) }
         image.smartFlash ?: failed(msg("ufw_missing_images"))
     }
@@ -205,8 +210,9 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
         val prefs = repository.settings()
         analytics.setOffline(prefs.offline)
         val downloads = repository.downloads(state.value.catalog)
+        val revisions = repository.archive.list()
         val colors = sourceColors.load()
-        state.update { it.copy(sourceColors = colors, downloads = downloads, undoAvailable = removals.available, favorites = prefs.favorites.map { id -> if ('/' in id) id else CatalogSource.key(CatalogSource.HUB, id) }.toSet(), offline = prefs.offline) }
+        state.update { it.copy(sourceColors = colors, downloads = downloads, revisions = revisions, undoAvailable = removals.available, favorites = prefs.favorites.map { id -> if ('/' in id) id else CatalogSource.key(CatalogSource.HUB, id) }.toSet(), offline = prefs.offline) }
         if (repository.problems.isNotEmpty()) report(AppText.Joined(repository.problems.toList(), "\n"))
         if (repository.settingsRepaired && !settingsRepairReported) { settingsRepairReported = true; report(msg("settings_repaired")) }
     }
@@ -290,13 +296,15 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
             }
             AppActionKind.QUEUE_ADD -> {
                 refreshPorts()
-                val (saved, image) = repository.load(action.value)
+                val (saved, image) = repository.load(action.value, hash = action.recovery?.first?.hash)
                 image.requireMidiPlan()
                 val entry = saved.entry
-                check(state.value.downloads.any { it.entry.key == entry.key && it.entry.sha256 == entry.sha256 }) {
+                check(state.value.revisionPackages().any { it.entry.key == entry.key && it.entry.sha256 == entry.sha256 }) {
                     failed(msg("local_package_changed"))
                 }
-                action.recovery?.checkFiles(saved to image) { repository.load(it) }
+                action.recovery?.let { request ->
+                    request.checkFiles(saved to image) { repository.load(it, hash = request.next?.hash) }
+                }
                 fleet.enqueue(action, entry)
                 report(msg("fleet_plan_count", state.value.jobs.count { it.outcome == JobOutcome.QUEUED }))
             }
@@ -304,7 +312,8 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
             AppActionKind.IMPORT_FIRMWARE -> {
                 val file = action.discovered?.file() ?: (host as? PortableFiles ?: failed(msg("not_applicable")))
                     .pick(listOf("fwsc"), FirmwarePackage.MAX_SIZE) ?: return
-                val entry = repository.importFirmware(file.data, state.value.catalog, file.name)
+                val entry = repository.importFirmware(file.data, state.value.catalog, file.name,
+                    action.discovered?.origin(action.build) ?: file.name)
                 if (action.discovered != null) report(msg("package_downloaded", entry.name, entry.version))
                 else {
                     repository.saveSettings(repository.settings().copy(selectedId = entry.key))
@@ -461,13 +470,15 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
             check(FleetPolicy.ready(job, state.value.fleet.singleOrNull { it.id == job.deviceId })) {
                 failed(msg("fleet_plan_changed"))
             }
-            val (saved, image) = repository.load(job.packageKey)
+            val (saved, image) = repository.load(job.packageKey, hash = job.recovery?.first?.hash)
             image.requireMidiPlan()
             val entry = saved.entry
             check(entry.sha256 == job.hash && entry.key == job.packageKey && !job.forceUnknown) {
                 failed(msg("local_package_changed"))
             }
-            job.recovery?.checkFiles(saved to image) { repository.load(it) }
+            job.recovery?.let { request ->
+                request.checkFiles(saved to image) { repository.load(it, hash = request.next?.hash) }
+            }
             InstallPolicy.block(job.expected, entry, job.chip, null, recovery = job.recovery != null)?.let { failed(it) }
             return entry
         }
@@ -514,7 +525,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
         val selected = snapshot.ready ?: failed(msg("flash_missing_requirements")); val identity = snapshot.identity ?: failed(msg("flash_missing_requirements"))
         check(target.id == action.id && selected.sha256 == action.value) { failed(msg("local_package_changed")) }
         val initialPort = ports.singleOrNull { it.appPort().id == target.id } ?: failed(msg("usb_port_gone"))
-        val (saved, image) = repository.load(selected.key)
+        val (saved, image) = repository.load(selected.key, hash = job?.recovery?.first?.hash)
         image.requireMidiPlan()
         check(saved.entry.sha256 == action.value) { failed(msg("local_package_changed")) }
         check((identity.instrumentModel == InstrumentModel.FM1 || job?.recovery != null) && !action.forceUnknown && snapshot.chip != FlashChip.UNKNOWN) { failed(msg("chip_not_supported")) }

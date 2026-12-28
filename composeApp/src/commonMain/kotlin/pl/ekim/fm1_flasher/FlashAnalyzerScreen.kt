@@ -16,7 +16,7 @@ private data class AnalyzedFile(val name: String, val image: FlashImage)
 
 @Composable
 internal fun FlashAnalyzerScreen(state: AppSnapshot, language: String, backend: AppBackend,
-    initial: CatalogEntry?, back: () -> Unit) {
+    initial: CatalogEntry?, comparison: CatalogEntry?, back: () -> Unit) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val scope = rememberCoroutineScope()
     var first by remember { mutableStateOf<AnalyzedFile?>(null) }
@@ -56,10 +56,17 @@ internal fun FlashAnalyzerScreen(state: AppSnapshot, language: String, backend: 
         }
     }
     LaunchedEffect(initial) { if (initial != null) load(false, initial) }
+    var compared by remember { mutableStateOf(false) }
+    LaunchedEffect(a, loading) {
+        if (!compared && comparison != null && a != null && !loading) {
+            compared = true
+            load(true, comparison)
+        }
+    }
     val enabled = !loading && !state.busy
     val type = MaterialTheme.typography
-    val saved = remember(state.downloads, language) {
-        state.downloads.map { it.entry }.sortedBy { title(it, language).lowercase() }
+    val saved = remember(state.downloads, state.revisions, language) {
+        state.revisionPackages().map { it.entry }.sortedBy { title(it, language).lowercase() }
     }
     val backups = remember(state.backups) { state.backups.filterNot { it.dataOnly }.map { it.id to it.label } }
     SettingsPage("Flash Analyzer", t("back"), back, busy = loading) {
@@ -86,8 +93,8 @@ internal fun FlashAnalyzerScreen(state: AppSnapshot, language: String, backend: 
                     }, enabled = !loading, modifier = Modifier.weight(1f)) { Text(t("analyzer_clear", slot)) }
                 }
                 if (saved.isNotEmpty()) Choice(t("tab_downloads"), t("analyzer_saved", slot),
-                    saved.map { it.key to "${title(it, language)} · ${it.version} · ${it.sha256.take(8)}" },
-                    { id -> load(right, saved.first { it.key == id }) }, enabled = enabled)
+                    saved.mapIndexed { index, it -> index.toString() to "${title(it, language)} · ${it.version} · ${it.sha256.take(8)}" },
+                    { id -> load(right, saved[id.toInt()]) }, enabled = enabled)
                 if (backups.isNotEmpty()) Choice(t("tools_saved_backups"), t("analyzer_backup") + " · $slot",
                     backups, { id -> load(right, null, id) }, enabled = enabled)
             }
