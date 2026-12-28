@@ -40,6 +40,11 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
     private val removals = PackageUndo(repository, storage) { FleetPolicy.pinned(state.value.jobs, it) }
     private val operations = Dispatchers.Default.limitedParallelism(1)
     private val scope = CoroutineScope(SupervisorJob() + operations)
+    override suspend fun analysisFile(entry: CatalogEntry?): PickedFile? = withContext(operations) {
+        if (entry != null) repository.analysisFile(entry)
+        else (host as? PortableFiles ?: failed(msg("not_applicable")))
+            .pick(listOf("bin", "zip", "fwsc"), FirmwarePackage.MAX_SIZE)
+    }
     override suspend fun inspectMidi(entry: CatalogEntry): SmartFlash = withContext(operations) {
         val image = repository.load(entry.key).second
         check(image.sha256 == entry.sha256 && image.identity.toString() == entry.product) { failed(msg("local_package_changed")) }

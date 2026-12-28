@@ -1,13 +1,13 @@
 # Implementation and verification
 
-Current architecture of the Android 0.18.0 source tree (version code 61). Experimental unsigned iPhone builds are available through GitHub Releases. Physical device testing is pending. For operation instructions see the [user guide](docs/user-guide.md). Build results describe a particular commit/artifact, not every later change with the same version number: see the [publication audit](docs/reviews/2026-11-16-publication-audit.txt) and [repair plan](docs/reviews/2026-11-16-publication-repair-plan.txt). Historical reports under `publication/qa` remain unchanged.
+Current architecture of the Android 0.19.0 source tree (version code 62). Experimental unsigned iPhone builds are available through GitHub Releases. Physical device testing is pending. For operation instructions see the [user guide](docs/user-guide.md). Build results describe a particular commit/artifact, not every later change with the same version number: see the [publication audit](docs/reviews/2026-11-16-publication-audit.txt) and [repair plan](docs/reviews/2026-11-16-publication-repair-plan.txt). Historical reports under `publication/qa` remain unchanged.
 
 ## Modules and entry points
 
 | Module | Responsibilities |
 | --- | --- |
-| `shared` | Protocol, firmware integrity/parser, compatibility, catalog/source models, shared repository, flash session, reconnect gate, fleet/job models and policy, bounded MIDI log |
-| `composeApp` | Shared Compose UI, three-language resource dictionary, Devices/Library/Tasks screens, source settings, About/privacy, portable iOS controller |
+| `shared` | Protocol, firmware integrity/parser, offline flash image comparison, compatibility, catalog/source models, shared repository, flash session, reconnect gate, fleet/job models and policy, bounded MIDI log |
+| `composeApp` | Shared Compose UI, four-language resource dictionary, Devices/Library/Tasks screens, source settings, About/privacy, portable iOS controller |
 | `app` | Android `ComposeActivity`, `FlasherService`, MIDI/USB attachment tracking, persistent fleet store, SQLite library/sources, WorkManager, foreground execution and raw USB recovery |
 | `iosApp` | Swift Core MIDI, network, storage, document picker, sharing and lifecycle adapters for `PortableAppBackend` |
 

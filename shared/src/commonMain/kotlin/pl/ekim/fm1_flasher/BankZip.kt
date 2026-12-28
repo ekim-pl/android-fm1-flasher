@@ -48,6 +48,59 @@ internal object StoredArchive {
         return out
     }
 
+    /** Strict flat ZIP reader. Bound each file and the combined output before inflation. */
+    fun decode(raw: ByteArray, limits: Map<String, IntRange>, required: Set<String>, total: Int): Map<String, ByteArray> {
+        require(raw.size >= 22)
+        fun short(i: Int) = (raw[i].toInt() and 255) or ((raw[i+1].toInt() and 255) shl 8)
+        fun int(i: Int) = short(i) or (short(i+2) shl 16)
+        fun name(start: Int, length: Int) = raw.decodeToString(start, start + length, throwOnInvalidSequence = true)
+        val end = raw.size - 22
+        require(int(end) == END && int(end + 4) == 0 && short(end + 20) == 0)
+        val count = short(end + 8)
+        require(count in required.size..limits.size && short(end + 10) == count)
+        val start = int(end + 16)
+        require(start in 1 until end && int(end + 12) == end - start)
+        val files = mutableMapOf<String, ByteArray>()
+        var directory = start
+        var local = 0
+        var remaining = total
+        repeat(count) {
+            val d = directory
+            require(d + 46 <= end && int(d) == CENTRAL && short(d + 34) == 0)
+            val length = short(d + 28)
+            directory += 46 + length + short(d + 30) + short(d + 32)
+            require(directory <= end)
+            val path = name(d + 46, length)
+            require(path in limits && path !in files)
+            val flags = short(d + 8)
+            val method = short(d + 10)
+            val packed = int(d + 20)
+            val size = int(d + 24)
+            require(method in listOf(0, 8) && flags and 0x808.inv() == 0)
+            require(packed in 1..start && size in 1..remaining && size in limits.getValue(path))
+            remaining -= size
+            require(int(d + 42) == local && local + 30 + length <= start && int(local) == LOCAL)
+            require(short(local + 6) == flags && short(local + 8) == method && short(local + 26) == length)
+            require(name(local + 30, length) == path)
+            val offset = local + 30 + length + short(local + 28)
+            require(offset + packed <= start)
+            var next = offset + packed
+            val descriptor = if (flags and 8 != 0) {
+                require(next + 16 <= start && int(next) == 0x08074b50)
+                next += 16
+                next - 12
+            } else local + 14
+            require(int(descriptor) == int(d + 16) && int(descriptor + 4) == packed && int(descriptor + 8) == size)
+            local = next
+            val data = raw.copyOfRange(offset, offset + packed)
+            val bytes = if (method == 8) inflateBankEntry(data, size) else data
+            require(bytes.size == size && StoredArchive.crc(bytes) == int(d + 16))
+            files[path] = bytes
+        }
+        require(directory == end && local == start)
+        require(files.keys.containsAll(required))
+        return files
+    }
 }
 
 /** Bounded Android A–D exchange format. No paths are ever extracted to disk. */
@@ -72,52 +125,8 @@ internal object BankZip {
 
     fun decode(raw: ByteArray): Pair<String, List<Dx7Bank>> {
         require(raw.size in 22..98304)
-        fun short(i: Int) = (raw[i].toInt() and 255) or ((raw[i+1].toInt() and 255) shl 8)
-        fun int(i: Int) = short(i) or (short(i+2) shl 16)
-        fun name(start: Int, length: Int) = raw.decodeToString(start, start + length, throwOnInvalidSequence = true)
-        val end = raw.size - 22
-        require(int(end) == END && int(end + 4) == 0 && short(end + 20) == 0)
-        require(short(end + 8) == paths.size && short(end + 10) == paths.size)
-        val start = int(end + 16)
-        require(start in 1 until end && int(end + 12) == end - start)
-        val files = mutableMapOf<String, ByteArray>()
-        var directory = start
-        var local = 0
-        var remaining = 65536
-        repeat(paths.size) {
-            val d = directory
-            require(d + 46 <= end && int(d) == CENTRAL && short(d + 34) == 0)
-            val length = short(d + 28)
-            directory += 46 + length + short(d + 30) + short(d + 32)
-            require(directory <= end)
-            val path = name(d + 46, length)
-            require(path in paths && path !in files)
-            val flags = short(d + 8)
-            val method = short(d + 10)
-            val packed = int(d + 20)
-            val size = int(d + 24)
-            require(method in listOf(0, 8) && flags and 0x808.inv() == 0)
-            require(packed in 1..start && size in 1..remaining && (path == "manifest.json" || size == Dx7Bank.SIZE))
-            remaining -= size
-            require(int(d + 42) == local && local + 30 + length <= start && int(local) == LOCAL)
-            require(short(local + 6) == flags && short(local + 8) == method && short(local + 26) == length)
-            require(name(local + 30, length) == path)
-            val offset = local + 30 + length + short(local + 28)
-            require(offset + packed <= start)
-            var next = offset + packed
-            val descriptor = if (flags and 8 != 0) {
-                require(next + 16 <= start && int(next) == 0x08074b50)
-                next += 16
-                next - 12
-            } else local + 14
-            require(int(descriptor) == int(d + 16) && int(descriptor + 4) == packed && int(descriptor + 8) == size)
-            local = next
-            val data = raw.copyOfRange(offset, offset + packed)
-            val bytes = if (method == 8) inflateBankEntry(data, size) else data
-            require(bytes.size == size && StoredArchive.crc(bytes) == int(d + 16))
-            files[path] = bytes
-        }
-        require(directory == end && local == start)
+        val limits = paths.associateWith { if (it == "manifest.json") 1..65536 else Dx7Bank.SIZE..Dx7Bank.SIZE }
+        val files = StoredArchive.decode(raw, limits, limits.keys, 65536)
         val manifest = parseObject(files.getValue("manifest.json").decodeToString(throwOnInvalidSequence = true))
         val slots = manifest.getValue("slots").jsonObject
         require(manifest["schema"] == JsonPrimitive(1) && slots.size == 4)

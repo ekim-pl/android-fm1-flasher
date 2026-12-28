@@ -40,9 +40,20 @@ Preserve power and USB connections until verification finishes. Use firmware-spe
 
 **Android USB access:** Some FM-1 firmware exposes an audio input alongside MIDI. If Android denies USB access or a plan stays queued after you start it, turn on **Microphone access** in Android Quick Settings. Keep it on until verification finishes for every instrument. See the [USB and installation FAQ](faq.md).
 
+## Flash Analyzer
+
+In 0.19.0 open **Library → Flash Analyzer**, or choose **Flash Analyzer** in the details of a downloaded package to start with that saved version in A. No instrument or experimental setting is required. The analyzer reads files locally. Closing it clears the comparison and leaves the library and installation queue unchanged.
+
+1. Choose **Open file A** for a local FWSC, a raw 1 MiB BIN or a full backup ZIP exported by this app. You can also pick downloaded firmware. Android offers **Saved backups** for full copies on the phone. User-data archives and sound banks are outside the scope of this tool.
+2. Check the application and boot area, SHA-256, address ranges and sector map. Each square represents 4 KiB. Tap one or use the slider to read its address, region and available bytes. A faded sector has no bytes in this file. Unknown areas may still contain important data. For ZIP backups, the displayed digest covers the extracted flash image. For firmware it covers the entire FWSC.
+3. Optionally add B. Compare two backups, two packages or one of each. Select **Map A** or **Map B** to view the same differing sectors in each layout. Red means that at least one byte differs. Addresses present in just one file are counted separately. In particular, zero differences over a partial range cannot prove that two entire files match.
+4. For two packages, B is the proposed replacement. **Swap A and B** reverses the check for overlap with data regions. When comparing a backup and a package, the backup always supplies the original layout.
+
+The comparison includes boot bytes in the files, `flash.bin` and unambiguous addressed type-101 resources. It skips absent bytes and ambiguous resources. Actual writes, including bootloader preservation, depend on the installer. Check the installation plan and back up the instrument before making changes. File checks cannot establish whether a backup belongs to your instrument or is safe to restore.
+
 ## Smart Flash
 
-In the 0.18.0 development build, select a saved FM-1 package under **Devices → Before installation**. Smart Flash reads the local file without sending MIDI. The card shows the package writer, hexadecimal size of `flash.bin`, target identity, selected memory type and integrity checks. The writer comes from `ota.bin`. It can differ from the installed bootloader. Back up your instrument before any update. A MIDI installation does not make a backup.
+Select a saved FM-1 package under **Devices → Before installation**. Smart Flash reads the local file without sending MIDI. The card shows the package writer, hexadecimal size of `flash.bin`, target identity, selected memory type and integrity checks. The writer comes from `ota.bin`. It can differ from the installed bootloader. Back up your instrument before any update. A MIDI installation does not make a backup.
 
 - **M-VAVE** identifies the vendor writer by SHA-256. A V15 instrument may lose data when a larger image is installed.
 - **Felucca** identifies the loader marker. Smart Flash blocks images extending past the standard application boundary at `0x93000` unless a reviewed release has its own larger slot. The two LOOM 0.31 variants are recognized by exact package hash. On Android you can review a separate [USB ROM plan](#experimental-flash-inspection-and-writing) with automatic backup.

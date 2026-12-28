@@ -19,6 +19,16 @@ class FirmwareRepositoryTest {
     private fun repo(storage: Storage, fetch: (String) -> ByteArray = { error("Network unexpected: $it") }, clock: () -> Long = { FirmwareRepository.DAY * 3 }) = FirmwareRepository(storage, object : HttpClient {
         override fun get(url: String, limit: Int, artworkOnly: Boolean) = fetch(url).also { require(it.size <= limit) }
     }, clock)
+    @Test fun analyzerRejectsReplacedOrTamperedLibraryFilesWithoutNetwork() {
+        val storage = Storage()
+        val repo = repo(storage)
+        repo.save(entry(), raw)
+        assertContentEquals(raw, repo.analysisFile(entry()).data)
+        assertFails { repo.analysisFile(entry().copy(sha256 = "1".repeat(64))) }
+        storage.files["library/packages/$hash.fwsc"] = testPackage(product = "FM-1_901")
+        assertFails { repo.analysisFile(entry()) }
+    }
+
     @Test fun bulkClearKeepsFavoritesAndRecoveryButDeletesEvenUnreadableRecords() {
         val storage = Storage(); val repo = repo(storage)
         repo.save(entry(), raw); repo.saveSettings(LibrarySettings(setOf("demo"), true, "demo"))

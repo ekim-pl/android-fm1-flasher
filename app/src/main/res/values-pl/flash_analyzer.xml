@@ -1,0 +1,23 @@
+<resources>
+    <string name="analyzer_help">Otwórz paczkę firmware (.fwsc) lub pełną kopię 1 MiB (.bin lub ZIP z aplikacji). Dodaj drugi plik do porównania. Analiza odbywa się lokalnie, bez zapisu na instrumencie.</string>
+    <string name="analyzer_invalid">Nie można odczytać pliku. Sprawdź jego format, rozmiar i integralność.</string>
+    <string name="analyzer_backup">Pełna kopia</string>
+    <string name="analyzer_open">Otwórz plik %1$s</string>
+    <string name="analyzer_clear">Odłącz %1$s</string>
+    <string name="analyzer_saved">Wybierz firmware dla %1$s</string>
+    <string name="analyzer_bytes">Różne bajty · %1$d / %2$d</string>
+    <string name="analyzer_sectors">Różne sektory · %1$d</string>
+    <string name="analyzer_exclusive">Tylko w A · %1$d B  /  Tylko w B · %2$d B</string>
+    <string name="analyzer_layout_diff">Układy sektorów różnią się.</string>
+    <string name="analyzer_layout_same">Układy sektorów są zgodne.</string>
+    <string name="analyzer_layout_unknown">Nie można wiarygodnie porównać układów pamięci.</string>
+    <string name="analyzer_affected">Firmware %1$s obejmuje obszary danych w %2$s • %3$s</string>
+    <string name="analyzer_scope">Porównanie obejmuje tylko bajty obecne w obu obrazach, w tym obszar startowy. Zakres zapisu zależy od metody instalacji.</string>
+    <string name="analyzer_swap">Zamień A i B</string>
+    <string name="analyzer_map">Mapa %1$s</string>
+    <string name="analyzer_skipped">Pominięte zasoby z brakującym lub niejednoznacznym adresem · %1$d</string>
+    <string name="analyzer_ranges">Zakresy adresów obecne w pliku</string>
+    <string name="analyzer_changed">różne bajty</string>
+    <string name="analyzer_legend">Czerwone sektory zawierają różniące się bajty.</string>
+    <string name="analyzer_dim">Przygaszone sektory nie mają danych w tym pliku.</string>
+</resources>

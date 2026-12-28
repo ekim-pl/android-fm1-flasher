@@ -101,6 +101,8 @@ interface AppBackend {
     fun screen(screen: AnalyticsScreen) {}
     fun perform(action: AppAction)
     fun saveBrowse(filters: BrowseFilters)
+    suspend fun analysisBackup(id: String): PickedFile = failed(msg("not_applicable"))
+    suspend fun analysisFile(entry: CatalogEntry?): PickedFile? = failed(msg("not_applicable"))
     suspend fun inspectMidi(entry: CatalogEntry): SmartFlash = failed(msg("local_file_invalid"))
     suspend fun artwork(entry: CatalogEntry): androidx.compose.ui.graphics.ImageBitmap?
     fun document(name: String): String

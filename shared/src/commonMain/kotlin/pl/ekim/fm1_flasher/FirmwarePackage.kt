@@ -29,7 +29,11 @@ class FirmwarePackage private constructor(
         fun parse(raw: ByteArray, expectedHash: String, expectedProduct: String): FirmwarePackage =
             decode(raw, expectedHash, expectedProduct, rom = false)
 
-        private fun decode(raw: ByteArray, expectedHash: String, expectedProduct: String, rom: Boolean): FirmwarePackage {
+        internal fun inspectLayout(raw: ByteArray) =
+            decode(raw, sha256(raw), productPrefix(raw), rom = true, checkLoader = true)
+
+        private fun decode(raw: ByteArray, expectedHash: String, expectedProduct: String, rom: Boolean,
+                           checkLoader: Boolean = !rom): FirmwarePackage {
             require(raw.size in 960..MAX_SIZE) { invalid(msg("package_invalid_size")) }
             require(expectedHash.matches(Regex("[0-9a-fA-F]{64}")) && sha256(raw).equals(expectedHash, true)) {
                 invalid(msg("package_hash_mismatch"))
@@ -74,7 +78,7 @@ class FirmwarePackage private constructor(
                 val type = Protocol.uint(entry, 0, 2).toInt()
                 // Auxiliary vendor entries may be encrypted and carry a plaintext CRC.
                 // The flash image and OTA loader have CRCs over their stored bytes; SHA-256 covers the whole package.
-                if (type == 0 || (!rom && type == 100) || (rom && type == 101)) {
+                if (type == 0 || (checkLoader && type == 100) || (rom && type == 101)) {
                     require(crc16(logical, offset.toInt(), (offset + size).toInt()) == Protocol.uint(entry, 4, 2).toInt()) {
                         invalid(msg("ufw_file_crc", name))
                     }

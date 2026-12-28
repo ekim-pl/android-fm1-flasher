@@ -188,6 +188,12 @@ object FlashLayout {
 
     fun analyze(image: ByteArray, key: Int): Analysis {
         require(image.size == SIZE)
+        return analyzeImage(image, key)
+    }
+
+    // FWSC may omit the tail of flash. Verify only bytes physically present in the image.
+    internal fun analyzeImage(image: ByteArray, key: Int): Analysis {
+        require(image.size in BOOT_END..SIZE)
         val boot = runCatching { storedBoot(image) }.getOrNull()
         val identity = boot?.let { runCatching { bootIdentity(it) }.getOrNull() }
         val sectors = MutableList(SIZE / SECTOR) { "tools_region_unknown" }

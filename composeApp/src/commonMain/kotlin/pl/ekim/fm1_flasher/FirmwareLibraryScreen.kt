@@ -30,7 +30,7 @@ private val teachieBeachie = CatalogEntry(
 internal fun FirmwareLibraryScreen(
     state: AppSnapshot, language: String, backend: AppBackend, tab: LibraryTab,
     results: CatalogBrowser.Results, filters: BrowseFilters, update: (BrowseFilters) -> Unit, selectTab: (LibraryTab) -> Unit,
-    open: (CatalogBrowser.Row) -> Unit, manageSources: () -> Unit, listState: LazyListState
+    open: (CatalogBrowser.Row) -> Unit, manageSources: () -> Unit, listState: LazyListState, analyze: () -> Unit
 ) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     fun send(kind: AppActionKind, id: String = "") = backend.perform(AppAction(kind, id))
@@ -147,6 +147,7 @@ internal fun FirmwareLibraryScreen(
                     if (state.firmwareImportAvailable) TextButton({ send(AppActionKind.IMPORT_FIRMWARE) }, enabled = !state.busy) {
                         Text(t("import_fwsc"), style = type.labelMedium)
                     }
+                    TextButton(analyze, enabled = !state.busy) { Text("Flash Analyzer", style = type.labelMedium) }
                     if (downloaded) TextButton({ send(AppActionKind.UPDATE_ALL) }, enabled = !state.busy && !state.offline) {
                         Text(t("updates_count", CatalogBrowser.updates(state.catalog, state.downloads).size))
                     }

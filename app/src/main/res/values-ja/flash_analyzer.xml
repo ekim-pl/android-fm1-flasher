@@ -1,0 +1,23 @@
+<resources>
+    <string name="analyzer_help">ファームウェア（.fwsc）または 1 MiB の完全バックアップ（.bin またはアプリの ZIP）を開きます。2 つ目のファイルを追加すると比較できます。端末内で解析し、楽器には書き込みません。</string>
+    <string name="analyzer_invalid">ファイルを読み込めません。形式、サイズ、整合性を確認してください。</string>
+    <string name="analyzer_backup">完全バックアップ</string>
+    <string name="analyzer_open">ファイル %1$s を開く</string>
+    <string name="analyzer_clear">%1$s を外す</string>
+    <string name="analyzer_saved">%1$s のファームウェアを選択</string>
+    <string name="analyzer_bytes">異なるバイト数 · %1$d / %2$d</string>
+    <string name="analyzer_sectors">異なるセクター数 · %1$d</string>
+    <string name="analyzer_exclusive">A のみ · %1$d B  /  B のみ · %2$d B</string>
+    <string name="analyzer_layout_diff">セクター配置が異なります。</string>
+    <string name="analyzer_layout_same">セクター配置が一致します。</string>
+    <string name="analyzer_layout_unknown">メモリ配置を正確に比較できません。</string>
+    <string name="analyzer_affected">ファームウェア %1$s が含む %2$s のデータ領域 • %3$s</string>
+    <string name="analyzer_scope">起動領域を含め、両方のイメージにあるバイトだけを比較します。実際の書き込み範囲はインストール方法によって変わります。</string>
+    <string name="analyzer_swap">A と B を入れ替える</string>
+    <string name="analyzer_map">マップ %1$s</string>
+    <string name="analyzer_skipped">アドレスが不明または重複したため除外したリソース · %1$d</string>
+    <string name="analyzer_ranges">ファイルに含まれるアドレス範囲</string>
+    <string name="analyzer_changed">異なるバイトあり</string>
+    <string name="analyzer_legend">赤はバイトの差異があるセクターです。</string>
+    <string name="analyzer_dim">薄い色のセクターにはこのファイルのデータがありません。</string>
+</resources>

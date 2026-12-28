@@ -327,6 +327,16 @@ class FlasherService : Service() {
         if (state.busy) return
         libraryTask { fleet.pair(oldId, liveId); publishFleet() }
     }
+    fun analysisBackup(id: String): PickedFile {
+        val backup = recoveryStore.list().singleOrNull { it.id == id && !it.dataOnly }
+            ?: failed(msg("recovery_backup_corrupt"))
+        return PickedFile("$id.bin", recoveryStore.load(backup))
+    }
+
+    fun analysisFile(entry: CatalogEntry): PickedFile = CatalogOperations.lock.withLock {
+        PickedFile("${entry.product}.fwsc", library.romInput(entry, repository.cached()))
+    }
+
     fun inspectMidi(entry: CatalogEntry): SmartFlash = CatalogOperations.lock.withLock {
         val image = library.load(entry.key, repository.cached()).second
         check(image.sha256 == entry.sha256 && image.identity.toString() == entry.product) { failed(msg("local_package_changed")) }

@@ -287,14 +287,36 @@ private fun addresses(ranges: List<IntRange>) = ranges.joinToString { range ->
 @Composable private fun FlashMap(view: ToolsView, analysis: FlashLayout.Analysis, language: String) {
     fun t(key: String) = resolveCoreText(msg(key), language)
     val layout = view.target ?: analysis
+    val typography = MaterialTheme.typography
+    SectorMap(view.backupId, layout, view.changed, language)
+    if (view.target != null && view.layoutChanges) {
+        Text(t("tools_current_layout"), style = typography.titleSmall)
+        analysis.regions.forEach { r ->
+            Text("${t(r.name)} · ${FlashLayout.hex(r.start.toLong())}–${FlashLayout.hex((r.end - 1).toLong())}", style = typography.bodySmall)
+        }
+    }
+}
+
+@Composable internal fun SectorMap(mapId: String, layout: FlashLayout.Analysis, sectors: List<Int>,
+    language: String, image: FlashImage? = null, diff: FlashImage.Difference? = null) {
+    val offline = image != null
+    fun t(key: String) = resolveCoreText(msg(key), language)
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     val regionNames = layout.regions.map { it.name }.distinct()
     val palette = listOf(colors.primary, colors.tertiary, colors.secondary, colors.inversePrimary, colors.outline)
     fun regionColor(name: String) = if (name == "tools_region_unknown") colors.surfaceContainerHighest
         else palette[regionNames.indexOf(name) % palette.size]
-    val changed = remember(view.changed) { view.changed.toSet() }
-    var selectedSector by rememberSaveable(view.backupId) { mutableStateOf<Int?>(null) }
+    val changed = remember(sectors) { sectors.toSet() }
+    fun label(address: Int, region: String): String = buildString {
+        append("${FlashLayout.hex(address.toLong())} · ${t(region)}")
+        if (image != null) append(" · ${image.sectorBytes(address)} B")
+        if (address in changed) {
+            if (offline) append(" · ${t("analyzer_changed")} ${diff?.perSector?.get(address)} B")
+            else append(" · ${t("tools_changed")}")
+        }
+    }
+    var selectedSector by rememberSaveable(mapId) { mutableStateOf<Int?>(null) }
     Text(t("tools_map_help"), style = typography.bodySmall, color = colors.onSurfaceVariant)
     Column(Modifier.widthIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         repeat(16) { row ->
@@ -302,10 +324,13 @@ private fun addresses(ranges: List<IntRange>) = ranges.joinToString { range ->
                 repeat(16) { col ->
                     val address = (row * 16 + col) * FlashLayout.SECTOR
                     val region = layout.regions.first { address in it.start until it.end }
-                    val label = "${FlashLayout.hex(address.toLong())} · ${t(region.name)}"
-                    Box(Modifier.weight(1f).aspectRatio(1f).background(
-                        if (address in changed) colors.error else regionColor(region.name), MaterialTheme.shapes.extraSmall)
-                        .semantics { contentDescription = if (address in changed) "$label · ${t("tools_changed")}" else label }
+                    val color = when {
+                        address in changed -> colors.error
+                        image?.sectorBytes(address) == 0 -> regionColor(region.name).copy(alpha = .28f)
+                        else -> regionColor(region.name)
+                    }
+                    Box(Modifier.weight(1f).aspectRatio(1f).background(color, MaterialTheme.shapes.extraSmall)
+                        .semantics { contentDescription = label(address, region.name) }
                         .clickable { selectedSector = address })
                 }
             }
@@ -315,21 +340,16 @@ private fun addresses(ranges: List<IntRange>) = ranges.joinToString { range ->
         onValueChange = { selectedSector = it.toInt() * FlashLayout.SECTOR },
         valueRange = 0f..255f, steps = 254, modifier = Modifier.semantics { contentDescription = t("tools_map_help") })
     selectedSector?.let { address ->
-        Text("${FlashLayout.hex(address.toLong())} · ${t(layout.regions.first { address in it.start until it.end }.name)}",
+        Text(label(address, layout.regions.first { address in it.start until it.end }.name),
             fontFamily = FontFamily.Monospace, style = typography.titleSmall)
     }
-    if (changed.isNotEmpty()) Text(t("tools_changed_legend"), style = typography.labelMedium, color = colors.error)
+    if (image != null && image.available < FlashLayout.SIZE) Text(t("analyzer_dim"), style = typography.labelMedium)
+    if (changed.isNotEmpty()) Text(t(if (offline) "analyzer_legend" else "tools_changed_legend"), style = typography.labelMedium, color = colors.error)
     layout.regions.forEach { region ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(10.dp).background(regionColor(region.name), MaterialTheme.shapes.extraSmall))
             Text("${t(region.name)} · ${FlashLayout.hex(region.start.toLong())}–${FlashLayout.hex((region.end - 1).toLong())}",
                 style = typography.bodySmall)
-        }
-    }
-    if (view.target != null && view.layoutChanges) {
-        Text(t("tools_current_layout"), style = typography.titleSmall)
-        analysis.regions.forEach { r ->
-            Text("${t(r.name)} · ${FlashLayout.hex(r.start.toLong())}–${FlashLayout.hex((r.end - 1).toLong())}", style = typography.bodySmall)
         }
     }
 }

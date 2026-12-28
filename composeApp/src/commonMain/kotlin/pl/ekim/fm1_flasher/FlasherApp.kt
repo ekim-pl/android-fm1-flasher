@@ -59,6 +59,12 @@ fun FlasherApp(backend: AppBackend) {
     }
     val screenState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     var settings by rememberSaveable { mutableStateOf(false) }
+    var analyzer by remember { mutableStateOf(false) }
+    var analysisEntry by remember { mutableStateOf<CatalogEntry?>(null) }
+    fun analyze(entry: CatalogEntry?) {
+        analysisEntry = entry
+        analyzer = true
+    }
     var detailGroup by rememberSaveable { mutableStateOf<String?>(null) }
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
     var showLog by rememberSaveable { mutableStateOf(false) }
@@ -130,6 +136,10 @@ fun FlasherApp(backend: AppBackend) {
                     live != null -> key(live.token) { LiveScreen(live, state.sounds, language, backend) }
                     showHub && hub != null -> MidiHubScreen(hub,language) { showHub = false }
                     host != null && target != null -> TouchPanelScreen(host, target, language) { panelKey = null }
+                    analyzer -> FlashAnalyzerScreen(state, language, backend, analysisEntry) {
+                        analyzer = false
+                        analysisEntry = null
+                    }
                     detailId != null -> {
                         val key = requireNotNull(detailId)
                         val row = results.rows.firstOrNull { it.groupKey == detailGroup && it.offers.any { offer -> offer.key == key } }
@@ -138,7 +148,7 @@ fun FlasherApp(backend: AppBackend) {
                         if (row == null && !retired) {
                             if (!state.busy) LaunchedEffect(key) { detailId = null }
                         } else PackageDetails(state, key, tab == LibraryTab.DOWNLOADS, language, backend,
-                            row = row, select = { detailId = it }, close = { detailId = null },
+                            row = row, analyze = ::analyze, select = { detailId = it }, close = { detailId = null },
                             use = {
                                 detailId = null
                                 requestedKey = key
@@ -248,7 +258,7 @@ fun FlasherApp(backend: AppBackend) {
                                             }, selectTab, { row ->
                                                 detailGroup = row.groupKey
                                                 detailId = row.primary.key
-                                            }, { sources = true }, libraryScroll)
+                                            }, { sources = true }, libraryScroll, { analyze(null) })
                                         }
                                         LibraryTab.FLASHER -> if (state.fleetAvailable) {
                                             DeviceToolsScreen(state, language, ::toolAction,

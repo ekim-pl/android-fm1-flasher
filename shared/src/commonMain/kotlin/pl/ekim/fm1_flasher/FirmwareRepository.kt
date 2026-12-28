@@ -278,6 +278,17 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
             catalog?.knownEntries.orEmpty().filter { it.sha256 == saved.entry.sha256 }, catalog)
     }
 
+    fun analysisFile(entry: CatalogEntry): PickedFile {
+        val saved = record(recordPath(entry.key))
+        check(saved.entry.key == entry.key && saved.entry.sha256 == entry.sha256 &&
+            saved.entry.product == entry.product) { failed(msg("local_package_changed")) }
+        val raw = storage.read(packagePath(entry.sha256), FirmwarePackage.MAX_SIZE) ?: failed(msg("local_file_invalid"))
+        check(raw.size.toLong() == saved.bytes && FirmwarePackage.sha256(raw) == entry.sha256) {
+            failed(msg("local_file_invalid"))
+        }
+        return PickedFile("${entry.product}.fwsc", raw)
+    }
+
     fun load(id: String, catalog: Catalog? = cached()): Pair<LocalPackage, FirmwarePackage> {
         val saved = record(recordPath(id)); check(saved.entry.id == id || saved.entry.key == id)
         val effective = effectiveEntry(saved, catalog)

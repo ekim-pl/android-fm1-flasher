@@ -64,9 +64,16 @@ class InstallReviewUiTest : InstrumentationTestCase() {
 
     private var inspection = SmartFlash(MidiWriter.MVAVE, 0x93000)
 
+    private val analysisFiles = mutableListOf<PickedFile>()
+
     private fun scenario(block: () -> Unit) {
         val backend = object : AppBackend {
             override val state = snapshot
+            override suspend fun analysisBackup(id: String): PickedFile {
+                check(id == "full")
+                return PickedFile("full.bin", ByteArray(FlashLayout.SIZE))
+            }
+            override suspend fun analysisFile(entry: CatalogEntry?) = analysisFiles.removeFirstOrNull()
             override suspend fun inspectMidi(entry: CatalogEntry) = inspection
             override fun perform(action: AppAction) { actions += action }
             override fun saveBrowse(filters: BrowseFilters) = Unit
@@ -144,6 +151,46 @@ class InstallReviewUiTest : InstrumentationTestCase() {
                 .mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text }
         }
         fail("Missing $label in $visible")
+    }
+
+    fun testAnalyzerWorksOfflineAndDoesNotDispatchInstallation() {
+        snapshot.value = snapshot.value.copy(offline = true, fleet = emptyList(), ports = emptyList(),
+            target = null, identity = null, ready = null, firmwareImportAvailable = true)
+        val raw = ByteArray(FlashLayout.SIZE)
+        analysisFiles += PickedFile("one.bin", raw)
+        analysisFiles += PickedFile("two.bin", raw.copyOf().apply { this[0xff000] = 1 })
+        scenario {
+            await(entry.name)
+            await("Flash Analyzer", true)
+            await("Otwórz plik A", true)
+            await("one.bin")
+            await("Otwórz plik B", true)
+            await("two.bin")
+            await("Różne bajty · 1 / 1048576")
+            await("Różne sektory · 1")
+            await("Odłącz B", true)
+            await("Otwórz plik B")
+            await("← Wróć", true)
+            await(entry.name)
+            assertTrue(actions.isEmpty())
+        }
+    }
+
+    fun testAnalyzerCanUseAnInternalBackupAndKeepItAfterFailedSelection() {
+        snapshot.value = snapshot.value.copy(downloads = emptyList(),
+            backups = listOf(BackupRow("full", "Full export"), BackupRow("partial", "User data", true)))
+        analysisFiles += PickedFile("partial.bin", ByteArray(128))
+        scenario {
+            await(entry.name)
+            await("Flash Analyzer", true)
+            await("Zapisane kopie", true)
+            await("Full export", true)
+            await("full.bin")
+            await("Otwórz plik B", true)
+            await("Nie można odczytać pliku. Sprawdź jego format, rozmiar i integralność.")
+            await("full.bin")
+            assertTrue(actions.isEmpty())
+        }
     }
 
     fun testResponsiveLibrary() {

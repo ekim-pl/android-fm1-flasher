@@ -2,6 +2,14 @@
 
 The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
 
+## Flash Analyzer 0.19.0 development build
+
+Offline tests compare V15 and V16 packages, a sparse SHRUB package with addressed resources, raw 1 MiB images and full ZIP exports. They cover sector boundaries, boot and factory differences, damaged application headers, invalid ZIP metadata, incorrect sizes and missing coverage. The Android 14 emulator checks the Library workflow with synthetic inputs, including a failed second selection and an internal backup. These UI tests supply file data through a test backend.
+
+A separate manual check on the Android 14 emulator used the system document picker to open the official V15 and V16 FWSC files. The app reported 581,632 differing bytes across 147 sectors out of 602,112 shared bytes, with another 90,112 bytes only in V16. Switching maps at `0x93000` showed the V15 settings area and V16 firmware coverage. This measures file contents and includes boot data. The iOS picker requires a separate device or simulator check.
+
+[Flash Analyzer instructions and scope](user-guide.md#flash-analyzer)
+
 ## Smart Flash 0.18.0 development build
 
 On 28 December 2026 a physical FM-1 with JEDEC `0xB36014` and the stock bootloader initially reported SOL-1 `FM-1_529`. Two independent 1 MiB ROM reads matched byte for byte. M-Flasher 0.12.1 verified the flash CRC and confirmed the restore plan had no differences. The original boot area matched the one in the official V15 package.

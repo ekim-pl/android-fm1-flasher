@@ -1,0 +1,23 @@
+<resources>
+    <string name="analyzer_help">Open a firmware package (.fwsc) or a full 1 MiB backup (.bin or app ZIP). Add a second file to compare. Analysis stays on this device and does not write to the instrument.</string>
+    <string name="analyzer_invalid">Cannot read this file. Check its format, size and integrity.</string>
+    <string name="analyzer_backup">Full backup</string>
+    <string name="analyzer_open">Open file %1$s</string>
+    <string name="analyzer_clear">Clear %1$s</string>
+    <string name="analyzer_saved">Select firmware for %1$s</string>
+    <string name="analyzer_bytes">Different bytes · %1$d / %2$d</string>
+    <string name="analyzer_sectors">Different sectors · %1$d</string>
+    <string name="analyzer_exclusive">Only in A · %1$d B  /  Only in B · %2$d B</string>
+    <string name="analyzer_layout_diff">Sector layouts differ.</string>
+    <string name="analyzer_layout_same">Sector layouts match.</string>
+    <string name="analyzer_layout_unknown">Cannot compare layouts reliably.</string>
+    <string name="analyzer_affected">Firmware %1$s covers data regions in %2$s • %3$s</string>
+    <string name="analyzer_scope">Only bytes present in both images are compared, including boot data. Actual writes depend on the installation method.</string>
+    <string name="analyzer_swap">Swap A and B</string>
+    <string name="analyzer_map">Map %1$s</string>
+    <string name="analyzer_skipped">Resources omitted due to missing or ambiguous addresses · %1$d</string>
+    <string name="analyzer_ranges">Address ranges present in the file</string>
+    <string name="analyzer_changed">different bytes</string>
+    <string name="analyzer_legend">Red marks sectors with different bytes.</string>
+    <string name="analyzer_dim">Faded sectors have no bytes in this file.</string>
+</resources>

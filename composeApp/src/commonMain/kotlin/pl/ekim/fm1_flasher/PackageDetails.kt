@@ -19,7 +19,7 @@ internal fun AppSnapshot.downloadAllowed(entry: CatalogEntry) =
 @Composable
 internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolean, language: String,
     backend: AppBackend, row: CatalogBrowser.Row?, select: (String) -> Unit,
-    close: () -> Unit, use: () -> Unit) {
+    close: () -> Unit, analyze: (CatalogEntry) -> Unit, use: () -> Unit) {
     fun t(name: String, vararg args: Any) = resolveCoreText(msg(name, *args), language)
     fun send(kind: AppActionKind, id: String = key) = backend.perform(AppAction(kind, id))
     val saved = state.downloads.singleOrNull { it.entry.key == key }
@@ -67,6 +67,7 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
         if (pinned) StatusNotice(t("fleet_package_pinned"), NoticeTone.Info)
         if (saved != null) {
             Text(t("local_version", saved.entry.version, (saved.bytes / 1024).toString() + " KiB"))
+            OutlinedButton({ analyze(saved.entry) }, enabled = !state.busy) { Text("Flash Analyzer") }
             PrimaryAction(t("use_to_flash"), !state.busy && !retired) {
                 send(AppActionKind.USE)
                 use()

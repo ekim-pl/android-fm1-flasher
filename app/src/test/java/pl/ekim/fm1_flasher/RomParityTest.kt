@@ -87,6 +87,84 @@ internal class RomParityTest {
         it.substringBefore('-').drop(2).toInt(16)..it.substringAfter('-').drop(2).toInt(16)
     }
 
+    @Test fun analyzerComparesOnlyAvailableFirmwareBytesAndReportsNewCoverage() {
+        val v15 = FlashImage.firmware(raw("v15"))
+        val v16 = FlashImage.firmware(raw("v16"))
+        val backup = base("v15").apply { this[0x93000] = 77 }
+        val copy = FlashImage.backup(backup)
+        assertTrue(v15.layout.appValid && v15.layout.layoutValid)
+        assertEquals(0x93000, v15.available)
+        assertEquals(0x93000, copy.compare(v15).compared)
+        assertEquals(0, copy.compare(v15).different)
+        assertTrue(copy.compare(v15).changed.isEmpty())
+        val diff = v15.compare(v16)
+        assertEquals(0x93000, diff.compared)
+        assertTrue(diff.layoutChanged == true)
+        assertTrue(diff.onlyRight > 0)
+        assertEquals(diff.onlyRight, v16.compare(v15).onlyLeft)
+        assertTrue(diff.affected.any { it.name == "tools_region_settings" })
+        assertEquals(copy.compare(v16).affected, v16.compare(copy).affected)
+        assertTrue(v16.compare(copy).affected.any { it.name == "tools_region_settings" })
+        assertEquals(77, backup[0x93000].toInt())
+    }
+
+    @Test fun analyzerCountsDistinctSectorsAndNeverUsesPaddingForAppVerification() {
+        val bytes = base("v15")
+        val original = FlashImage.backup(bytes)
+        for (i in listOf(0, 0x3fff, 0x4000, 0x4001, 0xfffff)) bytes[i] = bytes[i].inc()
+        val damaged = FlashImage.backup(bytes)
+        assertFalse(damaged.layout.appValid)
+        val diff = original.compare(damaged)
+        assertEquals(0x100000, diff.compared)
+        assertEquals(5, diff.different)
+        assertEquals(2, diff.perSector[0x4000])
+        assertEquals(1, diff.perSector[0xff000])
+        assertEquals(listOf(0, 0x3000, 0x4000, 0xff000), diff.changed)
+        assertEquals(null, diff.layoutChanged)
+        assertThrows(IllegalArgumentException::class.java) { FlashImage.backup(bytes.copyOf(0xfffff)) }
+        assertThrows(IllegalArgumentException::class.java) { FlashImage.backup(bytes.copyOf(0x100001)) }
+    }
+
+    @Test fun analyzerIncludesAddressedResourcesWithoutFillingGaps() {
+        val image = FlashImage.firmware(raw("fm1Shrub271"))
+        val comparison = FlashImage.backup(base("v15")).compare(image)
+        assertEquals(0x93000 + 0x12000, comparison.compared)
+        assertTrue(comparison.changed.contains(0xea000))
+        assertEquals(0, image.sectorBytes(0x93000))
+        assertEquals(4096, image.sectorBytes(0xea000))
+        assertEquals(0, image.sectorBytes(0xfc000))
+        assertTrue(comparison.changed.none { it in 0x93000 until 0xea000 })
+        assertEquals(0, image.compare(image).different)
+    }
+
+    @Test fun analyzerReadsFullExportAndRejectsBadMetadataOrIncompleteImages() {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val store = RecoveryStore(dir)
+            val backup = store.save(base("v16"), 0xB36014, 0x980F)
+            val zip = java.io.ByteArrayOutputStream().also { store.export(backup, it) }.toByteArray()
+            val image = FlashImage.open(PickedFile("backup.zip", zip))
+            assertEquals(backup.sha256, image.sha256)
+            assertEquals(0, image.compare(FlashImage.backup(base("v16"))).different)
+            val invalid = java.io.ByteArrayOutputStream()
+            java.util.zip.ZipOutputStream(invalid).use { out ->
+                out.putNextEntry(java.util.zip.ZipEntry("full-flash-before.bin"))
+                out.write(base("v15"))
+                out.putNextEntry(java.util.zip.ZipEntry("backup.json"))
+                out.write("""{"sha256":"${backup.sha256}"}""".toByteArray())
+            }
+            assertThrows(IllegalArgumentException::class.java) {
+                FlashImage.open(PickedFile("bad.zip", invalid.toByteArray()))
+            }
+            assertThrows(IllegalArgumentException::class.java) {
+                FlashImage.open(PickedFile("backup.zip", zip.copyOf(zip.size - 1)))
+            }
+            assertThrows(IllegalArgumentException::class.java) {
+                FlashImage.open(PickedFile("file.bin", raw("v15")))
+            }
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun exportPublicImageForLinux() {
         val dir = kotlin.io.path.createTempDirectory().toFile()
         try {

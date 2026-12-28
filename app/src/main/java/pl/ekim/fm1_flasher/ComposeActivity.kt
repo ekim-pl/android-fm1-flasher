@@ -28,6 +28,43 @@ import java.io.File
 /** Compose is the application UI; Android owns USB grants, document pickers and service lifetime. */
 class ComposeActivity : ComponentActivity(), AppBackend {
     override val state = MutableStateFlow(AppSnapshot(fleetAvailable = true, usbRecovery = true, firmwareImportAvailable = true))
+    private var analysisSelection: kotlinx.coroutines.CompletableDeferred<Uri?>? = null
+    private val pickAnalysis = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        analysisSelection?.complete(uri)
+        analysisSelection = null
+    }
+
+    override suspend fun analysisBackup(id: String): PickedFile {
+        val active = service ?: failed(msg("local_file_invalid"))
+        return runInterruptible(Dispatchers.IO) { active.analysisBackup(id) }
+    }
+
+    override suspend fun analysisFile(entry: CatalogEntry?): PickedFile? {
+        if (entry != null) {
+            val active = service ?: failed(msg("local_file_invalid"))
+            return runInterruptible(Dispatchers.IO) { active.analysisFile(entry) }
+        }
+        check(analysisSelection == null)
+        val selection = kotlinx.coroutines.CompletableDeferred<Uri?>()
+        analysisSelection = selection
+        try {
+            pickAnalysis.launch(arrayOf("*/*"))
+        } catch (failure: Exception) {
+            analysisSelection = null
+            throw failure
+        }
+        val uri = selection.await() ?: return null
+        return runInterruptible(Dispatchers.IO) {
+            val name = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+                ?: uri.lastPathSegment.orEmpty()
+            val raw = checkNotNull(contentResolver.openInputStream(uri)).use {
+                BackupImport.bounded(it, FirmwarePackage.MAX_SIZE)
+            }
+            PickedFile(name, raw)
+        }
+    }
+
     override suspend fun inspectMidi(entry: CatalogEntry): SmartFlash {
         val active = service ?: failed(msg("flash_missing_requirements"))
         return runInterruptible(Dispatchers.IO) { active.inspectMidi(entry) }
