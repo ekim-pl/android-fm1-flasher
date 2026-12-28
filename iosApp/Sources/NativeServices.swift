@@ -52,11 +52,16 @@ func nativeData(_ bytes: KotlinByteArray) -> Data { Data((0..<Int(bytes.size)).m
 
 /// Download delegates bound every redirect and streamed chunk, including responses without Content-Length.
 final class NativeHttp: NSObject, DiscoveryHttpClient {
-    func getPublic(url: String, limit: Int32) throws -> KotlinByteArray? {
+    func getPublic(url: String, limit: Int32) throws -> CatalogResponse {
         let asset = url.hasPrefix("https://github.com/") && url.contains("/releases/download/")
         let download = BoundedDownload(limit: Int(limit), artworkOnly: false, exact: asset ? nil : url, discovery: true)
-        do { return try download.fetch(url) }
-        catch { if download.notFound { return nil }; throw error }
+        do {
+            let bytes = try download.fetch(url)
+            return CatalogResponse(code: 200, bytes: bytes, etag: nil, modified: nil, retryAfter: nil)
+        } catch {
+            guard download.notFound else { throw error }
+            return CatalogResponse(code: 404, bytes: KotlinByteArray(size: 0), etag: nil, modified: nil, retryAfter: nil)
+        }
     }
     func fetchExact(url: String, limit: Int32) throws -> KotlinByteArray {
         try BoundedDownload(limit: Int(limit), artworkOnly: false, exact: url).fetch(url)

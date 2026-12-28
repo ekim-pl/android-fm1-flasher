@@ -47,7 +47,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
     override fun discoveryGet(url: String, limit: Int): CatalogResponse {
         check(!state.value.offline) { failed(msg("offline_enabled")) }
         val client = http as? DiscoveryHttpClient ?: failed(msg("not_applicable"))
-        return client.getPublic(url, limit)?.let { CatalogResponse(200, it) } ?: CatalogResponse(404)
+        return client.getPublic(url, limit)
     }
     override fun editWatch(edit: WatchEdit) = task {
         repository.editWatch(edit)

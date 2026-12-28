@@ -4,10 +4,10 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.io.encoding.Base64
 import kotlinx.serialization.json.*
 
-/** Optional native transport. Only a public 404 is mapped to null. */
+/** Return 200 or 404 explicitly. A throwing Objective-C method reserves nil for failures. */
 interface DiscoveryHttpClient : ExactHttpClient {
     @Throws(Exception::class)
-    fun getPublic(url: String, limit: Int): ByteArray?
+    fun getPublic(url: String, limit: Int): CatalogResponse
 }
 
 /** A snapshot of the validated bytes. Saving never fetches a mutable URL a second time. */
