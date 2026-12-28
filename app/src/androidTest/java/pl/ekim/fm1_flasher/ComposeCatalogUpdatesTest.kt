@@ -34,11 +34,15 @@ class ComposeCatalogUpdatesTest : InstrumentationTestCase() {
         fun find(label: String) = nodes().firstOrNull { node ->
             node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true
         }
-        fun awaitCount(label: String) {
+        fun awaitCount(label: String, itemIndex: Int = 0) {
             repeat(80) {
                 var found = false
                 instrumentation.runOnMainSync {
                     found = find(label) != null || nodes().any { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true }
+                    // The header and empty state are separate lazy items on compact displays.
+                    if (!found && it % 10 == 5) nodes().firstNotNullOfOrNull { node ->
+                        node.config.getOrNull(SemanticsActions.ScrollToIndex)?.action
+                    }?.invoke(itemIndex)
                 }
                 if (found) return
                 Thread.sleep(50)
@@ -58,7 +62,7 @@ class ComposeCatalogUpdatesTest : InstrumentationTestCase() {
                 assertTrue(find("Ulubione")!!.config[SemanticsActions.OnClick].action!!.invoke())
             }
             awaitCount("Firmware (0 z 2)")
-            awaitCount("Brak wyników")
+            awaitCount("Brak wyników", itemIndex = 1)
             instrumentation.runOnMainSync {
                 assertTrue(find("Wyczyść filtry")!!.config[SemanticsActions.OnClick].action!!.invoke())
             }
