@@ -1,0 +1,28 @@
+<resources>
+    <string name="fw_manual">Refresh in Library. Configured package and repository sources may need to read FWSC files to check releases.</string>
+    <string name="fw_title">Watching</string>
+    <string name="fw_follow">Watch</string>
+    <string name="fw_stop">Stop watching</string>
+    <string name="fw_offer">This offer only</string>
+    <string name="fw_repository">Repository · all channels</string>
+    <string name="fw_stable">Repository · non-beta</string>
+    <string name="fw_beta">Repository · beta only</string>
+    <string name="fw_scope">Scope within this source</string>
+    <string name="fw_hint">Choose Watch in offer details. Changes appear after catalog refreshes. Watching never installs or updates local packages.</string>
+    <string name="fw_notify">Android notifications</string>
+    <string name="fw_inbox">Changes</string>
+    <string name="fw_rules">My watches</string>
+    <string name="fw_unread">Unread changes</string>
+    <string name="fw_read">Mark as read</string>
+    <string name="fw_empty">No changes yet</string>
+    <string name="fw_release">New release or build</string>
+    <string name="fw_replaced">Same version, different file. Review both hashes.</string>
+    <string name="fw_blocked">Offer blocked or withdrawn</string>
+    <string name="fw_restored">Offer available again</string>
+    <string name="fw_success">Last successful check</string>
+    <string name="fw_failed">Source check failed</string>
+    <string name="fw_missing">Missing from the last result. Withdrawal unconfirmed.</string>
+    <string name="fw_open">View current offer</string>
+    <string name="fw_partial">Some entries excluded</string>
+    <string name="fw_permission">System permission is required for alerts. Changes always stay in the app.</string>
+</resources>

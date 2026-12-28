@@ -1,0 +1,28 @@
+<resources>
+    <string name="fw_manual">Odśwież katalog w Bibliotece. Skonfigurowane źródła paczek i repozytoriów mogą wymagać odczytu plików FWSC, aby sprawdzić wydania.</string>
+    <string name="fw_title">Obserwowane</string>
+    <string name="fw_follow">Obserwuj</string>
+    <string name="fw_stop">Przestań obserwować</string>
+    <string name="fw_offer">Tylko ta oferta</string>
+    <string name="fw_repository">Repozytorium · wszystkie kanały</string>
+    <string name="fw_stable">Repozytorium · bez wersji beta</string>
+    <string name="fw_beta">Repozytorium · tylko beta</string>
+    <string name="fw_scope">Zakres w tym źródle</string>
+    <string name="fw_hint">Wybierz Obserwuj w szczegółach oferty. Zmiany pojawią się po odświeżeniu katalogu. Obserwowanie nie instaluje ani nie aktualizuje lokalnych paczek.</string>
+    <string name="fw_notify">Powiadomienia Androida</string>
+    <string name="fw_inbox">Zmiany</string>
+    <string name="fw_rules">Moje obserwacje</string>
+    <string name="fw_unread">Nieprzeczytane zmiany</string>
+    <string name="fw_read">Oznacz jako przeczytane</string>
+    <string name="fw_empty">Nie ma jeszcze zmian</string>
+    <string name="fw_release">Nowe wydanie lub kompilacja</string>
+    <string name="fw_replaced">Ta sama wersja, inny plik. Sprawdź obie sumy.</string>
+    <string name="fw_blocked">Oferta zablokowana lub wycofana</string>
+    <string name="fw_restored">Oferta znów dostępna</string>
+    <string name="fw_success">Ostatnie udane sprawdzenie</string>
+    <string name="fw_failed">Nie udało się sprawdzić źródła</string>
+    <string name="fw_missing">Brak w ostatnim wyniku. Wycofanie niepotwierdzone.</string>
+    <string name="fw_open">Zobacz bieżącą ofertę</string>
+    <string name="fw_partial">Pominięto część ofert</string>
+    <string name="fw_permission">Alerty wymagają zgody systemowej. Zmiany zawsze trafiają do aplikacji.</string>
+</resources>

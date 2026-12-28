@@ -107,7 +107,8 @@ object CatalogCodec {
                     is JsonPrimitive -> setOf(kind.content)
                     else -> setOf("other")
                 }, date = item.optional("published") ?: item.string("date"), cardUrl = card,
-                installerUrl = item.optional("install")?.let(source::resolveInstallerUrl))
+                installerUrl = item.optional("install")?.let(source::resolveInstallerUrl),
+                blocked = item.flag("blocked") || item.flag("withdrawn"))
         }.toMutableList()
         if (mutant) require(entries.any { it.chip != "unsupported" } && entries.none { it.id == "mvave-stock" }) {
             invalid(msg("catalog_invalid"))
@@ -147,7 +148,7 @@ object CatalogCodec {
         put("version", entry.version); put("repo", entry.repo); put("tag", entry.tag); put("assetId", entry.assetId)
         put("sha256", entry.sha256); put("product", entry.product); put("chip", entry.chip); put("beta", entry.beta)
         put("stock", entry.stock); put("directUrl", entry.directUrl); put("date", entry.date); put("cardUrl", entry.cardUrl)
-        put("sourceId", entry.sourceId); put("site", entry.site); put("installerUrl", entry.installerUrl)
+        put("sourceId", entry.sourceId); put("site", entry.site); put("installerUrl", entry.installerUrl); put("blocked", entry.blocked)
         put("kinds", JsonArray(entry.kinds.map(::JsonPrimitive)))
     }
     internal fun decode(item: JsonObject, allowUnsupported: Boolean = false): CatalogEntry {
@@ -156,7 +157,7 @@ object CatalogCodec {
             item.string("repo"), item.optional("tag"), item.optional("assetId"), item.string("sha256"), item.string("product"), item.string("chip"),
             item.flag("beta"), item.flag("stock"), item.optional("directUrl"), item.array("kinds").map { it.jsonPrimitive.content }.toSet(), item.string("date"), item.optional("cardUrl"),
             sourceId = item.string("sourceId", CatalogSource.HUB), site = item.optional("site"),
-            installerUrl = item.optional("installerUrl"))
+            installerUrl = item.optional("installerUrl"), blocked = item.flag("blocked"))
     }
 }
 
@@ -175,6 +176,7 @@ class FirmwareRepository(private val storage: AppStorage, private val http: Http
     fun saveSource(id: String, name: String, url: String, hours: Int, packages: Set<String>, artwork: Set<String>,
                    provider: CatalogProviderType?, packageChips: Map<String, String>) =
         checkNotNull(sources).configure(id, name, url, hours, packages, artwork, provider, packageChips)
+    fun editWatch(edit: WatchEdit) = checkNotNull(sources).editWatch(edit)
     fun moveSource(id: String, delta: Int) = checkNotNull(sources).move(id, delta)
     fun enableSource(id: String, enabled: Boolean) = checkNotNull(sources).enable(id, enabled)
     fun removeSource(id: String) = checkNotNull(sources).remove(id)

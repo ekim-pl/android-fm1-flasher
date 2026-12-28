@@ -49,6 +49,11 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
         val client = http as? DiscoveryHttpClient ?: failed(msg("not_applicable"))
         return client.getPublic(url, limit)?.let { CatalogResponse(200, it) } ?: CatalogResponse(404)
     }
+    override fun editWatch(edit: WatchEdit) = task {
+        repository.editWatch(edit)
+        state.update { it.copy(catalog = repository.cached()) }
+    }
+
     override fun editRevision(entry: CatalogEntry, edit: RevisionEdit) = task {
         check(!FleetPolicy.pinned(state.value.jobs, entry.key)) { failed(msg("fleet_package_pinned")) }
         repository.editRevision(entry, edit)

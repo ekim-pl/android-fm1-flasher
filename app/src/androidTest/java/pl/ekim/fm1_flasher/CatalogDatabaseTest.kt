@@ -35,6 +35,34 @@ class CatalogDatabaseTest : InstrumentationTestCase() {
         assertTrue("Expected a rejected operation", failed)
     }
 
+    fun testWatchesCommitWithSnapshotAndDeduplicateConcurrentRefreshes() {
+        useHubOnly()
+        val source = database.source(CatalogSource.HUB)
+        val entry = localEntry()
+        val update = entry.copy(sha256 = "b".repeat(64))
+        fun commit(row: CatalogEntry) = database.commitSnapshot(source, listOf(row), "", "", now, null, null)
+        commit(entry)
+        database.editWatch(WatchEdit.Follow(WatchRule.from(entry, WatchScope.OFFER), entry.key))
+        database.editWatch(WatchEdit.Notify(true))
+        expectFailure { database.transaction { commit(update); error("simulate rollback") } }
+        assertEquals(entry.sha256, database.catalog().entries.single().sha256)
+        assertTrue(database.catalog().watch.events.isEmpty())
+        val executor = java.util.concurrent.Executors.newFixedThreadPool(2)
+        try {
+            val tasks = List(2) { executor.submit<Boolean> { commit(update) != null } }
+            assertEquals(1, tasks.count { it.get(10, java.util.concurrent.TimeUnit.SECONDS) })
+        } finally { executor.shutdownNow() }
+        database.close()
+        database = CatalogDatabase(instrumentation.targetContext, databaseName)
+        val changed = database.catalog()
+        assertEquals(update.sha256, changed.entries.single().sha256)
+        assertEquals(WatchChange.REPLACED, changed.watch.events.single().change)
+        val withdrawn = CatalogParser.parse(json().replace("\"name\":", "\"blocked\":true,\"name\":"), source).first.single()
+        commit(withdrawn)
+        assertTrue(database.catalog().removed(entry))
+        assertEquals(WatchChange.BLOCKED, database.catalog().watch.events.first().change)
+    }
+
     fun testImportsSurviveDocumentDeletionAndDatabaseReopen() {
         val library = LocalLibrary(directory, database)
         val file = File(directory, "download.fwsc")

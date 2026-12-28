@@ -207,6 +207,33 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
         }
     }
 
+    // Keep individual SQLite cursor rows small even for repositories with many assets.
+    private fun watchState(): FirmwareWatch {
+        val text = readableDatabase.rawQuery(
+            "SELECT value FROM app_settings WHERE name GLOB 'watch.v1.*' ORDER BY name", null
+        ).use { cursor -> buildString { while (cursor.moveToNext()) append(cursor.getString(0)) } }
+        return if (text.isEmpty()) FirmwareWatch() else FirmwareWatch.decode(text)
+    }
+
+    private fun saveWatch(watch: FirmwareWatch) {
+        writableDatabase.delete("app_settings", "name GLOB 'watch.v1.*'", null)
+        val json = watch.encode().toString()
+        var start = 0
+        var index = 0
+        while (start < json.length) {
+            var end = minOf(start + 128000, json.length)
+            if (end < json.length && json[end - 1].isHighSurrogate()) end--
+            setting("watch.v1." + index.toString().padStart(6, '0'), json.substring(start, end))
+            start = end
+            index++
+        }
+    }
+
+    fun editWatch(edit: WatchEdit) = transaction {
+        val current = catalog()
+        saveWatch(current.watch.edit(edit, current))
+    }
+
     fun commitSnapshot(expected: CatalogSource, entries: List<CatalogEntry>?, updated: String, license: String,
                        now: Long, etag: String?, modified: String?, excluded: CatalogExclusions = CatalogExclusions()) = transaction {
         val current = source(expected.id)
@@ -224,6 +251,11 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
         putSource(current.copy(snapshot = true, checkedAt = now, updated = updated, license = license,
             etag = etag, modified = modified, error = null, entryCount = entries?.size ?: current.entryCount,
             excluded = if (entries == null) current.excluded else excluded))
+        if (entries == null) return@transaction null
+        val before = watchState()
+        val after = before.sync(current, entries, now)
+        if (after !== before) saveWatch(after)
+        after.takeIf { it.notify && it.sequence > before.sequence }
     }
 
     fun catalog(now: Long = System.currentTimeMillis()): Catalog {
@@ -241,7 +273,7 @@ class CatalogDatabase(internal val context: Context, name: String = "firmware-li
         val live = known.filter { it.sourceId in active && it.key !in removed && it.chip != "unsupported" }
         val selected = sources.filter { it.active }
         return Catalog(live, selected.map { it.updated }.filter { it.isNotBlank() }.maxOrNull().orEmpty(),
-            selected.minOfOrNull { it.checkedAt } ?: 0, selected.isNotEmpty() && selected.all { it.fresh(now) }, sources, known, removed)
+            selected.minOfOrNull { it.checkedAt } ?: 0, selected.isNotEmpty() && selected.all { it.fresh(now) }, sources, known, removed, watch = watchState())
     }
 
     fun downloaded(): List<LocalPackage> = readableDatabase.rawQuery("SELECT json FROM downloaded_packages", null).use { c ->

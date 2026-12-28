@@ -2,6 +2,12 @@
 
 The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
 
+## Watching firmware 0.25.0 development build
+
+The local build passed 306 shared JVM tests, 320 Android unit tests and 39 firmware integration tests. Watch coverage includes a baseline without historical alerts, repeated responses, metadata changes, channel and source isolation, duplicate assets, changed hashes, reversions, explicit blocking and restoration, missing offers, failed refreshes, offline reading and persistence.
+
+An Android 16 emulator (API 36) passed 65 tests across BackgroundCatalogTest, CatalogDatabaseTest, ComposeCatalogUpdatesTest and InstallReviewUiTest. These include transaction rollback, concurrent duplicate snapshots, opening a watch from firmware details, reading a change without altering the selected firmware and the Japanese large-font confirmation flow. The confirmation test now locates the lazy list item by its device key before interacting with it. Native iOS, system notification delivery and live third-party catalog changes were not exercised.
+
 ## Device Inspector 0.24.0 development build
 
 Shared tests cover identical aliases on different ports, connection generations, separate ROM readings, unknown JEDEC values, conflicting chip selections, bounded history and report filtering. The simulated portable backend checks MIDI and MBOOT provenance, export against the preview, message count during export and expiration on port reuse. Android builds include the instrumentation APK. Physical USB devices, system pickers and native iOS execution remain unverified for this build.

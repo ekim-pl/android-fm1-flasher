@@ -1,0 +1,28 @@
+<resources>
+    <string name="fw_manual">ライブラリで更新してください。設定済みのパッケージやリポジトリは確認に FWSC ファイルの読み取りが必要な場合があります。</string>
+    <string name="fw_title">ウォッチ</string>
+    <string name="fw_follow">ウォッチする</string>
+    <string name="fw_stop">ウォッチを解除</string>
+    <string name="fw_offer">この項目のみ</string>
+    <string name="fw_repository">リポジトリ · 全チャンネル</string>
+    <string name="fw_stable">リポジトリ · ベータ以外</string>
+    <string name="fw_beta">リポジトリ · ベータのみ</string>
+    <string name="fw_scope">このソース内の範囲</string>
+    <string name="fw_hint">詳細でウォッチを選択してください。カタログ更新後に変更が表示されます。ローカルパッケージのインストールや更新は行いません。</string>
+    <string name="fw_notify">Android 通知</string>
+    <string name="fw_inbox">変更</string>
+    <string name="fw_rules">ウォッチ一覧</string>
+    <string name="fw_unread">未読の変更</string>
+    <string name="fw_read">既読にする</string>
+    <string name="fw_empty">変更はありません</string>
+    <string name="fw_release">新しいリリースまたはビルド</string>
+    <string name="fw_replaced">同じバージョンでファイルが異なります。両方のハッシュを確認してください。</string>
+    <string name="fw_blocked">項目がブロックまたは撤回されました</string>
+    <string name="fw_restored">再び利用可能</string>
+    <string name="fw_success">最終確認成功</string>
+    <string name="fw_failed">ソースの確認に失敗</string>
+    <string name="fw_missing">前回の結果にありません。撤回は未確認です。</string>
+    <string name="fw_open">現在の項目を見る</string>
+    <string name="fw_partial">一部の項目は対象外です</string>
+    <string name="fw_permission">通知にはシステムの許可が必要です。変更はアプリ内に残ります。</string>
+</resources>

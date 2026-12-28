@@ -30,7 +30,7 @@ private val teachieBeachie = CatalogEntry(
 internal fun FirmwareLibraryScreen(
     state: AppSnapshot, language: String, backend: AppBackend, tab: LibraryTab,
     results: CatalogBrowser.Results, filters: BrowseFilters, update: (BrowseFilters) -> Unit, selectTab: (LibraryTab) -> Unit,
-    open: (CatalogBrowser.Row) -> Unit, manageSources: () -> Unit, listState: LazyListState, analyze: () -> Unit, discover: () -> Unit, history: () -> Unit
+    open: (CatalogBrowser.Row) -> Unit, manageSources: () -> Unit, listState: LazyListState, analyze: () -> Unit, discover: () -> Unit, history: () -> Unit, watches: () -> Unit = {}
 ) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     fun send(kind: AppActionKind, id: String = "") = backend.perform(AppAction(kind, id))
@@ -149,6 +149,10 @@ internal fun FirmwareLibraryScreen(
                     }
                     TextButton(discover, enabled = !state.busy) { Text("Firmware Discovery", style = type.labelMedium) }
                     TextButton(history, enabled = !state.busy) { Text(t("fh_archive"), style = type.labelMedium) }
+                    TextButton(watches) {
+                        val unread = state.catalog?.watch?.unread ?: 0
+                        Text(t("fw_title") + if (unread == 0) "" else " · $unread", style = type.labelMedium)
+                    }
                     TextButton(analyze, enabled = !state.busy) { Text("Flash Analyzer", style = type.labelMedium) }
                     if (downloaded) TextButton({ send(AppActionKind.UPDATE_ALL) }, enabled = !state.busy && !state.offline) {
                         Text(t("updates_count", CatalogBrowser.updates(state.catalog, state.downloads).size))

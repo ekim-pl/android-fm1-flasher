@@ -34,6 +34,18 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         analysisSelection = null
     }
 
+    override fun watchesOpened() {
+        state.value = state.value.copy(openWatches = false)
+    }
+
+    override fun editWatch(edit: WatchEdit) {
+        service?.editWatch(edit)
+        if (edit is WatchEdit.Notify && edit.enabled &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 5)
+        }
+    }
+
     override fun editRevision(entry: CatalogEntry, edit: RevisionEdit) {
         service?.editRevision(entry, edit)
     }
@@ -388,7 +400,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         }
         state.value = state.value.copy(initialized = true, language = resources.configuration.locales[0].language.let { if (it in listOf("pl", "zh", "ja")) it else "en" },
             appBuild = AppBuildInfo(installedPackage.versionName ?: BuildConfig.VERSION_NAME, BuildConfig.APP_BUILD_KIND, BuildConfig.APP_BUILD_DATE),
-            appUpdate = appUpdate,
+            appUpdate = appUpdate, openWatches = savedInstanceState == null && intent.action == OPEN_WATCHES,
             appearance = prefs.getString("appearance", "SYSTEM") ?: "SYSTEM", browse = BrowseFilters(
                 prefs.getString("query", "").orEmpty(), runCatching { FirmwareCategory.valueOf(prefs.getString("category", "ALL")!!) }.getOrDefault(FirmwareCategory.ALL),
                 runCatching { FirmwareSort.valueOf(prefs.getString("sort", "NAME")!!) }.getOrDefault(FirmwareSort.NAME), prefs.all["downloaded"].toString().toBoolean(), prefs.all["favorites"].toString().toBoolean(), prefs.getString("source", null)?.takeIf { it.isNotBlank() },
@@ -426,7 +438,12 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         runCatching { pendingOAuthCallback.capture(incoming) }
             .onFailure { showFailure(msg("auth_storage_error")) }
     }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); captureOAuthCallback(intent); dispatchOAuthCallback() }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == OPEN_WATCHES) state.value = state.value.copy(openWatches = true)
+        captureOAuthCallback(intent)
+        dispatchOAuthCallback()
+    }
     private fun dispatchOAuthCallback() {
         val active = service ?: return
         runCatching { pendingOAuthCallback.dispatch(active.state.busy) { uri ->

@@ -61,8 +61,9 @@ class CatalogRepository(private val database: CatalogDatabase,
                         }
                     }
                 }
-                database.commitSnapshot(attempted, snapshot.entries, snapshot.updated, snapshot.license,
+                val notify = database.commitSnapshot(attempted, snapshot.entries, snapshot.updated, snapshot.license,
                     now, snapshot.etag, snapshot.modified, snapshot.excluded)
+                if (notify != null) runCatching { database.context.notifyWatches(notify) }
                 event("PROVIDER_UPDATED", "${original.id} · entries=${snapshot.entries?.size ?: original.entryCount}")
             } catch (e: Exception) {
                 val failure = if (e is org.json.JSONException) OperationFailed(msg(R.string.catalog_invalid)) else e

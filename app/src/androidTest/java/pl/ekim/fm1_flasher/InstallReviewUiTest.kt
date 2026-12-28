@@ -86,6 +86,10 @@ class InstallReviewUiTest : InstrumentationTestCase() {
             override suspend fun discoveryFile() = analysisFiles.removeFirstOrNull()
             override suspend fun analysisFile(entry: CatalogEntry?) = analysisFiles.removeFirstOrNull()
             override suspend fun inspectMidi(entry: CatalogEntry) = inspection
+            override fun editWatch(edit: WatchEdit) {
+                val catalog = checkNotNull(snapshot.value.catalog)
+                snapshot.value = snapshot.value.copy(catalog = catalog.copy(watch = catalog.watch.edit(edit, catalog)))
+            }
             override fun perform(action: AppAction) { actions += action }
             override fun saveBrowse(filters: BrowseFilters) = Unit
             override fun document(name: String) = ""
@@ -126,7 +130,7 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         }
     }
 
-    private fun await(label: String, click: Boolean = false, double: Boolean = false, menu: Boolean = false) {
+    private fun await(label: String, click: Boolean = false, double: Boolean = false, menu: Boolean = false, itemKey: String? = null) {
         repeat(120) {
             instrumentation.waitForIdleSync()
             var found = false
@@ -148,9 +152,18 @@ class InstallReviewUiTest : InstrumentationTestCase() {
                     val tap = button.config[SemanticsActions.OnClick].action
                     tap?.invoke()?.also { if (double) tap() } == true
                 }
-                if (!found && matching.isEmpty() && it > 8) nodes.firstNotNullOfOrNull {
-                    it.config.getOrNull(SemanticsActions.ScrollBy)?.action
-                }?.invoke(0f, 280f)
+                if (!found && matching.isEmpty() && it > 8) {
+                    // A tall header can leave the entire lazy device card uncomposed.
+                    val scrolled = itemKey != null && nodes.any { node ->
+                        val index = node.config.getOrNull(SemanticsProperties.IndexForKey)?.invoke(itemKey) ?: -1
+                        index >= 0 && node.config.getOrNull(SemanticsActions.ScrollToIndex)?.action?.invoke(index) == true
+                    }
+                    if (!scrolled) nodes.firstNotNullOfOrNull { node ->
+                        node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
+                            ?.takeIf { axis -> axis.value() < axis.maxValue() }
+                            ?.let { node.config.getOrNull(SemanticsActions.ScrollBy)?.action }
+                    }?.invoke(0f, 280f)
+                }
             }
             if (found) return
             Thread.sleep(60)
@@ -352,6 +365,26 @@ class InstallReviewUiTest : InstrumentationTestCase() {
             snapshot.value = snapshot.value.copy(fleet = listOf(device.copy(
                 identity = FirmwareIdentity("SMK-37 Elite", "016"), model = InstrumentModel.SMK37_ELITE)))
             await("Paczka jest przeznaczona dla innego modelu instrumentu.")
+            assertTrue(actions.isEmpty())
+        }
+    }
+
+    fun testWatchingDoesNotSelectOrInstallFirmware() {
+        val source = CatalogSource.hub.copy(enabled = true, snapshot = true, checkedAt = 1)
+        snapshot.value = snapshot.value.copy(catalog = Catalog(listOf(entry), "", 1, true, sources = listOf(source)))
+        scenario {
+            await(entry.name, true)
+            await("Obserwuj", true)
+            await("Obserwuj · Tylko ta oferta", true)
+            await("Obserwowane")
+            val catalog = checkNotNull(snapshot.value.catalog)
+            val watch = catalog.watch.sync(source, listOf(entry.copy(sha256 = "c".repeat(64))), 2)
+            snapshot.value = snapshot.value.copy(catalog = catalog.copy(watch = watch))
+            await("← Wróć", true)
+            await("Obserwowane · 1", true)
+            await("Oznacz jako przeczytane", true)
+            await("Zmiany · 0")
+            assertEquals(entry, snapshot.value.ready)
             assertTrue(actions.isEmpty())
         }
     }
@@ -578,7 +611,7 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         snapshot.value = snapshot.value.copy(language = language, ready = unknown, downloads = listOf(LocalPackage(unknown, 1, 1000)))
         scenario {
             await(context.getString(R.string.fleet_devices), true)
-            await(context.getString(R.string.force_unknown), true)
+            await(context.getString(R.string.force_unknown), true, itemKey = device.id)
             await(context.getString(R.string.force_unknown_ack))
             var disabled = false
             instrumentation.runOnMainSync {

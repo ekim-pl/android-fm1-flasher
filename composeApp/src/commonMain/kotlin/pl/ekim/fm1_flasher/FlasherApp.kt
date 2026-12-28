@@ -64,6 +64,7 @@ fun FlasherApp(backend: AppBackend) {
     var inspector by rememberSaveable { mutableStateOf<String?>(null) }
     var backupManager by rememberSaveable { mutableStateOf(false) }
     var analysisBackup by remember { mutableStateOf<String?>(null) }
+    var watches by rememberSaveable { mutableStateOf(false) }
     var historyDevice by remember { mutableStateOf<String?>(null) }
     var discovery by remember { mutableStateOf(false) }
     var analyzer by remember { mutableStateOf(false) }
@@ -81,6 +82,13 @@ fun FlasherApp(backend: AppBackend) {
     var licenseDocument by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsPrivacy by rememberSaveable { mutableStateOf(false) }
     var recovery by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.openWatches, state.busy, state.flashing) {
+        if (state.openWatches && !state.busy && !state.flashing) {
+            detailId = null
+            watches = true
+            backend.watchesOpened()
+        }
+    }
     val screen = when {
         settingsPrivacy -> AnalyticsScreen.PRIVACY
         sources -> AnalyticsScreen.SOURCES
@@ -185,17 +193,20 @@ fun FlasherApp(backend: AppBackend) {
                         val row = results.rows.firstOrNull { it.groupKey == detailGroup && it.offers.any { offer -> offer.key == key } }
                         // A withdrawn local copy remains visible with installation blocked.
                         val retired = state.downloads.any { it.entry.key == key && state.catalog?.removed(it.entry) == true }
-                        if (row == null && !retired) {
+                        if (row == null && !retired && !(watches && state.catalog?.entries?.any { it.key == key } == true)) {
                             if (!state.busy) LaunchedEffect(key) { detailId = null }
-                        } else PackageDetails(state, key, tab == LibraryTab.DOWNLOADS, language, backend,
+                        } else PackageDetails(state, key, !watches && tab == LibraryTab.DOWNLOADS, language, backend,
                             row = row, analyze = ::analyze, select = { detailId = it }, close = { detailId = null },
                             use = {
                                 detailId = null
+                                watches = false
                                 requestedKey = key
                                 screenState.removeState("fleet")
                                 tabName = if (state.fleetAvailable) LibraryTab.DEVICES.name else LibraryTab.FLASHER.name
                             })
                     }
+                    watches -> FirmwareWatchScreen(state, language, backend, back = { watches = false },
+                        open = { detailGroup = null; detailId = it })
                     recovery -> SettingsPage(text("recovery_title"), text("back"), { recovery = false }, busy = state.busy) {
                         Text(text("recovery_help"))
                         if (state.usbRecovery && state.experimental) {
@@ -299,7 +310,7 @@ fun FlasherApp(backend: AppBackend) {
                                             }, selectTab, { row ->
                                                 detailGroup = row.groupKey
                                                 detailId = row.primary.key
-                                            }, { sources = true }, libraryScroll, { analyze(null) }, { discovery = true }, { historyDevice = "" })
+                                            }, { sources = true }, libraryScroll, { analyze(null) }, { discovery = true }, { historyDevice = "" }, { watches = true })
                                         }
                                         LibraryTab.FLASHER -> if (state.fleetAvailable) {
                                             DeviceToolsScreen(state, language, ::toolAction,

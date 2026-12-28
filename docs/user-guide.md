@@ -40,6 +40,20 @@ Preserve power and USB connections until verification finishes. Use firmware-spe
 
 **Android USB access:** Some FM-1 firmware exposes an audio input alongside MIDI. If Android denies USB access or a plan stays queued after you start it, turn on **Microphone access** in Android Quick Settings. Keep it on until verification finishes for every instrument. See the [USB and installation FAQ](faq.md).
 
+## Watching firmware
+
+Open a firmware offer in **Library** and select **Watch**. If several sources list the same package, select the desired offer first. Watching works before downloading. Your favorites and selected firmware stay independent.
+
+- **This offer only** tracks the source and its entry ID. Another ID with the same name starts a different offer.
+- **Repository** tracks the repository identifier supplied by that source, including new offer IDs. Choose all channels, beta only or non-beta. Non-beta includes offers without a beta flag. Without a repository identifier, only the exact offer is available.
+- **Library → Watching → My watches** shows source status, last successful check and controls for stopping a watch. Stopping leaves earlier messages in the inbox. On Android you can enable notifications here. The inbox works without notification permission. Background catalog refresh is a separate setting. On iOS refresh the catalog in the foreground.
+
+The current catalog snapshot supplies the initial baseline. Later successful refreshes record changes. A version label is descriptive and does not guarantee upgrade order. The same label with different bytes triggers a warning with both SHA-256 values. Compare the files before deciding what to install. Changes to descriptions or source priority produce no new release alert.
+
+**Changes** keeps the latest 200 events across watches. Unread blocks appear first. A catalog can explicitly mark an offer with a boolean `withdrawn` or `blocked` flag. Missing entries alone do not generate withdrawal alerts. Existing installation safeguards still apply to missing files. Opening a current offer may show a more recent version than the recorded event. Marking a change as read leaves downloads and installation plans untouched.
+
+Watching reuses configured catalogs, refresh limits and offline mode. It never schedules a Discovery scan, saves new packages or starts an install. For direct package and GitHub release sources, use the normal Library refresh. Those providers may need to read FWSC data to identify releases. The watch screen only offers its own refresh shortcut when no such provider is active.
+
 ## Device Inspector
 
 Open **Devices → Device Inspector** or use the shortcut on a connected instrument. Opening the page sends no commands. The app keeps the latest 16 readings across devices in memory. Restarting the process clears them.

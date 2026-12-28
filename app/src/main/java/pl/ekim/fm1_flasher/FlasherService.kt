@@ -345,6 +345,8 @@ class FlasherService : Service() {
         return PickedFile("$id.bin", recoveryStore.load(backup))
     }
 
+    fun editWatch(edit: WatchEdit) = libraryTask { database.editWatch(edit) }
+
     fun editRevision(entry: CatalogEntry, edit: RevisionEdit) = libraryTask {
         check(!FleetPolicy.pinned(fleet.jobs, entry.key)) { failed(msg("fleet_package_pinned")) }
         library.editRevision(entry, edit)

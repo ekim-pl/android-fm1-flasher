@@ -81,6 +81,39 @@ class PortableSourcesTest {
         assertEquals(before, requests.size)
     }
 
+    @Test fun watchedOffersSurviveErrorsRestartAndOfflineReadingWithoutDownloading() {
+        val repo = repository()
+        val id = repo.saveSource("", "Example", url, 8, emptySet(), emptySet(), CatalogProviderType.JSON_URL, emptyMap())
+        repo.enableSource(id, true)
+        network[url] = json
+        val entry = repo.checkSource(id, false).entries.single { it.sourceId == id }
+        repo.editWatch(WatchEdit.Follow(WatchRule.from(entry, WatchScope.OFFER), entry.key))
+        repo.saveSettings(LibrarySettings(selectedId = entry.key, favorites = setOf(entry.key)))
+        time += FirmwareRepository.DAY
+        network.remove(url)
+        val failed = repo.checkSource(id, false)
+        assertTrue(failed.watch.events.isEmpty())
+        assertNotNull(failed.source(entry)?.error)
+        time += FirmwareRepository.DAY
+        network[url] = json.decodeToString().replace(hash, "b".repeat(64)).encodeToByteArray()
+        val event = repo.checkSource(id, false).watch.events.single()
+        assertEquals(WatchChange.REPLACED, event.change)
+        time += FirmwareRepository.DAY
+        network[url] = json.decodeToString().replace("{\"id\"", "{\"withdrawn\":true,\"id\"").encodeToByteArray()
+        assertEquals(WatchChange.BLOCKED, repo.checkSource(id, false).watch.events.first().change)
+        repo.saveSettings(repo.settings().copy(offline = true))
+        val reopened = repository()
+        val count = requests.size
+        assertFails { reopened.refresh() }
+        reopened.editWatch(WatchEdit.Read(event.id))
+        assertEquals(1, repository().cached()!!.watch.unread)
+        assertTrue(reopened.cached()!!.removed(entry))
+        assertEquals(entry.key, reopened.settings().selectedId)
+        assertEquals(setOf(entry.key), reopened.settings().favorites)
+        assertEquals(count, requests.size)
+        assertFalse(pkg in requests)
+    }
+
     @Test fun androidSourceEditsProtectThePreviousSelection() {
         val old = CatalogSource.androidDefaults(8).take(4).map { it.copy(enabled = true) }
         assertTrue(CatalogSource.usesPreviousDefaults(old))

@@ -17,12 +17,13 @@ data class CatalogEntry(
     val kinds: Set<String> = setOf("other"), val date: String = "", val cardUrl: String? = null,
     val sourceId: String = CatalogSource.HUB, val site: String? = null, val originalJson: String = "",
     val installerUrl: String? = null,
+    val blocked: Boolean = false,
 ) {
     val dateMillis get() = CatalogDates.millis(date)
     val key get() = CatalogSource.key(sourceId, id)
     val sourceUrl get() = site ?: if (repo.isNotEmpty()) "https://github.com/$repo" else ""
     val embeddedInstallerUrl get() = DanZaiInstaller.urlFor(this)
-    val downloadable get() = chip != "unsupported" &&
+    val downloadable get() = !blocked && chip != "unsupported" &&
         (directUrl != null || (repo.isNotEmpty() && tag != null && assetId != null) || embeddedInstallerUrl != null)
     val shortDescription get(): String {
         val clean = description.replace(Regex("\\s+"), " ").trim()
@@ -37,9 +38,11 @@ data class Catalog(val entries: List<CatalogEntry>, val updated: String, val fet
     val sources: List<CatalogSource> = emptyList(), val knownEntries: List<CatalogEntry> = entries,
     val removedKeys: Set<String> = emptySet(),
     val popularity: PopularityIndex = PopularityIndex.EMPTY,
+    val watch: FirmwareWatch = FirmwareWatch(),
 ) {
     fun source(entry: CatalogEntry) = sources.singleOrNull { it.id == entry.sourceId }
     fun downloadBlock(entry: CatalogEntry, now: Long = epochMillis()): AppText? = when {
+        entry.blocked || entry.key in blockedKeys -> msg("fw_blocked")
         removed(entry) -> msg("firmware_removed")
         conflicting(entry) -> msg("source_conflict")
         !entry.downloadable -> msg("release_not_identified")
@@ -53,8 +56,9 @@ data class Catalog(val entries: List<CatalogEntry>, val updated: String, val fet
         else -> null
     }
     fun canDownload(entry: CatalogEntry, now: Long = epochMillis()) = downloadBlock(entry, now) == null
+    val blockedKeys = knownEntries.filter { it.blocked }.map { it.key }.toSet()
     fun removed(entry: CatalogEntry): Boolean {
-        if (entry.key in removedKeys) return true
+        if (entry.blocked || entry.key in removedKeys || entry.key in blockedKeys) return true
         if (entry.sourceId == CatalogSource.LOCAL || knownEntries.any { it.key == entry.key }) return false
         if (sources.isNotEmpty()) return source(entry)?.snapshot == true
         // Pinned SMK releases are known offline even before the first catalog snapshot.

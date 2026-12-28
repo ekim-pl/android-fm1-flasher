@@ -60,6 +60,7 @@ object CatalogParser {
                     ?.takeUnless { source.id == CatalogSource.AWESOME_TFH && isReleaseDownload(it, repo) }
                     ?.let { resolve(source, it) },
                 sourceId = source.id, site = site, originalJson = item.toString(),
+                blocked = item.optBoolean("blocked") || item.optBoolean("withdrawn"),
                 installerUrl = item.optional("install")?.let(source::resolveInstallerUrl),
                 kinds = (when (val kind = item.opt("kind")) {
                     is org.json.JSONArray -> (0 until kind.length()).map { kind.optString(it) }.toSet()

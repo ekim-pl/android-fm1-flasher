@@ -83,7 +83,8 @@ internal fun FirmwareHistoryScreen(
                     }))
                     Text("${job.expected} → ${saved?.entry?.product ?: job.version}", style = MaterialTheme.typography.bodySmall)
                     SelectionContainer { Text(job.hash, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall) }
-                    if (withdrawn) Text(t("firmware_removed"))
+                    if (state.catalog?.blockedKeys?.contains(job.packageKey) == true) StatusNotice(t("fw_blocked"), NoticeTone.Warning)
+                    else if (withdrawn) Text(t("firmware_removed"))
                     else if (saved != null) actions(saved.entry, job.deviceId)
                     else TextButton({ findFile(job.hash) }, enabled = enabled) { Text(t("fh_missing")) }
                 }

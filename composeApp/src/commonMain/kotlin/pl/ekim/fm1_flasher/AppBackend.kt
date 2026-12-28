@@ -60,6 +60,7 @@ data class AppSnapshot(
     val favorites: Set<String> = emptySet(), val offline: Boolean = false,
     val busy: Boolean = true, val flashing: Boolean = false, val experimental: Boolean = false,
     val ports: List<AppPort> = emptyList(), val target: AppPort? = null, val identity: FirmwareIdentity? = null,
+    val openWatches: Boolean = false,
     val inspections: InspectionLog = InspectionLog(),
     val diagnostics: DeviceDiagnostics? = null, val tools: ToolsView? = null,
     val chip: FlashChip = FlashChip.UNKNOWN, val ready: CatalogEntry? = null,
@@ -110,6 +111,8 @@ interface AppBackend {
     fun discoveryGet(url: String, limit: Int): CatalogResponse = failed(msg("not_applicable"))
     suspend fun backupInventory(): List<BackupItem> = emptyList()
     suspend fun analysisBackup(id: String): PickedFile = failed(msg("not_applicable"))
+    fun watchesOpened() = Unit
+    fun editWatch(edit: WatchEdit) = Unit
     fun editRevision(entry: CatalogEntry, edit: RevisionEdit) = Unit
     suspend fun analysisFile(entry: CatalogEntry?): PickedFile? = failed(msg("not_applicable"))
     suspend fun inspectMidi(entry: CatalogEntry): SmartFlash = failed(msg("local_file_invalid"))

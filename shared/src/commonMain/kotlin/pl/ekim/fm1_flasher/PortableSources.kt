@@ -62,6 +62,7 @@ internal class PortableSources(
         { storage.write(PopularityCache.PATH, it) },
     )
     private val limit = 24 * 1024 * 1024
+    private var watch = FirmwareWatch()
     private var memory: List<Snapshot>? = null
 
     private fun read(): List<Snapshot> {
@@ -69,6 +70,7 @@ internal class PortableSources(
         val stored = storage.read(path, limit)
         val snapshots = if (stored != null) {
             val document = parseObject(stored.decodeToString(), limit)
+            watch = document["watch"]?.let { FirmwareWatch.decode(it.jsonObject) } ?: FirmwareWatch()
             val records = document.getValue("sources").jsonArray.map { decode(it.jsonObject) }
             val saved = if ("presetVersion" !in document && CatalogSource.usesPreviousDefaults(records.map { it.source })) {
                 records.map { row ->
@@ -106,14 +108,21 @@ internal class PortableSources(
         return snapshots
     }
 
-    private fun save(all: List<Snapshot>) {
+    fun editWatch(edit: WatchEdit) {
+        val catalog = cached()
+        save(read(), watch.edit(edit, catalog))
+    }
+
+    private fun save(all: List<Snapshot>, nextWatch: FirmwareWatch = watch) {
         val bytes = buildJsonObject {
             put("presetVersion", 2)
+            put("watch", nextWatch.encode())
             put("sources", JsonArray(all.map(::encode)))
         }.toString().encodeToByteArray()
         require(bytes.size <= limit) { invalid(msg("catalog_too_large")) }
         storage.write(path, bytes)
         memory = all
+        watch = nextWatch
     }
 
     private fun encode(snapshot: Snapshot) = with(snapshot.source) {
@@ -159,7 +168,7 @@ internal class PortableSources(
         val known = snapshots.flatMap { (source, entries) -> entries.map { it.withPolicy(source) } }
         val live = known.filter { it.sourceId in enabled && it.key !in removed && it.chip != "unsupported" }
         return Catalog(live, active.maxOfOrNull { it.updated }.orEmpty(), active.minOfOrNull { it.checkedAt } ?: 0,
-            active.isNotEmpty() && active.all { it.fresh(now()) }, sources, known, removed, popularity = popularity.cached())
+            active.isNotEmpty() && active.all { it.fresh(now()) }, sources, known, removed, popularity = popularity.cached(), watch = watch)
     }
 
     fun configure(id: String, name: String, url: String, hours: Int, packages: Set<String>, artwork: Set<String>,
@@ -248,7 +257,7 @@ internal class PortableSources(
                 val withdrawn = old.entries.filter { it.id !in live }
                 val next = Snapshot(source.copy(attemptedAt = time, checkedAt = time, snapshot = true, updated = updated, license = license, error = null),
                     entries + withdrawn, withdrawn.map { it.key }.toSet())
-                save(read().map { if (it.source.id == source.id) next else it })
+                save(read().map { if (it.source.id == source.id) next else it }, watch.sync(source, entries, time))
             } catch (failure: Exception) {
                 val reason = ((failure as? LocalizedFailure)?.text as? AppText.Resource)?.key ?: "catalog_read_error"
                 edit(source.id) { it.copy(error = reason) }

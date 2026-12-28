@@ -13,6 +13,10 @@ FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. S
 
 [Ekim](https://ekim-pl.github.io/) · [Download an APK](https://github.com/ekim-pl/android-fm1-flasher/releases) · [User guide](docs/user-guide.md) · [日本語](website/ja/documentation.md)
 
+## 0.25.0 development build
+
+Select **Watch** in firmware details, then open **Library → Watching** to review changes from your existing sources. Track a specific offer or a repository, check replacement hashes and see explicit blocks. Android alerts are optional. [Watching guide](docs/user-guide.md#watching-firmware) · [Verification](docs/verification.md#watching-firmware-0250-development-build)
+
 ## 0.24.0 development build
 
 Open **Devices → Device Inspector** to review MIDI identity, compare readings and check the reported flash ID against your selection. Preview a diagnostic JSON file before sharing it. [Inspector guide](docs/user-guide.md#device-inspector) · [Verification](docs/verification.md#device-inspector-0240-development-build)

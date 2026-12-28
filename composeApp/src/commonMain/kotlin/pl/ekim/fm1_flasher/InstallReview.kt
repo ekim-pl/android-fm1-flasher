@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 
 internal fun AppSnapshot.installBlock(entry: CatalogEntry): AppText? = when {
+    entry.blocked || catalog?.blockedKeys?.contains(entry.key) == true -> msg("fw_blocked")
     catalog?.removed(entry) == true -> msg("firmware_removed")
     catalog?.conflicting(entry) == true -> msg("source_conflict")
     else -> null

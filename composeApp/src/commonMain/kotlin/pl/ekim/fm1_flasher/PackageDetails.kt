@@ -63,7 +63,9 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
             }
             StatusNotice(t(notice), NoticeTone.Info)
         }
-        if (retired) StatusNotice(t("package_retired"), NoticeTone.Error)
+        if (entry.blocked || state.catalog?.blockedKeys?.contains(key) == true)
+            StatusNotice(t("fw_blocked"), NoticeTone.Error)
+        else if (retired) StatusNotice(t("package_retired"), NoticeTone.Error)
         if (pinned) StatusNotice(t("fleet_package_pinned"), NoticeTone.Info)
         if (saved != null) {
             Text(t("local_version", saved.entry.version, (saved.bytes / 1024).toString() + " KiB"))
@@ -83,6 +85,7 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
         TextButton({ send(AppActionKind.FAVORITE) }, enabled = !state.busy) {
             Text(t(if (key in state.favorites) "favorite_remove" else "favorite_add"))
         }
+        if (latest != null) WatchButton(latest, state, language, backend)
         val installerUrl = entry.installerUrl ?: latest?.installerUrl
         val projectUrl = installerUrl ?: entry.sourceUrl
         if (projectUrl.isNotEmpty()) TextButton({ send(AppActionKind.OPEN_LINK, projectUrl) }) {
