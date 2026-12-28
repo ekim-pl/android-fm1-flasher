@@ -743,7 +743,7 @@ class FlasherService : Service() {
         if (!libraryReady || !uiVisible || state.busy || state.flashing || state.queueRunning) return@stopPanelThen
         val target = state.devices.singleOrNull { it.endpoint == device.endpoint }
         if (target == null || !getSystemService(UsbManager::class.java).hasPermission(target.usb) ||
-            device !in state.fleet || !firmware.candidate(device.identity) || firmware == FirmwareSounds.BANG_BANG ||
+            device !in state.fleet || !firmware.candidate(device.identity) || firmware.installationOnly ||
             state.jobs.any { it.deviceId == device.id && it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }) {
             status(msg("fleet_plan_changed"))
             return@stopPanelThen

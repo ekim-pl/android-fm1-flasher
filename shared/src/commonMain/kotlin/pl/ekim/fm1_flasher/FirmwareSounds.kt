@@ -20,11 +20,29 @@ enum class FirmwareSounds(
         "3980de26b60a25d5f07c835ea9f1e7c37dd1ecd7b68c62a3b3d53bd1f88b6380", "FM-1_900",
         63628, "24a59dd1c2c427f970c3ec7b16de5ca04c257c4378f6d2931782fc1bbc9d56c8", setOf(SoundOption.VOCALS),
     ),
+    BANG_BANG_203(
+        "c00de8b82416098954b4c9d705a03a6435011cc45ab5c060fbb059354ae9d82a", "FM-1_900",
+        79540, "930236c3b15504e06197d5eb3bea9fe164fb4881b35591fc50d4a9312d196883", setOf(SoundOption.VOCALS),
+    ),
     INFEKT(
         "d7ace16418c3e66a7d310bce2e17b91bb8f0265881f5c1b32cc79fac6418da01", "FM-1_49013202",
         68383, "7d073dbaa5b49717fc042d053f1c6996618a9c970c6f5cb5582a273ff554649b",
         setOf(SoundOption.INFEKT_A, SoundOption.INFEKT_B),
     );
+
+    val installationOnly get() = SoundOption.VOCALS in options
+
+    // The 2.0.3 Crew installer pairs its firmware with the 2.0.1 vocal data.
+    fun vocalsUrlFor(firmwareUrl: String): String? {
+        val files = "https://danzaimusic.com/firmware/bangbang/install/files"
+        return when {
+            this == BANG_BANG && firmwareUrl == "$files/bangbang-fm1-1.2.1.fwsc" ->
+                "$files/bangbang-fm1-1.2.1.bbdata"
+            this == BANG_BANG_203 && firmwareUrl == "$files/bangbang-fm1-2.0.3-crew.fwsc" ->
+                "$files/bangbang-fm1-2.0.1.bbdata"
+            else -> null
+        }
+    }
 
     fun candidate(identity: FirmwareIdentity?) = if (this == SHRUB) identity?.toString() == product
         else forDevice(identity) == this
@@ -36,7 +54,6 @@ enum class FirmwareSounds(
     }
 
     companion object {
-        const val VOCALS_URL = "https://danzaimusic.com/firmware/bangbang/install/files/bangbang-fm1-1.2.1.bbdata"
         fun forFirmware(hash: String) = entries.singleOrNull { it != SHRUB && it.firmwareHash == hash }
 
         // Short replies are candidates only. A fresh, full identity is required before writing.

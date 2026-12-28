@@ -85,7 +85,7 @@ data class UserBankSelection(val file: UserBank, val source: Int, val destinatio
         FirmwareSounds.SUPER16 -> source == 0 && destination == 0 && file.samples != null
         FirmwareSounds.SHRUB -> source == 0 && file.shrub != null &&
             (if (file.singlePreset) destination in 0..127 else destination == 0)
-        FirmwareSounds.BANG_BANG -> false
+        FirmwareSounds.BANG_BANG, FirmwareSounds.BANG_BANG_203 -> false
     }
 }
 

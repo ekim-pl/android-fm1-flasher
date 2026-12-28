@@ -8,7 +8,7 @@ data class BankReadRequest(
     internal fun validSelection() = when (bank) {
         FirmwareSounds.INFEKT -> infektBanks.isNotEmpty() && infektBanks.all { it in 0..5 }
         FirmwareSounds.SUPER16, FirmwareSounds.SHRUB -> infektBanks.isEmpty()
-        FirmwareSounds.BANG_BANG -> false
+        FirmwareSounds.BANG_BANG, FirmwareSounds.BANG_BANG_203 -> false
     }
 
     fun current(devices: List<FleetDevice>, jobs: List<FlashJob>) =
@@ -36,7 +36,7 @@ class BankBackup internal constructor(request: BankReadRequest, private val data
             }
             FirmwareSounds.SHRUB -> "SHRUB-backup.shrubbank"
             FirmwareSounds.SUPER16 -> "SUPER16-bank.s16bank"
-            FirmwareSounds.BANG_BANG -> error("Unsupported bank")
+            FirmwareSounds.BANG_BANG, FirmwareSounds.BANG_BANG_203 -> error("Unsupported bank")
         }
     }
 }

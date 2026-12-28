@@ -22,10 +22,10 @@ class DanZaiTransferTest {
         Protocol.little(it.size.toLong(), 4).copyInto(it, 8)
     }
 
-    private fun vocals() = ByteArray(512 + 259).also {
+    private fun vocals(size: Int = 512 + 259) = ByteArray(size).also {
         "FSMP".encodeToByteArray().copyInto(it)
         "BBDATA".encodeToByteArray().copyInto(it, 8)
-        val data = "BBDB".encodeToByteArray() + ByteArray(255) { n -> (n + 128).toByte() }
+        val data = "BBDB".encodeToByteArray() + ByteArray(size - 512 - 4) { n -> (n + 128).toByte() }
         Protocol.little(data.size.toLong(), 4).copyInto(it, 16)
         Protocol.little(StoredArchive.crc(data).toLong(), 4).copyInto(it, 20)
         data.copyInto(it, 512)
@@ -55,6 +55,37 @@ class DanZaiTransferTest {
         val session = DanZaiTransfer(lost, { 0L }, { check(lost.pending.isNotEmpty()) }, {})
         assertFails { session.sendSuper16(bank()) }
         assertEquals(1, lost.sent.size)
+    }
+
+    @Test fun vocalsMatchOnlyTheReviewedFirmwareAndPublisherUrl() {
+        val files = "https://danzaimusic.com/firmware/bangbang/install/files"
+        val puppet = assertNotNull(FirmwareSounds.forFirmware("3980de26b60a25d5f07c835ea9f1e7c37dd1ecd7b68c62a3b3d53bd1f88b6380"))
+        val crew = assertNotNull(FirmwareSounds.forFirmware("c00de8b82416098954b4c9d705a03a6435011cc45ab5c060fbb059354ae9d82a"))
+        val oldUrl = "$files/bangbang-fm1-1.2.1.fwsc"
+        val newUrl = "$files/bangbang-fm1-2.0.3-crew.fwsc"
+        assertEquals("$files/bangbang-fm1-1.2.1.bbdata", puppet.vocalsUrlFor(oldUrl))
+        assertEquals("$files/bangbang-fm1-2.0.1.bbdata", crew.vocalsUrlFor(newUrl))
+        assertNull(crew.vocalsUrlFor(oldUrl))
+        assertNull(puppet.vocalsUrlFor(newUrl))
+        assertNull(crew.vocalsUrlFor(newUrl + "?mirror"))
+        assertEquals(79540, crew.size)
+        assertEquals(63628, puppet.size)
+        for (pack in listOf(puppet, crew)) {
+            assertEquals(setOf(SoundOption.VOCALS), pack.options)
+            assertFalse(pack.candidate(FirmwareIdentity("FM-1", "900")))
+            assertFailsWith<InvalidInput> { pack.verify(vocals(pack.size)) }
+        }
+    }
+
+    @Test fun crewVocalUpdateReplacesOldDataAndAddressesTheLastBlockAbove64KiB() {
+        val link = Link(reply(15, 0, 0, 1, 66, 66, 68, 65, 84, 65, 0), reply(13, 0, 1), reply(11, 0, 0))
+        repeat(309) { link.pending.addLast(reply(12, 0, 0)) }
+        link.pending.addLast(reply(13, 0, 0))
+        assertEquals(SoundTransferResult.INSTALLED, transfer(link).sendVocals(vocals(FirmwareSounds.BANG_BANG_203.size)))
+        val lastBlock = link.sent[link.sent.lastIndex - 1]
+        // The last 180 bytes start at 512 + 308 * 256, encoded in three seven-bit groups.
+        assertContentEquals(byteArrayOf(12, 0, 0, 108, 4), lastBlock.copyOfRange(4, 9))
+        assertEquals(13, link.sent.last()[4].toInt())
     }
 
     @Test fun vocalsNeverEraseAUserSampleOrAnUnrecognizedReply() {

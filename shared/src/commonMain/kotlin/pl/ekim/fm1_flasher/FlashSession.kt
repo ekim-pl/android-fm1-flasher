@@ -92,7 +92,7 @@ class FlashSession(
             FirmwareSounds.INFEKT -> InfektTransfer(link, now, ::validatePort, progress).install(custom)
             FirmwareSounds.SUPER16 -> DanZaiTransfer(link, now, ::validatePort, progress)
                 .sendSuper16(checkNotNull(custom.file.samples))
-            FirmwareSounds.BANG_BANG -> error("Unsupported bank")
+            FirmwareSounds.BANG_BANG, FirmwareSounds.BANG_BANG_203 -> error("Unsupported bank")
         }
     }
 
@@ -110,7 +110,7 @@ class FlashSession(
             FirmwareSounds.INFEKT -> InfektTransfer(link, now, ::validatePort, progress).read(request.infektBanks)
             FirmwareSounds.SHRUB -> ShrubTransfer(link, now, ::validatePort, progress).read()
             FirmwareSounds.SUPER16 -> DanZaiTransfer(link, now, ::validatePort, progress).readSuper16()
-            FirmwareSounds.BANG_BANG -> error("Unsupported bank")
+            FirmwareSounds.BANG_BANG, FirmwareSounds.BANG_BANG_203 -> error("Unsupported bank")
         }
         validatePort()
         return BankBackup(request, data)
@@ -122,7 +122,7 @@ class FlashSession(
     }
 
     fun liveSession(link: MidiConnection, device: FleetDevice, bank: FirmwareSounds): LiveSession {
-        require(bank != FirmwareSounds.BANG_BANG)
+        require(!bank.installationOnly)
         verifyBankDevice(link, device, bank)
         return LiveSession(bank, link, now) { validate(link.endpoint) }
     }
@@ -145,7 +145,7 @@ class FlashSession(
         return when (bank) {
             FirmwareSounds.SHRUB -> error("No installation sound pack")
             FirmwareSounds.SUPER16 -> DanZaiTransfer(link, now, verify, progress).sendSuper16(sounds)
-            FirmwareSounds.BANG_BANG -> DanZaiTransfer(link, now, verify, progress).sendVocals(sounds)
+            FirmwareSounds.BANG_BANG, FirmwareSounds.BANG_BANG_203 -> DanZaiTransfer(link, now, verify, progress).sendVocals(sounds)
             FirmwareSounds.INFEKT -> InfektTransfer(link, now, verify, progress).install(sounds, options)
         }
     }

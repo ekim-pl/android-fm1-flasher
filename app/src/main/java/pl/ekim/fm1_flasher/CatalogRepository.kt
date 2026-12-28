@@ -143,7 +143,8 @@ class CatalogRepository(private val database: CatalogDatabase,
         check(response.code == 200) { failed(if (source.provider == CatalogProviderType.REPO_URL) githubError(response.code) else msg(R.string.http_error, response.code)) }
         check(active()) { failed(msg(R.string.source_changed)) }
         FirmwarePackage.parse(response.bytes, current.sha256, current.product)
-        val vocalsUrl = FirmwareSounds.VOCALS_URL
+        val pack = FirmwareSounds.forFirmware(current.sha256)
+        val vocalsUrl = pack?.vocalsUrlFor(url)
         // Never forward catalog credentials or accept a redirect to a different sound provider.
         fun extra(address: String, limit: Int): ByteArray {
             val result = SourceNetwork.request(address, limit, { it == address }, active = ::active)
@@ -154,9 +155,8 @@ class CatalogRepository(private val database: CatalogDatabase,
             when {
                 InfektFactory.available(source, current) ->
                     InfektFactory.extract(extra(InfektFactory.EDITOR, InfektFactory.MAX_HTML_BYTES))
-                FirmwareSounds.forFirmware(current.sha256) == FirmwareSounds.BANG_BANG &&
-                    url == vocalsUrl.removeSuffix(".bbdata") + ".fwsc" && source.permitsPackageDownload(vocalsUrl) ->
-                    extra(vocalsUrl, FirmwareSounds.BANG_BANG.size).also(FirmwareSounds.BANG_BANG::verify)
+                vocalsUrl != null && source.permitsPackageDownload(vocalsUrl) ->
+                    extra(vocalsUrl, pack.size).also(pack::verify)
                 else -> null
             }
         } catch (_: Exception) {

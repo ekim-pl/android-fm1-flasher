@@ -300,7 +300,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         val firmware = FirmwareSounds.entries.singleOrNull { it.name == pickingBankFor }
         soundUri = null
         pickingBankFor = null
-        if (firmware != null && firmware != FirmwareSounds.BANG_BANG) active.importSound(uri, firmware)
+        if (firmware != null && !firmware.installationOnly) active.importSound(uri, firmware)
         else showFailure(msg("banks_invalid_file"))
     }
 
