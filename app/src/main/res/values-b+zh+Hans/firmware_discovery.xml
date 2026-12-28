@@ -1,0 +1,21 @@
+<resources>
+    <string name="fd_intro">从本地 HTML、公开 HTTPS 网页或 GitHub 仓库查找 FM-1 包。不会执行网页脚本。</string>
+    <string name="fd_open">打开 HTML 文件</string>
+    <string name="fd_address">HTTPS 地址或所有者/仓库</string>
+    <string name="fd_search">查找固件</string>
+    <string name="fd_links">待检查的链接 · %1$d</string>
+    <string name="fd_preview">获取并检查</string>
+    <string name="fd_packages">找到的软件包 · %1$d</string>
+    <string name="fd_partial">结果可能不完整。已达到限制或仓库的部分内容不可用。</string>
+    <string name="fd_empty">未找到有效包或 FWSC 链接。对于动态网站，请尝试保存的安装程序或其 GitHub 仓库。</string>
+    <string name="fd_save">保存到资料库</string>
+    <string name="fd_saved">已在资料库中</string>
+    <string name="fd_notice">文件格式和校验和检查通过。安装前请确认来源和芯片兼容性。保存不会启动安装。</string>
+    <string name="fd_lookup">在 GitHub 上查询构建</string>
+    <string name="fd_build">构建标识</string>
+    <string name="fd_missing">GitHub 未返回匹配的构建记录。</string>
+    <string name="fd_record">此 SHA-256 对应的 GitHub 记录。应用未验证其签名。</string>
+    <string name="fd_failed">无法读取文件或网页。请检查来源和连接后重试。</string>
+    <string name="fd_results">返回结果</string>
+    <string name="fd_unverified">查询构建会将软件包的 SHA-256 发送至 GitHub。</string>
+</resources>

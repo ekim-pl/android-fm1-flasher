@@ -2,6 +2,14 @@
 
 The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
 
+## Firmware Discovery 0.21.0 development build
+
+The local JVM check used the [M-VAVE Workbench V14 release](https://github.com/m-vave/fm1_open/releases/tag/V14). The HTML SHA-256 matched the published checksum `4b3197fdb23d9922a122b72fd11cdf9100215cc9c812de381b0888662d59e6c8`. The two extracted packages matched the known OPEN V14 and V15 digests. The embedded simulator was ignored.
+
+A live check with the Android HTTP client on the JVM found the Workbench release asset and fetched the same two packages. The [Teachie Beachie page](https://davydegravy.github.io/teachie-beachie-fm1/) provided a relative FWSC link. The [InfeKt repository](https://github.com/j0kerpack/InfeKt-FM1) returned a file identified as `FM-1_49013202`. No matching build records were returned for OPEN V14 or this InfeKt package. Tests with simulated GitHub responses cover matching and mismatched attestations. No firmware was installed.
+
+[Discovery instructions and limits](user-guide.md#firmware-discovery)
+
 ## Recovery Assistant 0.20.0 development build
 
 Shared tests cover package selection, MBOOT, ambiguous loader replies, refusal handling and invalidation after device or file changes. The Android integration test pairs the official V16 package with simulated MIDI replies from an interrupted OPEN loader. It checks that an unapproved transfer, a different file or a changed port sends no upgrade command, and that an unexpected identity after restart fails verification. A separate store check reopens a queued recovery after process loss.

@@ -39,6 +39,14 @@ object SourceNetwork {
                 authentication: (String) -> Map<String, String> = { emptyMap() }): CatalogResponse =
         requestWith(client, address, limit, permits, headers, active, authentication = authentication)
 
+    fun discovery(url: String, limit: Int, active: () -> Boolean): CatalogResponse {
+        val release = url.startsWith("https://github.com/") && "/releases/download/" in URI(url).path
+        return request(url, limit, permits = { target ->
+            target == url || release && Network.allowed(target,
+                setOf("release-assets.githubusercontent.com", "objects.githubusercontent.com"))
+        }, active = active)
+    }
+
     fun postForm(address: String, fields: Map<String, String>, headers: Map<String, String> = emptyMap()): CatalogResponse =
         requestWith(client, address, 64 * 1024, { it == address }, headers, form = fields)
 

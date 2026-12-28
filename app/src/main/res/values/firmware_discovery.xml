@@ -1,0 +1,21 @@
+<resources>
+    <string name="fd_intro">Find FM-1 packages in saved HTML, on a public HTTPS page or in a GitHub repository. Page scripts are never run.</string>
+    <string name="fd_open">Open HTML file</string>
+    <string name="fd_address">HTTPS address or owner/repository</string>
+    <string name="fd_search">Find firmware</string>
+    <string name="fd_links">Links to check · %1$d</string>
+    <string name="fd_preview">Fetch and inspect</string>
+    <string name="fd_packages">Packages found · %1$d</string>
+    <string name="fd_partial">Results may be incomplete. A limit was reached or part of the repository was unavailable.</string>
+    <string name="fd_empty">No valid packages or FWSC links found. For a dynamic site, try a saved installer or its GitHub repository.</string>
+    <string name="fd_save">Save to library</string>
+    <string name="fd_saved">Already in your library</string>
+    <string name="fd_notice">The file passed format and checksum checks. Check the source and chip compatibility before installing. Saving does not start a write.</string>
+    <string name="fd_lookup">Check build on GitHub</string>
+    <string name="fd_build">Build ID</string>
+    <string name="fd_missing">No matching build record returned by GitHub.</string>
+    <string name="fd_record">GitHub record for this SHA-256. The app has not verified its signature.</string>
+    <string name="fd_failed">Could not read the file or page. Check the source and connection, then try again.</string>
+    <string name="fd_results">Back to results</string>
+    <string name="fd_unverified">Checking a build sends the package SHA-256 to GitHub.</string>
+</resources>

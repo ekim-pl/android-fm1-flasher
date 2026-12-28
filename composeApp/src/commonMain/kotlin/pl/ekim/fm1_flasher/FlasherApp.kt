@@ -61,6 +61,7 @@ fun FlasherApp(backend: AppBackend) {
     var settings by rememberSaveable { mutableStateOf(false) }
     var assistant by remember { mutableStateOf<Pair<String, CatalogEntry?>?>(null) }
     fun assist(id: String, entry: CatalogEntry?) { assistant = id to entry }
+    var discovery by remember { mutableStateOf(false) }
     var analyzer by remember { mutableStateOf(false) }
     var analysisEntry by remember { mutableStateOf<CatalogEntry?>(null) }
     fun analyze(entry: CatalogEntry?) {
@@ -146,6 +147,7 @@ fun FlasherApp(backend: AppBackend) {
                             tools = { assistant = null; tabName = LibraryTab.FLASHER.name },
                             tasks = { assistant = null; tabName = LibraryTab.TASKS.name })
                     }
+                    discovery -> FirmwareDiscoveryScreen(state, language, backend) { discovery = false }
                     analyzer -> FlashAnalyzerScreen(state, language, backend, analysisEntry) {
                         analyzer = false
                         analysisEntry = null
@@ -269,7 +271,7 @@ fun FlasherApp(backend: AppBackend) {
                                             }, selectTab, { row ->
                                                 detailGroup = row.groupKey
                                                 detailId = row.primary.key
-                                            }, { sources = true }, libraryScroll, { analyze(null) })
+                                            }, { sources = true }, libraryScroll, { analyze(null) }, { discovery = true })
                                         }
                                         LibraryTab.FLASHER -> if (state.fleetAvailable) {
                                             DeviceToolsScreen(state, language, ::toolAction,

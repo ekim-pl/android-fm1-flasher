@@ -40,6 +40,18 @@ Preserve power and USB connections until verification finishes. Use firmware-spe
 
 **Android USB access:** Some FM-1 firmware exposes an audio input alongside MIDI. If Android denies USB access or a plan stays queued after you start it, turn on **Microphone access** in Android Quick Settings. Keep it on until verification finishes for every instrument. See the [USB and installation FAQ](faq.md).
 
+## Firmware Discovery
+
+Open **Library → Firmware Discovery**. You can inspect firmware without connecting an instrument or adding a catalog source.
+
+- **Open HTML file** reads a saved installer offline. For example, [M-VAVE Workbench V14](https://github.com/m-vave/fm1_open/releases/tag/V14) contains both OPEN V14 and stock V15. The app scans for Base64 packages and checks their internal format and checksums. Duplicate packages appear once. Relative links in a local file have no website address to resolve against.
+- **Find firmware** accepts a public HTTPS page, a direct FWSC link, a GitHub repository URL or a name such as `m-vave/fm1_open`. On GitHub it lists FWSC files on the default branch and `gh-pages`, and FWSC and HTML assets from up to 30 recent releases. Repository files use a specific commit. GitHub may limit anonymous requests.
+- **Fetch and inspect** downloads the selected result for preview. Check the source address, product, file size, MIDI writer and SHA-256. A link can be broken or point to an unrelated file. The app never runs scripts from a page. An installer that assembles its firmware at runtime may need a direct FWSC link.
+- **Check build on GitHub** sends the package SHA-256 to the originating public repository. Where available, the app shows the source ref, commit and workflow from a matching GitHub build record. This lookup does not verify the signature or establish hardware compatibility. A missing record is inconclusive. The known OPEN V14 build ID is available offline from its exact package hash.
+- Choose **Save to library** to import the inspected bytes. Catalog withdrawals, conflicting declarations and model checks still apply. Saving leaves your device, current selection and installation queue unchanged. Use **Devices** for a separate installation review.
+
+HTML input is limited to 12 MiB, FWSC files to 4 MiB, and each results view to eight embedded packages and 100 links. Offline mode allows opening local HTML while disabling network lookups. Discovery uses public requests without saved source credentials. Use the final HTTPS address if a site redirects.
+
 ## Recovery Assistant
 
 1. Back up your sounds and settings before writing. A MIDI installation can erase user data and does not create a backup. Keep the instrument powered until the final version check.

@@ -1,0 +1,21 @@
+<resources>
+    <string name="fd_intro">Znajdź paczki FM-1 w zapisanym pliku HTML, na publicznej stronie HTTPS lub w repozytorium GitHub. Aplikacja nie uruchamia skryptów strony.</string>
+    <string name="fd_open">Otwórz plik HTML</string>
+    <string name="fd_address">Adres HTTPS lub właściciel/repozytorium</string>
+    <string name="fd_search">Szukaj firmware</string>
+    <string name="fd_links">Odnośniki do sprawdzenia · %1$d</string>
+    <string name="fd_preview">Pobierz i sprawdź</string>
+    <string name="fd_packages">Znalezione paczki · %1$d</string>
+    <string name="fd_partial">Wyniki mogą być niepełne. Osiągnięto limit lub część repozytorium była niedostępna.</string>
+    <string name="fd_empty">Nie znaleziono poprawnych paczek ani odnośników FWSC. Jeśli strona generuje treść dynamicznie, spróbuj zapisanego instalatora lub repozytorium GitHub.</string>
+    <string name="fd_save">Zapisz w bibliotece</string>
+    <string name="fd_saved">Już w bibliotece</string>
+    <string name="fd_notice">Format i sumy kontrolne pliku są poprawne. Przed instalacją sprawdź źródło i zgodność pamięci. Zapisanie w bibliotece nie uruchamia instalacji.</string>
+    <string name="fd_lookup">Sprawdź kompilację na GitHubie</string>
+    <string name="fd_build">Identyfikator kompilacji</string>
+    <string name="fd_missing">GitHub nie zwrócił zgodnego rekordu kompilacji.</string>
+    <string name="fd_record">Rekord GitHuba dla tej sumy SHA-256. Aplikacja nie zweryfikowała jego podpisu.</string>
+    <string name="fd_failed">Nie udało się odczytać pliku lub strony. Sprawdź źródło i połączenie, a następnie spróbuj ponownie.</string>
+    <string name="fd_results">Wróć do wyników</string>
+    <string name="fd_unverified">Sprawdzenie kompilacji wysyła sumę SHA-256 paczki do GitHuba.</string>
+</resources>

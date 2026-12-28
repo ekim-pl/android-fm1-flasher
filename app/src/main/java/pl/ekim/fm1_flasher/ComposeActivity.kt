@@ -44,6 +44,15 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             val active = service ?: failed(msg("local_file_invalid"))
             return runInterruptible(Dispatchers.IO) { active.analysisFile(entry) }
         }
+        return pickDocument(FirmwarePackage.MAX_SIZE)
+    }
+
+    override suspend fun discoveryFile() = pickDocument(FirmwareDiscovery.MAX_HTML)
+
+    override fun discoveryGet(url: String, limit: Int) =
+        SourceNetwork.discovery(url, limit) { !state.value.offline }
+
+    private suspend fun pickDocument(limit: Int): PickedFile? {
         check(analysisSelection == null)
         val selection = kotlinx.coroutines.CompletableDeferred<Uri?>()
         analysisSelection = selection
@@ -59,7 +68,8 @@ class ComposeActivity : ComponentActivity(), AppBackend {
                 null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
                 ?: uri.lastPathSegment.orEmpty()
             val raw = checkNotNull(contentResolver.openInputStream(uri)).use {
-                BackupImport.bounded(it, FirmwarePackage.MAX_SIZE)
+                try { BackupImport.bounded(it, limit) }
+                catch (_: IllegalArgumentException) { failed(msg("download_too_large")) }
             }
             PickedFile(name, raw)
         }
@@ -682,8 +692,12 @@ class ComposeActivity : ComponentActivity(), AppBackend {
                 romFile = action
                 startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 66)
             }
-            AppActionKind.IMPORT_FIRMWARE -> if (!next.busy) startActivityForResult(
-                Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 64)
+            AppActionKind.IMPORT_FIRMWARE -> if (!next.busy) {
+                val discovered = action.discovered
+                if (discovered != null) active.importDiscovered(discovered)
+                else startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 64)
+            }
             AppActionKind.TOOLS_OPEN_EXPORT, AppActionKind.TOOLS_OPEN_IMPORT -> if (!next.busy && next.identity?.isSmkOpen == true &&
                 next.target?.let { port(it).id } == action.id) {
                 openBackupTarget = action.id

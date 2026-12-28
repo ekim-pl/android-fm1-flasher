@@ -10,6 +10,20 @@ class LocalLibraryTest {
         try { test(directory, LocalLibrary(directory)) } finally { directory.deleteRecursively() }
     }
 
+    @Test fun discoveredFirmwareUsesNormalCatalogChecksAndDoesNotSelectADevice() = withLibrary { _, library ->
+        val raw = testPackage()
+        val file = FirmwareDiscovery { _, _ -> CatalogResponse(200, raw) }.search("https://example.org/a.fwsc").files.single()
+        val known = localEntry(raw)
+        val catalog = Catalog(listOf(known), "", 1, true)
+        val saved = library.importDiscovered(file, catalog)
+        assertEquals(known.key, saved.entry.key)
+        assertEquals(known.sha256, library.load(known.key, catalog).second.sha256)
+        assertNull(library.settings().selectedId)
+        val conflict = Catalog(listOf(known, known.copy(id = "other", chip = "old")), "", 1, true)
+        assertThrows(OperationFailed::class.java) { library.importDiscovered(file, conflict) }
+        assertEquals(1, library.list().size)
+    }
+
     @Test fun queuePreflightRejectsFactoryOverlapEvenWhenChipOverrideIsApproved() = withLibrary { _, library ->
         val entry = library.importFirmware(testPackage(flash = ByteArray(0x100000)), null).entry
         val job = FlashJob("1", "device", "unit", Endpoint(1, "usb"), entry.key, entry.sha256, entry.name,

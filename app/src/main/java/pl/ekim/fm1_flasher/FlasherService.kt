@@ -987,6 +987,11 @@ class FlasherService : Service() {
         library.saveSettings(settings.copy(favorites = favorites))
     }
 
+    fun importDiscovered(firmware: DiscoveredFirmware) = libraryTask(msg(R.string.checking_local_package)) {
+        val entry = library.importDiscovered(firmware, repository.cached()).entry
+        status(msg("package_downloaded", entry.name, entry.version))
+    }
+
     fun importFirmware(uri: android.net.Uri, onRom: ((CatalogEntry) -> Unit)? = null) {
         var selected: CatalogEntry? = null
         libraryTask(msg(R.string.checking_local_package), { selected?.let { onRom?.invoke(it) } }) {

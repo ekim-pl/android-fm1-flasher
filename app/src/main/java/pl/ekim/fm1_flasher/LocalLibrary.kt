@@ -73,6 +73,11 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
         return withSounds(saved)
     }
 
+    fun importDiscovered(firmware: DiscoveredFirmware, catalog: Catalog?): LocalPackage {
+        val file = firmware.file()
+        return importFirmware(file.data, catalog, filename = file.name)
+    }
+
     fun importFirmware(raw: ByteArray, catalog: Catalog?, rom: Boolean = false, filename: String? = null): LocalPackage {
         val image = if (rom) FirmwarePackage.parseRom(raw) else FirmwarePackage.inspect(raw)
         val product = image.identity.toString()

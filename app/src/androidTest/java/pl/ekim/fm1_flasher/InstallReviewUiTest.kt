@@ -64,6 +64,7 @@ class InstallReviewUiTest : InstrumentationTestCase() {
 
     private var inspection = SmartFlash(MidiWriter.MVAVE, 0x93000)
 
+    private val discoveryRequests = java.util.concurrent.CopyOnWriteArrayList<String>()
     private val analysisFiles = mutableListOf<PickedFile>()
 
     private fun scenario(block: () -> Unit) {
@@ -73,6 +74,16 @@ class InstallReviewUiTest : InstrumentationTestCase() {
                 check(id == "full")
                 return PickedFile("full.bin", ByteArray(FlashLayout.SIZE))
             }
+            override fun discoveryGet(url: String, limit: Int): CatalogResponse {
+                discoveryRequests.add(url)
+                return when (url) {
+                    "https://example.org/install" -> CatalogResponse(200,
+                        """<a href="https://raw.githubusercontent.com/demo/test/main/file.fwsc">download</a>""".encodeToByteArray())
+                    "https://raw.githubusercontent.com/demo/test/main/file.fwsc" -> CatalogResponse(200, testPackage())
+                    else -> CatalogResponse(404)
+                }
+            }
+            override suspend fun discoveryFile() = analysisFiles.removeFirstOrNull()
             override suspend fun analysisFile(entry: CatalogEntry?) = analysisFiles.removeFirstOrNull()
             override suspend fun inspectMidi(entry: CatalogEntry) = inspection
             override fun perform(action: AppAction) { actions += action }
@@ -151,6 +162,49 @@ class InstallReviewUiTest : InstrumentationTestCase() {
                 .mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text }
         }
         fail("Missing $label in $visible")
+    }
+
+    fun testDiscoveryFetchesOnlyChosenLinkAndChecksBuildOnRequest() {
+        snapshot.value = snapshot.value.copy(downloads = emptyList(), ready = null, firmwareImportAvailable = true)
+        scenario {
+            await(entry.name)
+            await("Firmware Discovery", true)
+            await("Szukaj firmware")
+            instrumentation.runOnMainSync {
+                val field = roots.filter { it.view.isAttachedToWindow }.flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
+                    .single { it.config.getOrNull(SemanticsActions.SetText) != null }
+                field.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString("https://example.org/install"))
+            }
+            await("Szukaj firmware", true)
+            await("file.fwsc")
+            assertEquals(1, discoveryRequests.size)
+            await("Pobierz i sprawdź", true)
+            await("FM-1_900")
+            assertEquals(2, discoveryRequests.size)
+            await("Sprawdź kompilację na GitHubie", true)
+            await("GitHub nie zwrócił zgodnego rekordu kompilacji.")
+            assertEquals(3, discoveryRequests.size)
+            assertTrue(discoveryRequests.last().endsWith("/attestations/sha256:${entry.sha256}"))
+            assertTrue(actions.isEmpty())
+        }
+    }
+
+    fun testDiscoveryPreviewsOfflineBeforeExplicitImport() {
+        val raw = testPackage()
+        val data = kotlin.io.encoding.Base64.encode(raw)
+        analysisFiles += PickedFile("offline.html", """<script>const fw="$data"</script>""".encodeToByteArray())
+        snapshot.value = snapshot.value.copy(downloads = emptyList(), ready = null, offline = true, firmwareImportAvailable = true)
+        scenario {
+            await(entry.name)
+            await("Firmware Discovery", true)
+            await("Otwórz plik HTML", true)
+            await("FM-1_900")
+            await("SHA-256 ${FirmwarePackage.sha256(raw)}")
+            assertTrue(actions.isEmpty())
+            await("Zapisz w bibliotece", true)
+            assertEquals(AppActionKind.IMPORT_FIRMWARE, actions.single().kind)
+            assertTrue(raw.contentEquals(actions.single().discovered!!.file().data))
+        }
     }
 
     fun testRecoverySelectsOnlyTheTaggedFileAndRejectsSharedLoader() {

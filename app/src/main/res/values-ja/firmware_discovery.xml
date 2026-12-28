@@ -1,0 +1,21 @@
+<resources>
+    <string name="fd_intro">保存した HTML、公開 HTTPS ページ、GitHub リポジトリから FM-1 パッケージを探します。ページのスクリプトは実行しません。</string>
+    <string name="fd_open">HTML ファイルを開く</string>
+    <string name="fd_address">HTTPS アドレスまたは所有者/リポジトリ</string>
+    <string name="fd_search">ファームウェアを検索</string>
+    <string name="fd_links">確認できるリンク · %1$d</string>
+    <string name="fd_preview">取得して確認</string>
+    <string name="fd_packages">見つかったパッケージ · %1$d</string>
+    <string name="fd_partial">上限に達したか、リポジトリの一部を取得できなかったため、結果が不完全な可能性があります。</string>
+    <string name="fd_empty">有効なパッケージや FWSC リンクがありません。動的ページの場合は保存済みインストーラーか GitHub リポジトリを試してください。</string>
+    <string name="fd_save">ライブラリに保存</string>
+    <string name="fd_saved">ライブラリに保存済み</string>
+    <string name="fd_notice">形式とチェックサムを確認しました。インストール前に入手元とチップの互換性を確認してください。保存しても書き込みは始まりません。</string>
+    <string name="fd_lookup">GitHub でビルドを照会</string>
+    <string name="fd_build">ビルド ID</string>
+    <string name="fd_missing">GitHub に一致するビルド記録がありません。</string>
+    <string name="fd_record">この SHA-256 に対応する GitHub の記録です。署名はアプリで検証していません。</string>
+    <string name="fd_failed">ファイルまたはページを読み込めません。入手元と接続を確認して再試行してください。</string>
+    <string name="fd_results">結果に戻る</string>
+    <string name="fd_unverified">ビルドの照会時にパッケージの SHA-256 を GitHub に送信します。</string>
+</resources>

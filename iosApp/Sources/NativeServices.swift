@@ -51,7 +51,13 @@ func nativeError(_ text: String) -> NSError { NSError(domain: "FM1", code: 1, us
 func nativeData(_ bytes: KotlinByteArray) -> Data { Data((0..<Int(bytes.size)).map { UInt8(bitPattern: bytes.get(index: Int32($0))) }) }
 
 /// Download delegates bound every redirect and streamed chunk, including responses without Content-Length.
-final class NativeHttp: NSObject, ExactHttpClient {
+final class NativeHttp: NSObject, DiscoveryHttpClient {
+    func getPublic(url: String, limit: Int32) throws -> KotlinByteArray? {
+        let asset = url.hasPrefix("https://github.com/") && url.contains("/releases/download/")
+        let download = BoundedDownload(limit: Int(limit), artworkOnly: false, exact: asset ? nil : url, discovery: true)
+        do { return try download.fetch(url) }
+        catch { if download.notFound { return nil }; throw error }
+    }
     func fetchExact(url: String, limit: Int32) throws -> KotlinByteArray {
         try BoundedDownload(limit: Int(limit), artworkOnly: false, exact: url).fetch(url)
     }
@@ -64,11 +70,14 @@ private final class BoundedDownload: NSObject, URLSessionDataDelegate, URLSessio
     private let limit: Int
     private let artworkOnly: Bool
     private let exact: String?
+    private let discovery: Bool
+    private(set) var notFound = false
     private let done = DispatchSemaphore(value: 0)
     private var bytes = Data()
     private var failure: Error?
     private var redirects = 0
-    init(limit: Int, artworkOnly: Bool, exact: String? = nil) {
+    init(limit: Int, artworkOnly: Bool, exact: String? = nil, discovery: Bool = false) {
+        self.discovery = discovery
         self.limit = limit
         self.artworkOnly = artworkOnly
         self.exact = exact
@@ -77,7 +86,7 @@ private final class BoundedDownload: NSObject, URLSessionDataDelegate, URLSessio
         guard let url, url.scheme == "https", url.user == nil, url.password == nil, url.fragment == nil,
               url.port == nil || url.port == 443, let host = url.host?.lowercased() else { return false }
         if let exact {
-            return url == URL(string: exact) && url.query == nil && host != "localhost" &&
+            return url == URL(string: exact) && (discovery || url.query == nil) && host != "localhost" &&
                 !host.hasSuffix(".localhost") && !host.hasSuffix(".local") &&
                 !host.contains(":") && host.contains(".") &&
                 host.split(separator: ".").contains { Int($0) == nil }
@@ -115,6 +124,7 @@ private final class BoundedDownload: NSObject, URLSessionDataDelegate, URLSessio
         completionHandler(request)
     }
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse, completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+        notFound = discovery && (response as? HTTPURLResponse)?.statusCode == 404
         guard let response = response as? HTTPURLResponse, response.statusCode == 200, permitted(response.url), response.expectedContentLength <= Int64(limit) else {
             failure = nativeError("Invalid or oversized HTTP response"); completionHandler(.cancel); return
         }

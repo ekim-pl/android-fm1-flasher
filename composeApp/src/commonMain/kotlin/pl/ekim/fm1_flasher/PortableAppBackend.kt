@@ -40,6 +40,15 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
     private val removals = PackageUndo(repository, storage) { FleetPolicy.pinned(state.value.jobs, it) }
     private val operations = Dispatchers.Default.limitedParallelism(1)
     private val scope = CoroutineScope(SupervisorJob() + operations)
+    override suspend fun discoveryFile() = withContext(operations) {
+        (host as? PortableFiles ?: failed(msg("not_applicable")))
+            .pick(listOf("htm", "html"), FirmwareDiscovery.MAX_HTML)
+    }
+    override fun discoveryGet(url: String, limit: Int): CatalogResponse {
+        check(!state.value.offline) { failed(msg("offline_enabled")) }
+        val client = http as? DiscoveryHttpClient ?: failed(msg("not_applicable"))
+        return client.getPublic(url, limit)?.let { CatalogResponse(200, it) } ?: CatalogResponse(404)
+    }
     override suspend fun analysisFile(entry: CatalogEntry?): PickedFile? = withContext(operations) {
         if (entry != null) repository.analysisFile(entry)
         else (host as? PortableFiles ?: failed(msg("not_applicable")))
@@ -293,12 +302,15 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
             }
             AppActionKind.QUEUE_START -> runQueue(action)
             AppActionKind.IMPORT_FIRMWARE -> {
-                val file = (host as? PortableFiles ?: failed(msg("not_applicable")))
+                val file = action.discovered?.file() ?: (host as? PortableFiles ?: failed(msg("not_applicable")))
                     .pick(listOf("fwsc"), FirmwarePackage.MAX_SIZE) ?: return
                 val entry = repository.importFirmware(file.data, state.value.catalog, file.name)
-                repository.saveSettings(repository.settings().copy(selectedId = entry.key))
-                report(msg("package_selected", entry.name, entry.version))
-                restoreSelection()
+                if (action.discovered != null) report(msg("package_downloaded", entry.name, entry.version))
+                else {
+                    repository.saveSettings(repository.settings().copy(selectedId = entry.key))
+                    report(msg("package_selected", entry.name, entry.version))
+                    restoreSelection()
+                }
             }
             AppActionKind.UNDO_REMOVE -> { removals.undo(); report(msg("library_ready")) }
             AppActionKind.CLEAR_DOWNLOADS -> {

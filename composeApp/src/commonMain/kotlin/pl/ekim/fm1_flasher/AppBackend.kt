@@ -88,7 +88,7 @@ data class AppAction(val kind: AppActionKind, val id: String = "", val value: St
     val romPort: String? = null, val board: RomBoard? = null, val bootUri: String? = null, val soundJobs: Set<Pair<String, SoundOption>> = emptySet(),
     val bankTransfer: BankTransferRequest? = null, val bankRead: BankReadRequest? = null,
     val soundEdits: List<SoundEdit> = emptyList(), val shrubSlot: Int? = null,
-    val recovery: RecoveryRequest? = null)
+    val recovery: RecoveryRequest? = null, val discovered: DiscoveredFirmware? = null)
 interface AppBackend {
     val hub: HubBackend? get() = null
     val panel: PanelBackend? get() = null
@@ -102,6 +102,9 @@ interface AppBackend {
     fun screen(screen: AnalyticsScreen) {}
     fun perform(action: AppAction)
     fun saveBrowse(filters: BrowseFilters)
+    suspend fun discoveryFile(): PickedFile? = failed(msg("not_applicable"))
+    /** Blocking, anonymous transport, called only from the discovery worker. */
+    fun discoveryGet(url: String, limit: Int): CatalogResponse = failed(msg("not_applicable"))
     suspend fun analysisBackup(id: String): PickedFile = failed(msg("not_applicable"))
     suspend fun analysisFile(entry: CatalogEntry?): PickedFile? = failed(msg("not_applicable"))
     suspend fun inspectMidi(entry: CatalogEntry): SmartFlash = failed(msg("local_file_invalid"))
