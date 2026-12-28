@@ -1328,10 +1328,12 @@ class FlasherService : Service() {
         status(msg(if (restore) "smk_open_restored" else "recovery_exported"))
     }
 
-    fun exportRecovery(id: String, uri: android.net.Uri) = libraryTask {
-        val backup = recoveryStore.list().single { it.id == id }
-        val output = checkNotNull(contentResolver.openOutputStream(uri, "wt"))
-        output.use { recoveryStore.export(backup, it) }
+    fun exportRecovery(id: String, hash: String, uri: android.net.Uri) = libraryTask {
+        val backup = recoveryStore.list().singleOrNull { it.id == id && it.sha256 == hash }
+            ?: failed(msg("recovery_backup_corrupt"))
+        val archive = java.io.ByteArrayOutputStream()
+        recoveryStore.export(backup, archive)
+        checkNotNull(contentResolver.openOutputStream(uri, "wt")).use { archive.writeTo(it) }
         status(msg(R.string.recovery_exported))
     }
 

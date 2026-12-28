@@ -54,6 +54,10 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
         repository.editRevision(entry, edit)
     }
 
+    override suspend fun backupInventory() = withContext(operations) {
+        if (host is PortableFiles) banks.inventory() else emptyList()
+    }
+
     override suspend fun analysisFile(entry: CatalogEntry?): PickedFile? = withContext(operations) {
         if (entry != null) repository.analysisFile(entry)
         else (host as? PortableFiles ?: failed(msg("not_applicable")))

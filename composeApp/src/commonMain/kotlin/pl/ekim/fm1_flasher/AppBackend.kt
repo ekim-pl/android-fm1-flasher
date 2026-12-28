@@ -106,6 +106,7 @@ interface AppBackend {
     suspend fun discoveryFile(): PickedFile? = failed(msg("not_applicable"))
     /** Blocking, anonymous transport, called only from the discovery worker. */
     fun discoveryGet(url: String, limit: Int): CatalogResponse = failed(msg("not_applicable"))
+    suspend fun backupInventory(): List<BackupItem> = emptyList()
     suspend fun analysisBackup(id: String): PickedFile = failed(msg("not_applicable"))
     fun editRevision(entry: CatalogEntry, edit: RevisionEdit) = Unit
     suspend fun analysisFile(entry: CatalogEntry?): PickedFile? = failed(msg("not_applicable"))

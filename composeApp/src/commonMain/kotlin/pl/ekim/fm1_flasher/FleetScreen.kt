@@ -30,7 +30,7 @@ import androidx.compose.ui.semantics.semantics
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun FleetScreen(state: AppSnapshot, language: String, requestedKey: String?, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit, assist: (String, CatalogEntry?) -> Unit, openPanel: ((FleetDevice) -> Unit)? = null, openHub: (() -> Unit)? = null, openBanks: ((String) -> Unit)? = null, history: (String) -> Unit = {}) {
+@Composable internal fun FleetScreen(state: AppSnapshot, language: String, requestedKey: String?, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit, assist: (String, CatalogEntry?) -> Unit, openPanel: ((FleetDevice) -> Unit)? = null, openHub: (() -> Unit)? = null, openBanks: ((String) -> Unit)? = null, history: (String) -> Unit = {}, backups: () -> Unit = {}) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val online = state.fleet.filter { it.endpoint != null }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
         if (state.usbRecovery && state.experimental) item {
             FilledTonalButton(tools, modifier = Modifier.fillMaxWidth()) { Text(t("device_tools")) }
         }
+        item { FilledTonalButton(backups, modifier = Modifier.fillMaxWidth()) { Text(t("bm_title")) } }
         item { OutlinedButton({ history("") }, modifier = Modifier.fillMaxWidth()) { Text(t("fh_title")) } }
         if (online.isEmpty()) item {
             OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

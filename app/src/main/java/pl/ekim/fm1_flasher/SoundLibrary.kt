@@ -23,12 +23,15 @@ internal class SoundLibrary(private val dir: File) {
     fun bytes(id: String) = read(id).second
     fun load(id: String) = UserBank.parse(bytes(id))
 
+    fun inspect(id: String): Pair<SoundBank, ByteArray> {
+        val (name, raw) = read(id)
+        return SoundBank.describe(id, name, UserBank.parse(raw)) to raw
+    }
+
     fun list(): List<SoundBank> = dir.listFiles().orEmpty().filter { it.extension == "bank" }
         .sortedByDescending { it.lastModified() }.mapNotNull { item ->
             runCatching {
-                val id = item.nameWithoutExtension
-                val (name, raw) = read(id)
-                SoundBank.describe(id, name, UserBank.parse(raw))
+                inspect(item.nameWithoutExtension).first
             }.getOrNull()
         }
 

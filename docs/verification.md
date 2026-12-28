@@ -2,6 +2,10 @@
 
 The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
 
+## Backup Manager 0.23.0 development build
+
+Local JVM tests exercise full and user-data archive handling, malformed metadata, missing or truncated data, a changed byte with unchanged length, duplicate payloads and corrupt sound and DX7 copies. The simulated SMK-37 OPEN test also checks the exported workspace archive through the read-only inspector. Integrity and device evidence are reported separately. These checks do not certify restoration to a particular instrument. Native iOS, Android picker interaction and physical hardware have not been tested for this version.
+
 ## Firmware history and rollback 0.22.0 development build
 
 Local JVM tests exercise offline reopening after replacement, digest matching, pinning, rotation, failed metadata writes, withdrawal and corruption. The Android integration test loads the official V15 and V16 fixtures under one catalog key. It checks the archived target directly and as the second step of a recovery plan, then replaces its bytes and verifies that preflight stops before the first transfer. These checks use local storage and simulated transport. Physical rollback and native iOS execution remain unverified for this build.

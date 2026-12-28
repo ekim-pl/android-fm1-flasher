@@ -16,7 +16,7 @@ private data class AnalyzedFile(val name: String, val image: FlashImage)
 
 @Composable
 internal fun FlashAnalyzerScreen(state: AppSnapshot, language: String, backend: AppBackend,
-    initial: CatalogEntry?, comparison: CatalogEntry?, back: () -> Unit) {
+    initial: CatalogEntry?, comparison: CatalogEntry?, backup: String?, back: () -> Unit) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val scope = rememberCoroutineScope()
     var first by remember { mutableStateOf<AnalyzedFile?>(null) }
@@ -55,7 +55,7 @@ internal fun FlashAnalyzerScreen(state: AppSnapshot, language: String, backend: 
             }
         }
     }
-    LaunchedEffect(initial) { if (initial != null) load(false, initial) }
+    LaunchedEffect(initial, backup) { if (initial != null || backup != null) load(false, initial, backup) }
     var compared by remember { mutableStateOf(false) }
     LaunchedEffect(a, loading) {
         if (!compared && comparison != null && a != null && !loading) {

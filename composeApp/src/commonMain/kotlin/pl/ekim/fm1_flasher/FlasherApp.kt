@@ -61,6 +61,8 @@ fun FlasherApp(backend: AppBackend) {
     var settings by rememberSaveable { mutableStateOf(false) }
     var assistant by remember { mutableStateOf<Pair<String, CatalogEntry?>?>(null) }
     fun assist(id: String, entry: CatalogEntry?) { assistant = id to entry }
+    var backupManager by rememberSaveable { mutableStateOf(false) }
+    var analysisBackup by remember { mutableStateOf<String?>(null) }
     var historyDevice by remember { mutableStateOf<String?>(null) }
     var discovery by remember { mutableStateOf(false) }
     var analyzer by remember { mutableStateOf(false) }
@@ -150,11 +152,22 @@ fun FlasherApp(backend: AppBackend) {
                             tasks = { assistant = null; historyDevice = null; tabName = LibraryTab.TASKS.name })
                     }
                     discovery -> FirmwareDiscoveryScreen(state, language, backend) { discovery = false }
-                    analyzer -> FlashAnalyzerScreen(state, language, backend, analysisEntry, comparison) {
+                    analyzer -> FlashAnalyzerScreen(state, language, backend, analysisEntry, comparison, analysisBackup) {
+                        analysisBackup = null
                         comparison = null
                         analyzer = false
                         analysisEntry = null
                     }
+                    backupManager -> BackupManagerScreen(state, language, backend,
+                        back = { backupManager = false },
+                        analyze = { analysisBackup = it; analyze(null) },
+                        tools = { id ->
+                            backupManager = false
+                            tabName = LibraryTab.FLASHER.name
+                            send(AppActionKind.TOOLS_INSPECT, id)
+                        },
+                        banks = { backupManager = false; tabName = LibraryTab.BANKS.name },
+                        midi = { backupManager = false; tabName = MIDI_TOOLS_ROUTE })
                     historyDevice != null -> FirmwareHistoryScreen(state, language, backend, checkNotNull(historyDevice),
                         back = { historyDevice = null }, analyze = { target ->
                             val current = state.downloads.singleOrNull {
@@ -257,7 +270,7 @@ fun FlasherApp(backend: AppBackend) {
                                                 FleetScreen(state, language, requestedKey, backend::perform, { review = it },
                                                     { tabName = LibraryTab.CATALOG.name }, { tabName = LibraryTab.TASKS.name },
                                                     { tabName = LibraryTab.FLASHER.name }, { tabName = MIDI_TOOLS_ROUTE },
-                                                    assist = ::assist, history = { historyDevice = it },
+                                                    assist = ::assist, history = { historyDevice = it }, backups = { backupManager = true },
                                                     openBanks = if (state.banks == null) null else { port ->
                                                         bankPort = port
                                                         tabName = LibraryTab.BANKS.name

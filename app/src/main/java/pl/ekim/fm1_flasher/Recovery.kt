@@ -247,13 +247,22 @@ class RecoveryStore(private val root: File, private val available: (File) -> Lon
     }
 
     fun export(backup: RecoveryBackup, output: OutputStream) {
-        load(backup)
+        check(list().singleOrNull { it.id == backup.id } == backup) { failed(msg("recovery_backup_corrupt")) }
+        val payload = load(backup)
+        val files = linkedMapOf(backup.imageName to payload)
+        for (name in listOf("backup.json", "result.json")) {
+            val file = File(directory(backup.id), name)
+            if (name == "result.json" && !file.exists()) continue
+            files[name] = file.inputStream().use { BackupImport.bounded(it, 16384) }
+        }
+        check(JSONObject(files.getValue("backup.json").decodeToString()).getString("sha256") == backup.sha256) {
+            failed(msg("recovery_backup_corrupt"))
+        }
         ZipOutputStream(output).use { zip ->
-            for (name in listOf(backup.imageName, "backup.json", "result.json")) {
-                val file = File(directory(backup.id), name)
-                if (file.exists()) {
-                    zip.putNextEntry(ZipEntry(name)); file.inputStream().use { it.copyTo(zip) }; zip.closeEntry()
-                }
+            for ((name, bytes) in files) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(bytes)
+                zip.closeEntry()
             }
         }
     }

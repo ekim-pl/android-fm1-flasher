@@ -17,6 +17,15 @@ class PortableBanksTest {
     private fun row(id: String) = """{"id":"$id","revision":"rev","name":"$id","format":"syx","size":4104,"sha256":"$hash","author":"Test","tags":"Test","origin":"https://example.org/","license":"https://example.org/lic","url":"https://example.org/dx/$id.syx"}"""
     private val factory = """{"schema":1,"banks":[${listOf("D","C","A","B","packed").joinToString(",") { row(it) }}]}"""
     private var remote = """{"schema":1,"banks":[${row("demo")}]}"""
+    @Test fun backupInventoryValidatesLocalBanksWithoutNetwork() {
+        val banks = library()
+        banks.run(BankAction(BankOp.SYX, name = "Test"), true, bytes)
+        assertEquals(BackupHealth.MATCH, banks.inventory().single().health)
+        files.getValue("banks/$hash.syx")[10]++
+        assertEquals(BackupHealth.CORRUPT, banks.inventory().single().health)
+        assertEquals(0, requests)
+    }
+
     private var requests = 0
     private fun library() = PortableBanks(storage, factory) { url, _ ->
         requests++

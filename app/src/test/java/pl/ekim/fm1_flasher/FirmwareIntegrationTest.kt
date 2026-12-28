@@ -226,6 +226,10 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
         val archive = java.io.ByteArrayOutputStream().also {
             OpenBackupArchive.write(files, image.identity, "pinned-test-build", it)
         }.toByteArray()
+        val inspected = inspectBackup(PickedFile("OPEN.zip", archive))
+        assertEquals(BackupKind.OPEN, inspected.kind)
+        assertEquals(7, inspected.files.size)
+        assertTrue(inspected.external)
         val imported = OpenBackupArchive.read(archive.inputStream(), image.identity, "pinned-test-build")
         assertThrows(IllegalArgumentException::class.java) {
             OpenBackupArchive.read(archive.inputStream(), FirmwareIdentity("SMK-37 Pro", "8000001"), "pinned-test-build")

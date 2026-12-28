@@ -40,6 +40,17 @@ Preserve power and USB connections until verification finishes. Use firmware-spe
 
 **Android USB access:** Some FM-1 firmware exposes an audio input alongside MIDI. If Android denies USB access or a plan stays queued after you start it, turn on **Microphone access** in Android Quick Settings. Keep it on until verification finishes for every instrument. See the [USB and installation FAQ](faq.md).
 
+## Backup Manager
+
+Open **Devices → Backup Manager**. Opening this screen reads local files in the background without connecting to an instrument. **Check integrity again** repeats the scan. The timestamp describes that scan. The list is rebuilt from the existing stores. Opening the manager does not move, repair or delete files.
+
+- Android checks full flash images, user-data archives, sound copies and individual DX7 banks. On iPhone the local list covers stored DX7 banks. Select an exported MBOOT ZIP explicitly to inspect it again.
+- **Filters** offers type, integrity, instrument and creation date. Choose the past 24 hours, 7 days or 30 days relative to the scan. If current diagnostics include a UID matching existing copies, that instrument is selected initially. Choose **All** to include unidentified copies. Search accepts a name, displayed date, source or part of a SHA-256. Equal payloads of the same kind are marked as duplicates. The total counts each listed payload separately.
+- **Details** separates the integrity check from recorded verification and the comparison of available device identifiers. A matching UID and JEDEC still require fresh checks in the recovery tool. A missing file, incorrect length, invalid metadata or failed digest prevents export and recovery from this view.
+- **Inspect ZIP or BIN** checks a selected file without importing it. Supported files include full Android and MBOOT archives, user-data ZIPs, SMK-37 OPEN workspace archives and raw 1 MiB BIN images. OPEN checks the manifest and six payloads. Its displayed digest covers the ZIP. Full and user-data archives show the payload digest. A raw BIN has no reference checksum, so the displayed digest is only a baseline. External files appear for the current session only.
+- **Export** previews the contents before opening the system picker. A recovery ZIP includes the image, backup metadata and a result record when present. Keep exports private. A saved copy can contain sounds and hardware identifiers. Cancelling leaves the original intact.
+- Use **Flash Analyzer** on a local full image, **Banks** for sound operations or **Inspect** for the existing experimental Android recovery tools. The manager never starts a hardware write. Firmware packages and rollback history remain in **Firmware archive**.
+
 ## Firmware history and rollback
 
 1. Open **Devices → History and rollback** on the instrument card, or **Library → Firmware archive**. Select an instrument to filter its tasks. The archive below the history is shared by all instruments. A task records the expected starting identity, intended target, date and result. Only a confirmed task received the expected response after restart.

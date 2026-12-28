@@ -38,6 +38,10 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         service?.editRevision(entry, edit)
     }
 
+    override suspend fun backupInventory() = runInterruptible(Dispatchers.IO) {
+        AndroidBackupInventory(filesDir).scan()
+    }
+
     override suspend fun analysisBackup(id: String): PickedFile {
         val active = service ?: failed(msg("local_file_invalid"))
         return runInterruptible(Dispatchers.IO) { active.analysisBackup(id) }
@@ -208,6 +212,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     private var automaticPermission: Endpoint? = null
     private val pendingOAuthCallback by lazy { PendingOAuthCallback(SourceCredentialStore(this)) }
     private var exportOperationLogUri: Uri? = null
+    private var exportBackupHash: String? = null
     private var exportBackupId: String? = null
     private var exportBackupUri: Uri? = null
     private var restoreOpenBackup = false
@@ -370,6 +375,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         }
         importFirmwareUri = savedInstanceState?.getString("importFirmwareUri")?.let(Uri::parse)
         importBackupUris = savedInstanceState?.getStringArrayList("importBackupUris")?.map(Uri::parse).orEmpty()
+        exportBackupHash = savedInstanceState?.getString("exportBackupHash")
         exportBackupId = savedInstanceState?.getString("exportBackupId")
         exportBackupUri = savedInstanceState?.getString("exportBackupUri")?.let(Uri::parse)
         val appUpdate = updateChannel?.let { channel ->
@@ -462,6 +468,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         outState.putString("romBoard", romFile?.board?.name)
         outState.putString("importFirmwareUri", importFirmwareUri?.toString())
         outState.putStringArrayList("importBackupUris", ArrayList(importBackupUris.map(Uri::toString)))
+        outState.putString("exportBackupHash", exportBackupHash)
         outState.putString("exportBackupId", exportBackupId); outState.putString("exportBackupUri", exportBackupUri?.toString())
         outState.putString("dxId", bankId)
         outState.putInt("dxCode", bankCode)
@@ -719,8 +726,14 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             AppActionKind.RECOVERY_ENTER -> next.target?.takeIf { port(it).id == action.id && !next.busy && next.experimental }?.let { target -> withPermission(target.usb) { if (active.state.target?.endpoint == target.endpoint) active.enterDownloadMode() } }
             AppActionKind.RECOVERY_BACKUP, AppActionKind.RECOVERY_PREPARE, AppActionKind.RECOVERY_WRITE -> startRecovery(action)
             AppActionKind.RECOVERY_EXPORT -> if (!next.busy && next.recoveryBackups.any { it.id == action.id }) {
+                val backup = next.recoveryBackups.single { it.id == action.id }
+                if (action.confirmedHash.isNotEmpty() && action.confirmedHash != backup.sha256) {
+                    showFailure(msg("recovery_backup_corrupt"))
+                    return
+                }
+                exportBackupHash = backup.sha256
                 exportBackupId = action.id
-                startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE, "${next.recoveryBackups.single { it.id == action.id }.exportStem}.zip"), 61)
+                startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE, "${backup.exportStem}.zip"), 61)
             }
             AppActionKind.LANGUAGE -> {
                 require(action.id in listOf("en", "pl", "zh", "ja")); state.value = state.value.copy(language = action.id)
@@ -899,7 +912,11 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     private fun dispatchBackupExport() {
         val active = service ?: return; val id = exportBackupId ?: return; val uri = exportBackupUri ?: return
         if (active.state.busy) return
-        exportBackupId = null; exportBackupUri = null; active.exportRecovery(id, uri)
+        val hash = exportBackupHash ?: return
+        exportBackupHash = null
+        exportBackupId = null
+        exportBackupUri = null
+        active.exportRecovery(id, hash, uri)
     }
     @Deprecated("Platform document picker API")
     private var bankId = ""
@@ -989,7 +1006,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             exportOperationLogUri = if (resultCode == RESULT_OK) data?.data else null
             dispatchOperationLogExport()
         }
-        if (requestCode == 61) { exportBackupUri = if (resultCode == RESULT_OK) data?.data else null; if (exportBackupUri == null) exportBackupId = null; dispatchBackupExport() }
+        if (requestCode == 61) { exportBackupUri = if (resultCode == RESULT_OK) data?.data else null; if (exportBackupUri == null) { exportBackupId = null; exportBackupHash = null }; dispatchBackupExport() }
         if (requestCode == 41 && resultCode == RESULT_OK && service?.state?.experimental == true) {
             val snapshot = service!!.monitor.log.snapshot(); val uri = data?.data ?: return
             Thread {
