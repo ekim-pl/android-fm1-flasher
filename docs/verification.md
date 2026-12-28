@@ -2,6 +2,10 @@
 
 The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
 
+## Firmware artwork 0.28.2 development build
+
+Shared and Android regression tests cover repository images, GitHub file links, publisher websites and rejection of URLs outside the permitted project. Native iOS rendering and image loading on a physical Android device remain unverified.
+
 ## BANG BANG vocals 0.28.1 development build
 
 DanZai's 2.0.3 Crew installer pairs the firmware with the 2.0.1 vocal file. A simulated MIDI connection verified all 309 data blocks from the 79,540-byte file. Tests cover matching each firmware to its vocal file, preserving a user sample in slot 1 and addressing data beyond 64 KiB. Physical FM-1 installation remains unverified.

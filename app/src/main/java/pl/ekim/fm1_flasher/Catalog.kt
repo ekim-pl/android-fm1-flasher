@@ -68,7 +68,7 @@ object CatalogParser {
                     else -> setOf("other")
                 }).map { if (it in setOf("synth", "groove", "drums", "tracker", "chords", "dev", "stock")) it else "other" }.toSet(),
                 date = item.optional("published") ?: item.optional("date") ?: "",
-                cardUrl = (item.optional("card") ?: if (mutant) item.optional("image") else null)
+                cardUrl = (item.optional("card") ?: item.optional("image"))
                     ?.let { resolve(source, it) },
             )
         }

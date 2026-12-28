@@ -90,11 +90,11 @@ object CatalogCodec {
             val chip = if (mutant) item.string("chip").takeIf { it == "old" || it == "new" } ?: "unknown"
                 else item.string("chip", "unknown")
             val kind = item["kind"]
-            val artwork = item.optional("card") ?: if (mutant) item.optional("image") else null
+            val artwork = item.optional("card") ?: item.optional("image")
             val card = artwork?.let {
                 val path = if (mutant || source.permitsMutantArtwork(it)) it.substringBefore('?') else it
                 source.resolve(path)
-            }?.takeIf(source::permitsArtwork)
+            }
             val direct = if (source.id == CatalogSource.HUB || !supported) null else
                 item.optional("pkg")?.let { source.resolve(it) }?.takeUnless {
                     source.id == CatalogSource.AWESOME_TFH && it.startsWith("https://github.com/$repo/releases/download/", true)
@@ -108,7 +108,10 @@ object CatalogCodec {
                     else -> setOf("other")
                 }, date = item.optional("published") ?: item.string("date"), cardUrl = card,
                 installerUrl = item.optional("install")?.let(source::resolveInstallerUrl),
-                blocked = item.flag("blocked") || item.flag("withdrawn"))
+                blocked = item.flag("blocked") || item.flag("withdrawn")).let { entry ->
+                if (card == null || source.permitsEntryArtwork(entry, rawArtworkUrl(card))) entry
+                else entry.copy(cardUrl = null)
+            }
         }.toMutableList()
         if (mutant) require(entries.any { it.chip != "unsupported" } && entries.none { it.id == "mvave-stock" }) {
             invalid(msg("catalog_invalid"))

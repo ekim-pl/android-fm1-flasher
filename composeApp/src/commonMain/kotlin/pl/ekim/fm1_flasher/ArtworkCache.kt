@@ -14,13 +14,16 @@ class ArtworkCache(private val storage: AppStorage, private val http: HttpClient
     private val mutex = Mutex()
     private val memory = linkedMapOf<String, ImageBitmap>()
     suspend fun load(entry: CatalogEntry): ImageBitmap? = withContext(Dispatchers.Default) {
-        val url = entry.cardUrl ?: return@withContext null
-        fun permitted(): Boolean {
+        val url = entry.cardUrl?.let(::rawArtworkUrl) ?: return@withContext null
+        fun permitted(requireActive: Boolean = false): Boolean {
             val current = catalog()
             return if (current?.sources.isNullOrEmpty()) allowedUrl(url, true)
-            else current?.source(entry)?.let { it.active && it.permitsArtwork(url) } == true
+            else current?.source(entry)?.let {
+                (!requireActive || it.active) && it.permitsEntryArtwork(entry, url)
+            } == true
         }
         mutex.withLock {
+            if (!permitted()) return@withLock null
             memory.remove(url)?.let { memory[url] = it; return@withLock it }
             val name = FirmwarePackage.sha256(url.encodeToByteArray())
             val path = "previews-v2/$name.img"
@@ -28,7 +31,7 @@ class ArtworkCache(private val storage: AppStorage, private val http: HttpClient
             var image = bytes?.let { runCatching { decodeArtwork(it) }.getOrNull() }
             if (image == null) {
                 storage.remove(path)
-                if (offline() || !permitted()) return@withLock null
+                if (offline() || !permitted(requireActive = true)) return@withLock null
                 val downloaded = http.getExact(url, 2 * 1024 * 1024)
                 image = decodeArtwork(downloaded) ?: return@withLock null
                 storage.write(path, downloaded)

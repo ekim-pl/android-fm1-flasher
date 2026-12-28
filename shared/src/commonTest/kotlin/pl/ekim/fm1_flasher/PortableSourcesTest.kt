@@ -188,6 +188,36 @@ class PortableSourcesTest {
         }
     }
 
+    @Test fun builtinCatalogArtworkCanUseThePublisherRepositoryOrWebsite() {
+        val source = CatalogSource.androidDefaults(8).single { it.id == CatalogSource.MUTANT }
+        fun entry(url: String, catalog: CatalogSource = source, site: String = "https://author.example/demo/"): CatalogEntry {
+            val row = """{"id":"demo","name":"Demo","repo":"author/demo","site":"$site","product":"FM-1_900","size":1000,"sha256":"$hash","pkg":"https://example.org/demo.fwsc","image":"$url"}"""
+            val body = """{"count":1,"updated":"today","firmwares":[$row]}"""
+            return CatalogCodec.parse(body, catalog).first.single()
+        }
+
+        val raw = "https://raw.githubusercontent.com/author/demo/HEAD/fm1/card.png"
+        val blob = "https://github.com/author/demo/blob/HEAD/fm1/card.png"
+        val website = "https://author.example/assets/card.webp"
+        assertEquals(raw, rawArtworkUrl(blob))
+        for ((url, request) in listOf(raw to raw, blob to raw, website to website,
+            "https://author.github.io/demo/card.png" to "https://author.github.io/demo/card.png")) {
+            val offer = entry(url)
+            assertEquals(url, offer.cardUrl)
+            assertTrue(source.permitsEntryArtwork(offer, request))
+            assertFalse(source.permitsEntryArtwork(offer, website + ".other"))
+        }
+        assertNull(entry(raw.replace("/demo/", "/other/")).cardUrl)
+        assertNull(entry(raw.replace("/demo/", "/demo/../other/")).cardUrl)
+        assertNull(entry("https://author.github.io/other/card.png").cardUrl)
+        assertNull(entry("https://author.example.evil.test/card.png").cardUrl)
+        assertNull(entry("https://mutant.cloud/private/card.png", site = "https://mutant.cloud/demo").cardUrl)
+
+        val custom = source.copy(builtin = false)
+        assertNull(entry(website, custom).cardUrl)
+        assertEquals(website, entry(website, custom.copy(artworkScopes = setOf("https://author.example/assets/"))).cardUrl)
+    }
+
     @Test fun customScopesWithdrawalAndHistory() {
         val repo = repository()
         network[url] = json

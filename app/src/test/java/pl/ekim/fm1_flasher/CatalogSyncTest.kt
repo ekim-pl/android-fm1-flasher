@@ -197,4 +197,14 @@ class CatalogSyncTest {
         assertEquals("", parseMutant(mutantRow().put("entry", "../wrong")).single().sourceUrl)
         assertEquals("https://github.com/demo/song", parseMutant(mutantRow().put("repo", "demo/song")).single().sourceUrl)
     }
+
+    @Test fun mutantPublisherImageUrlIsUsableByAndroidArtworkLoader() {
+        val source = CatalogSource.androidDefaults(8).single { it.id == CatalogSource.MUTANT }
+        val raw = "https://raw.githubusercontent.com/demo/song/HEAD/fm1/card.png"
+        val offer = parseMutant(mutantRow().put("repo", "demo/song")
+            .put("image", "https://github.com/demo/song/blob/HEAD/fm1/card.png?raw=true")).single()
+        assertEquals(raw, rawArtworkUrl(requireNotNull(offer.cardUrl)))
+        assertTrue(source.permitsEntryArtwork(offer, raw))
+        assertFalse(source.permitsEntryArtwork(offer, raw.replace("/song/", "/other/")))
+    }
 }

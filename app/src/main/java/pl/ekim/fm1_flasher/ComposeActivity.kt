@@ -116,8 +116,8 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         try { coverLock.withLock {
             val catalog = state.value.catalog ?: return@withLock null
             val source = catalog.source(entry) ?: return@withLock null
-            val url = entry.cardUrl ?: return@withLock null
-            if (!source.permitsArtwork(url)) return@withLock null
+            val url = entry.cardUrl?.let(::rawArtworkUrl) ?: return@withLock null
+            if (!source.permitsEntryArtwork(entry, url)) return@withLock null
             val directory = File(filesDir, "previews-v2").apply { mkdirs() }
             val file = File(directory, FirmwarePackage.sha256("${source.id}:${source.authRevision}:${source.provider}:${source.authMethod}:${source.authUsername}:${source.authHeader}:${source.oauth}:$url".toByteArray()) + ".img")
             val legacy = File(directory, FirmwarePackage.sha256(url.toByteArray()) + ".img")
@@ -126,8 +126,9 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             var image = bytes?.let { decodeAndroidArtwork(it) }
             if (image == null && source.active && !state.value.offline) {
                 val authScope = CatalogProviders.authenticationScope(source)
-                val credentials = if (UrlScope.contains(authScope, url)) OAuthManager(SourceCredentialStore(this@ComposeActivity)).credentials(source) else null
-                val response = SourceNetwork.request(url, 2 * 1024 * 1024, source::permitsArtwork, active = {
+                val credentials = if (source.permitsArtwork(url) && UrlScope.contains(authScope, url))
+                    OAuthManager(SourceCredentialStore(this@ComposeActivity)).credentials(source) else null
+                val response = SourceNetwork.request(url, 2 * 1024 * 1024, { source.permitsEntryArtwork(entry, it) }, active = {
                     !state.value.offline && state.value.catalog?.sources?.any { it.id == source.id && it.active && it.revision == source.revision } == true
                 }, authentication = { address -> if (UrlScope.contains(authScope, address)) credentials?.headers().orEmpty() else emptyMap() })
                 if (response.code != 200) service?.recordEvent("ARTWORK_ERROR", "${source.id} · HTTP ${response.code}", "ERROR")

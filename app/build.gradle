@@ -71,8 +71,8 @@ android {
             resValue 'string', 'project_id', analyticsConfig.project.project_id
             resValue 'string', 'gcm_defaultSenderId', analyticsConfig.project.project_number
         }
-        versionCode 71
-        versionName '0.28.1'
+        versionCode 72
+        versionName '0.28.2'
     }
     signingConfigs {
         if (debugKeystore) {
