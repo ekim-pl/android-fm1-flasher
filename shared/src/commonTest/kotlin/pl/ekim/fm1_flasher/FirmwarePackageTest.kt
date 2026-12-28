@@ -61,15 +61,16 @@ class FirmwarePackageTest {
 }
 
 // Synthetic UFW fixture; contains no manufacturer firmware.
-internal fun testPackage(product: String = "FM-1_900", blocks: Int = 20): ByteArray {
-    val logical = ByteArray(0x4404)
+internal fun testPackage(product: String = "FM-1_900", blocks: Int = 20, flashSize: Int = 0x4000,
+                         loader: ByteArray = byteArrayOf(1, 2, 3, 4)): ByteArray {
+    val ota = 0x400 + flashSize
+    val logical = ByteArray(ota + loader.size)
     fun put(offset: Int, value: Long, length: Int) = Protocol.little(value, length).copyInto(logical, offset)
     put(4, logical.size.toLong(), 4); put(8, 3, 2)
     "AC791N".encodeToByteArray().copyInto(logical, 16)
-    val flash = ByteArray(0x4000) { (it * 31).toByte() }
+    val flash = ByteArray(flashSize) { (it * 31).toByte() }
     flash.copyInto(logical, 0x400)
-    val loader = byteArrayOf(1, 2, 3, 4)
-    loader.copyInto(logical, 0x4400)
+    loader.copyInto(logical, ota)
     fun entry(index: Int, type: Int, name: String, offset: Int, content: ByteArray) {
         val base = 64 + index * 80
         put(base, type.toLong(), 2); put(base + 2, index.toLong(), 2)
@@ -79,11 +80,11 @@ internal fun testPackage(product: String = "FM-1_900", blocks: Int = 20): ByteAr
         scramble(logical, base, 80)
     }
     entry(0, 0, "flash.bin", 0x400, flash)
-    entry(1, 2, "info.log", 0x4400, byteArrayOf())
-    entry(2, 100, "ota.bin", 0x4400, loader)
+    entry(1, 2, "info.log", ota, byteArrayOf())
+    entry(2, 100, "ota.bin", ota, loader)
     // Community packages can declare alignment padding without including it after the last file.
     scramble(logical, 224, 80)
-    put(224 + 16, 32, 4)
+    put(224 + 16, ((loader.size + 31) / 32 * 32).toLong(), 4)
     scramble(logical, 224, 80)
     Protocol.little(FirmwarePackage.crc16(logical, 64, 304).toLong(), 2).copyInto(logical, 2)
     Protocol.little(FirmwarePackage.crc16(logical, 2, 64).toLong(), 2).copyInto(logical, 0)

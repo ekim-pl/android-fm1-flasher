@@ -10,6 +10,14 @@ class LocalLibraryTest {
         try { test(directory, LocalLibrary(directory)) } finally { directory.deleteRecursively() }
     }
 
+    @Test fun queuePreflightRejectsFactoryOverlapEvenWhenChipOverrideIsApproved() = withLibrary { _, library ->
+        val entry = library.importFirmware(testPackage(flash = ByteArray(0x100000)), null).entry
+        val job = FlashJob("1", "device", "unit", Endpoint(1, "usb"), entry.key, entry.sha256, entry.name,
+            entry.version, FirmwareIdentity("FM-1", "015"), FlashChip.UNKNOWN, forceUnknown = true)
+        val failure = assertThrows(OperationFailed::class.java) { library.loadForJob(job, null, null) }
+        assertEquals(msg("smart_capacity"), failure.text)
+    }
+
     @Test fun importsUseContentIdentityAndSurviveRestartOffline() = withLibrary { dir, library ->
         val raw = testPackage()
         val entry = library.importFirmware(raw, null).entry

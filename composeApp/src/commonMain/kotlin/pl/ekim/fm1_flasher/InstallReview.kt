@@ -62,7 +62,21 @@ internal fun InstallReview(target: ReviewTarget, state: AppSnapshot, backend: Ap
         LaunchedEffect(target) { back() }
         return
     }
-    if (confirm) AlertDialog(
+    val fm1 = target.identity.instrumentModel == InstrumentModel.FM1
+    var analysis by remember(target) { mutableStateOf<SmartFlash?>(null) }
+    var problem by remember(target) { mutableStateOf<AppText?>(null) }
+    if (fm1) LaunchedEffect(target) {
+        try {
+            analysis = backend.inspectMidi(entry)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            problem = failure.appMessage("local_file_invalid")
+        }
+    }
+    val block = problem ?: analysis?.block
+    val ready = !fm1 || (analysis != null && block == null)
+    if (confirm && ready) AlertDialog(
         onDismissRequest = { confirm = false },
         title = { Text(t("flash_confirm_title")) },
         text = {
@@ -105,8 +119,27 @@ internal fun InstallReview(target: ReviewTarget, state: AppSnapshot, backend: Ap
         Text(t("ekim_checks"), Modifier.padding(top = 6.dp), style = type.titleMedium)
         ReviewCheck(t("ekim_local"), entry.version, EkimIcon.Info)
         if (target.force) StatusNotice(t("force_unknown_warning"), NoticeTone.Warning)
-        else ReviewCheck(t("ekim_compatible"), t("ekim_match"), EkimIcon.Check)
-        StatusNotice(t("ekim_warning"), NoticeTone.Warning)
+        else if (!fm1) ReviewCheck(t("ekim_compatible"), t("ekim_match"), EkimIcon.Check)
+        if (fm1) EkimCard {
+            Text("Smart Flash", style = type.titleMedium)
+            val plan = analysis
+            if (plan != null) {
+                Text(t(plan.writer.label) + " · flash.bin " + FlashLayout.hex(plan.flashBytes.toLong(), 5),
+                    style = type.bodyMedium)
+                Text(t("smart_checked", entry.product, t(target.chip.labelKey)), style = type.bodySmall)
+            }
+            when {
+                block != null -> StatusNotice(resolveCoreText(block, language), NoticeTone.Error)
+                plan == null -> Text(t("checking_local_package"))
+                plan.writer == MidiWriter.UNKNOWN -> StatusNotice(t("smart_unverified"), NoticeTone.Warning)
+                target.identity.isFm1Open -> Text(t("smart_open_route"), style = type.bodyMedium)
+                !target.force -> Text(t("smart_midi"), style = type.bodyMedium)
+            }
+            if (ready && plan?.overlapsV15Data(target.identity) == true) {
+                StatusNotice(t("smart_layout"), NoticeTone.Warning)
+            }
+        }
+        if (ready) StatusNotice(t("ekim_warning"), NoticeTone.Warning)
         TextButton({ details = !details }, Modifier.fillMaxWidth(), contentPadding = PaddingValues(2.dp),
             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) {
             EkimGlyph(EkimIcon.Info, sizeDp = 17)
@@ -121,7 +154,7 @@ internal fun InstallReview(target: ReviewTarget, state: AppSnapshot, backend: Ap
             }
             if (state.logs.isNotEmpty()) Text(resolveCoreText(AppText.Joined(state.logs, "\n"), language), style = type.bodySmall)
         }
-        PrimaryAction(t(if (target.device != null) "fleet_add" else "ekim_continue"), true) {
+        PrimaryAction(t(if (target.device != null) "fleet_add" else "ekim_continue"), ready) {
             if (target.device != null) submit() else confirm = true
         }
     }

@@ -6,9 +6,14 @@ class FirmwarePackage private constructor(
     val sha256: String,
     val rawSize: Int,
     val flashImage: ByteArray,
+    val smartFlash: SmartFlash?,
     internal val factoryResource: ByteArray?,
     internal val resources: List<Resource>,
 ) {
+    fun requireMidiPlan() {
+        if (identity.model == "FM-1") (smartFlash ?: failed(msg("ufw_missing_images"))).requireSafeSize()
+    }
+
     internal data class Resource(val name: String, val address: Long, val data: ByteArray)
 
     companion object {
@@ -53,7 +58,7 @@ class FirmwarePackage private constructor(
             val resources = mutableListOf<Resource>()
             val smk = if (rom) null else SmkRelease.find(product, expectedHash)
             require(smk == null || (smk.bytes == raw.size && smk.markers == markers)) { invalid(msg("ufw_invalid_list")) }
-            var hasLoader = false
+            var writer: MidiWriter? = null
             var factoryResource: ByteArray? = null
             val ranges = mutableListOf<LongRange>()
             repeat(count) { i ->
@@ -84,11 +89,12 @@ class FirmwarePackage private constructor(
                     require(flashImage == null) { invalid(msg("ufw_overlap")) }
                     flashImage = logical.copyOfRange(offset.toInt(), (offset + size).toInt())
                 }
-                if (name == "ota.bin" && type == 100 && size > 0) {
-                    if (smk != null) require(!hasLoader && sha256(logical.copyOfRange(offset.toInt(), (offset + size).toInt())) == SmkRelease.LOADER_HASH) {
+                if (!rom && type == 100) {
+                    require(writer == null && name == "ota.bin" && size > 0) { invalid(msg("ufw_invalid_list")) }
+                    writer = MidiWriter.detect(logical.copyOfRange(offset.toInt(), (offset + size).toInt()))
+                    if (smk != null) require(writer == MidiWriter.MVAVE) {
                         invalid(msg("ufw_file_crc", name))
                     }
-                    hasLoader = true
                 }
                 if (smk?.isStock == true && type == 50 && name == "USR") {
                     require(factoryResource == null && size == 37382L && padded == 37408L &&
@@ -103,8 +109,10 @@ class FirmwarePackage private constructor(
                         sha256(factoryResource) == SmkRelease.FACTORY_HASH) { invalid(msg("ufw_file_crc", name)) }
                 }
             }
-            require(flashImage != null && (rom || hasLoader) && (smk?.isStock != true || factoryResource != null)) { invalid(msg("ufw_missing_images")) }
-            return FirmwarePackage(identity, logical, expectedHash.lowercase(), raw.size, checkNotNull(flashImage), factoryResource, resources)
+            require(flashImage != null && (rom || writer != null) && (smk?.isStock != true || factoryResource != null)) { invalid(msg("ufw_missing_images")) }
+            val flash = checkNotNull(flashImage)
+            val smart = if (!rom && identity.model == "FM-1") SmartFlash(checkNotNull(writer), flash.size, expectedHash.lowercase()) else null
+            return FirmwarePackage(identity, logical, expectedHash.lowercase(), raw.size, flash, smart, factoryResource, resources)
         }
 
         // A payload byte can look exactly like a padding marker. Only the UFW

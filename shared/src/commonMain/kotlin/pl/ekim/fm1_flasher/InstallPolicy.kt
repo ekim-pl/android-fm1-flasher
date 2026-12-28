@@ -27,7 +27,6 @@ internal enum class SmkRelease(
     }
 
     companion object {
-        const val LOADER_HASH = "ef1f2db89b011fa53e71df363f0122de0ea896618c53fb53e8da676322004541"
         const val FACTORY_HASH = "a5de2548c68a5bb4b7bc17fc0f13d76e9a00b399181cc683715f9e7e162cf44b"
         fun find(product: String, hash: String) = entries.singleOrNull { it.product == product && it.hash.equals(hash, true) }
     }
@@ -43,7 +42,10 @@ object InstallPolicy {
     internal fun block(current: FirmwareIdentity?, target: FirmwareIdentity?, hash: String, serial: String?): AppText? {
         val model = current?.instrumentModel ?: return msg("install_model_unconfirmed")
         if (target?.instrumentModel != model) return msg("install_model_mismatch")
-        if (model == InstrumentModel.FM1) return null
+        if (model == InstrumentModel.FM1) {
+            if (current.isFm1Open && Fm1Open.targetTag(target, hash) == null) return msg("smart_open_target")
+            return null
+        }
         if (serial.isNullOrBlank()) return msg("install_continuity_required")
         val release = SmkRelease.find(target.toString(), hash) ?: return msg("install_transition_unsupported")
         val source = if (release.isStock) SmkRelease.entries.single { !it.isStock && it.family == release.family }

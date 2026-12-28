@@ -6,6 +6,24 @@ import org.junit.Assert.*
 import org.junit.Test
 
 internal class RomParityTest {
+    @Test fun reviewedLoomReleasesUseTheirOwnAppBoundary() {
+        for (name in listOf("loom-0.31", "loom-card-0.31")) {
+            val raw = raw(name)
+            val image = FirmwarePackage.inspect(raw)
+            assertEquals(MidiWriter.FELUCCA, image.smartFlash?.writer)
+            image.requireMidiPlan()
+            // Change only a version marker. No other build inherits the reviewed layout.
+            raw[7 * 48 + 47]++
+            assertThrows(OperationFailed::class.java) { FirmwarePackage.inspect(raw).requireMidiPlan() }
+        }
+    }
+
+    @Test fun openUpdateUsesBuildIdInsteadOfFileHashAndChecksItAfterReboot() {
+        val open = FirmwarePackage.inspect(raw("open14"))
+        checkOpenTransfer(open, OPEN14_BUILD, "ota-FM-1_015")
+        checkOpenTransfer(open, OPEN14_BUILD, "ota-FM-1_015", "after")
+    }
+
     @Test fun customToCustomToStockAndFirstBackup() {
         val dir = kotlin.io.path.createTempDirectory().toFile()
         try {

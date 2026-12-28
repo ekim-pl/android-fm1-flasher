@@ -1,0 +1,20 @@
+<resources>
+    <string name="smart_mvave">M-VAVE 加载程序</string>
+    <string name="smart_felucca">Felucca 加载程序</string>
+    <string name="smart_unknown">未识别的加载程序</string>
+    <string name="smart_checked">%1$s · %2$s · 已检查 SHA-256 和 CRC</string>
+    <string name="smart_midi">推荐方式 · USB MIDI</string>
+    <string name="smart_open_route">USB MIDI · 传输前将检查 FM-1 OPEN 并请求设备接受此版本。</string>
+    <string name="smart_layout">此镜像会占用 V15 数据区。请先备份设置和音色。</string>
+    <string name="smart_unverified">MIDI 写入范围未知。继续前请向作者确认兼容性并备份。</string>
+    <string name="smart_capacity">已阻止 MIDI 更新。镜像覆盖出厂数据或超出闪存。请选择其他固件包。</string>
+    <string name="smart_truncated">已阻止 MIDI 更新。此 Felucca 镜像超过 0x93000，可能写入不完整。请检查带备份的 USB ROM 方案或选择其他固件包。</string>
+    <string name="smart_size_refusal">验证在 2 次请求后超时。设备可能要求 V15 大小的镜像。请向作者确认。</string>
+    <string name="smart_loader_refusal">验证在 3 次请求后超时。设备可能拒绝了加载程序。请确认支持的更新方式。</string>
+    <string name="smart_startup_refusal">验证在 4 次请求后超时。启动代码可能不同。请检查引导程序和 USB ROM 恢复选项。</string>
+    <string name="smart_open_target">从 FM-1 OPEN 更新时请选择已验证的官方 V15、V16 或 OPEN V14。安装社区固件前请先恢复兼容的原厂固件。</string>
+    <string name="smart_open_state">FM-1 OPEN 忙碌或更新协议不匹配。请重新连接并检查设备。</string>
+    <string name="smart_open_same">已安装此 OPEN 版本。</string>
+    <string name="smart_open_refused">FM-1 OPEN 拒绝此固件包。传输未开始。</string>
+    <string name="smart_open_build">重启后 OPEN 版本不匹配。安装未确认。</string>
+</resources>

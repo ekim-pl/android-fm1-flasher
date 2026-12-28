@@ -14,6 +14,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.*
 import java.io.File
+import kotlin.concurrent.withLock
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -326,10 +327,18 @@ class FlasherService : Service() {
         if (state.busy) return
         libraryTask { fleet.pair(oldId, liveId); publishFleet() }
     }
+    fun inspectMidi(entry: CatalogEntry): SmartFlash = CatalogOperations.lock.withLock {
+        val image = library.load(entry.key, repository.cached()).second
+        check(image.sha256 == entry.sha256 && image.identity.toString() == entry.product) { failed(msg("local_package_changed")) }
+        image.smartFlash ?: failed(msg("ufw_missing_images"))
+    }
+
     fun enqueue(id: String, packageKey: String, forceUnknown: Boolean = false, confirmedHash: String = "") {
         if (state.busy) return
         libraryTask {
-            val entry = library.load(packageKey, repository.cached()).first.entry
+            val (saved, image) = library.load(packageKey, repository.cached())
+            image.requireMidiPlan()
+            val entry = saved.entry
             check(!forceUnknown || entry.sha256 == confirmedHash) { failed(msg("local_package_changed")) }
             fleet.enqueue(id, entry, forceUnknown)
             publishFleet()

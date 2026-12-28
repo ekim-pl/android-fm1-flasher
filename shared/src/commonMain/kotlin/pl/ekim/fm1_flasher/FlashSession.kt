@@ -169,6 +169,8 @@ class FlashSession(
             check(current.sameAs(expectedCurrent)) { failed(msg("flash_identity_changed")) }
             val serial = link.unitSerial
             InstallPolicy.block(current, image.identity, image.sha256, serial)?.let { failed(it) }
+            image.requireMidiPlan()
+            val openTag = Fm1Open.targetTag(image.identity, image.sha256)
             val smk = SmkRelease.find(image.identity.toString(), image.sha256)
             fun verifyUnit() {
                 checkTime()
@@ -176,6 +178,13 @@ class FlashSession(
                 if (smk != null) check(!serial.isNullOrBlank() && serial == link.unitSerial) {
                     failed(msg("install_continuity_required"))
                 }
+            }
+            if (current.isFm1Open) {
+                val build = Fm1Open.capability(exchange(link, 49))
+                val tag = checkNotNull(openTag).hexToByteArray()
+                check(!build.contentEquals(tag)) { failed(msg("smart_open_same")) }
+                val ack = exchange(link, 50, byteArrayOf(1, 7) + Protocol.little(image.logical.size.toLong(), 4) + tag)
+                check(ack.contentEquals(byteArrayOf(0))) { failed(msg("smart_open_refused")) }
             }
             if (smk?.isStock == true) {
                 val cap = exchange(link, 49)
@@ -190,7 +199,7 @@ class FlashSession(
             var twoPassLoader = current.isLoader && current.version == "900"
             if (!current.isLoader) {
                 report(msg("flash_stage_verify"), -1)
-                serve(link, image, Protocol.VERIFIED, 15_000, started)
+                serve(link, image, Protocol.VERIFIED, 15_000, started, verifying = current)
                 pause(3000)
                 val previous = link.endpoint
                 link.close()
@@ -199,9 +208,13 @@ class FlashSession(
                 checkTime()
                 verifyUnit()
                 val loader = identify(link)
-                val allowed = if (smk == null) loader.isLoader && loader.baseModel == image.identity.model else
-                    loader.toString() in setOf("ota-FM-1_015", "ota-$current", "ota-SMK37${smk.buildId.take(16)}") ||
+                val allowed = when {
+                    smk != null -> loader.toString() in setOf("ota-FM-1_015", "ota-$current", "ota-SMK37${smk.buildId.take(16)}") ||
                         loader.isLoader && loader.reportedModel in setOf(current.instrumentModel, InstrumentModel.SMK37_PRO)
+                    current.isFm1Open -> loader.toString() == "ota-FM-1_015" ||
+                        loader == FirmwareIdentity("ota-FM1C", checkNotNull(openTag).take(16))
+                    else -> loader.isLoader && loader.baseModel == image.identity.model
+                }
                 check(allowed) { failed(msg("flash_stage_unexpected")) }
                 twoPassLoader = loader.version == "900"
             }
@@ -219,6 +232,10 @@ class FlashSession(
             val installed = installedIdentity(link, image.identity)
             check(installed.sameAs(image.identity)) {
                 failed(msg("flash_identity_mismatch", installed, image.identity))
+            }
+            if (image.identity.isFm1Open && openTag != null) {
+                val build = Fm1Open.capability(exchange(link, 49))
+                check(build.contentEquals(openTag.hexToByteArray())) { failed(msg("smart_open_build")) }
             }
             if (smk?.isStock == true) restoreFactory(link, checkNotNull(image.factoryResource), installed)
             else if (smk != null) {
@@ -292,7 +309,8 @@ class FlashSession(
         check(identify(link).sameAs(installed)) { failed(msg("smk_usr_verification")) }
     }
 
-    private fun serve(link: MidiConnection, image: FirmwarePackage, terminal: Long, idleMs: Long, started: Long, indeterminate: Boolean = false) {
+    private fun serve(link: MidiConnection, image: FirmwarePackage, terminal: Long, idleMs: Long, started: Long,
+                      indeterminate: Boolean = false, verifying: FirmwareIdentity? = null) {
         checkTime()
         validate(link.endpoint)
         link.send(Protocol.upgrade)
@@ -332,6 +350,11 @@ class FlashSession(
                 }
             }
             lastRequest = now()
+        }
+        if (verifying != null && now() - lastRequest >= idleMs) {
+            checkTime()
+            validate(link.endpoint)
+            image.smartFlash?.refusal(verifying, requests)?.let { failed(it) }
         }
         failed(msg("flash_timeout"))
     }

@@ -28,6 +28,11 @@ import java.io.File
 /** Compose is the application UI; Android owns USB grants, document pickers and service lifetime. */
 class ComposeActivity : ComponentActivity(), AppBackend {
     override val state = MutableStateFlow(AppSnapshot(fleetAvailable = true, usbRecovery = true, firmwareImportAvailable = true))
+    override suspend fun inspectMidi(entry: CatalogEntry): SmartFlash {
+        val active = service ?: failed(msg("flash_missing_requirements"))
+        return runInterruptible(Dispatchers.IO) { active.inspectMidi(entry) }
+    }
+
     override suspend fun artwork(entry: CatalogEntry): androidx.compose.ui.graphics.ImageBitmap? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         try { coverLock.withLock {
             val catalog = state.value.catalog ?: return@withLock null

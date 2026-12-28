@@ -1,0 +1,20 @@
+<resources>
+    <string name="smart_mvave">M-VAVE ローダー</string>
+    <string name="smart_felucca">Felucca ローダー</string>
+    <string name="smart_unknown">不明なローダー</string>
+    <string name="smart_checked">%1$s · %2$s · SHA-256 と CRC を確認済み</string>
+    <string name="smart_midi">推奨方法 · USB MIDI</string>
+    <string name="smart_open_route">USB MIDI · 転送前に FM-1 OPEN を確認し、このビルドの承認を機器に求めます。</string>
+    <string name="smart_layout">このイメージは V15 のデータ領域と重なります。先に設定と音色をバックアップしてください。</string>
+    <string name="smart_unverified">MIDI の書き込み範囲が不明です。続行前に作者に互換性を確認し、バックアップしてください。</string>
+    <string name="smart_capacity">MIDI 更新を停止しました。イメージが工場データ領域またはフラッシュの範囲外に達します。別のパッケージを選んでください。</string>
+    <string name="smart_truncated">MIDI 更新を停止しました。Felucca のイメージが 0x93000 を超え、部分的にしか書き込めない可能性があります。バックアップ付きの USB ROM 計画を確認するか、別のパッケージを選んでください。</string>
+    <string name="smart_size_refusal">確認中に 2 回の要求でタイムアウトしました。V15 と同じサイズが必要な可能性があります。作者に確認してください。</string>
+    <string name="smart_loader_refusal">確認中に 3 回の要求でタイムアウトしました。ローダーが拒否された可能性があります。対応する更新方法を確認してください。</string>
+    <string name="smart_startup_refusal">確認中に 4 回の要求でタイムアウトしました。起動コードが異なる可能性があります。ブートローダーと USB ROM の復旧方法を確認してください。</string>
+    <string name="smart_open_target">FM-1 OPEN からは検証済みの公式 V15、V16 または OPEN V14 を選択してください。コミュニティ版の前に互換性のある純正ファームウェアに戻してください。</string>
+    <string name="smart_open_state">FM-1 OPEN が使用中か更新プロトコルが一致しません。再接続して機器を確認してください。</string>
+    <string name="smart_open_same">この OPEN ビルドはインストール済みです。</string>
+    <string name="smart_open_refused">FM-1 OPEN がパッケージを拒否しました。転送は開始されていません。</string>
+    <string name="smart_open_build">再起動後の OPEN ビルドが一致しません。インストールを確認できません。</string>
+</resources>

@@ -2,6 +2,18 @@
 
 The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
 
+## Smart Flash 0.18.0 development build
+
+On 28 December 2026 a physical FM-1 with JEDEC `0xB36014` and the stock bootloader initially reported SOL-1 `FM-1_529`. Two independent 1 MiB ROM reads matched byte for byte. M-Flasher 0.12.1 verified the flash CRC and confirmed the restore plan had no differences. The original boot area matched the one in the official V15 package.
+
+1. M-Flasher installed OPEN V14 through ROM, preserving the existing boot area. OPEN reported `FM-1_8000014`, protocol family 7 and the full V14 build ID published by [M-VAVE Workbench](https://open.m-vave.com/fm1-workbench).
+2. The project's shared JVM `FlashSession` ran through a local Linux raw MIDI adapter on the same USB port. OPEN accepted the V15 tag, restarted as `ota-FM1C_db1642b2b6fa5c2c` and returned as `FM-1_015`. A separate ROM read matched the expected SHA-256 of the entire V15 application (`0x4000` up to but excluding `0x93000`). The boot area and factory sector were unchanged.
+3. M-Flasher restored the 185 changed sectors from the original backup. A complete 1 MiB read matched the original byte for byte before reboot. The restarted unit reported SOL-1 `FM-1_529` over MIDI.
+
+Android review screens were tested separately on an API 34 emulator. The hardware run exercised the common protocol and package checks. It did not exercise Android USB reconnection, Core MIDI, installation **to** OPEN over MIDI, a V16 return or sound quality. Other OPEN transitions and failure responses have simulated coverage only. See [Smart Flash](user-guide.md#smart-flash) and the [manufacturer's updater](https://github.com/m-vave/fm1_open/blob/main/sdk/WebUpdate.js).
+
+The standard Felucca limit and possible refusal checkpoints follow [FM Static](https://github.com/seajaysec/fm-static#what-it-does). [Felucca BSP](https://github.com/hugelton/felucca-bsp/blob/059240396df1c9843281ee5c15389c7f2fb2af0f/loader/ldr_core.c) also supports larger slots. The two reviewed LOOM 0.31 package sizes come from the [standard configuration](https://github.com/charlesvestal/fm1-loom/blob/v0.31/app/fm1.toml) and the [card build](https://github.com/charlesvestal/fm1-loom/blob/v0.31/tools/card_conf.py).
+
 ## FM-1 Flasher 0.15.1 verification
 
 [Nightly 52 archive](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/nightly-1000052) · [Source revision](https://github.com/ekim-pl/android-fm1-flasher/commit/6fc131e4cfbe88539c32c5699b80e5b1cf1d1b96) · [User guide](user-guide.md)

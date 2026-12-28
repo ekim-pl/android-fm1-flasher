@@ -38,7 +38,13 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
     private val bankReceiver by lazy { PortableBankReceiver(midi, banks, state) { visible.value } }
     private val fleet = PortableFleet(storage, state)
     private val removals = PackageUndo(repository, storage) { FleetPolicy.pinned(state.value.jobs, it) }
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
+    private val operations = Dispatchers.Default.limitedParallelism(1)
+    private val scope = CoroutineScope(SupervisorJob() + operations)
+    override suspend fun inspectMidi(entry: CatalogEntry): SmartFlash = withContext(operations) {
+        val image = repository.load(entry.key).second
+        check(image.sha256 == entry.sha256 && image.identity.toString() == entry.product) { failed(msg("local_package_changed")) }
+        image.smartFlash ?: failed(msg("ufw_missing_images"))
+    }
     private val visible = MutableStateFlow(true)
     private val foregroundSession = MutableStateFlow(0L)
     private val expired = MutableStateFlow(false)
@@ -270,7 +276,9 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
             }
             AppActionKind.QUEUE_ADD -> {
                 refreshPorts()
-                val entry = repository.load(action.value).first.entry
+                val (saved, image) = repository.load(action.value)
+                image.requireMidiPlan()
+                val entry = saved.entry
                 check(state.value.downloads.any { it.entry.key == entry.key && it.entry.sha256 == entry.sha256 }) {
                     failed(msg("local_package_changed"))
                 }
@@ -435,7 +443,9 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
             check(FleetPolicy.ready(job, state.value.fleet.singleOrNull { it.id == job.deviceId })) {
                 failed(msg("fleet_plan_changed"))
             }
-            val entry = repository.load(job.packageKey).first.entry
+            val (saved, image) = repository.load(job.packageKey)
+            image.requireMidiPlan()
+            val entry = saved.entry
             check(entry.sha256 == job.hash && entry.key == job.packageKey && !job.forceUnknown) {
                 failed(msg("local_package_changed"))
             }
@@ -485,6 +495,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
         check(target.id == action.id && selected.sha256 == action.value) { failed(msg("local_package_changed")) }
         val initialPort = ports.singleOrNull { it.appPort().id == target.id } ?: failed(msg("usb_port_gone"))
         val (saved, image) = repository.load(selected.key)
+        image.requireMidiPlan()
         check(saved.entry.sha256 == action.value) { failed(msg("local_package_changed")) }
         check(identity.instrumentModel == InstrumentModel.FM1 && !action.forceUnknown && snapshot.chip != FlashChip.UNKNOWN) { failed(msg("chip_not_supported")) }
         InstallPolicy.block(identity, saved.entry, snapshot.chip, null)?.let { failed(it) }

@@ -22,17 +22,24 @@ data class FirmwareIdentity(val model: String, val version: String) {
 
     val isLoader get() = model.startsWith("ota-", ignoreCase = true)
     val baseModel get() = if (isLoader) model.substring(4) else model
-    val reportedModel get() = InstrumentModel.named(baseModel)
+    val reportedModel get() = if (model == "ota-FM1C") InstrumentModel.FM1 else InstrumentModel.named(baseModel)
     // MBOOT reports Pro for both variants. A direct loader session cannot establish a variant.
     val instrumentModel get() = reportedModel.takeUnless { isLoader && !(it == InstrumentModel.FM1 && version == "900") }
 
     val supportsFirmwareInstall get() = instrumentModel != null
+    val isFm1Open get() = model == "FM-1" && (version.matches(Regex("80000[0-9]{2}")) ||
+        version == "OFFICIAL_OPEN" || version.matches(Regex("COMMUNITY_[0-9]+")))
     val isSmkOpen get() = !isLoader && version == "8000001" &&
         instrumentModel in setOf(InstrumentModel.SMK37_PRO, InstrumentModel.SMK37_ELITE)
 
     fun sameAs(other: FirmwareIdentity) = model == other.model &&
-        version.trimStart('0') == other.version.trimStart('0')
-    override fun toString() = if (model == "ota-SMK37") model + version else "${model}_$version"
+        if (isFm1Open || other.isFm1Open || model == "ota-FM1C") version == other.version
+        else version.trimStart('0') == other.version.trimStart('0')
+    override fun toString() = when {
+        model == "ota-SMK37" -> model + version
+        model == "FM-1" && (version == "OFFICIAL_OPEN" || version.startsWith("COMMUNITY_")) -> "FM1_$version"
+        else -> "${model}_$version"
+    }
 }
 
 object Protocol {
@@ -103,6 +110,13 @@ object Protocol {
     fun identity(packet: ByteArray): FirmwareIdentity? {
         val payload = payload(packet, 0x11)?.takeIf { it.size == 27 } ?: return null
         val plain = payload.latin1().trimEnd('\u0000')
+        if (plain.startsWith("ota-FM1C_")) {
+            return plain.removePrefix("ota-FM1C_").takeIf { it.matches(Regex("[0-9a-f]{16}")) }
+                ?.let { FirmwareIdentity("ota-FM1C", it) }
+        }
+        if (plain == "FM1_OFFICIAL_OPEN" || plain.matches(Regex("FM1_COMMUNITY_[0-9]+"))) {
+            return FirmwareIdentity("FM-1", plain.removePrefix("FM1_"))
+        }
         if (Regex("ota-SMK37[0-9a-f]{16}").matches(plain)) {
             return FirmwareIdentity("ota-SMK37", plain.removePrefix("ota-SMK37"))
         }

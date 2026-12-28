@@ -1,0 +1,20 @@
+<resources>
+    <string name="smart_mvave">M-VAVE loader</string>
+    <string name="smart_felucca">Felucca loader</string>
+    <string name="smart_unknown">Unrecognized loader</string>
+    <string name="smart_checked">%1$s · %2$s · SHA-256 and CRC checked</string>
+    <string name="smart_midi">Recommended method · USB MIDI</string>
+    <string name="smart_open_route">USB MIDI · The app will check FM-1 OPEN and request approval for this exact build before transfer.</string>
+    <string name="smart_layout">This image extends into the V15 data area. Back up your settings and sounds first.</string>
+    <string name="smart_unverified">The MIDI write range is unknown. Check compatibility with the author and make a backup before continuing.</string>
+    <string name="smart_capacity">MIDI blocked. The image extends into factory data or beyond flash memory. Choose a different package.</string>
+    <string name="smart_truncated">MIDI blocked. This Felucca image exceeds 0x93000 and may be truncated. Review the USB ROM plan with a backup or choose another package.</string>
+    <string name="smart_size_refusal">Verification timed out after 2 requests. The instrument may require a V15-sized image. Check the package with its author.</string>
+    <string name="smart_loader_refusal">Verification timed out after 3 requests. The instrument may have rejected the loader. Check the supported update method.</string>
+    <string name="smart_startup_refusal">Verification timed out after 4 requests. Startup code may differ. Check the bootloader and review USB ROM recovery options.</string>
+    <string name="smart_open_target">From FM-1 OPEN, choose a verified official V15, V16 or OPEN V14 file. For community firmware, return to compatible stock firmware first.</string>
+    <string name="smart_open_state">FM-1 OPEN is busy or its update protocol does not match. Reconnect and check the instrument.</string>
+    <string name="smart_open_same">This OPEN build is already installed.</string>
+    <string name="smart_open_refused">FM-1 OPEN refused this package. Transfer was not started.</string>
+    <string name="smart_open_build">The OPEN build after restart differs from the selected build. Installation unconfirmed.</string>
+</resources>

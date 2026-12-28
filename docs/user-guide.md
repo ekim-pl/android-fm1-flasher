@@ -40,6 +40,18 @@ Preserve power and USB connections until verification finishes. Use firmware-spe
 
 **Android USB access:** Some FM-1 firmware exposes an audio input alongside MIDI. If Android denies USB access or a plan stays queued after you start it, turn on **Microphone access** in Android Quick Settings. Keep it on until verification finishes for every instrument. See the [USB and installation FAQ](faq.md).
 
+## Smart Flash
+
+In the 0.18.0 development build, select a saved FM-1 package under **Devices → Before installation**. Smart Flash reads the local file without sending MIDI. The card shows the package writer, hexadecimal size of `flash.bin`, target identity, selected memory type and integrity checks. The writer comes from `ota.bin`. It can differ from the installed bootloader. Back up your instrument before any update. A MIDI installation does not make a backup.
+
+- **M-VAVE** identifies the vendor writer by SHA-256. A V15 instrument may lose data when a larger image is installed.
+- **Felucca** identifies the loader marker. Smart Flash blocks images extending past the standard application boundary at `0x93000` unless a reviewed release has its own larger slot. The two LOOM 0.31 variants are recognized by exact package hash. On Android you can review a separate [USB ROM plan](#experimental-flash-inspection-and-writing) with automatic backup.
+- **Unrecognized loader** means the app cannot predict its write range. Confirm the firmware author's instructions. All FM-1 MIDI packages are subject to the factory-region limit. Forcing unknown chip compatibility does not override these limits.
+
+From **FM-1 OPEN**, select a verified official V15, V16 or OPEN V14 file compatible with the memory chip. Before transfer, the app checks that OPEN is idle and asks the instrument to approve the exact target. OPEN V14 uses its published build ID. If OPEN refuses, the transfer stops. The app checks the returning loader and final firmware, including the build ID for the pinned OPEN V14 package. Returning to stock does not include restoring factory voices. No intermediate firmware is installed automatically.
+
+If verification stalls on community firmware, the message can suggest a size, loader or startup-code mismatch. The request count is a clue. A broken MIDI connection can cause the same symptom. Check power, cable and package compatibility before retrying. The app never applies those guesses to a write-stage failure.
+
 ## Local files and offline use
 
 On Android, open **Library → Import FWSC file… → Downloads** and select the file saved by your browser. The app reads the product and version from the file, computes its SHA-256 and checks for matching catalog records. It keeps a private copy identified by that hash. You can delete the browser download and use the copy offline after restarting the app.

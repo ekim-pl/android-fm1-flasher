@@ -62,9 +62,12 @@ class InstallReviewUiTest : InstrumentationTestCase() {
     private val viewport = androidx.compose.runtime.mutableStateOf<Viewport?>(null)
     private val coverCalls = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
+    private var inspection = SmartFlash(MidiWriter.MVAVE, 0x93000)
+
     private fun scenario(block: () -> Unit) {
         val backend = object : AppBackend {
             override val state = snapshot
+            override suspend fun inspectMidi(entry: CatalogEntry) = inspection
             override fun perform(action: AppAction) { actions += action }
             override fun saveBrowse(filters: BrowseFilters) = Unit
             override fun document(name: String) = ""
@@ -351,8 +354,26 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         await("Kontrola przed zapisem")
     }
 
+    fun testOversizedWriterBlocksAddingToQueue() {
+        inspection = SmartFlash(MidiWriter.FELUCCA, 0x94000)
+        scenario {
+            review()
+            val config = android.content.res.Configuration(instrumentation.targetContext.resources.configuration)
+            config.setLocale(java.util.Locale.forLanguageTag("pl"))
+            await(instrumentation.targetContext.createConfigurationContext(config).getString(R.string.smart_truncated))
+            instrumentation.runOnMainSync {
+                val button = roots.filter { it.view.isAttachedToWindow }
+                    .flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
+                    .single { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "Dodaj do planu" } == true }
+                assertTrue(button.config.contains(SemanticsProperties.Disabled))
+            }
+            assertTrue(actions.isEmpty())
+        }
+    }
+
     fun testReviewDoesNotWrite() = scenario {
         review()
+        await("Smart Flash")
         for (theme in listOf("LIGHT", "DARK")) {
             snapshot.value = snapshot.value.copy(appearance = theme)
             await("Dodaj do planu")

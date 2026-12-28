@@ -15,6 +15,18 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
         return FirmwarePackage.parse(raw, item.getString("sha256"), item.getString("product"))
     }
 
+    @Test fun openReturnsOnlyThroughAcknowledgedStockTransfer() {
+        val stock = packageFor("v16")
+        val loader = "ota-FM1C_d017fb65e70aca97"
+        for (fault in listOf(null, "busy", "family", "ack")) checkOpenTransfer(stock, stock.sha256, loader, fault)
+        checkOpenTransfer(stock, stock.sha256, "ota-FM1C_aaaaaaaaaaaaaaaa", "loader")
+        checkOpenTransfer(stock, stock.sha256, "ota-FM-1_015")
+        val v15 = packageFor("v15")
+        checkOpenTransfer(v15, v15.sha256, "ota-FM-1_015")
+        // Observed during the FM-1 OPEN V14 to V15 USB MIDI test.
+        checkOpenTransfer(v15, v15.sha256, "ota-FM1C_db1642b2b6fa5c2c")
+    }
+
     @Test fun officialSmkPackagesHaveDistinctProductsAndLayouts() {
         for ((key, model, markers) in listOf(
             Triple("smk37-pro-v16", "SMK-37 Pro", 36), Triple("smk37-elite-v16", "SMK-37 Elite", 20),

@@ -1,0 +1,20 @@
+<resources>
+    <string name="smart_mvave">Loader M-VAVE</string>
+    <string name="smart_felucca">Loader Felucca</string>
+    <string name="smart_unknown">Nierozpoznany loader</string>
+    <string name="smart_checked">%1$s · %2$s · sprawdzono SHA-256 i CRC</string>
+    <string name="smart_midi">Zalecana metoda · USB MIDI</string>
+    <string name="smart_open_route">USB MIDI · Przed transferem aplikacja sprawdzi FM-1 OPEN i poprosi instrument o akceptację tej kompilacji.</string>
+    <string name="smart_layout">Obraz zajmuje część obszaru danych V15. Najpierw wykonaj kopię ustawień i brzmień.</string>
+    <string name="smart_unverified">Zakres zapisu MIDI jest nieznany. Przed kontynuacją sprawdź zgodność u autora i wykonaj kopię zapasową.</string>
+    <string name="smart_capacity">Zablokowano MIDI. Obraz sięga do danych fabrycznych lub poza pamięć flash. Wybierz inną paczkę.</string>
+    <string name="smart_truncated">Zablokowano MIDI. Obraz Felucca przekracza 0x93000 i może zostać zapisany tylko częściowo. Sprawdź plan USB ROM z kopią zapasową lub wybierz inną paczkę.</string>
+    <string name="smart_size_refusal">Brak odpowiedzi po 2 żądaniach weryfikacji. Instrument może wymagać obrazu o rozmiarze V15. Sprawdź paczkę u autora.</string>
+    <string name="smart_loader_refusal">Brak odpowiedzi po 3 żądaniach weryfikacji. Instrument mógł odrzucić loader. Sprawdź obsługiwaną metodę aktualizacji.</string>
+    <string name="smart_startup_refusal">Brak odpowiedzi po 4 żądaniach weryfikacji. Kod startowy może się różnić. Sprawdź bootloader i opcje odzyskiwania przez USB ROM.</string>
+    <string name="smart_open_target">Z FM-1 OPEN wybierz zweryfikowaną oficjalną paczkę V15, V16 lub OPEN V14. Przed instalacją wersji społecznościowej wróć do zgodnego firmware fabrycznego.</string>
+    <string name="smart_open_state">FM-1 OPEN jest zajęty lub ma niezgodny protokół aktualizacji. Połącz ponownie i sprawdź instrument.</string>
+    <string name="smart_open_same">Ta kompilacja OPEN jest już zainstalowana.</string>
+    <string name="smart_open_refused">FM-1 OPEN odrzucił paczkę. Transfer nie rozpoczął się.</string>
+    <string name="smart_open_build">Po restarcie wykryto inną kompilację OPEN. Instalacja niepotwierdzona.</string>
+</resources>

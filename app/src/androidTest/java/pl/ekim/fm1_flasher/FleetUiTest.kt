@@ -160,6 +160,7 @@ class FleetUiTest : InstrumentationTestCase() {
             identity = FirmwareIdentity("FM-1", "015"), chip = FlashChip.OLD)
         val actions = mutableListOf<AppAction>()
         val backend = object : AppBackend {
+            override suspend fun inspectMidi(entry: CatalogEntry) = checkNotNull(FirmwarePackage.inspect(testPackage()).smartFlash)
             override val state = MutableStateFlow(AppSnapshot(initialized = true, busy = false,
                 fleetAvailable = true, fleet = listOf(device), ready = first,
                 downloads = listOf(LocalPackage(first, 1, 1000), LocalPackage(second, 1, 1000))))
@@ -224,6 +225,7 @@ class FleetUiTest : InstrumentationTestCase() {
             val raw = testPackage()
             val catalog = Catalog(listOf(localEntry(raw)), "", 0, false)
             val backend = object : AppBackend {
+                override suspend fun inspectMidi(entry: CatalogEntry) = checkNotNull(FirmwarePackage.inspect(testPackage()).smartFlash)
                 override val state = MutableStateFlow(AppSnapshot(initialized = true, busy = false, language = "en",
                     firmwareImportAvailable = true, offline = true, fleetAvailable = true, fleet = store.devices))
                 override fun perform(action: AppAction) {
