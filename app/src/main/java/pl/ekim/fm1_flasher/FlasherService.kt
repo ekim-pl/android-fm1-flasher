@@ -46,6 +46,7 @@ data class UiState(
     val devices: List<UsbMidi> = emptyList(),
     val target: UsbMidi? = null,
     val identity: FirmwareIdentity? = null,
+    val inspections: InspectionLog = InspectionLog(),
     val diagnostics: DeviceDiagnostics? = null, val tools: ToolsView? = null,
     val chip: FlashChip = FlashChip.UNKNOWN,
     val catalog: Catalog? = null,
@@ -182,7 +183,7 @@ class FlasherService : Service() {
             if (ChipDetector.supports(device)) {
                 romGeneration++
                 toolPlan = null
-                update { it.copy(tools = it.tools?.copy(token = null, romSession = null)) }
+                update { it.copy(inspections = it.inspections.clearRom(), tools = it.tools?.copy(token = null, romSession = null)) }
             }
             if (intent.action == UsbManager.ACTION_USB_DEVICE_DETACHED) {
                 synchronized(this@FlasherService) { usbEpochs[device.deviceName] = ++usbGeneration }
@@ -191,7 +192,7 @@ class FlasherService : Service() {
                 midi.removedPath(device.deviceName)
                 hub.refresh()
                 toolPlan = null
-                update { it.copy(diagnostics = null, tools = it.tools?.copy(token = null)) }
+                update { it.copy(diagnostics = null, inspections = it.inspections.clearMemory(), tools = it.tools?.copy(token = null)) }
             }
             recordEvent(intent.action.orEmpty(), device.deviceName)
             refreshDevices()
@@ -305,12 +306,22 @@ class FlasherService : Service() {
     }
     private fun execute(action: () -> Unit) = worker.execute(action)
 
+    private fun permittedReadings(devices: List<UsbMidi>): (InspectionLog) -> InspectionLog {
+        val usb = getSystemService(UsbManager::class.java)
+        val ports = devices.filter { usb.hasPermission(it.usb) }.map { it.endpoint }
+        val rom = usb.deviceList.values.filter(ChipDetector::supports).singleOrNull()
+        val romGranted = rom != null && usb.hasPermission(rom)
+        if (!romGranted && toolPlan != null) invalidateToolPlan()
+        return { log -> (if (romGranted) log else log.clearRom()).retain(ports) }
+    }
+
     fun refreshDevices() {
         val devices = midi.devices()
         if (state.devices.map { it.endpoint } != devices.map { it.endpoint }) recordEvent("MIDI_PORTS_CHANGED", devices.joinToString { it.endpoint.toString() })
         synchronized(continuityLock) { activeGate?.observe(devices.map { it.endpoint }); activeGate?.observeUsb(getSystemService(UsbManager::class.java).deviceList.keys) }
         // Keep transition candidates out of the registry until explicitly bound by the session.
-        update { it.copy(devices = devices) }
+        val retain = permittedReadings(devices)
+        update { it.copy(devices = devices, inspections = retain(it.inspections)) }
         if (!state.flashing) execute {
             if (::fleet.isInitialized && !state.flashing) {
                 runCatching { fleet.attach(midi.devices().map { it.endpoint }) }
@@ -381,6 +392,8 @@ class FlasherService : Service() {
 
     fun onAppOpened() {
         recordEvent("APP_FOREGROUND")
+        val retain = permittedReadings(state.devices)
+        update { it.copy(inspections = retain(it.inspections)) }
         uiVisible = true
         if (hub.busy) return
         if (state.busy) { refreshWhenIdle = true; return }
@@ -485,15 +498,24 @@ class FlasherService : Service() {
         val target = midi.devices().singleOrNull { it.endpoint == endpoint } ?: return
         monitor.stop()
         startService(Intent(this, FlasherService::class.java).setAction("LIBRARY"))
-        update { it.copy(busy = true, target = target, identity = null, chip = FlashChip.UNKNOWN) }
+        invalidateToolPlan()
+        update { it.copy(busy = true, target = target, identity = null, chip = FlashChip.UNKNOWN,
+            inspections = it.inspections.forget(endpoint)) }
         execute {
             val measurement = analytics.begin(AnalyticsOperation.CONNECT)
             try {
                 val identity = midi.open(target).use { FlashSession({ _, _ -> failed(msg(R.string.not_applicable)) }, { _, _ -> }).identify(it) }
                 check(identity.reportedModel != null || identity.model == "ota-SMK37") { failed(msg(R.string.wrong_device_identity, identity)) }
+                check(midi.devices().any { it.endpoint == endpoint } &&
+                    getSystemService(UsbManager::class.java).hasPermission(target.usb)) { failed(msg("usb_port_gone")) }
                 fleet.identify(target.endpoint, identity, midi.unitSerial(target))
                 publishFleet()
-                update { it.copy(identity = identity, chip = fleet.devices.single { d -> d.endpoint == target.endpoint }.chip) }
+                val identified = fleet.devices.single { it.endpoint == endpoint }
+                update { snapshot ->
+                    if (snapshot.devices.none { it.endpoint == endpoint }) snapshot
+                    else snapshot.copy(identity = identity, chip = identified.chip,
+                        inspections = snapshot.inspections.midi(identified))
+                }
                 status(msg(R.string.connected_only, target.usb.deviceName, identity))
                 measurement.complete()
             } catch (failure: Exception) {
@@ -1244,6 +1266,7 @@ class FlasherService : Service() {
                     check(endpoint in current && activeGate?.valid(current) == true) { failed(msg("fleet_continuity_lost")) }
                 }
             })
+            update { it.copy(inspections = it.inspections.forget(target.endpoint)) }
             val installed = session.flash(firmware, midi.open(target), job.expected, sounds, options, job.recovery)
             persistence.rebind(checkNotNull(state.target).endpoint, installed)
             val result = session.soundResult
@@ -1488,7 +1511,8 @@ class FlasherService : Service() {
         val epoch = usbEpoch(device.deviceName)
         val generation = romGeneration
         toolPlan = null
-        update { it.copy(busy = true, flashing = true, tools = it.tools?.copy(token = null)) }
+        update { it.copy(busy = true, flashing = true, diagnostics = null,
+            inspections = it.inspections.clearMemory(), tools = it.tools?.copy(token = null)) }
         execute {
             val wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fm1:tools")
             var owns = false
@@ -1507,7 +1531,12 @@ class FlasherService : Service() {
                         val client = MbootClient(link)
                         val info = client.identify()
                         check(usbEpoch(device.deviceName) == epoch)
-                        update { if (usbEpoch(device.deviceName) == epoch) it.copy(diagnostics = info) else it }
+                        update { snapshot ->
+                            if (usbEpoch(device.deviceName) != epoch || !usb.hasPermission(device) ||
+                                snapshot.devices.none { it.endpoint == target.endpoint }) snapshot
+                            else snapshot.copy(diagnostics = info, inspections = snapshot.inspections.memory(info,
+                                snapshot.fleet.singleOrNull { it.endpoint == target.endpoint }))
+                        }
                         if (action == "TOOLS_MIDI_BACKUP") {
                             val deadline = System.nanoTime() + TimeUnit.MINUTES.toNanos(12)
                             fun read(): ByteArray {
@@ -1530,7 +1559,9 @@ class FlasherService : Service() {
                 } else {
                     UsbBootConnection.open(usb, device, assets, if (action == "TOOLS_WRITE") pending!!.plan else null).use { flash ->
                         val info = checkNotNull(flash.diagnostics)
-                        update { if (usbEpoch(device.deviceName) == epoch) it.copy(diagnostics = info) else it }
+                        checkSession()
+                        update { if (romGeneration == generation && usbEpoch(device.deviceName) == epoch) it.copy(diagnostics = info,
+                            inspections = if (action == "TOOLS_WRITE") it.inspections else it.inspections.memory(info, null)) else it }
                         if (action == "TOOLS_WRITE") {
                             val job = checkNotNull(pending)
                             checkSession()

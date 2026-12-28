@@ -61,6 +61,7 @@ fun FlasherApp(backend: AppBackend) {
     var settings by rememberSaveable { mutableStateOf(false) }
     var assistant by remember { mutableStateOf<Pair<String, CatalogEntry?>?>(null) }
     fun assist(id: String, entry: CatalogEntry?) { assistant = id to entry }
+    var inspector by rememberSaveable { mutableStateOf<String?>(null) }
     var backupManager by rememberSaveable { mutableStateOf(false) }
     var analysisBackup by remember { mutableStateOf<String?>(null) }
     var historyDevice by remember { mutableStateOf<String?>(null) }
@@ -158,6 +159,9 @@ fun FlasherApp(backend: AppBackend) {
                         analyzer = false
                         analysisEntry = null
                     }
+                    inspector != null -> DeviceInspectorScreen(state, language, backend, inspector.orEmpty(),
+                        back = { inspector = null },
+                        tools = { inspector = null; tabName = LibraryTab.FLASHER.name })
                     backupManager -> BackupManagerScreen(state, language, backend,
                         back = { backupManager = false },
                         analyze = { analysisBackup = it; analyze(null) },
@@ -270,7 +274,7 @@ fun FlasherApp(backend: AppBackend) {
                                                 FleetScreen(state, language, requestedKey, backend::perform, { review = it },
                                                     { tabName = LibraryTab.CATALOG.name }, { tabName = LibraryTab.TASKS.name },
                                                     { tabName = LibraryTab.FLASHER.name }, { tabName = MIDI_TOOLS_ROUTE },
-                                                    assist = ::assist, history = { historyDevice = it }, backups = { backupManager = true },
+                                                    assist = ::assist, history = { historyDevice = it }, backups = { backupManager = true }, inspector = { inspector = it },
                                                     openBanks = if (state.banks == null) null else { port ->
                                                         bankPort = port
                                                         tabName = LibraryTab.BANKS.name

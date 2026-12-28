@@ -5,11 +5,7 @@ import android.hardware.usb.UsbDevice
 /** JieLi ROM protocol from jvitkauskas/m-flasher (MIT). Only RAM is written. */
 object ChipDetector {
     fun supports(device: UsbDevice) = device.vendorId == 0x4C4A && device.productId == 0x8057
-    fun classify(id: Long) = when (id) {
-        0x856014L -> FlashChip.OLD
-        0xB36014L -> FlashChip.NEW
-        else -> FlashChip.UNKNOWN
-    }
+    fun classify(id: Long) = flashChipForJedec(id)
 
     fun display(id: Long): AppText {
         val label = AppText.Plain("JEDEC " + FlashLayout.hex(id))

@@ -1,0 +1,24 @@
+<resources>
+    <string name="di_title">Device Inspector</string>
+    <string name="di_now">Now</string>
+    <string name="di_previous">Previous reading</string>
+    <string name="di_report">Report</string>
+    <string name="di_stale">Historical reading • Check the connection and read again.</string>
+    <string name="di_empty">No reading in this session.</string>
+    <string name="di_none">Unknown</string>
+    <string name="di_local">Your settings</string>
+    <string name="di_detected">Chip inferred from JEDEC</string>
+    <string name="di_conflict">JEDEC differs from your selection. Check the chip before installing. Your selection is unchanged.</string>
+    <string name="di_layout">1 MiB · 256 × 4 KiB · Layout only</string>
+    <string name="di_regions">0–3 boot · 4–254 contents unknown · 255 factory</string>
+    <string name="di_scope">Firmware and JEDEC do not uniquely identify a unit. ROM readings are separate.</string>
+    <string name="di_privacy">Preview of the entire JSON file. No alias, serial number, UID or raw messages.</string>
+    <string name="di_compare">Compare an earlier reading from this app session</string>
+    <string name="di_same">No changes in comparable fields.</string>
+    <string name="di_capacity">Capacity</string>
+    <string name="di_loader">Loader</string>
+    <string name="di_source">Source</string>
+    <string name="di_selected">Selected chip</string>
+    <string name="di_rom">ROM · separate session</string>
+    <string name="di_no_previous">No earlier reading in this session.</string>
+</resources>

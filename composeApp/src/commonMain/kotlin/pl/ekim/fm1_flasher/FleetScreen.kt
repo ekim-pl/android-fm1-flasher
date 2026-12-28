@@ -30,7 +30,7 @@ import androidx.compose.ui.semantics.semantics
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun FleetScreen(state: AppSnapshot, language: String, requestedKey: String?, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit, assist: (String, CatalogEntry?) -> Unit, openPanel: ((FleetDevice) -> Unit)? = null, openHub: (() -> Unit)? = null, openBanks: ((String) -> Unit)? = null, history: (String) -> Unit = {}, backups: () -> Unit = {}) {
+@Composable internal fun FleetScreen(state: AppSnapshot, language: String, requestedKey: String?, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit, assist: (String, CatalogEntry?) -> Unit, openPanel: ((FleetDevice) -> Unit)? = null, openHub: (() -> Unit)? = null, openBanks: ((String) -> Unit)? = null, history: (String) -> Unit = {}, backups: () -> Unit = {}, inspector: (String) -> Unit = {}) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val online = state.fleet.filter { it.endpoint != null }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.semantics
             FilledTonalButton(tools, modifier = Modifier.fillMaxWidth()) { Text(t("device_tools")) }
         }
         item { FilledTonalButton(backups, modifier = Modifier.fillMaxWidth()) { Text(t("bm_title")) } }
+        item { OutlinedButton({ inspector("") }, modifier = Modifier.fillMaxWidth()) { Text(t("di_title")) } }
         item { OutlinedButton({ history("") }, modifier = Modifier.fillMaxWidth()) { Text(t("fh_title")) } }
         if (online.isEmpty()) item {
             OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -133,6 +134,7 @@ import androidx.compose.ui.semantics.semantics
                     }
                 }
                 if (device.identity == null || device.identity?.reportedModel == InstrumentModel.FM1) {
+                    OutlinedButton({ inspector(device.id) }, modifier = Modifier.fillMaxWidth()) { Text(t("di_title")) }
                     OutlinedButton({ history(device.id) }, modifier = Modifier.fillMaxWidth()) { Text(t("fh_title")) }
                     OutlinedButton({ assist(device.id, entry) }, enabled = !state.busy && !pinned,
                         modifier = Modifier.fillMaxWidth()) { Text("Recovery Assistant") }

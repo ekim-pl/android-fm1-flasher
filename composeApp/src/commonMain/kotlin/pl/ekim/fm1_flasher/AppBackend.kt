@@ -60,6 +60,7 @@ data class AppSnapshot(
     val favorites: Set<String> = emptySet(), val offline: Boolean = false,
     val busy: Boolean = true, val flashing: Boolean = false, val experimental: Boolean = false,
     val ports: List<AppPort> = emptyList(), val target: AppPort? = null, val identity: FirmwareIdentity? = null,
+    val inspections: InspectionLog = InspectionLog(),
     val diagnostics: DeviceDiagnostics? = null, val tools: ToolsView? = null,
     val chip: FlashChip = FlashChip.UNKNOWN, val ready: CatalogEntry? = null,
     val awaitingPort: Boolean = false, val candidates: List<AppPort> = emptyList(),
@@ -101,6 +102,7 @@ interface AppBackend {
     fun bank(action: BankAction) {}
     val state: StateFlow<AppSnapshot>
     fun screen(screen: AnalyticsScreen) {}
+    fun exportInspection(reading: DeviceReading) {}
     fun perform(action: AppAction)
     fun saveBrowse(filters: BrowseFilters)
     suspend fun discoveryFile(): PickedFile? = failed(msg("not_applicable"))

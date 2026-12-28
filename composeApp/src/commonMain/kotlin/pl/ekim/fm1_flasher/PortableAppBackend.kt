@@ -249,6 +249,10 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
         scope.launch { runCatching { saveConfiguration() }.onFailure { report(it.appMessage("library_change_error")) } }
     }
     override fun document(name: String) = host.document(name)
+    override fun exportInspection(reading: DeviceReading) = task {
+        host.exportText("fm1-inspection-${reading.time}.json", reading.report(state.value.appBuild?.version, true))
+    }
+
     override fun perform(action: AppAction) {
         if (action.kind !in listOf(AppActionKind.LOGGER_REFRESH, AppActionKind.LOG_CLEAR)) logEvent("ACTION_${action.kind}")
         when (action.kind) {
@@ -447,7 +451,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
         val files = host as? PortableFiles
         check(!backup || files != null)
         val port = refreshPorts().singleOrNull { it.appPort() == state.value.target } ?: failed(msg("usb_port_gone"))
-        state.update { it.copy(diagnostics = null, tools = null) }
+        state.update { it.copy(diagnostics = null, tools = null, inspections = it.inspections.clearMemory()) }
         val session = foregroundSession.value
         fun active() = visible.value && foregroundSession.value == session
         check(active()) { failed(msg("flash_interrupted")) }
@@ -458,7 +462,9 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
                 { report(msg("tools_reading"), it) }) else null
         }
         check(port in refreshPorts() && active()) { failed(msg("flash_interrupted")) }
-        state.update { it.copy(diagnostics = info, tools = result?.let { b -> ToolsView(b.hash, b.hash, info, b.analysis) }) }
+        state.update { it.copy(diagnostics = info,
+            inspections = it.inspections.memory(info, it.fleet.singleOrNull { d -> d.endpoint == port.continuityEndpoint() }),
+            tools = result?.let { b -> ToolsView(b.hash, b.hash, info, b.analysis) }) }
         result?.let { checkNotNull(files).exportFile(it.filename, it.archive) }
         report(msg("tools_ready"))
     }
@@ -537,7 +543,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
         expired.value = false
         check(visible.value) { failed(msg("flash_interrupted")) }
         fun checkActive() = check(!expired.value) { failed(msg("flash_interrupted")) }
-        state.update { it.copy(flashing = true, progress = -1) }
+        state.update { it.copy(flashing = true, progress = -1, inspections = it.inspections.forget(initialPort.continuityEndpoint())) }
         val measurement = analytics.begin(AnalyticsOperation.FLASH)
         var analyticsPhase = AnalyticsStage.PREPARING
         val deadline = now() + FlashSession.MAX_SESSION_MS

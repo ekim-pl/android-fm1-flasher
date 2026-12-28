@@ -286,7 +286,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             bankBackup = next.bankBackup, bankProgress = next.bankProgress, banks = next.banks, sourceColors = next.sourceColors, analyticsAvailable = AndroidAnalytics.get(this).available, analyticsPreference = AndroidAnalytics.get(this).preference, undoAvailable = next.undoAvailable, fleet = next.fleet, jobs = next.jobs,
             historyRetentionMillis = service?.historyRetentionMillis, queueRunning = next.queueRunning, queueStopping = next.queueStopping, catalog = next.catalog, downloads = next.downloads, revisions = next.revisions, favorites = next.favorites,
             defaultSourceRefreshHours = BuildConfig.DEFAULT_SOURCE_REFRESH_HOURS, offline = next.offline, backgroundSync = next.backgroundSync, backgroundAvailable = true, busy = next.busy, flashing = next.flashing, experimental = next.experimental,
-            ports = next.devices.map(::port), target = next.target?.let(::port), identity = next.identity, chip = next.chip, diagnostics = next.diagnostics, tools = next.tools,
+            ports = next.devices.map(::port), target = next.target?.let(::port), identity = next.identity, chip = next.chip, inspections = next.inspections, diagnostics = next.diagnostics, tools = next.tools,
             ready = next.ready, awaitingPort = next.awaitingPort, candidates = next.reconnectCandidates.map(::port),
             progress = next.progress, status = next.status, logs = next.logs,
             backups = next.recoveryBackups.map { BackupRow(it.id, listOfNotNull(it.id, it.firmwareLabel ?: it.firmware?.toString(),
@@ -350,6 +350,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingReport = savedInstanceState?.getString("inspectionReport")
         bankId = savedInstanceState?.getString("dxId").orEmpty()
         bankCode = savedInstanceState?.getInt("dxCode") ?: 0
         pickingBankFor = savedInstanceState?.getString("soundFirmware")
@@ -477,6 +478,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         outState.putString("bankSaveId", bankSaveId)
         outState.putString("bankSaveUri", bankSaveUri?.toString())
         outState.putString("dxUri", bankUri?.toString())
+        outState.putString("inspectionReport", pendingReport)
         super.onSaveInstanceState(outState)
     }
     override fun saveBrowse(filters: BrowseFilters) {
@@ -490,6 +492,36 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         state.value = state.value.copy(status = text)
     }
     override fun screen(screen: AnalyticsScreen) { AndroidAnalytics.get(this).screen(screen) }
+    private var pendingReport: String? = null
+    private val saveReport = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        val report = pendingReport
+        pendingReport = null
+        if (uri != null && report != null) lifecycleScope.launch {
+            try {
+                runInterruptible(Dispatchers.IO) {
+                    checkNotNull(contentResolver.openOutputStream(uri, "wt")).use { it.write(report.encodeToByteArray()) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                showFailure(msg(R.string.logger_save_failed))
+            }
+        }
+    }
+
+    override fun exportInspection(reading: DeviceReading) {
+        if (pendingReport != null) return
+        pendingReport = reading.report(state.value.appBuild?.version, false)
+        try {
+            saveReport.launch("fm1-inspection-${reading.time}.json")
+        } catch (_: Exception) {
+            pendingReport = null
+            showFailure(msg(R.string.logger_save_failed))
+        }
+    }
+
     override fun perform(action: AppAction) {
         when (action.kind) {
             AppActionKind.APP_UPDATE_CHECK -> { checkAppUpdate(manual = true); return }

@@ -88,14 +88,19 @@ internal class PortableFleet(private val storage: AppStorage, private val state:
             val n = generateSequence(1) { it + 1 }.first { n -> devices.none { it.alias == "FM-1 $n" } }
             devices += FleetDevice(id(), "FM-1 $n", (n - 1) % DeviceColor.entries.size, port)
         }
-        state.update { it.copy(fleet = devices) }
+        state.update { it.copy(fleet = devices, inspections = it.inspections.retain(current)) }
     }
 
     fun identify(endpoint: Endpoint, identity: FirmwareIdentity?) {
-        state.update { snapshot -> snapshot.copy(fleet = snapshot.fleet.map {
-            if (it.endpoint != endpoint) it else it.copy(identity = identity, chip = FlashChip.UNKNOWN,
-                model = identity?.instrumentModel ?: it.model)
-        }) }
+        state.update { snapshot ->
+            val devices = snapshot.fleet.map {
+                if (it.endpoint != endpoint) it else it.copy(identity = identity, chip = FlashChip.UNKNOWN,
+                    model = identity?.instrumentModel ?: it.model)
+            }
+            val device = devices.singleOrNull { it.endpoint == endpoint }
+            snapshot.copy(fleet = devices, inspections = device?.let { snapshot.inspections.midi(it) }
+                ?: snapshot.inspections.forget(endpoint))
+        }
     }
 
     fun edit(action: AppAction) {

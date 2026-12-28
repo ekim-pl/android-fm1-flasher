@@ -2,6 +2,10 @@
 
 The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
 
+## Device Inspector 0.24.0 development build
+
+Shared tests cover identical aliases on different ports, connection generations, separate ROM readings, unknown JEDEC values, conflicting chip selections, bounded history and report filtering. The simulated portable backend checks MIDI and MBOOT provenance, export against the preview, message count during export and expiration on port reuse. Android builds include the instrumentation APK. Physical USB devices, system pickers and native iOS execution remain unverified for this build.
+
 ## Backup Manager 0.23.0 development build
 
 Local JVM tests exercise full and user-data archive handling, malformed metadata, missing or truncated data, a changed byte with unchanged length, duplicate payloads and corrupt sound and DX7 copies. The simulated SMK-37 OPEN test also checks the exported workspace archive through the read-only inspector. Integrity and device evidence are reported separately. These checks do not certify restoration to a particular instrument. Native iOS, Android picker interaction and physical hardware have not been tested for this version.

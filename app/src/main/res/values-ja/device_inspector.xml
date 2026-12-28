@@ -1,0 +1,24 @@
+<resources>
+    <string name="di_title">デバイス情報</string>
+    <string name="di_now">現在</string>
+    <string name="di_previous">前回の読み取り</string>
+    <string name="di_report">レポート</string>
+    <string name="di_stale">過去の記録です。接続を確認して再読み取りしてください。</string>
+    <string name="di_empty">このセッションの記録はありません。</string>
+    <string name="di_none">不明</string>
+    <string name="di_local">ユーザー設定</string>
+    <string name="di_detected">JEDEC による推定</string>
+    <string name="di_conflict">JEDEC と選択が異なります。インストール前に確認してください。設定は変更されていません。</string>
+    <string name="di_layout">1 MiB · 256 × 4 KiB · 配置のみ</string>
+    <string name="di_regions">0–3 起動 · 4–254 内容不明 · 255 工場出荷用</string>
+    <string name="di_scope">ファームウェアと JEDEC だけでは個体を特定できません。ROM は別に表示します。</string>
+    <string name="di_privacy">JSON 全文です。別名、シリアル番号、UID、未加工メッセージは含みません。</string>
+    <string name="di_compare">このセッションの以前の記録と比較</string>
+    <string name="di_same">比較できる項目に変更はありません。</string>
+    <string name="di_capacity">容量</string>
+    <string name="di_loader">ローダー</string>
+    <string name="di_source">取得元</string>
+    <string name="di_selected">選択したチップ</string>
+    <string name="di_rom">ROM · 別セッション</string>
+    <string name="di_no_previous">このセッションに以前の記録はありません。</string>
+</resources>

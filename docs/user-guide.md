@@ -40,6 +40,18 @@ Preserve power and USB connections until verification finishes. Use firmware-spe
 
 **Android USB access:** Some FM-1 firmware exposes an audio input alongside MIDI. If Android denies USB access or a plan stays queued after you start it, turn on **Microphone access** in Android Quick Settings. Keep it on until verification finishes for every instrument. See the [USB and installation FAQ](faq.md).
 
+## Device Inspector
+
+Open **Devices → Device Inspector** or use the shortcut on a connected instrument. Opening the page sends no commands. The app keeps the latest 16 readings across devices in memory. Restarting the process clears them.
+
+1. In **Now**, choose the instrument and tap **Read instrument · MIDI**. Check the alias and color against your own settings. A response such as `FM-1_529` identifies the reported firmware. Multiple units can return the same value.
+2. On compatible firmware, select **Read MBOOT diagnostics** for the current MIDI target. This requests identification without dumping flash. On Android, existing ROM operations in Instrument tools can also supply a separate reading. The inspector never switches modes or joins ROM data to an alias. Opening a backup does not create a reading.
+3. Check JEDEC and capacity. The app maps `0x856014` to OLD and `0xB36014` to NEW. Other IDs stay unknown. A mismatch leaves your selection unchanged. Resolve it before installing firmware. The 1 MiB diagram describes sector boundaries only. It cannot verify the contents or integrity of flash.
+4. Use **Previous reading** to compare earlier values. The default comparison uses the same device entry. Choose other records explicitly, including ROM readings. A missing value can mean that the selected transport did not provide it. Check timestamps and sources before interpreting differences.
+5. In **Report**, review the entire JSON before selecting **Export JSON**. The report includes timestamps, session status, app version, platform, source, recognized firmware, available memory information and diagnostic codes. It omits aliases, serial numbers, UIDs, paths, raw MIDI, flash bytes and error text. The operation log is separate.
+
+After a disconnect or a port change, take another reading. A historical record cannot authorize a write, recovery or installation.
+
 ## Backup Manager
 
 Open **Devices → Backup Manager**. Opening this screen reads local files in the background without connecting to an instrument. **Check integrity again** repeats the scan. The timestamp describes that scan. The list is rebuilt from the existing stores. Opening the manager does not move, repair or delete files.

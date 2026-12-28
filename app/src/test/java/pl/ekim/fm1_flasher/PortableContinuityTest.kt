@@ -13,9 +13,24 @@ class PortableContinuityTest {
         val f = Fixture(); f.connect()
         f.action(AppActionKind.TOOLS_MIDI_INFO)
         assertEquals("MIDI", f.idle().diagnostics?.transport)
+        val snapshot = f.idle()
+        val reading = snapshot.inspections.readings.first()
+        assertTrue(reading.current)
+        assertEquals(InspectionSource.MBOOT, reading.source)
+        assertEquals(FlashChip.OLD, reading.declared)
+        assertEquals(snapshot.inspections.readings.last().time, reading.midiTime)
+        assertEquals(snapshot.diagnostics?.flashId, reading.jedec)
+        val sent = f.midi.sent.size
+        assertNull(f.exported)
+        f.backend.exportInspection(reading)
+        f.idle()
+        assertEquals(reading.report(snapshot.appBuild?.version, true), f.exported)
+        assertEquals(sent, f.midi.sent.size)
         f.midi.generation.incrementAndGet()
         f.action(AppActionKind.PORTS_REFRESH)
         assertNull(f.idle().diagnostics)
+        assertFalse(f.idle().inspections.readings.any { it.current })
+        assertTrue(f.idle().inspections.readings.first().report(null, true).contains("STALE_SESSION"))
         f.assertNoUpgrade()
     }
 
@@ -165,6 +180,7 @@ class PortableContinuityTest {
     }
 
     private class Fixture(clock: AtomicLong? = null) {
+        var exported: String? = null
         @Volatile var flashActive = false
         val midi = Midi()
         val storage = Storage()
@@ -178,7 +194,7 @@ class PortableContinuityTest {
         val backend = PortableAppBackend(midi, midi, storage, http, object : AppHost {
             override val systemLanguage = "en"
             override fun openLink(url: String) = Unit
-            override fun exportText(name: String, text: String) = Unit
+            override fun exportText(name: String, text: String) { exported = text }
             override fun document(name: String) = ""
             override fun setAppearance(theme: String) = Unit
             override fun setFlashing(active: Boolean) { flashActive = active }

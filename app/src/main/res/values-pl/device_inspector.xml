@@ -1,0 +1,24 @@
+<resources>
+    <string name="di_title">Inspektor urządzenia</string>
+    <string name="di_now">Teraz</string>
+    <string name="di_previous">Poprzedni odczyt</string>
+    <string name="di_report">Raport</string>
+    <string name="di_stale">Odczyt historyczny • Sprawdź połączenie i ponów odczyt.</string>
+    <string name="di_empty">Brak odczytu w tej sesji.</string>
+    <string name="di_none">Nie ustalono</string>
+    <string name="di_local">Twoje ustawienia</string>
+    <string name="di_detected">Typ pamięci według JEDEC</string>
+    <string name="di_conflict">JEDEC wskazuje inny typ pamięci. Sprawdź układ przed instalacją. Twój wybór pozostał bez zmian.</string>
+    <string name="di_layout">1 MiB · 256 × 4 KiB · Schemat pamięci</string>
+    <string name="di_regions">0–3 rozruch · 4–254 zawartość nieznana · 255 fabryczny</string>
+    <string name="di_scope">Firmware i JEDEC nie identyfikują egzemplarza. Odczyty ROM są osobne.</string>
+    <string name="di_privacy">Podgląd całego pliku JSON. Bez aliasu, numeru seryjnego, UID i surowych komunikatów.</string>
+    <string name="di_compare">Porównaj wcześniejszy odczyt z tej sesji aplikacji</string>
+    <string name="di_same">Brak zmian w porównywanych polach.</string>
+    <string name="di_capacity">Pojemność</string>
+    <string name="di_loader">Program rozruchowy</string>
+    <string name="di_source">Źródło</string>
+    <string name="di_selected">Wybrana pamięć</string>
+    <string name="di_rom">ROM · osobna sesja</string>
+    <string name="di_no_previous">Brak wcześniejszego odczytu w tej sesji.</string>
+</resources>

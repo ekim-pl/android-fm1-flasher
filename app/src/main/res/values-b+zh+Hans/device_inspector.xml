@@ -1,0 +1,24 @@
+<resources>
+    <string name="di_title">设备检查器</string>
+    <string name="di_now">当前</string>
+    <string name="di_previous">上次读取</string>
+    <string name="di_report">报告</string>
+    <string name="di_stale">历史读数 • 请检查连接并重新读取。</string>
+    <string name="di_empty">本次会话暂无读数。</string>
+    <string name="di_none">未知</string>
+    <string name="di_local">用户设置</string>
+    <string name="di_detected">根据 JEDEC 推断的芯片</string>
+    <string name="di_conflict">JEDEC 与所选芯片不符。安装前请检查芯片。选择未更改。</string>
+    <string name="di_layout">1 MiB · 256 × 4 KiB · 仅布局</string>
+    <string name="di_regions">0–3 启动 · 4–254 内容未知 · 255 出厂</string>
+    <string name="di_scope">固件和 JEDEC 无法唯一识别设备。ROM 读数单独显示。</string>
+    <string name="di_privacy">完整 JSON 预览。不含别名、序列号、UID 或原始消息。</string>
+    <string name="di_compare">比较本次会话中的较早读数</string>
+    <string name="di_same">可比字段没有变化。</string>
+    <string name="di_capacity">容量</string>
+    <string name="di_loader">加载器</string>
+    <string name="di_source">来源</string>
+    <string name="di_selected">所选芯片</string>
+    <string name="di_rom">ROM · 独立会话</string>
+    <string name="di_no_previous">本次会话暂无更早的读数。</string>
+</resources>
