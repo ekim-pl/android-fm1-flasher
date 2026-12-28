@@ -13,6 +13,10 @@ FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. S
 
 [Ekim](https://ekim-pl.github.io/) · [Download an APK](https://github.com/ekim-pl/android-fm1-flasher/releases) · [User guide](docs/user-guide.md) · [日本語](website/ja/documentation.md)
 
+## 0.28.1 development build
+
+On Android, download **BANG BANG 2.0.3 (The Crew)** and select vocals in **Tasks → Review & install**. If you already downloaded the firmware, download it again to get the vocal pack. The app preserves your own sample in slot 1. [Sound installation](docs/user-guide.md#danzai-and-infekt-fm1-sounds) · [Verification](docs/verification.md#bang-bang-vocals-0281-development-build)
+
 ## 0.27.0 development build
 
 Open **Library → Instrument sets** to keep an exact firmware revision, bank destinations and a MIDI profile together. Check the files offline, compare revisions and review each hardware step separately. [Instrument sets](docs/user-guide.md#instrument-sets) · [Verification](docs/verification.md#instrument-sets-0270-development-build)

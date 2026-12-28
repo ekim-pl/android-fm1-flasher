@@ -2,6 +2,10 @@
 
 The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
 
+## BANG BANG vocals 0.28.1 development build
+
+DanZai's 2.0.3 Crew installer pairs the firmware with the 2.0.1 vocal file. A simulated MIDI connection verified all 309 data blocks from the 79,540-byte file. Tests cover matching each firmware to its vocal file, preserving a user sample in slot 1 and addressing data beyond 64 KiB. Physical FM-1 installation remains unverified.
+
 ## Instrument sets 0.27.0 development build
 
 The local build passed 314 shared JVM tests, 324 Android unit tests and 39 firmware integration tests. Set tests cover profile snapshots, stale edits, interrupted writes, corrupt metadata, bank destinations, replacement of a sound copy under the same name, archive rotation, cleanup and manual pins. Synthetic device readings exercise reconnects, swapped devices, same-version hash conflicts and unconfirmed restarts.
