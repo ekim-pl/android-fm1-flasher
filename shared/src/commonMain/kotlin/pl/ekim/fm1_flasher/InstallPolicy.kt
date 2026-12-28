@@ -35,11 +35,20 @@ internal enum class SmkRelease(
 object InstallPolicy {
     fun block(
         current: FirmwareIdentity?, entry: CatalogEntry, chip: FlashChip,
-        serial: String?, forceUnknown: Boolean = false,
-    ): AppText? = block(current, FirmwareIdentity.fromProduct(entry.product), entry.sha256, serial)
-        ?: msg("chip_not_supported").takeIf { current?.instrumentModel == InstrumentModel.FM1 && !chip.allows(entry, forceUnknown) }
+        serial: String?, forceUnknown: Boolean = false, recovery: Boolean = false,
+    ): AppText? = block(current, FirmwareIdentity.fromProduct(entry.product), entry.sha256, serial, recovery)
+        ?: msg("chip_not_supported").takeIf {
+            if (recovery) chip == FlashChip.UNKNOWN || forceUnknown || !chip.allows(entry)
+            else current?.instrumentModel == InstrumentModel.FM1 && !chip.allows(entry, forceUnknown)
+        }
 
-    internal fun block(current: FirmwareIdentity?, target: FirmwareIdentity?, hash: String, serial: String?): AppText? {
+    internal fun block(current: FirmwareIdentity?, target: FirmwareIdentity?, hash: String, serial: String?, recovery: Boolean = false): AppText? {
+        if (recovery && current != null) {
+            if (RecoveryAssistant.tagged(current)) return msg("ra_tag").takeUnless {
+                RecoveryAssistant.matchesTag(current, target, hash)
+            }
+            if (current.instrumentModel != InstrumentModel.FM1) return msg("ra_model")
+        }
         val model = current?.instrumentModel ?: return msg("install_model_unconfirmed")
         if (target?.instrumentModel != model) return msg("install_model_mismatch")
         if (model == InstrumentModel.FM1) {

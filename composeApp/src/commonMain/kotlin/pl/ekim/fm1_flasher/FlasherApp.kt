@@ -59,6 +59,8 @@ fun FlasherApp(backend: AppBackend) {
     }
     val screenState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     var settings by rememberSaveable { mutableStateOf(false) }
+    var assistant by remember { mutableStateOf<Pair<String, CatalogEntry?>?>(null) }
+    fun assist(id: String, entry: CatalogEntry?) { assistant = id to entry }
     var analyzer by remember { mutableStateOf(false) }
     var analysisEntry by remember { mutableStateOf<CatalogEntry?>(null) }
     fun analyze(entry: CatalogEntry?) {
@@ -136,6 +138,14 @@ fun FlasherApp(backend: AppBackend) {
                     live != null -> key(live.token) { LiveScreen(live, state.sounds, language, backend) }
                     showHub && hub != null -> MidiHubScreen(hub,language) { showHub = false }
                     host != null && target != null -> TouchPanelScreen(host, target, language) { panelKey = null }
+                    assistant != null -> {
+                        val (id, entry) = checkNotNull(assistant)
+                        RecoveryAssistantScreen(state, language, backend, id, entry,
+                            back = { assistant = null },
+                            library = { assistant = null; tabName = LibraryTab.CATALOG.name },
+                            tools = { assistant = null; tabName = LibraryTab.FLASHER.name },
+                            tasks = { assistant = null; tabName = LibraryTab.TASKS.name })
+                    }
                     analyzer -> FlashAnalyzerScreen(state, language, backend, analysisEntry) {
                         analyzer = false
                         analysisEntry = null
@@ -234,6 +244,7 @@ fun FlasherApp(backend: AppBackend) {
                                                 FleetScreen(state, language, requestedKey, backend::perform, { review = it },
                                                     { tabName = LibraryTab.CATALOG.name }, { tabName = LibraryTab.TASKS.name },
                                                     { tabName = LibraryTab.FLASHER.name }, { tabName = MIDI_TOOLS_ROUTE },
+                                                    assist = ::assist,
                                                     openBanks = if (state.banks == null) null else { port ->
                                                         bankPort = port
                                                         tabName = LibraryTab.BANKS.name
@@ -242,7 +253,7 @@ fun FlasherApp(backend: AppBackend) {
                                                     openPanel = if (host == null) null else { device -> panelKey = keyFor(device) })
                                             }
                                         }
-                                        LibraryTab.TASKS -> TaskScreen(state, language, backend, { tabName = LibraryTab.DEVICES.name })
+                                        LibraryTab.TASKS -> TaskScreen(state, language, backend, { tabName = LibraryTab.DEVICES.name }, ::assist)
                                         LibraryTab.BANKS -> screenState.SaveableStateProvider("banks") {
                                             BankLibraryScreen(state, language, backend, bankPort)
                                         }

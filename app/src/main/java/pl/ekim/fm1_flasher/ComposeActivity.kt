@@ -620,13 +620,14 @@ class ComposeActivity : ComponentActivity(), AppBackend {
                 }
                 active.sendBanks(request)
             }
-            AppActionKind.QUEUE_ADD -> active.enqueue(action.id, action.value, action.forceUnknown, action.confirmedHash)
+            AppActionKind.QUEUE_ADD -> active.enqueue(action.id, action.value, action.forceUnknown, action.confirmedHash, action.recovery)
             AppActionKind.QUEUE_REMOVE -> active.cancelJob(action.id)
             AppActionKind.QUEUE_STOP -> active.stopQueue()
             AppActionKind.QUEUE_START -> {
                 if (next.busy || action.id != FleetPolicy.token(next.jobs)) return
                 foreground(Intent(this, FlasherService::class.java).setAction("QUEUE")
                     .putExtra("plan", action.id).putExtra("smkConfirmation", action.confirmedHash)
+                    .putExtra("recoveryConfirmation", action.confirmedHash)
                     .apply {
                         for ((option, jobs) in action.soundJobs.groupBy({ it.second }, { it.first })) {
                             putExtra("sounds_${option.name}", jobs.toTypedArray())

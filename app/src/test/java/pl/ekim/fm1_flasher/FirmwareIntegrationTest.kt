@@ -15,6 +15,80 @@ internal class FirmwareIntegrationTest : RecoveryTest() {
         return FirmwarePackage.parse(raw, item.getString("sha256"), item.getString("product"))
     }
 
+    @Test fun bothRecoveryPackagesAreVerifiedBeforeTheIntermediateWrite() {
+        val v15 = packageFor("v15")
+        val v16 = packageFor("v16")
+        val stock = CatalogEntry("v15", "V15", "", "", "15", "", null, null,
+            v15.sha256, "FM-1_015", "old", false)
+        val target = stock.copy(id = "v16", product = "FM-1_016", sha256 = v16.sha256, chip = "new")
+        val device = FleetDevice("one", "FM", endpoint = Endpoint(1, "usb"),
+            identity = FirmwareIdentity("FM-1", "918"), chip = FlashChip.OLD)
+        val failure = FlashJob("j", device.id, device.alias, device.endpoint!!, target.key, target.sha256, "V16", "16",
+            device.identity!!, device.chip, JobOutcome.UNCONFIRMED, "smart_size_refusal")
+        val request = RecoveryAssistant.plan(device, target, listOf(stock, target), failure).approve(device)
+        val first = LocalPackage(stock, 1, v15.rawSize.toLong()) to v15
+        val second = LocalPackage(target, 1, v16.rawSize.toLong()) to v16
+        assertEquals(target.key, request.next?.key)
+        request.checkFiles(first) { key -> assertEquals(target.key, key); second }
+        assertThrows(OperationFailed::class.java) { request.checkFiles(first) { first } }
+        assertThrows(OperationFailed::class.java) { request.checkFiles(first) { second.first to v15 } }
+        assertThrows(OperationFailed::class.java) { request.checkFiles(second) { second } }
+    }
+
+    @Test fun interruptedOpenRequiresAnApprovedExactFileAndChecksFinalIdentity() {
+        val image = packageFor("v16")
+        val entry = CatalogEntry("v16", "V16", "", "", "16", "", null, null,
+            image.sha256, "FM-1_016", "new", false)
+        val current = FirmwareIdentity("ota-FM1C", "d017fb65e70aca97")
+        val device = FleetDevice("one", "FM", endpoint = Endpoint(1,"usb"), identity = current, chip = FlashChip.NEW)
+        val request = RecoveryAssistant.plan(device, entry, listOf(entry)).approve(device)
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val store = FleetStore(File(dir, "fleet.json"))
+            store.attach(listOf(device.endpoint!!))
+            store.identify(device.endpoint!!, current, null)
+            val id = store.devices.single().id
+            store.configure(id, chip = FlashChip.NEW)
+            assertThrows(OperationFailed::class.java) { store.enqueue(id, entry) }
+            val live = store.devices.single()
+            val approved = RecoveryAssistant.plan(live, entry, listOf(entry)).approve(live)
+            store.enqueue(id, entry, recovery = approved)
+            assertSame(approved, store.jobs.single().recovery)
+            assertEquals(JobOutcome.CANCELLED, FleetStore(File(dir, "fleet.json")).jobs.single().outcome)
+        } finally { dir.deleteRecursively() }
+
+        var writes = 0
+        fun link(id: FirmwareIdentity, port: Endpoint) = object : MidiConnection {
+            override val endpoint = port
+            val pending = ArrayDeque<ByteArray>()
+            override fun receive(timeoutMs: Long) = pending.removeFirstOrNull()
+            override fun close() {}
+            override fun send(bytes: ByteArray) {
+                if (bytes.contentEquals(Protocol.identityQuery)) pending += identity(id.toString())
+                if (bytes.contentEquals(Protocol.upgrade)) {
+                    writes++
+                    pending += readRequest(0, 4)
+                    pending += readRequest(Protocol.FINISHED, 8)
+                }
+            }
+        }
+        fun run(pkg: FirmwarePackage = image, approval: RecoveryRequest? = request,
+                final: FirmwareIdentity = image.identity, port: Endpoint = device.endpoint!!) {
+            val session = FlashSession({ _, loader ->
+                assertFalse(loader)
+                link(final, Endpoint(2, "return"))
+            }, { _, _ -> }, pause = {})
+            assertEquals(pkg.identity, session.flash(pkg, link(current, port), current, recovery = approval))
+        }
+        assertThrows(OperationFailed::class.java) { run(approval = null) }
+        assertThrows(OperationFailed::class.java) { run(pkg = packageFor("v15")) }
+        assertThrows(OperationFailed::class.java) { run(port = Endpoint(1, "other")) }
+        assertEquals(0, writes)
+        run()
+        assertEquals(1, writes)
+        assertThrows(OperationFailed::class.java) { run(final = FirmwareIdentity("FM-1", "015")) }
+    }
+
     @Test fun openReturnsOnlyThroughAcknowledgedStockTransfer() {
         val stock = packageFor("v16")
         val loader = "ota-FM1C_d017fb65e70aca97"

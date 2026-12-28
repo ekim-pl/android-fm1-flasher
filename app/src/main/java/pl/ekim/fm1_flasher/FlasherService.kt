@@ -343,14 +343,16 @@ class FlasherService : Service() {
         image.smartFlash ?: failed(msg("ufw_missing_images"))
     }
 
-    fun enqueue(id: String, packageKey: String, forceUnknown: Boolean = false, confirmedHash: String = "") {
+    fun enqueue(id: String, packageKey: String, forceUnknown: Boolean = false, confirmedHash: String = "",
+                recovery: RecoveryRequest? = null) {
         if (state.busy) return
         libraryTask {
             val (saved, image) = library.load(packageKey, repository.cached())
             image.requireMidiPlan()
             val entry = saved.entry
             check(!forceUnknown || entry.sha256 == confirmedHash) { failed(msg("local_package_changed")) }
-            fleet.enqueue(id, entry, forceUnknown)
+            recovery?.checkFiles(saved to image) { library.load(it, repository.cached()) }
+            fleet.enqueue(id, entry, forceUnknown, recovery)
             publishFleet()
         }
     }
@@ -1125,6 +1127,10 @@ class FlasherService : Service() {
             val soundJobs = SoundOption.entries.flatMap { option ->
                 intent.getStringArrayExtra("sounds_${option.name}").orEmpty().map { it to option }
             }.groupBy({ it.first }, { it.second })
+            if (plan.any { it.recovery != null }) {
+                check(plan.size == 1 && soundJobs.isEmpty() &&
+                    intent.getStringExtra("recoveryConfirmation") == FleetPolicy.token(plan)) { failed(msg("fleet_plan_changed")) }
+            }
             check(soundJobs.all { (id, options) ->
                 val job = plan.singleOrNull { it.id == id }
                 job != null && FirmwareSounds.forFirmware(job.hash)?.options?.containsAll(options) == true
@@ -1226,7 +1232,7 @@ class FlasherService : Service() {
                     check(endpoint in current && activeGate?.valid(current) == true) { failed(msg("fleet_continuity_lost")) }
                 }
             })
-            val installed = session.flash(firmware, midi.open(target), job.expected, sounds, options)
+            val installed = session.flash(firmware, midi.open(target), job.expected, sounds, options, job.recovery)
             persistence.rebind(checkNotNull(state.target).endpoint, installed)
             val result = session.soundResult
             val durable = persistence.confirmed(result)

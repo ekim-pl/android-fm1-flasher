@@ -30,7 +30,7 @@ import androidx.compose.ui.semantics.semantics
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun FleetScreen(state: AppSnapshot, language: String, requestedKey: String?, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit, openPanel: ((FleetDevice) -> Unit)? = null, openHub: (() -> Unit)? = null, openBanks: ((String) -> Unit)? = null) {
+@Composable internal fun FleetScreen(state: AppSnapshot, language: String, requestedKey: String?, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit, assist: (String, CatalogEntry?) -> Unit, openPanel: ((FleetDevice) -> Unit)? = null, openHub: (() -> Unit)? = null, openBanks: ((String) -> Unit)? = null) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val online = state.fleet.filter { it.endpoint != null }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
                 Text(t("fleet_connect_title"), style = MaterialTheme.typography.titleLarge)
                 Text(t(if (state.isIos) "ios_fleet_help" else "fleet_connect_help"))
                 FilledTonalButton(library) { Text(t("fleet_open_library")) }
+                OutlinedButton({ assist("", null) }) { Text("Recovery Assistant") }
             } }
         }
         items(online, key = { it.id }) { device ->
@@ -100,7 +101,8 @@ import androidx.compose.ui.semantics.semantics
                 if (device.identity == null) {
                     Button({ send(AppAction(AppActionKind.CONNECT, portId)) }, enabled = !state.busy) { Text(t("fleet_identify")) }
                 } else if (device.identity?.supportsFirmwareInstall == false || (state.isIos && device.identity?.instrumentModel != InstrumentModel.FM1)) {
-                    Text(t(if (device.identity?.isLoader == true) "ekim_loader_read_only" else "ekim_read_only"))
+                    if (!RecoveryAssistant.tagged(device.identity))
+                        Text(t(if (device.identity?.isLoader == true) "ekim_loader_read_only" else "ekim_read_only"))
                 } else {
                     if (openBanks != null && (device.identity == Dx7Transfer.profile ||
                             !state.isIos && (FirmwareSounds.forDevice(device.identity) != null || FirmwareSounds.SHRUB.candidate(device.identity)))) {
@@ -127,6 +129,10 @@ import androidx.compose.ui.semantics.semantics
                     PrimaryAction(t(if (pinned) "fleet_in_plan" else "ekim_review"), reviewTarget?.current(state) == true) {
                         reviewTarget?.let(review)
                     }
+                }
+                if (device.identity == null || device.identity?.reportedModel == InstrumentModel.FM1) {
+                    OutlinedButton({ assist(device.id, entry) }, enabled = !state.busy && !pinned,
+                        modifier = Modifier.fillMaxWidth()) { Text("Recovery Assistant") }
                 }
             }
         }

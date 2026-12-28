@@ -114,7 +114,7 @@ internal class PortableFleet(private val storage: AppStorage, private val state:
             AppActionKind.DEVICE_ALIAS -> d.copy(alias = action.value.trim().take(48).also { require(it.isNotBlank()) }, remembered = true)
             AppActionKind.DEVICE_COLOR -> d.copy(color = DeviceColor.entries[action.value.toInt()].ordinal, remembered = true)
             AppActionKind.DEVICE_CHIP -> {
-                check(d.endpoint != null && d.identity?.instrumentModel == InstrumentModel.FM1)
+                check(d.endpoint != null && (d.identity?.instrumentModel == InstrumentModel.FM1 || RecoveryAssistant.tagged(d.identity)))
                 d.copy(chip = FlashChip.valueOf(action.value))
             }
             else -> error("Invalid device action")
@@ -125,13 +125,16 @@ internal class PortableFleet(private val storage: AppStorage, private val state:
     fun enqueue(action: AppAction, entry: CatalogEntry) {
         val s = state.value
         val d = s.fleet.single { it.id == action.id }
-        check(!action.forceUnknown && d.identity?.instrumentModel == InstrumentModel.FM1 && d.chip != FlashChip.UNKNOWN) {
+        FleetPolicy.checkRecoveryQueue(s.jobs, action.recovery)
+        action.recovery?.checkTarget(d, entry)
+        check(!action.forceUnknown && (d.identity?.instrumentModel == InstrumentModel.FM1 || action.recovery != null) &&
+            d.chip != FlashChip.UNKNOWN) {
             failed(msg("flash_missing_requirements"))
         }
         check(s.jobs.none { it.active() && it.deviceId == d.id }) { failed(msg("fleet_device_pinned")) }
-        InstallPolicy.block(d.identity, entry, d.chip, null)?.let { failed(it) }
+        InstallPolicy.block(d.identity, entry, d.chip, null, recovery = action.recovery != null)?.let { failed(it) }
         val job = FlashJob(id(), d.id, d.alias, checkNotNull(d.endpoint), entry.key, entry.sha256,
-            entry.name, entry.version, checkNotNull(d.identity), d.chip, updatedAt = epochMillis(), color = d.color)
+            entry.name, entry.version, checkNotNull(d.identity), d.chip, updatedAt = epochMillis(), color = d.color, recovery = action.recovery)
         save(jobs = s.jobs + job)
     }
 

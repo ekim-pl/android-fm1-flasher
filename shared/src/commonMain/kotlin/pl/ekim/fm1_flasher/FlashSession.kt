@@ -151,7 +151,8 @@ class FlashSession(
     }
 
     fun flash(image: FirmwarePackage, initial: MidiConnection, expectedCurrent: FirmwareIdentity,
-              sounds: ByteArray? = null, options: Set<SoundOption> = emptySet()): FirmwareIdentity {
+              sounds: ByteArray? = null, options: Set<SoundOption> = emptySet(),
+              recovery: RecoveryRequest? = null): FirmwareIdentity {
         soundResult = null
         var link = initial
         val started = now()
@@ -168,7 +169,8 @@ class FlashSession(
             val current = identify(link)
             check(current.sameAs(expectedCurrent)) { failed(msg("flash_identity_changed")) }
             val serial = link.unitSerial
-            InstallPolicy.block(current, image.identity, image.sha256, serial)?.let { failed(it) }
+            recovery?.checkSession(link, current, image)
+            InstallPolicy.block(current, image.identity, image.sha256, serial, recovery != null)?.let { failed(it) }
             image.requireMidiPlan()
             val openTag = Fm1Open.targetTag(image.identity, image.sha256)
             val smk = SmkRelease.find(image.identity.toString(), image.sha256)

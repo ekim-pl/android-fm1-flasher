@@ -153,6 +153,67 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         fail("Missing $label in $visible")
     }
 
+    fun testRecoverySelectsOnlyTheTaggedFileAndRejectsSharedLoader() {
+        val stock = entry.copy(product = "FM-1_015", chip = "old", sha256 = StockFirmware.V15_PACKAGE)
+        val loader = device.copy(identity = FirmwareIdentity("ota-FM1C", stock.sha256.take(16)), model = null)
+        snapshot.value = snapshot.value.copy(fleet = listOf(loader), ready = offers[2], identity = loader.identity,
+            catalog = Catalog(listOf(stock, offers[2]), "", 0, true),
+            downloads = listOf(LocalPackage(offers[2], 1, 1000), LocalPackage(stock, 1, 1000)))
+        scenario {
+            await("Urządzenia", true)
+            await("Recovery Assistant", true)
+            await("SHA-256 ${stock.sha256}")
+            snapshot.value = snapshot.value.copy(fleet = listOf(loader.copy(identity = FirmwareIdentity("ota-FM-1", "015"))))
+            await("Ten loader może też należeć do klawiatury SMK. Zapis MIDI jest zablokowany. Przed użyciem USB ROM sprawdź model na obudowie.")
+            assertTrue(actions.isEmpty())
+            snapshot.value = snapshot.value.copy(fleet = listOf(loader))
+            await("Dodaj bieżący etap do zadań", true)
+            assertEquals(AppActionKind.QUEUE_ADD, actions.single().kind)
+            assertEquals(stock.sha256, actions.single().recovery?.first?.hash)
+            assertNull(actions.single().recovery?.next)
+        }
+    }
+
+    fun testRecoveryRequiresConfirmationForEachStep() {
+        val open = device.copy(identity = FirmwareIdentity("FM-1", "8000014"))
+        val stock = entry.copy(product = "FM-1_015", chip = "old", sha256 = StockFirmware.V15_PACKAGE)
+        val target = offers[2]
+        snapshot.value = snapshot.value.copy(fleet = listOf(open), ready = target, identity = open.identity,
+            catalog = Catalog(listOf(stock, target), "", 0, true),
+            downloads = listOf(LocalPackage(stock, 1, 1000), LocalPackage(target, 1, 1000)))
+        scenario {
+            await("Urządzenia", true)
+            await("Recovery Assistant", true)
+            await("Dodaj bieżący etap do zadań", true)
+            val action = actions.single()
+            assertEquals(AppActionKind.QUEUE_ADD, action.kind)
+            assertEquals(stock.key, action.value)
+            assertEquals(target.sha256, action.recovery?.next?.hash)
+            val job = FlashJob("step1", device.id, device.alias, device.endpoint!!, stock.key, stock.sha256,
+                stock.name, stock.version, open.identity!!, device.chip, recovery = action.recovery)
+            snapshot.value = snapshot.value.copy(jobs = listOf(job))
+            await("Zainstaluj na 1 instrumencie", true)
+            await("Potwierdzam zapis tego etapu")
+            assertEquals(1, actions.size)
+            snapshot.value = snapshot.value.copy(fleet = listOf(open.copy(chip = FlashChip.UNKNOWN)))
+            await("Plan nie odpowiada bieżącym połączeniom lub paczkom. Usuń dotknięte zadania, ponownie odczytaj instrumenty i ułóż plan.")
+            snapshot.value = snapshot.value.copy(fleet = listOf(open))
+            await("Zainstaluj na 1 instrumencie", true)
+            await("Potwierdzam zapis tego etapu", true, double = true)
+            assertEquals(2, actions.size)
+            assertEquals(AppActionKind.QUEUE_START, actions.last().kind)
+            assertEquals(job.id, actions.last().confirmedHash)
+            val returned = device.copy(identity = FirmwareIdentity("FM-1", "015"), endpoint = Endpoint(2, "return", 2))
+            snapshot.value = snapshot.value.copy(fleet = listOf(returned), jobs = listOf(job.copy(outcome = JobOutcome.CONFIRMED)))
+            await("Przejdź do drugiego etapu", true)
+            await("Dodaj bieżący etap do zadań", true)
+            assertEquals(3, actions.size)
+            assertEquals(AppActionKind.QUEUE_ADD, actions.last().kind)
+            assertEquals(target.sha256, actions.last().recovery?.first?.hash)
+            assertNull(actions.last().recovery?.next)
+        }
+    }
+
     fun testAnalyzerWorksOfflineAndDoesNotDispatchInstallation() {
         snapshot.value = snapshot.value.copy(offline = true, fleet = emptyList(), ports = emptyList(),
             target = null, identity = null, ready = null, firmwareImportAvailable = true)

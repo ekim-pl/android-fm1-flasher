@@ -40,9 +40,27 @@ Preserve power and USB connections until verification finishes. Use firmware-spe
 
 **Android USB access:** Some FM-1 firmware exposes an audio input alongside MIDI. If Android denies USB access or a plan stays queued after you start it, turn on **Microphone access** in Android Quick Settings. Keep it on until verification finishes for every instrument. See the [USB and installation FAQ](faq.md).
 
+## Recovery Assistant
+
+1. Back up your sounds and settings before writing. A MIDI installation can erase user data and does not create a backup. Keep the instrument powered until the final version check.
+2. Save the desired FM-1 package in **Library**. If necessary, enable **Awesome M-VAVE** for official releases. Open **Devices**, read the instrument, then open **Recovery Assistant** on its card. You can also start from the most recent unconfirmed task.
+3. Check the physical instrument, flash memory type, proposed firmware and SHA-256. The assistant uses downloaded files and checks both files in a two-step plan. Unknown memory types, unrecognized writers, withdrawn packages and unsafe image sizes block the plan. Recovery runs alone in the queue.
+4. Choose **Add current step to Tasks**. In **Tasks**, review the instrument and confirm the write. After the instrument restarts the app checks the firmware identity. If the result is unconfirmed, reconnect and identify the instrument before deciding whether another transfer is needed.
+
+| Instrument state | Recommended action |
+| --- | --- |
+| Running FM-1 firmware | Review a direct MIDI installation. A previous size refusal on the same connection can lead to an intermediate official V15 installation. |
+| FM-1 OPEN and a community target | Download compatible official V15 or V16 first. Confirm the stock installation. After verification, choose **Review second step** in **Tasks** and confirm the final package separately. |
+| MBOOT (`ota-FM-1_900`) | Select the intended compatible package and send the full image again. |
+| OPEN loader (`ota-FM1C_…`) | Use the exact supported package matching its tag. The app recognizes official V15, V16 and the published OPEN V14 build. Resuming sends the full image again. |
+| Ambiguous loader such as `ota-FM-1_015` | Stop and check the physical model. An SMK keyboard can report the same identity. A standalone connection with this reply cannot authorize MIDI recovery. |
+| No MIDI response, loader rejection or startup-code rejection | Check power, cable and package compatibility. On Android, review [USB ROM tools](#experimental-flash-inspection-and-writing) with experimental features enabled. ROM recovery has its own backup, verification and confirmation steps. |
+
+A second step is only a suggestion. The app never starts it on its own. If the process exits, reconnect, identify the instrument and plan again from the current firmware. A queued recovery approval does not survive a restart.
+
 ## Flash Analyzer
 
-In 0.19.0 open **Library → Flash Analyzer**, or choose **Flash Analyzer** in the details of a downloaded package to start with that saved version in A. No instrument or experimental setting is required. The analyzer reads files locally. Closing it clears the comparison and leaves the library and installation queue unchanged.
+Open **Library → Flash Analyzer**, or choose **Flash Analyzer** in the details of a downloaded package to start with that saved version in A. No instrument or experimental setting is required. The analyzer reads files locally. Closing it clears the comparison and leaves the library and installation queue unchanged.
 
 1. Choose **Open file A** for a local FWSC, a raw 1 MiB BIN or a full backup ZIP exported by this app. You can also pick downloaded firmware. Android offers **Saved backups** for full copies on the phone. User-data archives and sound banks are outside the scope of this tool.
 2. Check the application and boot area, SHA-256, address ranges and sector map. Each square represents 4 KiB. Tap one or use the slider to read its address, region and available bytes. A faded sector has no bytes in this file. Unknown areas may still contain important data. For ZIP backups, the displayed digest covers the extracted flash image. For firmware it covers the entire FWSC.

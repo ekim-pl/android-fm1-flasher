@@ -1,0 +1,24 @@
+<resources>
+    <string name="ra_identify">Odczytaj instrument w Urządzeniach. Jeśli MIDI nie odpowiada, sprawdź przewód i zasilanie przed próbą użycia USB ROM.</string>
+    <string name="ra_ambiguous">Ten loader może też należeć do klawiatury SMK. Zapis MIDI jest zablokowany. Przed użyciem USB ROM sprawdź model na obudowie.</string>
+    <string name="ra_model">Recovery Assistant obsługuje wyłącznie FM-1.</string>
+    <string name="ra_queue">Najpierw zakończ lub usuń pozostałe zadania. Odzyskiwanie przebiega po jednym etapie.</string>
+    <string name="ra_chip">Przed zaplanowaniem odzyskiwania wybierz sprawdzony typ pamięci.</string>
+    <string name="ra_tag">Loader OPEN wymaga dokładnie tej paczki, którą rozpoczęto aktualizację. Pobierz ją i sprawdź identyfikator kompilacji.</string>
+    <string name="ra_choose">Wybierz pobraną paczkę FM-1, aby zobaczyć zalecane kroki.</string>
+    <string name="ra_finish">Dokończ przerwaną aktualizację z poziomu loadera. Cały obraz zostanie przesłany ponownie przez MIDI.</string>
+    <string name="ra_rom">Instrument mógł odrzucić loader lub kod startowy. Przed ponowną próbą sprawdź opcje odzyskiwania przez USB ROM.</string>
+    <string name="ra_need_v15">Urządzenie może wymagać mniejszego obrazu. Do etapu pośredniego potrzebna jest zgodna, oficjalna paczka V15.</string>
+    <string name="ra_need_stock">Aby wyjść z OPEN, pobierz najpierw zgodną, oficjalną paczkę V15 lub V16.</string>
+    <string name="ra_bridge">Najpierw zainstaluj firmware fabryczny. Po restarcie i sprawdzeniu wersji otwórz Zadania, aby przejrzeć drugi etap.</string>
+    <string name="ra_second">Potwierdzono firmware fabryczny. Sprawdź paczkę docelową i osobno zatwierdź drugi etap.</string>
+    <string name="ra_direct">Zainstaluj bezpośrednio przez MIDI. Aplikacja sprawdzi wersję po restarcie.</string>
+    <string name="ra_now">Bieżący etap</string>
+    <string name="ra_later">Kolejny etap · wymaga osobnego potwierdzenia</string>
+    <string name="ra_add">Dodaj bieżący etap do zadań</string>
+    <string name="ra_continue">Przejdź do drugiego etapu</string>
+    <string name="ra_confirm">Potwierdzam zapis tego etapu</string>
+    <string name="ra_warning">Zapis firmware może usunąć brzmienia i ustawienia. Najpierw wykonaj kopię zapasową. Nie odłączaj zasilania do końca weryfikacji.</string>
+    <string name="ra_usb">Odzyskiwanie przez USB ROM wymaga Androida, narzędzi eksperymentalnych i sprawdzonej pełnej kopii. Otwarcie narzędzi nie uruchamia zapisu.</string>
+    <string name="ra_writer">Nie rozpoznano programu zapisującego w paczce. Odzyskiwanie przez MIDI jest zablokowane dla tego pliku.</string>
+</resources>

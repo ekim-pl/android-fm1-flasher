@@ -1,0 +1,111 @@
+package pl.ekim.fm1_flasher
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import kotlinx.coroutines.CancellationException
+
+internal fun AppSnapshot.recoveryPackages() = downloads.map { it.entry }.filter {
+    FirmwareIdentity.fromProduct(it.product)?.instrumentModel == InstrumentModel.FM1 && installBlock(it) == null
+}
+
+@Composable
+internal fun RecoveryAssistantScreen(
+    state: AppSnapshot, language: String, backend: AppBackend, id: String, initial: CatalogEntry?,
+    back: () -> Unit, library: () -> Unit, tools: () -> Unit, tasks: () -> Unit,
+) {
+    fun t(key: String) = resolveCoreText(msg(key), language)
+    val device = state.fleet.singleOrNull { it.id == id && it.endpoint != null }
+    val last = state.jobs.lastOrNull { it.deviceId == id }
+    val saved = state.recoveryPackages()
+    val locked = state.jobs.any { it.outcome == JobOutcome.QUEUED || it.outcome == JobOutcome.RUNNING }
+    val editable = !locked && !state.busy && !state.flashing
+    SettingsPage("Recovery Assistant", t("back"), back, busy = state.busy) {
+        if (device?.identity == null) {
+            Text(t("ra_identify"))
+            RecoveryTools(state, tools, ::t)
+        } else {
+            val identity = checkNotNull(device.identity)
+            var selected by remember(id, device.endpoint, identity) {
+                mutableStateOf(RecoveryAssistant.suggested(device, saved, last)
+                    ?: initial?.takeIf { !RecoveryAssistant.tagged(identity) })
+            }
+            val entry = selected?.takeIf { it in saved }
+            val advice = remember(device, entry, saved, last) { RecoveryAssistant.plan(device, entry, saved, last) }
+            EkimCard {
+                Text(device.displayAlias, style = MaterialTheme.typography.titleLarge)
+                Text(identity.toString(), fontFamily = FontFamily.Monospace)
+                if (advice.selectable) {
+                    Choice(t("flash_chip_label"), t(device.chip.labelKey), FlashChip.entries.map { it.name to t(it.labelKey) },
+                        { backend.perform(AppAction(AppActionKind.DEVICE_CHIP, id, it)) }, enabled = editable)
+                    Text(t(if (state.isIos) "ios_chip_help" else "fleet_chip_evidence"), style = MaterialTheme.typography.bodySmall)
+                    if (saved.isNotEmpty()) Choice(t("fleet_package"), entry?.let(state::offerLabel) ?: t("no_package_selected"),
+                        saved.map { it.key to state.offerLabel(it) },
+                        { key -> selected = saved.singleOrNull { it.key == key } }, enabled = editable)
+                }
+            }
+            if (locked) StatusNotice(t("ra_queue"), NoticeTone.Warning)
+            Text(t(advice.hint), style = MaterialTheme.typography.titleMedium)
+            val first = advice.first
+            var failure by remember(advice) { mutableStateOf<AppText?>(null) }
+            if (first != null) {
+                var ready by remember(advice) { mutableStateOf(false) }
+                var overlap by remember(advice) { mutableStateOf(false) }
+                val steps = listOfNotNull(first, advice.next)
+                LaunchedEffect(advice) {
+                    try {
+                        var from = identity
+                        for (step in steps) {
+                            val info = backend.inspectMidi(step)
+                            info.requireSafeSize()
+                            if (info.writer == MidiWriter.UNKNOWN) failed(msg("ra_writer"))
+                            if (info.overlapsV15Data(from)) overlap = true
+                            from = checkNotNull(FirmwareIdentity.fromProduct(step.product))
+                        }
+                        ready = true
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        failure = error.appMessage("local_file_invalid")
+                    }
+                }
+                steps.forEachIndexed { index, step ->
+                    EkimCard {
+                        Text(t(if (index == 0) "ra_now" else "ra_later"), style = MaterialTheme.typography.labelLarge)
+                        Text(state.offerLabel(step), style = MaterialTheme.typography.titleMedium)
+                        Text(step.product)
+                        Text("SHA-256 ${step.sha256}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                failure?.let { StatusNotice(resolveCoreText(it, language), NoticeTone.Warning) }
+                if (!ready && failure == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (overlap) StatusNotice(t("smart_layout"), NoticeTone.Warning)
+                StatusNotice(t("ra_warning"), NoticeTone.Warning)
+                PrimaryAction(t("ra_add"), editable && ready) {
+                    val live = backend.state.value
+                    val files = live.recoveryPackages()
+                    if (ready && !live.busy && !live.flashing && device in live.fleet && steps.all { it in files } &&
+                        last == live.jobs.lastOrNull { it.deviceId == id }) {
+                        ready = false
+                        backend.perform(AppAction(AppActionKind.QUEUE_ADD, id, first.key, recovery = advice.approve(device)))
+                        tasks()
+                    }
+                }
+            }
+            if (advice.rom || failure != null) RecoveryTools(state, tools, ::t)
+            if (first == null || failure != null) TextButton(library) { Text(t("fleet_open_library")) }
+        }
+    }
+}
+
+@Composable private fun RecoveryTools(state: AppSnapshot, tools: () -> Unit, t: (String) -> String) {
+    EkimCard {
+        Text(t("ra_usb"))
+        if (state.usbRecovery) {
+            if (state.experimental) OutlinedButton(tools, enabled = !state.busy) { Text(t("device_tools")) }
+            else Text(t("experimental_disabled"))
+        }
+    }
+}

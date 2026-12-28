@@ -13,38 +13,61 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 
-@Composable internal fun TaskScreen(state: AppSnapshot, language: String, backend: AppBackend, devices: () -> Unit) {
+@Composable internal fun TaskScreen(state: AppSnapshot, language: String, backend: AppBackend, devices: () -> Unit,
+    assist: (String, CatalogEntry?) -> Unit) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val queued = state.jobs.filter { it.outcome == JobOutcome.QUEUED }
     val installLabel = if (queued.size == 1) t("fleet_install_one") else t("fleet_install_count", queued.size)
     val token = FleetPolicy.token(queued)
     val smkConfirmation = FleetPolicy.needsSmkConfirmation(queued)
-    val requiresConfirmation = state.isIos || smkConfirmation
+    val recovery = queued.singleOrNull()?.recovery
+    val requiresConfirmation = state.isIos || smkConfirmation || recovery != null
     fun valid(snapshot: AppSnapshot) = queued.isNotEmpty() &&
         queued == snapshot.jobs.filter { it.outcome == JobOutcome.QUEUED } &&
         queued.all { job ->
             FleetPolicy.ready(job, snapshot.fleet.singleOrNull { it.id == job.deviceId }) &&
-                snapshot.downloads.any { it.entry.key == job.packageKey && it.entry.sha256 == job.hash }
+                snapshot.downloads.any { it.entry.key == job.packageKey && it.entry.sha256 == job.hash } &&
+                (job.recovery == null || recovery != null && listOfNotNull(recovery.first, recovery.next).all { file ->
+                    snapshot.recoveryPackages().any(file::matches)
+                })
         }
-    val soundOptions = if (state.isIos) emptyList() else queued.mapNotNull { job ->
+    val soundOptions = if (state.isIos || recovery != null) emptyList() else queued.mapNotNull { job ->
         val bank = FirmwareSounds.forFirmware(job.hash) ?: return@mapNotNull null
         val saved = state.downloads.singleOrNull { it.entry.key == job.packageKey && it.entry.sha256 == job.hash }
         if (saved?.soundsAvailable == true) job to bank else null
     }
     var soundJobs by remember(soundOptions) { mutableStateOf(emptySet<Pair<String, SoundOption>>()) }
     val ready = valid(state)
-    val enabled = ready && !state.busy && !state.queueRunning
+    val enabled = ready && !state.busy && !state.flashing && !state.queueRunning
     // The transport token contains IDs only. Bind the dialog to the full pending jobs as well.
     var confirmation by remember(queued, enabled) { mutableStateOf(false) }
     fun start() {
         val latest = backend.state.value
-        if (!enabled || latest.busy || latest.queueRunning || !valid(latest)) return
+        if (!enabled || latest.busy || latest.flashing || latest.queueRunning || !valid(latest)) return
         if (requiresConfirmation && !confirmation) return
         confirmation = false
         backend.perform(AppAction(AppActionKind.QUEUE_START, token, confirmedHash = if (requiresConfirmation) token else "",
             soundJobs = soundJobs))
     }
-    if (confirmation && state.isIos && enabled) AlertDialog(
+    if (confirmation && recovery != null && enabled) AlertDialog(
+        onDismissRequest = { confirmation = false },
+        title = { Text("Recovery Assistant") },
+        text = {
+            val job = queued.single()
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val portId = "${job.endpoint.id}:${job.endpoint.generation}"
+                val port = if (state.isIos) state.ports.singleOrNull { it.id == portId }?.label ?: portId else job.endpoint.usbPath
+                Text("${job.alias} · $port")
+                Text("${job.expected} · ${t(job.chip.labelKey)}")
+                Text("${t("ra_now")} · ${job.title} · ${recovery.first.product}")
+                Text("SHA-256 ${job.hash}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                recovery.next?.let { Text("${t("ra_later")} · ${it.product}") }
+                Text(t("ra_warning"))
+            }
+        },
+        confirmButton = { TextButton(::start) { Text(t("ra_confirm")) } },
+        dismissButton = { TextButton({ confirmation = false }) { Text(t("cancel")) } },
+    ) else if (confirmation && state.isIos && enabled) AlertDialog(
         onDismissRequest = { confirmation = false },
         title = { Text(t("flash_confirm_title")) },
         text = {
@@ -94,7 +117,7 @@ import androidx.compose.ui.unit.dp
         if (queued.isNotEmpty() || state.queueRunning) item {
             EkimCard {
                 Text(t("fleet_review"), style = MaterialTheme.typography.titleLarge)
-                Text(t("fleet_review_help"), style = MaterialTheme.typography.bodyMedium)
+                Text(t(if (recovery?.next != null) "ra_bridge" else "fleet_review_help"), style = MaterialTheme.typography.bodyMedium)
                 if (!state.queueRunning) for ((job, bank) in soundOptions) {
                     if (bank == FirmwareSounds.INFEKT) {
                         StatusNotice(t("infekt_backup"), NoticeTone.Warning)
@@ -123,7 +146,20 @@ import androidx.compose.ui.unit.dp
         }
         val history = state.jobs.filter { it.outcome !in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }.asReversed()
         if (history.isNotEmpty()) item { Text(t("fleet_history"), style = MaterialTheme.typography.titleLarge) }
-        items(history, key = { it.id }) { job -> JobCard(job, state, backend, language, false) {} }
+        items(history, key = { it.id }) { job ->
+            JobCard(job, state, backend, language, false) {}
+            if (job.expected.reportedModel == InstrumentModel.FM1 && state.jobs.lastOrNull { it.deviceId == job.deviceId } == job) {
+                val device = state.fleet.singleOrNull { it.id == job.deviceId && it.endpoint != null }
+                val next = device?.let { RecoveryAssistant.followUp(it, job, state.recoveryPackages()) }
+                if (next != null || job.outcome == JobOutcome.UNCONFIRMED) {
+                    FilledTonalButton({
+                        if (device?.identity == null) devices() else assist(job.deviceId, next)
+                    }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (next != null) t("ra_continue") else "Recovery Assistant")
+                    }
+                }
+            }
+        }
     }
 }
 

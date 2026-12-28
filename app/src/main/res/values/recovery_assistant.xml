@@ -1,0 +1,24 @@
+<resources>
+    <string name="ra_identify">Identify the instrument in Devices. If MIDI does not respond, check the cable and power before trying USB ROM.</string>
+    <string name="ra_ambiguous">This loader can also belong to an SMK keyboard. Do not write over MIDI. Check the physical model before using USB ROM.</string>
+    <string name="ra_model">Recovery Assistant supports FM-1 only.</string>
+    <string name="ra_queue">Finish or remove the other tasks first. Recovery runs one step at a time.</string>
+    <string name="ra_chip">Confirm the flash chip type before planning recovery.</string>
+    <string name="ra_tag">The OPEN loader requires the exact package used to start the update. Download it and check the build ID.</string>
+    <string name="ra_choose">Select a downloaded FM-1 package to see the recommended steps.</string>
+    <string name="ra_finish">Finish the interrupted update from the loader. The full image will be sent again over MIDI.</string>
+    <string name="ra_rom">The instrument may have rejected the loader or startup code. Review USB ROM recovery before retrying.</string>
+    <string name="ra_need_v15">The device may require a smaller image. A compatible official V15 package is needed for the intermediate step.</string>
+    <string name="ra_need_stock">To leave OPEN, download a compatible official V15 or V16 package first.</string>
+    <string name="ra_bridge">Install stock firmware first. After the restart and version check, open Tasks to review the second step.</string>
+    <string name="ra_second">Stock firmware verified. Review the final package and confirm the second step separately.</string>
+    <string name="ra_direct">Install directly over MIDI, then verify the version after restart.</string>
+    <string name="ra_now">Current step</string>
+    <string name="ra_later">Next step · separate approval required</string>
+    <string name="ra_add">Add current step to Tasks</string>
+    <string name="ra_continue">Review second step</string>
+    <string name="ra_confirm">Confirm writing this step</string>
+    <string name="ra_warning">Writing firmware can erase sounds and settings. Make a backup first and keep power connected until verification ends.</string>
+    <string name="ra_usb">USB ROM recovery requires Android, experimental tools and a verified full backup. Opening the tools does not start a write.</string>
+    <string name="ra_writer">The package writer is unrecognized. MIDI recovery is blocked for this file.</string>
+</resources>

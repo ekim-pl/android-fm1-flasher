@@ -1,0 +1,24 @@
+<resources>
+    <string name="ra_identify">请在设备中识别乐器。若 MIDI 无响应，请先检查线缆和电源，再考虑 USB ROM。</string>
+    <string name="ra_ambiguous">此加载器也可能属于 SMK 键盘。已阻止 MIDI 写入。使用 USB ROM 前请检查机身型号。</string>
+    <string name="ra_model">恢复助手仅支持 FM-1。</string>
+    <string name="ra_queue">请先完成或移除其他任务。恢复时每次仅执行一个步骤。</string>
+    <string name="ra_chip">规划恢复前请确认闪存芯片类型。</string>
+    <string name="ra_tag">OPEN 加载器需要开始更新时的原始包。请下载该包并检查构建标识。</string>
+    <string name="ra_choose">选择已下载的 FM-1 包以查看建议步骤。</string>
+    <string name="ra_finish">从加载器完成中断的更新。将通过 MIDI 重新发送完整镜像。</string>
+    <string name="ra_rom">乐器可能拒绝了加载器或启动代码。重试前请查看 USB ROM 恢复选项。</string>
+    <string name="ra_need_v15">设备可能需要更小的镜像。中间步骤需要兼容的官方 V15 包。</string>
+    <string name="ra_need_stock">要退出 OPEN，请先下载兼容的官方 V15 或 V16 包。</string>
+    <string name="ra_bridge">先安装原厂固件。重启并验证版本后，在任务中查看第二步。</string>
+    <string name="ra_second">已验证原厂固件。请检查目标包并单独确认第二步。</string>
+    <string name="ra_direct">通过 MIDI 直接安装，重启后验证版本。</string>
+    <string name="ra_now">当前步骤</string>
+    <string name="ra_later">下一步 · 需单独确认</string>
+    <string name="ra_add">将当前步骤添加到任务</string>
+    <string name="ra_continue">查看第二步</string>
+    <string name="ra_confirm">确认写入此步骤</string>
+    <string name="ra_warning">写入固件可能会清除音色和设置。请先备份，验证结束前不要断电。</string>
+    <string name="ra_usb">USB ROM 恢复需要 Android、实验性工具和经过验证的完整备份。打开工具不会开始写入。</string>
+    <string name="ra_writer">无法识别包中的写入程序。此文件无法通过 MIDI 恢复。</string>
+</resources>

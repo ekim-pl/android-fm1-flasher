@@ -26,12 +26,17 @@ data class FlashJob(
     val outcome: JobOutcome = JobOutcome.QUEUED, val phase: String = "fleet_queued",
     val progress: Int = -1, val updatedAt: Long = 0, val events: List<JobEvent> = emptyList(), val forceUnknown: Boolean = false,
     val color: Int = 0,
+    val recovery: RecoveryRequest? = null,
 )
 object FleetPolicy {
     fun runPlan(jobs: List<FlashJob>, stopped: () -> Boolean, prepare: (FlashJob) -> Unit, run: (FlashJob) -> Unit) {
         val plan = jobs.filter { it.outcome == JobOutcome.QUEUED }.toList()
         plan.forEach(prepare)
         for (job in plan) { if (stopped()) break; run(job) }
+    }
+    fun checkRecoveryQueue(jobs: List<FlashJob>, request: RecoveryRequest?) {
+        check(jobs.none { it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) &&
+            (request != null || it.recovery != null) }) { failed(msg("ra_queue")) }
     }
     fun needsSmkConfirmation(jobs: List<FlashJob>) = jobs.any {
         it.outcome == JobOutcome.QUEUED && it.expected.instrumentModel in setOf(InstrumentModel.SMK37_PRO, InstrumentModel.SMK37_ELITE)
@@ -41,8 +46,9 @@ object FleetPolicy {
         if (it.outcome == JobOutcome.RUNNING) it.copy(outcome = JobOutcome.UNCONFIRMED, phase = "fleet_interrupted", progress = -1) else it
     }
     fun ready(job: FlashJob, device: FleetDevice?) = device != null && device.id == job.deviceId &&
-        device.endpoint == job.endpoint && device.identity?.sameAs(job.expected) == true && device.chip == job.chip
+        device.endpoint == job.endpoint && device.identity?.sameAs(job.expected) == true && device.chip == job.chip &&
+        job.recovery?.matchesDevice(device) != false
     fun pinned(jobs: List<FlashJob>, key: String) = jobs.any {
-        it.packageKey == key && it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING)
+        (it.packageKey == key || it.recovery?.next?.key == key) && it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING)
     }
 }

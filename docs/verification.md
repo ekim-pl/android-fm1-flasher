@@ -2,6 +2,14 @@
 
 The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
 
+## Recovery Assistant 0.20.0 development build
+
+Shared tests cover package selection, MBOOT, ambiguous loader replies, refusal handling and invalidation after device or file changes. The Android integration test pairs the official V16 package with simulated MIDI replies from an interrupted OPEN loader. It checks that an unapproved transfer, a different file or a changed port sends no upgrade command, and that an unexpected identity after restart fails verification. A separate store check reopens a queued recovery after process loss.
+
+The Android 14 emulator test uses a simulated backend to check the two-step review, cancellation of stale confirmation after a chip change and repeated taps on the confirmation button. No physical instrument was written during the 0.20 checks. Physical USB reconnection and Core MIDI recovery remain unverified. The earlier physical OPEN run below covered a continuous transfer.
+
+[Recovery Assistant instructions](user-guide.md#recovery-assistant)
+
 ## Flash Analyzer 0.19.0 development build
 
 Offline tests compare V15 and V16 packages, a sparse SHRUB package with addressed resources, raw 1 MiB images and full ZIP exports. They cover sector boundaries, boot and factory differences, damaged application headers, invalid ZIP metadata, incorrect sizes and missing coverage. The Android 14 emulator checks the Library workflow with synthetic inputs, including a failed second selection and an internal backup. These UI tests supply file data through a test backend.

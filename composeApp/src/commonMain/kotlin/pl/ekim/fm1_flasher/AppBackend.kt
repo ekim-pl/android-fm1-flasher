@@ -87,7 +87,8 @@ data class SourceConfiguration(val name: String, val url: String, val hours: Int
 data class AppAction(val kind: AppActionKind, val id: String = "", val value: String = "", val source: SourceConfiguration? = null, val forceUnknown: Boolean = false, val confirmedHash: String = "",
     val romPort: String? = null, val board: RomBoard? = null, val bootUri: String? = null, val soundJobs: Set<Pair<String, SoundOption>> = emptySet(),
     val bankTransfer: BankTransferRequest? = null, val bankRead: BankReadRequest? = null,
-    val soundEdits: List<SoundEdit> = emptyList(), val shrubSlot: Int? = null)
+    val soundEdits: List<SoundEdit> = emptyList(), val shrubSlot: Int? = null,
+    val recovery: RecoveryRequest? = null)
 interface AppBackend {
     val hub: HubBackend? get() = null
     val panel: PanelBackend? get() = null

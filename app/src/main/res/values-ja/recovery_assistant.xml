@@ -1,0 +1,24 @@
+<resources>
+    <string name="ra_identify">デバイス画面で楽器を識別してください。MIDI が応答しない場合は USB ROM を試す前にケーブルと電源を確認してください。</string>
+    <string name="ra_ambiguous">このローダーは SMK 鍵盤の可能性もあるため MIDI 書き込みはできません。USB ROM を使う前に本体の機種を確認してください。</string>
+    <string name="ra_model">復旧アシスタントは FM-1 専用です。</string>
+    <string name="ra_queue">先に他のタスクを完了または削除してください。復旧は一段階ずつ実行します。</string>
+    <string name="ra_chip">復旧の前にフラッシュメモリの種類を確認してください。</string>
+    <string name="ra_tag">OPEN ローダーには更新開始時と同じパッケージが必要です。ダウンロードしてビルド ID を確認してください。</string>
+    <string name="ra_choose">ダウンロード済みの FM-1 パッケージを選択すると手順が表示されます。</string>
+    <string name="ra_finish">ローダーから中断した更新を完了します。MIDI でイメージ全体を再送します。</string>
+    <string name="ra_rom">楽器がローダーまたは起動コードを拒否した可能性があります。再試行の前に USB ROM 復旧を確認してください。</string>
+    <string name="ra_need_v15">より小さいイメージが必要な可能性があります。中間ステップには対応する公式 V15 が必要です。</string>
+    <string name="ra_need_stock">OPEN から移行するには対応する公式 V15 または V16 を先にダウンロードしてください。</string>
+    <string name="ra_bridge">まず純正ファームウェアをインストールします。再起動とバージョン確認の後、タスクで次の手順を確認してください。</string>
+    <string name="ra_second">純正ファームウェアを確認しました。最終パッケージを確認し、第 2 段階を個別に承認してください。</string>
+    <string name="ra_direct">MIDI で直接インストールし、再起動後にバージョンを確認します。</string>
+    <string name="ra_now">今回の手順</string>
+    <string name="ra_later">次の手順 · 個別の承認が必要</string>
+    <string name="ra_add">今回の手順をタスクに追加</string>
+    <string name="ra_continue">第 2 段階の確認へ</string>
+    <string name="ra_confirm">今回の書き込みを承認</string>
+    <string name="ra_warning">書き込みで音色や設定が消える場合があります。先にバックアップし、検証完了まで電源を切らないでください。</string>
+    <string name="ra_usb">USB ROM 復旧には Android、実験機能、検証済みの完全バックアップが必要です。ツールを開いても書き込みは始まりません。</string>
+    <string name="ra_writer">パッケージの書き込みプログラムを識別できません。このファイルは MIDI 復旧に使用できません。</string>
+</resources>

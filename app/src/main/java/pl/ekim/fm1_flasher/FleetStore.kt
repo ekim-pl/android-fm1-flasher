@@ -76,7 +76,11 @@ class FleetStore(private val file: File, private val write: (File, ByteArray) ->
                     it.optJSONArray("events")?.let { events -> (0 until events.length()).map { n -> events.getJSONObject(n).let { e -> JobEvent(e.getString("phase"), e.getLong("time")) } } } ?: emptyList(), it.optBoolean("forceUnknown", false),
                     color = DeviceColor.fromIndex(it.optInt("color", devices.singleOrNull { d -> d.id == it.getString("device") }?.color ?: 0)).ordinal)
             } }
-            jobs = loadedJobs
+            // Approval is session-local. A queued recovery must never turn into an ordinary install.
+            jobs = loadedJobs.mapIndexed { i, job ->
+                if (job.outcome == JobOutcome.QUEUED && queue.getJSONObject(i).optBoolean("recovery"))
+                    job.copy(outcome = JobOutcome.CANCELLED, phase = "fleet_cancelled") else job
+            }
             committedDevices = devices; committedJobs = jobs; committedConfirmation = confirmedJobId; committedRetention = historyRetentionMillis
         }
         } catch (_: Exception) { loadFailed = true; devices = emptyList(); jobs = emptyList(); confirmedJobId = null }
@@ -122,14 +126,17 @@ class FleetStore(private val file: File, private val write: (File, ByteArray) ->
                 model = identity?.takeUnless { reply -> reply.isLoader }?.instrumentModel ?: it.model) else it
         }; if (durable) persist()
     }
-    @Synchronized fun enqueue(deviceId: String, entry: CatalogEntry, forceUnknown: Boolean = false) {
+    @Synchronized fun enqueue(deviceId: String, entry: CatalogEntry, forceUnknown: Boolean = false,
+                              recovery: RecoveryRequest? = null) {
         val device = devices.single { it.id == deviceId }
         check(devices.count { it.endpoint?.usbPath == device.endpoint?.usbPath } == 1) { failed(msg("fleet_ports_ambiguous")) }
         check(device.endpoint != null) { failed(msg("flash_missing_requirements")) }
-        InstallPolicy.block(device.identity, entry, device.chip, device.serial, forceUnknown)?.let { failed(it) }
+        FleetPolicy.checkRecoveryQueue(jobs, recovery)
+        recovery?.checkTarget(device, entry)
+        InstallPolicy.block(device.identity, entry, device.chip, device.serial, forceUnknown, recovery != null)?.let { failed(it) }
         check(jobs.none { it.deviceId == deviceId && it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }) { failed(msg("fleet_device_pinned")) }
         jobs = jobs + FlashJob(UUID.randomUUID().toString(), device.id, device.alias, checkNotNull(device.endpoint),
-            entry.key, entry.sha256, entry.name, entry.version, checkNotNull(device.identity), device.chip, updatedAt = System.currentTimeMillis(), forceUnknown = forceUnknown && device.chip.canForce(entry), color = device.color); persist()
+            entry.key, entry.sha256, entry.name, entry.version, checkNotNull(device.identity), device.chip, updatedAt = System.currentTimeMillis(), forceUnknown = forceUnknown && device.chip.canForce(entry), color = device.color, recovery = recovery); persist()
     }
     @Synchronized fun result(id: String, outcome: JobOutcome, phase: String, progress: Int = -1, durable: Boolean = true) {
         require(jobs.any { it.id == id })
@@ -152,7 +159,7 @@ class FleetStore(private val file: File, private val write: (File, ByteArray) ->
                 .put("midi", it.endpoint.id).put("path", it.endpoint.usbPath).put("generation", it.endpoint.generation)
                 .put("package", it.packageKey).put("hash", it.hash).put("title", it.title).put("version", it.version)
                 .put("expected", it.expected.json()).put("chip", it.chip.name).put("outcome", it.outcome.name)
-                .put("forceUnknown", it.forceUnknown).put("phase", it.phase).put("progress", it.progress).put("time", it.updatedAt)
+                .put("recovery", it.recovery != null).put("forceUnknown", it.forceUnknown).put("phase", it.phase).put("progress", it.progress).put("time", it.updatedAt)
                 .put("events", JSONArray().apply { it.events.forEach { e -> put(JSONObject().put("phase", e.phase).put("time", e.time)) } })) }
             write(file, JSONObject().put("devices", ds).put("jobs", js).put("confirmedJobId", confirmedJobId).put("historyRetentionMillis", historyRetentionMillis ?: JSONObject.NULL).toString().toByteArray())
             committedDevices = devices; committedJobs = jobs; committedConfirmation = confirmedJobId; committedRetention = historyRetentionMillis

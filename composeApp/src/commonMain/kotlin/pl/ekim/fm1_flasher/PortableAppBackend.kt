@@ -287,6 +287,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
                 check(state.value.downloads.any { it.entry.key == entry.key && it.entry.sha256 == entry.sha256 }) {
                     failed(msg("local_package_changed"))
                 }
+                action.recovery?.checkFiles(saved to image) { repository.load(it) }
                 fleet.enqueue(action, entry)
                 report(msg("fleet_plan_count", state.value.jobs.count { it.outcome == JobOutcome.QUEUED }))
             }
@@ -454,7 +455,8 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
             check(entry.sha256 == job.hash && entry.key == job.packageKey && !job.forceUnknown) {
                 failed(msg("local_package_changed"))
             }
-            InstallPolicy.block(job.expected, entry, job.chip, null)?.let { failed(it) }
+            job.recovery?.checkFiles(saved to image) { repository.load(it) }
+            InstallPolicy.block(job.expected, entry, job.chip, null, recovery = job.recovery != null)?.let { failed(it) }
             return entry
         }
         try {
@@ -476,14 +478,14 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
                 val port = state.value.ports.single { it.id == "${job.endpoint.id}:${job.endpoint.generation}" }
                 fleet.result(job, JobOutcome.RUNNING, "fleet_working")
                 state.update { it.copy(target = port, diagnostics = null, tools = null, identity = job.expected, chip = job.chip, ready = entry, progress = -1) }
-                var confirmed = false
+                var failurePhase: String? = "fleet_unconfirmed"
                 try {
-                    confirmed = flash(AppAction(AppActionKind.FLASH, port.id, job.hash), job)
+                    failurePhase = flash(AppAction(AppActionKind.FLASH, port.id, job.hash), job)
                 } finally {
-                    if (!confirmed) {
+                    failurePhase?.let { phase ->
                         fleet.identify(job.endpoint, null)
                         state.update { it.copy(queueStopping = true) }
-                        fleet.result(job, JobOutcome.UNCONFIRMED, "fleet_unconfirmed")
+                        fleet.result(job, JobOutcome.UNCONFIRMED, phase)
                     }
                 }
             }
@@ -493,7 +495,8 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
         }
     }
 
-    private fun flash(action: AppAction, job: FlashJob? = null): Boolean {
+    // A null failure phase means that the post-reboot identity was verified.
+    private fun flash(action: AppAction, job: FlashJob? = null): String? {
         stopMonitor(); val ports = refreshPorts()
         val snapshot = state.value; val target = snapshot.target ?: failed(msg("flash_missing_requirements"))
         val selected = snapshot.ready ?: failed(msg("flash_missing_requirements")); val identity = snapshot.identity ?: failed(msg("flash_missing_requirements"))
@@ -502,8 +505,8 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
         val (saved, image) = repository.load(selected.key)
         image.requireMidiPlan()
         check(saved.entry.sha256 == action.value) { failed(msg("local_package_changed")) }
-        check(identity.instrumentModel == InstrumentModel.FM1 && !action.forceUnknown && snapshot.chip != FlashChip.UNKNOWN) { failed(msg("chip_not_supported")) }
-        InstallPolicy.block(identity, saved.entry, snapshot.chip, null)?.let { failed(it) }
+        check((identity.instrumentModel == InstrumentModel.FM1 || job?.recovery != null) && !action.forceUnknown && snapshot.chip != FlashChip.UNKNOWN) { failed(msg("chip_not_supported")) }
+        InstallPolicy.block(identity, saved.entry, snapshot.chip, null, recovery = job?.recovery != null)?.let { failed(it) }
         expired.value = false
         check(visible.value) { failed(msg("flash_interrupted")) }
         fun checkActive() = check(!expired.value) { failed(msg("flash_interrupted")) }
@@ -554,7 +557,7 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
                 }
             }, pause = { delay -> pause(delay); checkActive() }, now = now, validate = { checkActive() })
             checkActive()
-            val installed = session.flash(image, midi.open(initialPort), identity)
+            val installed = session.flash(image, midi.open(initialPort), identity, recovery = job?.recovery)
             // Closing the final link can race a topology change that recycles its ID.
             val finalPort = state.value.target
             val final = refreshPorts().singleOrNull { it.appPort() == finalPort } ?: failed(msg("usb_port_gone"))
@@ -567,12 +570,13 @@ class PortableAppBackend(private val midi: ProbeBackend, private val monitor: Pa
             if (job != null) fleet.result(job, JobOutcome.CONFIRMED, "flash_completed", 100)
             report(msg("flash_completed", installed), 100)
             measurement.complete()
-            return true
+            return null
         } catch (failure: Exception) {
             state.update { it.copy(target = null, identity = null, chip = FlashChip.UNKNOWN, diagnostics = null, tools = null) }
             measurement.complete(false, analyticsError(failure), analyticsPhase)
-            report(msg("flash_unconfirmed", failure.appMessage("flash_result_unknown")))
-            return false
+            val reason = failure.appMessage("flash_result_unknown")
+            report(msg("flash_unconfirmed", reason))
+            return (reason as? AppText.Resource)?.key?.takeIf { it in RecoveryAssistant.refusals } ?: "fleet_unconfirmed"
         }
         finally {
             requestedPort.value = null

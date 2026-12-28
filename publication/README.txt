@@ -1,10 +1,14 @@
-FM-1 Flasher 0.19.0 — base versionCode 62
+FM-1 Flasher 0.20.0 — base versionCode 63
 Application ID: pl.ekim.fm1_flasher. Android 14+; target/compile SDK 36.
 Languages: English, Polish, Simplified Chinese, Japanese. Publisher: Ekim (ekim-pl).
 
 Android 0.16.2 fixes installation of SOL-1 0.3.6 after a catalog ID change.
 
 EXPERIMENTAL NIGHTLY
+Version 0.20.0 adds Recovery Assistant under Devices. Review supported
+FM-1 loader transfers and staged installations from OPEN. Each write
+requires separate confirmation in Tasks. Back up your data first.
+
 Version 0.19.0 adds Flash Analyzer to the Library. Open firmware packages
 and full flash backups offline, compare sectors and inspect data overlaps.
 Analysis reads local files without sending USB or MIDI commands.
@@ -47,7 +51,7 @@ recovery tools, DX7 banks and the interface font.
 
 Version 0.14.1 introduced full-page firmware posters, inline choices, source
 priority and Awesome Mutant to the shared ekiM interface.
-The experimental iPhone build 0.19.0 (64) is unsigned and needs local signing before installation.
+The experimental iPhone build 0.20.0 (65) is unsigned and needs local signing before installation.
 It supports public catalogs, FWSC imports, FM-1 queues and DX7 bank files.
 See docs/ios/iphone.md for installation and hardware acceptance steps.
 
@@ -73,7 +77,7 @@ and separate results for memory verification and instrument restart.
 
 After merging the tested source, dispatch from main with
   gh workflow run android-nightly.yml --ref main
-The workflow publishes 0.19.0-nightly.N with versionCode 1000000 + N and
+The workflow publishes 0.20.0-nightly.N with versionCode 1000000 + N and
 triggers GitHub Pages to update the signed F-Droid Nightly repository.
 Nightly includes test Firebase and shares the stable application ID. Back up
 local data before switching channels. Returning to stable may require uninstalling.
