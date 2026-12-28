@@ -29,6 +29,11 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
     var choice by key(bankPort) { rememberSaveable { mutableStateOf<BankFamily?>(null) } }
     val family = if (state.isIos) BankFamily.DX7 else choice ?: BankFamily.identify(identified)
     val copies = state.sounds.filter { it.firmware == family.pack }
+    var migrating by rememberSaveable { mutableStateOf(false) }
+    if (migrating) {
+        SoundMigrationScreen(state, language, backend) { migrating = false }
+        return
+    }
     var editingSound by rememberSaveable { mutableStateOf<String?>(null) }
     val edited = state.sounds.singleOrNull { it.id == editingSound }
     if (edited != null) {
@@ -100,12 +105,13 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
         }
         if (family != BankFamily.DX7) {
             soundCopies(state, language, copies, identified?.takeIf { family.pack?.candidate(it.identity) == true },
-                soundQuery, { soundQuery = it }, { editingSound = it }, backend)
+                soundQuery, { soundQuery = it }, { editingSound = it }, backend, family) { migrating = true }
             return@LazyColumn
         }
         if (state.experimental) item { BankTransferPanel(state, language, backend, slots, port) }
         item {
             LibraryHeading(t("banks"), shownCount, totalCount, t("banks") + " $shownCount / $totalCount")
+            if (filter == 3 && !state.isIos) Text(resolveCoreText(msg("sm_dx"), language), style = MaterialTheme.typography.bodySmall)
             if (view.catalogError) StatusNotice(t("catalog_error"), NoticeTone.Error)
             OutlinedTextField(query, { select(filter, it) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(t("search")) })
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

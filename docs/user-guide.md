@@ -181,6 +181,21 @@ Use **Export to file** to choose a source and **Read from FM-1** to start a USB 
 | SUPER16 1.0.2 | One S16BANK file with 200 slots and their samples. Songs are separate. Built-in sounds alone do not form an exportable bank. | All 200 slots are replaced, including empty slots. |
 | SHRUB 2.75 | Read 128 slots, user wavetables, MIDI assignments and drums as a SHRUBBANK. | Send a complete bank or choose one destination for a SHRUB patch. |
 
+### Move sounds between InfeKt banks on Android
+
+Open **Banks → InfeKt → My copies → Move sounds**. You need two separate local copies using the InfeKt 1.32.2 SYX format with bank letters A–F. You can import files, use a previously captured bank or copy factory sounds. A file without an A–F bank address cannot be used here. File compatibility alone does not establish which firmware produced a dump.
+
+1. Choose the source copy and bank, then the destination copy and bank. The destination may be an unused bank letter. Each bank has 128 positions. Only stored source programs are listed.
+2. Select individual sounds or **Select all**, then **Review mapping**. Initially each selected program keeps its slot number in the destination bank. An identical program is flagged even if it is stored at a different address.
+3. For each occupied slot, choose **Skip** or a free position. With multiple conflicts, **Assign free slots** uses available positions in order. Resolve any remaining conflicts or choose **Skip all conflicts**. **Reset mapping** restores the original proposal. At least one sound must be assigned, and each target position must be free and unique.
+4. Name the result and select **Save new copy**. Both originals stay intact. The app reads back the new file and verifies all programs and extensions, including untouched banks. If either original changes or verification fails, the new file is discarded.
+
+For example, when copying A001–A004 into bank B with B003 occupied, skipping the conflict adds three sounds. Redirecting A003 to B005 adds all four and keeps B003 unchanged.
+
+Free positions describe the local copy. To use the result on hardware, back up the instrument first. Choose **Send to FM-1** on the new copy and review the source and hardware destination separately. Sending a bank can replace every program present in that bank in the result, including retained programs. Omitted positions on the instrument stay unchanged.
+
+This operation does not convert between firmware versions or engines. Use the existing editors for DX7, SUPER16 and SHRUB. SUPER16 writes all 200 positions with their samples. A SHRUB copy may refer to custom wavetables. The app lists referenced tables missing from that copy when it can identify them.
+
 ### Edit InfeKt and SUPER16 copies on Android
 
 1. In **Banks**, select **InfeKt** or **SUPER16**. Import a file, read the FM-1 or choose **Copy factory sounds to My copies** if you have downloaded the matching sound pack.

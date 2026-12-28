@@ -294,11 +294,14 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
             return chips.singleOrNull()?.let { entry.copy(chip = it) } ?: entry
         }
 
-        internal fun atomicWrite(file: File, data: ByteArray) {
+        internal fun atomicWrite(file: File, data: ByteArray) = atomicWriteVerified(file, data) {}
+
+        internal fun atomicWriteVerified(file: File, data: ByteArray, verify: (File) -> Unit) {
             file.parentFile?.mkdirs()
             val temp = File(file.parentFile, file.name + ".tmp")
             try {
                 FileOutputStream(temp).use { it.write(data); it.fd.sync() }
+                verify(temp)
                 Files.move(temp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             } finally { temp.delete() }
         }

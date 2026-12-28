@@ -65,6 +65,7 @@ class InstallReviewUiTest : InstrumentationTestCase() {
     private var inspection = SmartFlash(MidiWriter.MVAVE, 0x93000)
 
     private val discoveryRequests = java.util.concurrent.CopyOnWriteArrayList<String>()
+    private val migrations = mutableListOf<SoundMigration>()
     private val analysisFiles = mutableListOf<PickedFile>()
 
     private fun scenario(block: () -> Unit) {
@@ -86,6 +87,11 @@ class InstallReviewUiTest : InstrumentationTestCase() {
             override suspend fun discoveryFile() = analysisFiles.removeFirstOrNull()
             override suspend fun analysisFile(entry: CatalogEntry?) = analysisFiles.removeFirstOrNull()
             override suspend fun inspectMidi(entry: CatalogEntry) = inspection
+            override fun migrateSounds(plan: SoundMigration, name: String) {
+                migrations += plan
+                val output = state.value.sounds.last().copy(id = "result", name = name)
+                state.value = state.value.copy(sounds = listOf(output) + state.value.sounds, recentSound = output.id)
+            }
             override fun editWatch(edit: WatchEdit) {
                 val catalog = checkNotNull(snapshot.value.catalog)
                 snapshot.value = snapshot.value.copy(catalog = catalog.copy(watch = catalog.watch.edit(edit, catalog)))
@@ -126,6 +132,8 @@ class InstallReviewUiTest : InstrumentationTestCase() {
             instrumentation.runOnMainSync {
                 activity.finish()
                 ViewRootForTest.onViewCreatedCallback = previous
+                // The instrumentation suite can retain test instances until the run ends.
+                roots.clear()
             }
         }
     }
@@ -438,6 +446,33 @@ class InstallReviewUiTest : InstrumentationTestCase() {
             await("Ulubione", true, menu = true)
             await("ChoralRoot", true)
             await("★ W ulubionych · usuń")
+            assertTrue(actions.isEmpty())
+        }
+    }
+
+    fun testOfflineSoundMigrationKeepsOccupiedSlotAndDoesNotSendMidi() {
+        fun frame(bank: Int, slot: Int, name: String) =
+            byteArrayOf(-16, 0, 32, 51, 1, 0, 16, bank.toByte(), slot.toByte()).copyOf(267).apply {
+                name.encodeToByteArray().copyInto(this, 249)
+                this[265] = ((5..264).sumOf { this[it].toInt() } and 127).toByte()
+                this[266] = -9
+            }
+        val source = frame(3, 0, "Dust") + frame(3, 1, "Glass") + frame(3, 2, "Reed") + frame(3, 3, "Bend")
+        val banks = listOf(SoundBank.describe("a", "Alpha", UserBank.parse(source)),
+            SoundBank.describe("b", "Beta", UserBank.parse(frame(4, 2, "Pulse"))))
+        snapshot.value = snapshot.value.copy(sounds = banks, ports = emptyList(), fleet = emptyList(),
+            target = null, identity = null, offline = true)
+        scenario {
+            await("Banki", true)
+            await("InfeKt", true)
+            await("Przenieś brzmienia", true)
+            await("Zaznacz wszystkie", true)
+            await("Sprawdź przypisania · 4", true)
+            await("Przenieś do B005", true)
+            await("Brzmienia do skopiowania · 4 / 4")
+            await("Zapisz nową kopię", true)
+            await("Beta 2")
+            assertEquals(516, migrations.single().rows.single { it.from == 386 }.to)
             assertTrue(actions.isEmpty())
         }
     }

@@ -87,7 +87,12 @@ class ShrubTest {
             }) }
             return ShrubFile.parse(JsonObject(file.json + ("tables" to tables)).toString().encodeToByteArray())
         }
+        val incomplete = UserBank.parse(preset(byteArrayOf(-1, 6, 61, 84, 69, 83, 84, 0)))
+        val description = SoundBank.describe("incomplete", "", incomplete)
+        assertEquals(setOf("TEST"), description.missingTables)
+        assertFalse(SoundMigration.supports(description))
         val custom = source(99)
+        assertTrue(custom.missingTables().isEmpty())
         val edited = custom.slots.first()!!.tone.edit(mapOf(0 to 4))
         assertEquals(4, edited[0])
         assertTrue(edited.tableNames.isEmpty())

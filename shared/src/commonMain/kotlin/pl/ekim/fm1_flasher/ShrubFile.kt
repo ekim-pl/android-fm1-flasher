@@ -232,6 +232,8 @@ internal class ShrubFile private constructor(val json: JsonObject) {
 
     fun bytes() = json.toString().encodeToByteArray().also { require(it.size <= LIMIT) }
 
+    fun missingTables(): Set<String> = slots.filterNotNull().flatMap { it.tone.tableNames }.toSet() - tables().keys
+
     private fun tables(): Map<String, ByteArray> = buildMap {
         for (image in waves.filterNotNull()) repeat(image.u(6)) { i ->
             val at = 32 + 12 * i

@@ -112,6 +112,7 @@ interface AppBackend {
     suspend fun backupInventory(): List<BackupItem> = emptyList()
     suspend fun analysisBackup(id: String): PickedFile = failed(msg("not_applicable"))
     fun watchesOpened() = Unit
+    fun migrateSounds(plan: SoundMigration, name: String) = Unit
     fun editWatch(edit: WatchEdit) = Unit
     fun editRevision(entry: CatalogEntry, edit: RevisionEdit) = Unit
     suspend fun analysisFile(entry: CatalogEntry?): PickedFile? = failed(msg("not_applicable"))

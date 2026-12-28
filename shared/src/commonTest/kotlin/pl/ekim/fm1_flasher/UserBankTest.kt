@@ -54,6 +54,79 @@ class UserBankTest {
     private fun synth(raw: ByteArray) = SoundBank.describe("a", "Bank", UserBank.parse(raw))
         .voices.values.first().synth
 
+    @Test fun migrationSkipsOrRelocatesConflictsAndVerifiesExtensionsAndUntouchedBanks() {
+        val shimmer = synthEdit(dump(3, 2), mapOf(193 to 201, 256 to 90, 276 to 14))
+        val legacy = frame(extra(3, 3).also { it[7] = 20 }, 4, 30)
+        val raw = dump(3, 0) + dump(3, 1) + shimmer + dump(3, 3) + legacy
+        val source = UserBank.parse(raw)
+        val pulse = frame(dump(4, 2).also { "PULSE     ".encodeToByteArray().copyInto(it, 249) }, 5, 267)
+        val target = UserBank.parse(pulse + dump(8, 127) + extra(8, 127))
+        val a = SoundBank.describe("a", "A", source)
+        val b = SoundBank.describe("b", "B", target)
+        fun plan(overrides: Map<Int, Int?>) = SoundMigration.plan(a, b, 3, 4, a.voices.keys, overrides)
+        val proposed = plan(emptyMap())
+        assertFalse(proposed.ready)
+        assertEquals(1, proposed.conflicts)
+        assertEquals(516, proposed.available(b).first())
+        assertFails { proposed.encode(source, target) }
+        val skip = plan(mapOf(386 to null))
+        assertEquals(3, skip.moved)
+        val skipped = UserBank.parse(skip.encode(source, target))
+        skip.verify(source, target, skipped)
+        assertEquals(setOf(0, 1, 2, 3), skipped.names.getValue(4).keys)
+        val move = plan(mapOf(386 to 516))
+        assertEquals(4, move.moved)
+        val encoded = move.encode(source, target)
+        val saved = UserBank.parse(encoded)
+        move.verify(source, target, saved)
+        assertEquals("PULSE", saved.names.getValue(4).getValue(2))
+        assertEquals(30, saved.patches.getValue(4).getValue(3).extension?.size)
+        assertEquals(201, SoundBank.describe("new", "", saved).voices.getValue(516).synth[193])
+        assertContentEquals(extra(0, 127), saved.patches.getValue(8).getValue(127).extension)
+        assertFails { move.verify(source, target, skipped) }
+        val changed = UserBank.parse(encoded)
+        changed.patches.getValue(8).getValue(127).single[20]++
+        assertFails { move.verify(source, target, changed) }
+        val badExtra = UserBank.parse(encoded)
+        badExtra.patches.getValue(4).getValue(4).extension!![8]++
+        assertFails { move.verify(source, target, badExtra) }
+        assertFails { move.copy(codec = "unknown").encode(source, target) }
+        assertFails { plan(mapOf(386 to 512)) }
+        assertFails { plan(mapOf(386 to 640)) }
+        assertFails { SoundMigration.plan(a, b, 3, 4, setOf(388)) }
+        assertFails { UserBank.parse(dump(3, 2) + frame(extra(3, 2).also { it[4] = 2 }, 4, 31)) }
+    }
+
+    @Test fun bulkResolutionReservesEachFreePositionOnlyOnce() {
+        val a = SoundBank.describe("a", "", UserBank.parse(dump(3, 0) + dump(3, 1) + dump(3, 2)))
+        val partial = (0..126).fold(byteArrayOf()) { bytes, slot -> bytes + dump(4, slot) }
+        val b = SoundBank.describe("b", "", UserBank.parse(partial))
+        val pending = SoundMigration.plan(a, b, 3, 4, a.voices.keys)
+        val moves = pending.resolveOccupied(b, skip = false)
+        assertEquals(1, moves.size)
+        assertEquals(639, moves[384])
+        val next = SoundMigration.plan(a, b, 3, 4, a.voices.keys, moves)
+        assertEquals(2, next.conflicts)
+        val done = SoundMigration.plan(a, b, 3, 4, a.voices.keys, moves + next.resolveOccupied(b, skip = true))
+        assertTrue(done.ready)
+        assertEquals(1, done.moved)
+    }
+
+    @Test fun migrationRejectsFullBanksInvalidAddressesAndOtherEngines() {
+        fun copy(id: String, data: ByteArray) = SoundBank.describe(id, id, UserBank.parse(data))
+        val a = copy("a", dump(3, 0))
+        val full = copy("b", (0..127).fold(byteArrayOf()) { bytes, slot -> bytes + dump(4, slot) })
+        val plan = SoundMigration.plan(a, full, 3, 4, setOf(384))
+        assertFalse(plan.ready)
+        assertTrue(plan.available(full).isEmpty())
+        assertEquals(512, plan.rows.single().duplicate)
+        assertFalse(SoundMigration.plan(a, full, 3, 4, setOf(384), mapOf(384 to null)).ready)
+        assertFalse(SoundMigration.plan(a, full, 3, 5, emptySet()).ready)
+        assertFails { SoundMigration.plan(a, a, 3, 4, setOf(384)) }
+        assertFails { SoundMigration.plan(a, copy("s", super16()), 3, 4, setOf(384)) }
+        assertFails { SoundMigration.plan(a, copy("c", dump(1, 3)), 3, 4, setOf(384)) }
+    }
+
     @Test fun infektFilterChangesOnlyItsByteAndChecksum() {
         val original = dump(3, 0) + extra(3, 0)
         val result = synthEdit(original, mapOf(40 to 91))

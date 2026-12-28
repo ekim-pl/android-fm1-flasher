@@ -2,6 +2,12 @@
 
 The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
 
+## InfeKt bank migration 0.26.0 development build
+
+The local build passed 309 shared JVM tests, 321 Android unit tests and 39 firmware integration tests. Synthetic InfeKt banks exercise the three-of-four and four-of-four scenarios, duplicate sounds, full banks, empty sources, invalid destinations, bulk conflict handling, legacy and Shimmer extensions, unknown extensions, stale inputs, interrupted writes and verification of untouched slots. Tests also cover missing SHRUB wavetable references.
+
+On an Android 16 emulator (API 36), BankLibraryUiTest, BankTransferUiTest and InstallReviewUiTest passed 32 tests in one process after the test harness released retained Compose roots between scenarios. The offline UI scenario checks the mapping request and absence of MIDI actions using a simulated backend. File persistence and readback are tested separately. The migration feature is Android-only. No physical FM-1 transfer, native iOS build or conversion between InfeKt releases was tested.
+
 ## Watching firmware 0.25.0 development build
 
 The local build passed 306 shared JVM tests, 320 Android unit tests and 39 firmware integration tests. Watch coverage includes a baseline without historical alerts, repeated responses, metadata changes, channel and source isolation, duplicate assets, changed hashes, reversions, explicit blocking and restoration, missing offers, failed refreshes, offline reading and persistence.

@@ -38,6 +38,10 @@ class ComposeActivity : ComponentActivity(), AppBackend {
         state.value = state.value.copy(openWatches = false)
     }
 
+    override fun migrateSounds(plan: SoundMigration, name: String) {
+        service?.migrateSounds(plan, name)
+    }
+
     override fun editWatch(edit: WatchEdit) {
         service?.editWatch(edit)
         if (edit is WatchEdit.Notify && edit.enabled &&

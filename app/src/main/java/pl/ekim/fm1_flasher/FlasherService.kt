@@ -627,6 +627,16 @@ class FlasherService : Service() {
 
     fun newShrub() = libraryTask { saveSound("SHRUB", UserBank.newShrubBank()) }
 
+    fun migrateSounds(plan: SoundMigration, name: String) = libraryTask {
+        val copy = try {
+            soundLibrary.migrate(plan, name)
+        } catch (_: Exception) {
+            failed(msg("sm_failed"))
+        }
+        update { it.copy(sounds = listOf(copy) + it.sounds, recentSound = copy.id) }
+        status(msg("sm_verified"))
+    }
+
     fun editSound(action: AppAction) = libraryTask {
         val base = state.sounds.single { it.id == action.id }
         require(action.value.isNotBlank())

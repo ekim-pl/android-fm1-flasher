@@ -14,6 +14,30 @@ class SoundLibraryTest {
         this[266] = -9
     }
 
+    @Test fun migrationReopensBothInputsAndOnlyPublishesVerifiedOutput() {
+        val library = SoundLibrary(temp.root)
+        val source = library.save("Source", bytes)
+        val target = library.save("Target", bytes.copyOf().apply { this[8] = 5; this[265] = 89 })
+        val plan = SoundMigration.plan(source, target, 3, 4, setOf(388))
+        val paths = listOf(source, target).map { File(temp.root, "${it.id}.bank") }
+        val originals = paths.map { it.readBytes() }
+        val result = library.migrate(plan, "Migrated")
+        assertEquals(setOf(389, 516), library.inspect(result.id).first.voices.keys)
+        paths.forEachIndexed { index, file ->
+            assertArrayEquals(originals[index], file.readBytes())
+            file.appendBytes(byteArrayOf(1))
+            assertThrows(IllegalStateException::class.java) { library.migrate(plan, "Stale") }
+            file.writeBytes(originals[index])
+        }
+        val output = File(temp.root, "interrupted.bank")
+        assertThrows(IllegalStateException::class.java) {
+            LocalLibrary.atomicWriteVerified(output, bytes) { error("interrupted during verification") }
+        }
+        assertFalse(output.exists())
+        assertEquals(3, temp.root.listFiles()!!.size)
+        paths.forEachIndexed { index, file -> assertArrayEquals(originals[index], file.readBytes()) }
+    }
+
     @Test fun localCopiesAreIndependentAndVerifiedOnReopen() {
         val library = SoundLibrary(temp.root)
         val first = library.save("../Piano", bytes)

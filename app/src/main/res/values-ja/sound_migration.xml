@@ -1,0 +1,31 @@
+<resources>
+    <string name="sm_fill">空きに割り当て</string>
+    <string name="sm_skip_all">競合をすべてスキップ</string>
+    <string name="sm_title">音色を移行</string>
+    <string name="sm_help">InfeKt のコピーを 2 つ選択します。空きはコピー内のもので、本体の状態とは異なる場合があります。</string>
+    <string name="sm_need">バンク A〜F の InfeKt コピーを 2 つ用意してください。</string>
+    <string name="sm_source">コピー元</string>
+    <string name="sm_target">コピー先</string>
+    <string name="sm_from">移行元バンク</string>
+    <string name="sm_to">移行先バンク</string>
+    <string name="sm_all">すべて選択</string>
+    <string name="sm_none">すべて解除</string>
+    <string name="sm_review">割り当てを確認</string>
+    <string name="sm_occupied">使用中</string>
+    <string name="sm_duplicate">同一音色</string>
+    <string name="sm_skip">スキップ</string>
+    <string name="sm_free">空き</string>
+    <string name="sm_full">このバンクに空きがありません。</string>
+    <string name="sm_move">移行先</string>
+    <string name="sm_reset">割り当てをリセット</string>
+    <string name="sm_name">新しいコピー名</string>
+    <string name="sm_save">新規コピーを保存</string>
+    <string name="sm_verified">新しいコピーを保存し検証しました。元のファイルは変更されていません。</string>
+    <string name="sm_failed">検証または保存ができませんでした。両方のファイルを開き直してください。</string>
+    <string name="sm_super">SUPER16 1.0.2 はサンプルを含む全 200 音色を置換します。コピー編集を使用してください。</string>
+    <string name="sm_shrub">SHRUB 2.75 は独自の波形テーブルが必要な場合があります。SHRUB コピー編集を使用してください。</string>
+    <string name="sm_missing">不足している波形テーブル</string>
+    <string name="sm_dx">DX7 のコピーには DX7 エディターを使用してください。異なる音源間の移行はできません。</string>
+    <string name="sm_result">コピーする音色</string>
+    <string name="sm_details">使用中の音色は保持されます。保存後、マイコピーから FM-1 への送信を選び、転送を別途確認してください。</string>
+</resources>

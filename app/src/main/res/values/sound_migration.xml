@@ -1,0 +1,31 @@
+<resources>
+    <string name="sm_fill">Assign free slots</string>
+    <string name="sm_skip_all">Skip all conflicts</string>
+    <string name="sm_title">Move sounds</string>
+    <string name="sm_help">Select two InfeKt copies. Free slots refer only to the destination file. The instrument may contain other sounds.</string>
+    <string name="sm_need">Import or create two separate InfeKt copies with bank letters A–F.</string>
+    <string name="sm_source">Source copy</string>
+    <string name="sm_target">Destination copy</string>
+    <string name="sm_from">From bank</string>
+    <string name="sm_to">To bank</string>
+    <string name="sm_all">Select all</string>
+    <string name="sm_none">Deselect all</string>
+    <string name="sm_review">Review mapping</string>
+    <string name="sm_occupied">Occupied</string>
+    <string name="sm_duplicate">Identical sound</string>
+    <string name="sm_skip">Skip</string>
+    <string name="sm_free">Free slots</string>
+    <string name="sm_full">No free slots in this bank.</string>
+    <string name="sm_move">Move to</string>
+    <string name="sm_reset">Reset mapping</string>
+    <string name="sm_name">New copy name</string>
+    <string name="sm_save">Save new copy</string>
+    <string name="sm_verified">New copy saved and verified. Both originals are unchanged.</string>
+    <string name="sm_failed">Cannot verify the files or save the copy. Reopen both originals and try again.</string>
+    <string name="sm_super">SUPER16 1.0.2 replaces all 200 slots together with their samples. Use the copy editor.</string>
+    <string name="sm_shrub">SHRUB 2.75 may require custom wavetables. Use the SHRUB copy editor.</string>
+    <string name="sm_missing">Missing wavetables</string>
+    <string name="sm_dx">Use the DX7 editor for DX7 copies. Migration between different engines is unavailable.</string>
+    <string name="sm_result">Sounds to copy</string>
+    <string name="sm_details">Occupied positions are preserved. Save locally, then choose Send to FM-1 in My copies to review a separate transfer.</string>
+</resources>

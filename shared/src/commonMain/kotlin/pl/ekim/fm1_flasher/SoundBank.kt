@@ -3,7 +3,7 @@ package pl.ekim.fm1_flasher
 /** InfeKt addresses are file bank code * 128 + program. SUPER16 addresses are slot numbers. */
 data class SoundVoice(val origin: String, val slot: Int, val name: String, val size: Int, val synth: SynthPatch, val rename: String? = null)
 data class SoundBank(val id: String, val name: String, val firmware: FirmwareSounds, val voices: Map<Int, SoundVoice>,
-                     val singlePreset: Boolean = false) {
+                     val singlePreset: Boolean = false, val missingTables: Set<String> = emptySet()) {
     val shrub get() = firmware == FirmwareSounds.SHRUB
     val infekt get() = firmware == FirmwareSounds.INFEKT
     val filename get() = name.map { if (it in "/\\:*?\"<>|") '_' else it }.joinToString("").take(60) +
@@ -39,7 +39,7 @@ data class SoundBank(val id: String, val name: String, val firmware: FirmwareSou
                     voices[index] = SoundVoice(id, index, label, size, SynthPatch.read(file, bank, slot))
                 }
             }
-            return SoundBank(id, name, file.firmware, voices, file.singlePreset)
+            return SoundBank(id, name, file.firmware, voices, file.singlePreset, file.shrub?.missingTables().orEmpty())
         }
 
         fun importBytes(bytes: ByteArray, expected: FirmwareSounds): ByteArray {

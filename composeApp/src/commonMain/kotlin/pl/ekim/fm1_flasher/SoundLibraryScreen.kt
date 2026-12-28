@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 
 internal fun LazyListScope.soundCopies(state: AppSnapshot, language: String, copies: List<SoundBank>,
                                       device: FleetDevice?, query: String, search: (String) -> Unit,
-                                      edit: (String) -> Unit, backend: AppBackend) {
+                                      edit: (String) -> Unit, backend: AppBackend, family: BankFamily, migrate: () -> Unit) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val idle = !state.busy && !state.queueRunning && !state.flashing
     val canSend = device != null && state.jobs.none {
@@ -27,6 +27,13 @@ internal fun LazyListScope.soundCopies(state: AppSnapshot, language: String, cop
     item {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(t("dx_copies") + " · ${matches.size}", style = MaterialTheme.typography.titleLarge)
+            if (family == BankFamily.INFEKT) {
+                val enough = copies.count(SoundMigration::supports) >= 2
+                FilledTonalButton(migrate, enabled = idle && enough) { Text(t("sm_title")) }
+                if (!enough) Text(t("sm_need"), style = MaterialTheme.typography.bodySmall)
+            } else if (copies.isNotEmpty()) {
+                Text(t(if (family == BankFamily.SHRUB) "sm_shrub" else "sm_super"), style = MaterialTheme.typography.bodySmall)
+            }
             if (copies.isEmpty()) Text(t("sound_empty")) else {
                 OutlinedTextField(query, { search(it.take(96)) }, label = { Text(t("sound_search")) },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -41,6 +48,8 @@ internal fun LazyListScope.soundCopies(state: AppSnapshot, language: String, cop
         EkimCard {
             Text(bank.name, style = MaterialTheme.typography.titleMedium)
             Text(t("banks_count", bank.voices.size) + " · " + bank.id.take(6), style = MaterialTheme.typography.labelMedium)
+            if (bank.missingTables.isNotEmpty()) StatusNotice(t("sm_missing") + " · " +
+                bank.missingTables.sorted().joinToString(), NoticeTone.Warning)
             if (bank.shrub) Text(if (bank.singlePreset) ".shrub" else ".shrubbank · 128", style = MaterialTheme.typography.labelMedium)
             if (sounds.isNotEmpty()) Text(sounds.entries.take(if (expanded) sounds.size else 4).joinToString("\n") { (index, voice) ->
                 bank.position(index) + "  " + voice.name.ifBlank { "—" }

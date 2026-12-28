@@ -1,0 +1,31 @@
+<resources>
+    <string name="sm_fill">分配空位</string>
+    <string name="sm_skip_all">跳过全部冲突</string>
+    <string name="sm_title">迁移音色</string>
+    <string name="sm_help">选择两个 InfeKt 副本。空位仅指目标文件，乐器中的音色可能不同。</string>
+    <string name="sm_need">请导入或创建两个标有 A–F 的独立 InfeKt 副本。</string>
+    <string name="sm_source">源副本</string>
+    <string name="sm_target">目标副本</string>
+    <string name="sm_from">源音色库</string>
+    <string name="sm_to">目标音色库</string>
+    <string name="sm_all">全选</string>
+    <string name="sm_none">取消全选</string>
+    <string name="sm_review">检查映射</string>
+    <string name="sm_occupied">已占用</string>
+    <string name="sm_duplicate">相同音色</string>
+    <string name="sm_skip">跳过</string>
+    <string name="sm_free">空位</string>
+    <string name="sm_full">此音色库已满。</string>
+    <string name="sm_move">移至</string>
+    <string name="sm_reset">重置映射</string>
+    <string name="sm_name">新副本名称</string>
+    <string name="sm_save">保存新副本</string>
+    <string name="sm_verified">新副本已保存并验证。两个原件未更改。</string>
+    <string name="sm_failed">无法验证文件或保存副本。请重新打开两个原件再试。</string>
+    <string name="sm_super">SUPER16 1.0.2 会替换全部 200 个音色及其采样。请使用副本编辑器。</string>
+    <string name="sm_shrub">SHRUB 2.75 可能需要自定义波表。请使用 SHRUB 副本编辑器。</string>
+    <string name="sm_missing">缺少波表</string>
+    <string name="sm_dx">请使用 DX7 编辑器。暂不支持跨引擎迁移。</string>
+    <string name="sm_result">待复制音色</string>
+    <string name="sm_details">保留已占用的位置。保存后在我的副本中选择发送到 FM-1，单独确认传输。</string>
+</resources>
