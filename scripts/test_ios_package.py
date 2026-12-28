@@ -18,8 +18,10 @@ class DevicePackage(unittest.TestCase):
         self.app = Path(temp.name) / "FM1Flasher.app"
         self.out = self.app.parent / "out"
         self.app.mkdir()
+        project = ipa.expected()
         self.info = dict(CFBundleIdentifier="pl.ekim.fm1-flasher", CFBundleExecutable="FM1Flasher",
-                         CFBundleShortVersionString="0.21.0", CFBundleVersion="66",
+                         CFBundleShortVersionString=project["CFBundleShortVersionString"],
+                         CFBundleVersion=project["CFBundleVersion"],
                          MinimumOSVersion="15.0", FM1BuildConfiguration="Debug")
         self.plist = self.app / "Info.plist"
         self.plist.write_bytes(plistlib.dumps(self.info))
@@ -64,7 +66,7 @@ class DevicePackage(unittest.TestCase):
                 ipa.validate_app(self.app, "IOS", {"arm64"})
             moved.rename(path)
         for key in self.info:
-            self.plist.write_bytes(plistlib.dumps({**self.info, key: "99"}))
+            self.plist.write_bytes(plistlib.dumps({**self.info, key: self.info[key] + "9"}))
             with self.assertRaises(ValueError, msg=key):
                 ipa.validate_app(self.app, "IOS", {"arm64"})
         self.plist.write_bytes(plistlib.dumps(self.info))

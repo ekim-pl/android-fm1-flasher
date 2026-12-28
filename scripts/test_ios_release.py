@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 import unittest
 
+import ios_package
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -21,7 +23,7 @@ class ReleaseTest(unittest.TestCase):
         self.env = dict(os.environ, GITHUB_SHA="a"*40, SOURCE_SHA="a"*40,
                         IOS_TEAM_ID="A123456789", BUILD_NUMBER="51", APPROVED_SHA256=digest)
         self.manifest = dict(source_sha="a"*40, team="A123456789", build="51",
-                             bundle="pl.ekim.fm1-flasher", version="0.21.0",
+                             bundle="pl.ekim.fm1-flasher", version=ios_package.expected()["CFBundleShortVersionString"],
                              expires="2099-12-01T00:00:00+00:00", sha256=digest)
 
     def verify(self, **changes):
@@ -35,7 +37,7 @@ class ReleaseTest(unittest.TestCase):
 
     def test_reject_wrong_candidate(self):
         for key, value in dict(source_sha="b"*40, team="B123456789", build="52",
-                               bundle="pl.ekim.fm1_flasher", version="1.0",
+                               bundle="pl.ekim.fm1_flasher", version=self.manifest["version"] + "9",
                                expires="2001-01-01T00:00:00+00:00", sha256="f"*64).items():
             with self.subTest(key=key):
                 self.assertNotEqual(self.verify(**{key: value}).returncode, 0)
