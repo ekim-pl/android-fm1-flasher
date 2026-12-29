@@ -62,6 +62,7 @@ class FirmwarePackage private constructor(
             val resources = mutableListOf<Resource>()
             val smk = if (rom) null else SmkRelease.find(product, expectedHash)
             require(smk == null || (smk.bytes == raw.size && smk.markers == markers)) { invalid(msg("ufw_invalid_list")) }
+            val synth = if (rom) null else SmkSynth.find(product, expectedHash)
             var writer: MidiWriter? = null
             var factoryResource: ByteArray? = null
             val ranges = mutableListOf<LongRange>()
@@ -115,6 +116,9 @@ class FirmwarePackage private constructor(
             }
             require(flashImage != null && (rom || writer != null) && (smk?.isStock != true || factoryResource != null)) { invalid(msg("ufw_missing_images")) }
             val flash = checkNotNull(flashImage)
+            if (synth != null) require(writer == MidiWriter.FELUCCA && markers == 20 && flash.size == 0x9D000) {
+                invalid(msg("ufw_invalid_list"))
+            }
             val smart = if (!rom && identity.model == "FM-1") SmartFlash(checkNotNull(writer), flash.size, expectedHash.lowercase()) else null
             return FirmwarePackage(identity, logical, expectedHash.lowercase(), raw.size, flash, smart, factoryResource, resources)
         }

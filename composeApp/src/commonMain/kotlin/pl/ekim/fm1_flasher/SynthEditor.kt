@@ -72,7 +72,7 @@ internal fun unpackSettings(data: IntArray) =
         LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                Text(t(if (live == null) "synth_help" else "live_help"), style = MaterialTheme.typography.bodySmall)
+                Text(t(if (live == null) "synth_help" else if (original.jpt8 || original.isJr106) "smk_live_help" else "live_help"), style = MaterialTheme.typography.bodySmall)
                 if (live == null && changes.isNotEmpty()) TextButton({ changes = emptyMap() }) { Text(t("synth_reset")) }
             }
             items(controls.filter { it.section == section }, key = { it.id }) { control ->

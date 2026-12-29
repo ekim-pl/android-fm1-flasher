@@ -21,26 +21,6 @@ internal class ShrubTransfer(
         return result
     }
 
-    private fun pack(data: ByteArray): ByteArray {
-        val result = ByteArray(data.size + (data.size + 6) / 7)
-        data.forEachIndexed { index, b ->
-            val start = index / 7 * 8
-            if (b < 0) result[start] = (result[start].toInt() or (1 shl (index % 7))).toByte()
-            result[start + 1 + index % 7] = (b.toInt() and 127).toByte()
-        }
-        return result
-    }
-
-    private fun unpack(frame: ByteArray, offset: Int): ByteArray {
-        val size = frame.size - offset
-        require(size >= 0 && size % 8 != 1)
-        return ByteArray(size - (size + 7) / 8) { i ->
-            val top = offset + i / 7 * 8
-            val bit = (frame.u(top) shr (i % 7)) and 1
-            (frame.u(top + 1 + i % 7) or (bit shl 7)).toByte()
-        }
-    }
-
     private fun request(cmd: Int, args: ByteArray = byteArrayOf()): ByteArray {
         validate()
         sequence = (sequence + 1) and 127
@@ -98,7 +78,7 @@ internal class ShrubTransfer(
         val bytes = readParts(4096) { offset ->
             val part = request(0x22, number(offset))
             check(part.num(0) == offset && part.num(4) == generation && part.num(2) == state.num(22))
-            part.num(2) to unpack(part, 6)
+            part.num(2) to unpackMidiGroups(part, 6)
         } ?: byteArrayOf()
         return ShrubTone(state.u(4), bytes)
     }
@@ -130,7 +110,7 @@ internal class ShrubTransfer(
         for ((i, frame) in frames.withIndex()) {
             val reset = if (i == 0) 1 else 0
             val hold = if (i < frames.lastIndex) 2 else 0
-            generation = request(0x23, byteArrayOf((reset or hold).toByte()) + pack(frame)).num(0)
+            generation = request(0x23, byteArrayOf((reset or hold).toByte()) + packMidiGroups(frame)).num(0)
         }
         // SYSTEM NAME labels the working sound only. Keep the current device position.
         val name = record.name.map { if (it in ' '..'~') it else ' ' }.joinToString("").take(16)
@@ -148,19 +128,19 @@ internal class ShrubTransfer(
         require(records.size in 1..256)
         checkLive()
         // SET_PARAMS, with neither RESET nor HOLD. Defaults must be sent explicitly.
-        generation = request(0x23, byteArrayOf(0) + pack(records)).num(0)
+        generation = request(0x23, byteArrayOf(0) + packMidiGroups(records)).num(0)
     }
 
     private fun readSlot(slot: Int): ByteArray = checkNotNull(readParts(1536) { offset ->
         val r = request(0x2c, byteArrayOf(0, slot.toByte()) + number(offset))
         check(r.u(0) == 0 && r.u(1) == slot && r.num(22) == offset)
-        r.num(20) to unpack(r, 24)
+        r.num(20) to unpackMidiGroups(r, 24)
     })
 
     private fun wave(index: Int) = readParts(81920) { offset ->
         val r = request(0x2e, byteArrayOf(index.toByte()) + number(offset, 5))
         check(r.u(0) == index && r.num(1, 5) == offset)
-        r.num(6, 5) to unpack(r, 11)
+        r.num(6, 5) to unpackMidiGroups(r, 11)
     }?.also { require(it.size >= 512); it.fill(0, 224, 512) }
 
     private fun drums(): ByteArray? {
@@ -170,7 +150,7 @@ internal class ShrubTransfer(
             check(r.u(0) == 17 && r.num(5) == offset)
             if (generation == null) generation = r.num(1)
             check(generation == r.num(1))
-            r.num(3) to unpack(r, 7)
+            r.num(3) to unpackMidiGroups(r, 7)
         }
     }
 
@@ -212,7 +192,7 @@ internal class ShrubTransfer(
         }
         val address = if (slot == null) byteArrayOf() else byteArrayOf(slot.toByte())
         frame(1, address + number(bytes.size) + number(StoredArchive.crc(bytes), 5))
-        for (at in bytes.indices step 200) frame(2, number(at) + pack(bytes.copyOfRange(at, min(at + 200, bytes.size))))
+        for (at in bytes.indices step 200) frame(2, number(at) + packMidiGroups(bytes.copyOfRange(at, min(at + 200, bytes.size))))
         frame(3)
     }
 
@@ -224,8 +204,8 @@ internal class ShrubTransfer(
         }
         if (image.size == 512) request(0x29, bank + number(512, 5))
         for (at in 512 until image.size step 256)
-            request(0x29, bank + number(at, 5) + pack(image.copyOfRange(at, min(at + 256, image.size))))
-        request(0x2a, bank + pack(image.copyOf(224)))
+            request(0x29, bank + number(at, 5) + packMidiGroups(image.copyOfRange(at, min(at + 256, image.size))))
+        request(0x2a, bank + packMidiGroups(image.copyOf(224)))
     }
 
     fun install(selection: UserBankSelection, backup: (ByteArray) -> Unit): SoundTransferResult {

@@ -594,18 +594,19 @@ class FlasherService : Service() {
         }
     }
 
-    fun sendBanks(request: BankTransferRequest) = bankOperation(request.device, reading = false,
+    fun sendBanks(request: BankTransferRequest) = bankOperation(request.device, request.bank, reading = false,
         current = { request.current(state.fleet, state.jobs, state.downloads) }) { session, link ->
         val bytes = if (request.custom == null) library.loadSounds(request.bank.firmwareHash) else null
         val result = session.sendBanks(link, request, bytes) { copy ->
-            val saved = soundLibrary.save("SHRUB · ${System.currentTimeMillis()}", copy)
+            val label = if (request.bank.smkEditor) request.bank.product else "SHRUB"
+            val saved = soundLibrary.save("$label · ${System.currentTimeMillis()}", copy)
             check(soundLibrary.bytes(saved.id).contentEquals(copy))
             update { it.copy(sounds = listOf(saved) + it.sounds) }
         }
         status(msg(result.key), 100)
     }
 
-    fun readBanks(request: BankReadRequest) = bankOperation(request.device, reading = true,
+    fun readBanks(request: BankReadRequest) = bankOperation(request.device, request.bank, reading = true,
         current = { state.bankBackup == null && request.current(state.fleet, state.jobs) }) { session, link ->
         val backup = session.readBanks(link, request)
         try {
@@ -647,6 +648,10 @@ class FlasherService : Service() {
         saveSound("${pack.entry.name} ${pack.entry.version}", raw)
     }
 
+    fun newJr106() = libraryTask { saveSound("Jr-106", UserBank.newJr106Bank()) }
+
+    fun newJpt8() = libraryTask { saveSound("JPT-8", UserBank.newJpt8Bank()) }
+
     fun newShrub() = libraryTask { saveSound("SHRUB", UserBank.newShrubBank()) }
 
     fun migrateSounds(plan: SoundMigration, name: String) = libraryTask {
@@ -664,9 +669,9 @@ class FlasherService : Service() {
         require(action.value.isNotBlank())
         val draft = SoundDraft(base, state.sounds, action.soundEdits)
         val data = draft.encode(action.value, soundLibrary::load)
-        val slot = action.shrubSlot
+        val slot = action.presetSlot
         if (slot == null) saveSound(action.value, data)
-        else saveSound(draft.voices.getValue(slot).name.ifBlank { "SHRUB" }, UserBank.parse(data).extractShrub(slot))
+        else saveSound(draft.voices.getValue(slot).name.ifBlank { base.name }, UserBank.parse(data).extractPreset(slot))
     }
 
     fun removeSound(id: String) = libraryTask {
@@ -776,6 +781,7 @@ class FlasherService : Service() {
                                 msg("live_saved", request.name)
                             } catch (failure: Exception) {
                                 validate()
+                                if (failure is OperationFailed && firmware.smkEditor) throw failure
                                 recordFailure(failure)
                                 (failure as? LocalizedFailure)?.text ?: msg("live_save_failed")
                             }
@@ -819,7 +825,7 @@ class FlasherService : Service() {
         }
     }
 
-    private fun bankOperation(device: FleetDevice, reading: Boolean, current: () -> Boolean,
+    private fun bankOperation(device: FleetDevice, bank: FirmwareSounds, reading: Boolean, current: () -> Boolean,
                               transfer: (FlashSession, MidiConnection) -> Unit) = stopPanelThen {
         if (!uiVisible || state.busy || state.flashing || state.queueRunning) return@stopPanelThen
         val target = state.devices.singleOrNull { it.endpoint == device.endpoint }
@@ -854,6 +860,9 @@ class FlasherService : Service() {
                 recordFailure(failure)
                 val reason = (failure as? LocalizedFailure)?.text
                 status(when {
+                    reason is AppText.Resource && (reason.key.startsWith("jr106_") || reason.key.startsWith("jpt8_")) -> reason
+                    started && !reading && bank == FirmwareSounds.JR106 -> msg("jr106_mismatch")
+                    started && !reading && bank == FirmwareSounds.JPT8 -> msg("jpt8_mismatch")
                     reason == msg("shrub_identity") || reason == msg("shrub_tables") ||
                         reason == msg("banks_empty_selection") || reason == msg("banks_no_super16") -> checkNotNull(reason)
                     started && reading -> msg("banks_read_failed")

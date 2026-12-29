@@ -32,7 +32,23 @@ internal enum class SmkRelease(
     }
 }
 
+// Only these pinned FLM and local Live builds use the model-specific Felucca loader reviewed for V016.
+// Both Pro synths and unrelated builds share the _900 product code.
+internal enum class SmkSynth(val product: String, val hash: String) {
+    JPT8_LIVE_PRO("SMK-37 Pro_900", "5afca4a7339f7d6d50a4c9c5731b51da76c488f4710a5e1ff6f17b9bcecaae38"),
+    JPT8_LIVE_ELITE("SMK-37 Elite_900", "c05e123355057d6a738eba61306f5800db567703d69c69b02e1054fb9ad6682d"),
+    JPT8_PRO("SMK-37 Pro_900", "fca14f0447e36d760eb9473554956111521e66be2f5dcd8591ac38f4c9561ec2"),
+    JPT8_ELITE("SMK-37 Elite_900", "b5daac6ef35f11aa0174f1949ec4cae60bf6e8eb54292fe12612884f7f5114e3"),
+    JR106_PRO("SMK-37 Pro_900", "0da72158a4d96337978dcfaaa58f0f3de26472a939c04404862833c5bb400026");
+
+    companion object {
+        fun find(product: String, hash: String) = entries.singleOrNull { it.product == product && it.hash.equals(hash, true) }
+    }
+}
+
 object InstallPolicy {
+    fun supportedSmkSynth(image: FirmwarePackage) = SmkSynth.find(image.identity.toString(), image.sha256) != null
+
     fun block(
         current: FirmwareIdentity?, entry: CatalogEntry, chip: FlashChip,
         serial: String?, forceUnknown: Boolean = false, recovery: Boolean = false,
@@ -56,6 +72,9 @@ object InstallPolicy {
             return null
         }
         if (serial.isNullOrBlank()) return msg("install_continuity_required")
+        if (SmkSynth.find(target.toString(), hash) != null) {
+            return msg("install_transition_unsupported").takeUnless { current.version == "016" }
+        }
         val release = SmkRelease.find(target.toString(), hash) ?: return msg("install_transition_unsupported")
         val source = if (release.isStock) SmkRelease.entries.single { !it.isStock && it.family == release.family }
             else SmkRelease.entries.single { it.isStock && it.family == release.family }

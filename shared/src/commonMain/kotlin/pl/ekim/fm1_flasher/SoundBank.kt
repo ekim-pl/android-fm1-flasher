@@ -4,17 +4,23 @@ package pl.ekim.fm1_flasher
 data class SoundVoice(val origin: String, val slot: Int, val name: String, val size: Int, val synth: SynthPatch, val rename: String? = null)
 data class SoundBank(val id: String, val name: String, val firmware: FirmwareSounds, val voices: Map<Int, SoundVoice>,
                      val singlePreset: Boolean = false, val missingTables: Set<String> = emptySet()) {
+    val jr106 get() = firmware == FirmwareSounds.JR106
+    val jpt8 get() = firmware == FirmwareSounds.JPT8
     val shrub get() = firmware == FirmwareSounds.SHRUB
     val infekt get() = firmware == FirmwareSounds.INFEKT
     val filename get() = name.map { if (it in "/\\:*?\"<>|") '_' else it }.joinToString("").take(60) +
         when {
             infekt -> ".syx"
+            jr106 -> ".json"
+            jpt8 -> if (singlePreset) ".jpt8" else ".json"
             singlePreset -> ".shrub"
             shrub -> ".shrubbank"
             else -> ".s16bank"
         }
-    val nameLimit get() = when { infekt -> 10; shrub -> 16; else -> 19 }
+    val nameLimit get() = when { jr106 -> 12; jpt8 -> 14; infekt -> 10; shrub -> 16; else -> 19 }
     val addresses: IntRange get() {
+        if (jr106) return if (singlePreset) 0..0 else 0 until Jr106Bank.COUNT
+        if (jpt8) return if (singlePreset) 0..0 else 0 until Jpt8Bank.COUNT
         if (shrub) return if (singlePreset) 0..0 else 0..127
         if (!infekt) return 0..199
         val code = voices.keys.first() / 128
@@ -22,6 +28,7 @@ data class SoundBank(val id: String, val name: String, val firmware: FirmwareSou
     }
 
     fun position(index: Int): String {
+        if (jr106) return if (singlePreset) "Jr-106" else jr106Position(index)
         if (!infekt) return (index + 1).toString().padStart(3, '0')
         val code = index / 128
         val prefix = if (code in 3..8) ('A' + (code - 3)).toString() else ""
@@ -29,6 +36,8 @@ data class SoundBank(val id: String, val name: String, val firmware: FirmwareSou
     }
 
     companion object {
+        fun jr106Position(index: Int) = "U${index / 8 + 1}${index % 8 + 1}"
+
         fun describe(id: String, name: String, file: UserBank): SoundBank {
             val voices = mutableMapOf<Int, SoundVoice>()
             file.names.forEach { (bank, slots) ->
@@ -43,7 +52,12 @@ data class SoundBank(val id: String, val name: String, val firmware: FirmwareSou
         }
 
         fun importBytes(bytes: ByteArray, expected: FirmwareSounds): ByteArray {
-            require(UserBank.parse(bytes).firmware == expected)
+            if (expected == FirmwareSounds.JPT8 && bytes.size >= 4 && bytes.decodeToString(0, 4) == "S8P ") {
+                return Jpt8S8p.convert(bytes)
+            }
+            val file = UserBank.parse(bytes)
+            require(file.firmware == expected)
+            if (file.jr106 != null) return file.jr106.encode()
             return if (expected == FirmwareSounds.INFEKT && bytes.decodeToString(0, 4) == "MThd")
                 InfektFile.midiDumps(bytes) else bytes
         }
@@ -58,8 +72,12 @@ data class SoundEdit(val kind: SoundEditKind, val to: Int, val from: Int = 0, va
 class SoundDraft(val base: SoundBank, library: List<SoundBank>, edits: List<SoundEdit>) {
     val voices: Map<Int, SoundVoice>
     val bytes: Int
-    val limit get() = if (base.shrub) 18 * 4080 else UserBank.MAX_BYTES
-    val valid get() = (voices.isNotEmpty() || base.shrub && !base.singlePreset) && bytes <= limit &&
+    val limit get() = when {
+        base.jpt8 -> base.addresses.count() * Jpt8Bank.SIZE
+        base.shrub -> 18 * 4080
+        else -> UserBank.MAX_BYTES
+    }
+    val valid get() = (voices.isNotEmpty() || (base.shrub || base.firmware.smkEditor) && !base.singlePreset) && bytes <= limit &&
         (!base.shrub || voices.values.all { it.size + it.synth.shrubSize <= 1536 })
 
     init {
@@ -71,8 +89,9 @@ class SoundDraft(val base: SoundBank, library: List<SoundBank>, edits: List<Soun
             if (base.singlePreset) require(kind == SoundEditKind.SYNTH || kind == SoundEditKind.RENAME)
             when (kind) {
                 SoundEditKind.INIT -> {
-                    require(base.shrub && to !in current)
-                    current[to] = SoundVoice(base.id, -1, "INIT", 20, SynthPatch.shrubPatch(ShrubTone(0, byteArrayOf())))
+                    require((base.shrub || base.jr106) && to !in current)
+                    current[to] = if (base.jr106) SoundVoice(base.id, -1, "INIT", 0, SynthPatch.jr106Patch(Jr106Patch.initial))
+                        else SoundVoice(base.id, -1, "INIT", 20, SynthPatch.shrubPatch(ShrubTone(0, byteArrayOf())))
                 }
                 SoundEditKind.COPY -> {
                     val source = sources.getValue(value)
@@ -92,14 +111,15 @@ class SoundDraft(val base: SoundBank, library: List<SoundBank>, edits: List<Soun
                 }
                 SoundEditKind.RENAME -> {
                     require(value.isNotBlank() && value.length <= base.nameLimit && value.all { it.code in 32..126 })
-                    val name = if (base.infekt) value else value.uppercase()
+                    val name = if (base.infekt || base.firmware.smkEditor) value else value.uppercase()
                     current[to] = current.getValue(to).copy(name = name, rename = name)
                 }
             }
         }
         voices = current
         bytes = when {
-            base.infekt -> 0
+            base.jpt8 -> current.size * Jpt8Bank.SIZE
+            base.infekt || base.jr106 -> 0
             base.shrub -> current.values.sumOf { 32 + ((it.size + it.synth.shrubSize + 15) and -16) }
             else -> 8032 + current.values.sumOf { it.size }
         }
@@ -108,6 +128,16 @@ class SoundDraft(val base: SoundBank, library: List<SoundBank>, edits: List<Soun
     fun encode(name: String, load: (String) -> UserBank): ByteArray {
         require(valid)
         fun source(id: String) = load(id).also { require(it.firmware == base.firmware) }
+        if (base.jr106) {
+            return Jr106Bank(base.addresses.map { slot ->
+                voices[slot]?.let { checkNotNull(it.synth.jr106).copy(name = it.name) }
+            }).encode()
+        }
+        if (base.jpt8) {
+            val original = checkNotNull(source(base.id).jpt8)
+            val records = base.addresses.map { slot -> voices[slot]?.let { it.synth.jpt8Record(it.rename) } }
+            return Jpt8Bank(records, original.version).encode()
+        }
         if (base.shrub) return checkNotNull(source(base.id).shrub).edited(name, this) { checkNotNull(source(it).shrub) }
         // Load one source file at a time even for a compilation of many banks.
         val groups = voices.entries.groupBy { it.value.origin }

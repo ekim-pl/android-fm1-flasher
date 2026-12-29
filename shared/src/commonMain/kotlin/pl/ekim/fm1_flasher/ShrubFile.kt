@@ -181,7 +181,7 @@ private fun checkWave(raw: ByteArray) {
     require(used == raw.size - 512)
 }
 
-internal class ShrubFile private constructor(val json: JsonObject) {
+internal class ShrubFile(val json: JsonObject) {
     val single = json["format"]?.jsonPrimitive?.content == "shrub-patch"
     val slots: List<ShrubRecord?>
     val waves: List<ByteArray?>

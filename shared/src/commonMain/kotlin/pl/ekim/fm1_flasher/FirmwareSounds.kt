@@ -11,6 +11,8 @@ enum class FirmwareSounds(
     val options: Set<SoundOption>,
 ) {
     // A standalone editor protocol. The shared 901 identity is only a candidate, never proof.
+    JR106("", "Jr-106", 0, "", emptySet()),
+    JPT8("", "JPT-8", 0, "", emptySet()),
     SHRUB("", "FM-1_901", 0, "", emptySet()),
     SUPER16(
         "4fcf3f1ca0523c148baad7834b16fa2ad3c9db5ba3beb40d8cb48465d3205e07", "FM-1_86010002",
@@ -30,6 +32,7 @@ enum class FirmwareSounds(
         setOf(SoundOption.INFEKT_A, SoundOption.INFEKT_B),
     );
 
+    val smkEditor get() = this == JR106 || this == JPT8
     val installationOnly get() = SoundOption.VOCALS in options
 
     // The 2.0.3 Crew installer pairs its firmware with the 2.0.1 vocal data.
@@ -44,8 +47,12 @@ enum class FirmwareSounds(
         }
     }
 
-    fun candidate(identity: FirmwareIdentity?) = if (this == SHRUB) identity?.toString() == product
-        else forDevice(identity) == this
+    fun candidate(identity: FirmwareIdentity?) = when (this) {
+        SHRUB -> identity?.toString() == product
+        JR106 -> identity?.toString() == SmkSynth.JR106_PRO.product
+        JPT8 -> identity?.toString() in setOf(SmkSynth.JPT8_PRO.product, SmkSynth.JPT8_ELITE.product)
+        else -> forDevice(identity) == this
+    }
 
     fun verify(bytes: ByteArray) {
         require(bytes.size == size && FirmwarePackage.sha256(bytes) == soundHash) {
@@ -54,7 +61,7 @@ enum class FirmwareSounds(
     }
 
     companion object {
-        fun forFirmware(hash: String) = entries.singleOrNull { it != SHRUB && it.firmwareHash == hash }
+        fun forFirmware(hash: String) = entries.singleOrNull { it.firmwareHash.isNotEmpty() && it.firmwareHash == hash }
 
         // Short replies are candidates only. A fresh, full identity is required before writing.
         // FM-1_900 is shared by many unrelated builds and cannot identify BANG BANG.

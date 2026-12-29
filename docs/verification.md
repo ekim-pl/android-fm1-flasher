@@ -2,6 +2,12 @@
 
 The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
 
+## SMK-37 synths 0.29.0 development build
+
+We checked the two JPT-8, two JPT-8 Live and one Jr-106 packages against the Android catalog reader and simulated USB installation from V016. The installer checks the package hash and model. Tests reject a different serial number or an unexpected loader during reconnection.
+
+Bank tests cover backups, slot replacement and readback. Live tests check the selected JPT-8 Live part and Jr-106 track 1 without writing stored slots. The [JPT-8 Live source archive](https://github.com/ekim-pl/awesome-fm1/releases/tag/jpt8-live-v1.8-L1) includes the firmware simulator test. Installation, transfers and live edits on physical keyboards remain unverified.
+
 ## Renamed firmware offers 0.28.3 development build
 
 Regression tests reopen a saved SOL-1 copy under its original library key after the catalog entry changes. They verify the analyzer, saved selection, installation preflight and catalog state without fetching firmware again. Explicit blocks and mismatched repositories, products or hashes still reject the saved copy.

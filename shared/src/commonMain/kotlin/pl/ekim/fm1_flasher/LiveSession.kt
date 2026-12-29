@@ -5,6 +5,13 @@ internal fun ByteArray.liveName(offset: Int, length: Int) =
 
 data class LivePatch(val name: String, val synth: SynthPatch? = null, val jam: Boolean = false,
                      internal val length: Int = 0, internal val shimmer: Boolean = false) {
+    val nameLimit get() = when {
+        synth?.jr106 != null -> 12
+        synth?.jpt8 == true -> 14
+        synth?.infekt == true -> 10
+        else -> 16
+    }
+
     fun controls(patch: SynthPatch): List<SynthControl> {
         if (!patch.infekt) return patch.controls.filter { it.id != 511 }
         return patch.controls.filter { remoteId(it.id) < length && (shimmer || it.id < 256) }.map {
@@ -28,6 +35,8 @@ class LiveSession internal constructor(
     private val firmware: FirmwareSounds, private val link: MidiConnection,
     private val now: () -> Long, private val validate: () -> Unit,
 ) : AutoCloseable {
+    private val jpt8 = Jpt8Transfer(link, now, validate) {}
+    private val jr106 = Jr106Transfer(link, now, validate) {}
     private val shrub = ShrubTransfer(link, now, validate) {}
     private val header = byteArrayOf(-16, 125, 82, 69)
     private var part = -1
@@ -41,6 +50,8 @@ class LiveSession internal constructor(
         validate()
         active = true
         return when (firmware) {
+            FirmwareSounds.JPT8 -> jpt8.startLive()
+            FirmwareSounds.JR106 -> jr106.startLive()
             FirmwareSounds.SHRUB -> shrub.startLive()
             FirmwareSounds.INFEKT -> readInfekt()
             FirmwareSounds.SUPER16 -> LivePatch("SUPER16", jam = mapperHello())
@@ -157,6 +168,8 @@ class LiveSession internal constructor(
                 preset = -1
                 readInfekt().also { check(it.length == view.length && it.shimmer == view.shimmer) }
             }
+            FirmwareSounds.JPT8 -> jpt8.loadLive(checkNotNull(file.jpt8?.slots?.get(slot)))
+            FirmwareSounds.JR106 -> jr106.loadLive(checkNotNull(file.jr106?.slots?.get(slot)))
             FirmwareSounds.SHRUB -> shrub.loadLive(checkNotNull(file.shrub), slot)
             else -> error("No live sound buffer")
         }
@@ -172,9 +185,9 @@ class LiveSession internal constructor(
     /** Read the acknowledged working buffer, never a stored program or the initial UI snapshot. */
     fun capture(name: String, slot: Int = 0): ByteArray {
         val view = checkNotNull(current)
-        val synth = requireNotNull(view.synth)
+        requireNotNull(view.synth)
         require(name.isNotBlank() && name.all { it.code in 32..126 } &&
-            name.length <= (if (synth.infekt) 10 else 16))
+            name.length <= view.nameLimit)
         validate()
         val bytes = when (firmware) {
             FirmwareSounds.INFEKT -> {
@@ -182,6 +195,10 @@ class LiveSession internal constructor(
                 val fresh = readInfekt()
                 check(fresh.length == view.length && fresh.shimmer == view.shimmer) { failed(msg("live_changed")) }
                 InfektFile.livePreset(checkNotNull(fresh.synth), name, slot)
+            }
+            FirmwareSounds.JPT8, FirmwareSounds.JR106 -> {
+                require(slot == 0)
+                if (firmware == FirmwareSounds.JPT8) jpt8.captureLive(name) else jr106.captureLive(name)
             }
             FirmwareSounds.SHRUB -> {
                 require(slot == 0)
@@ -196,6 +213,8 @@ class LiveSession internal constructor(
     fun heartbeat() {
         val view = checkNotNull(current)
         when (firmware) {
+            FirmwareSounds.JPT8 -> jpt8.checkLive()
+            FirmwareSounds.JR106 -> jr106.checkLive()
             FirmwareSounds.SHRUB -> shrub.checkLive()
             FirmwareSounds.INFEKT -> check(infektHello() == view.shimmer)
             FirmwareSounds.SUPER16 -> check(mapperHello() == view.jam) { failed(msg("live_changed")) }
@@ -207,6 +226,8 @@ class LiveSession internal constructor(
         val view = checkNotNull(current)
         require(changes.size in 1..16)
         when (firmware) {
+            FirmwareSounds.JPT8 -> jpt8.editLive(changes)
+            FirmwareSounds.JR106 -> jr106.editLive(changes)
             FirmwareSounds.SHRUB -> shrub.editLive(changes)
             FirmwareSounds.INFEKT -> setInfekt(view, changes)
             FirmwareSounds.SUPER16 -> {

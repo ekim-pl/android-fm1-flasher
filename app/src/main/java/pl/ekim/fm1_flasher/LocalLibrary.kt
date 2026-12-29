@@ -100,7 +100,7 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
             product = product, chip = "unknown", beta = false, sourceId = CatalogSource.LOCAL)
         val official = if (image.identity.instrumentModel == InstrumentModel.FM1) null else
             officialSmkCatalogEntries().singleOrNull { it.product == product && it.sha256 == image.sha256 }
-                ?: if (rom) null else failed(msg("install_transition_unsupported"))
+                ?: if (rom || InstallPolicy.supportedSmkSynth(image)) null else failed(msg("install_transition_unsupported"))
         val saved = (database?.downloaded() ?: list()).map { it.entry }
         val known = catalog?.knownEntries.orEmpty().filter { it.sha256 == image.sha256 }
         val declarations = known + saved.filter { prior ->

@@ -31,7 +31,7 @@ Add the [project repository](https://ekim-pl.github.io/android-fm1-flasher/fdroi
 1. Install the APK on Android 14 or newer. Updating requires the same signing certificate; a Google Play build may use a different certificate from local test builds.
 2. Open **Library**, download firmware from its detail screen or choose **Import FWSC file…** to select a local package.
 3. Connect instruments with data-capable cables and an OTG hub. A separately powered hub is recommended. The app cannot measure or certify hub power quality.
-4. In **Devices**, use **Read instrument** on each card and grant Android USB access when requested. Android offers experimental installation for recognized SMK-37 Pro and Elite models with a matching official package.
+4. In **Devices**, use **Read instrument** on each card and grant Android USB access when requested. Android offers experimental installation for recognized SMK-37 Pro and Elite models with a matching supported package.
 5. Open **Details** to set a useful instrument name. Choose a local package for that instrument. For FM-1, select the memory type based on known hardware information. A package compatible with both supported memory types can be allowed even when memory type is unknown; explicitly incompatible packages remain blocked; unknown compatibility requires the separate force confirmation described below.
 6. Open **Before installation** and check the instrument, package version and memory type. **Add to plan** queues the package. Writing starts only after approval in **Tasks**. Each device can have one pending/running job. Package assignments may differ between devices.
 7. Open **Tasks**, review names, versions and hashes, then choose **Install on N instruments**. SMK plans also ask you to confirm the model on the case and that you made a backup.
@@ -154,7 +154,7 @@ If verification stalls on community firmware, the message can suggest a size, lo
 
 On Android, open **Library → Import FWSC file… → Downloads** and select the file saved by your browser. The app reads the product and version from the file, computes its SHA-256 and checks for matching catalog records. It keeps a private copy identified by that hash. You can delete the browser download and use the copy offline after restarting the app.
 
-In **Devices**, select the package for the matching instrument. A custom FM-1 package marked **User file** can have unknown flash-memory compatibility. Check memory compatibility with the firmware author before confirming. The confirmation applies to that instrument and package hash. For SMK-37 Pro and Elite, the MIDI queue supports official V016 and OPEN V01 for each model. Open **Tasks**, review the instruments and versions, and start installation when ready.
+In **Devices**, select the package for the matching instrument. A custom FM-1 package marked **User file** can have unknown flash-memory compatibility. Check memory compatibility with the firmware author before confirming. The confirmation applies to that instrument and package hash. For SMK-37 Pro and Elite, the MIDI queue supports V016 ↔ OPEN V01 and the specific synth packages listed below. Open **Tasks**, review the instruments and versions, and start installation when ready.
 
 Downloaded firmware packages are stored as local `.fwsc` files in the application's private storage. The local library database keeps catalog entries, source settings, favorites and download records. Device names and task history are also stored locally. These records survive app restarts; they do not require an app account or cloud storage.
 
@@ -178,7 +178,7 @@ Keep USB connected after the restart. Transfer starts once the FM-1 reports the 
 
 ### Import and export banks
 
-Open **Banks** and choose the firmware. On Android, use **Read instrument** to identify the connected FM-1 and select its bank format automatically. If several instruments are connected, choose the port first. InfeKt, SUPER16 and SHRUB transfers require Android. Select SHRUB manually because several firmwares share its FM-1 identifier. Importing or exporting your own banks works offline without downloading or installing firmware.
+Open **Banks** and choose the firmware. On Android, use **Read instrument** to identify the connected FM-1 and select its bank format automatically. If several instruments are connected, choose the port first. InfeKt, SUPER16, SHRUB, JPT-8 and Jr-106 transfers require Android. Select Jr-106 manually because its USB product code is shared with JPT-8 on the SMK-37 Pro. Select SHRUB manually because several firmwares share its FM-1 identifier. Importing or exporting your own banks works offline without downloading or installing firmware.
 
 Use **Import from file** to add a bank to the local library. You can import, edit and export banks without connecting an instrument. Importing a file leaves the instrument unchanged.
 
@@ -189,6 +189,8 @@ Use **Export to file** to choose a source and **Read from FM-1** to start a USB 
 | DX7 (FM-1 V016) | One bank A–D as SYX or all four as ZIP. Enable experimental features and use Bank Export on the instrument for each letter. | Import into the library and follow the [DX7 transfer steps](#dx7-banks). You can also export a local bank or set without connecting an instrument. |
 | InfeKt-FM1 1.32.2 | One or more banks A–F in a single SYX file. Empty slots are skipped. | Choose one source and destination bank per transfer. Missing slots stay unchanged. |
 | SUPER16 1.0.2 | One S16BANK file with 200 slots and their samples. Songs are separate. Built-in sounds alone do not form an exportable bank. | All 200 slots are replaced, including empty slots. |
+| [Jr-106 0.7](#jr-106-patches-and-banks) | Read U11–U48 or extract one patch as Felucca JSON. | Replace one U slot or restore all 32 with backup and readback. |
+| [JPT-8 1.8](#jpt-8-patches-and-performances) | Read all 64 USER slots as JSON or extract a single .jpt8 patch or performance. | Replace one slot or restore all 64 with backup and readback. |
 | SHRUB 2.75 | Read 128 slots, user wavetables, MIDI assignments and drums as a SHRUBBANK. | Send a complete bank or choose one destination for a SHRUB patch. |
 
 ### Move sounds between InfeKt banks on Android
@@ -236,18 +238,21 @@ A single preset replaces one destination, adding required user wavetables if the
 
 ### Live control over USB MIDI
 
-On Android, connect the FM-1, open **Banks**, select its port and choose **Read instrument**. Select **SHRUB** manually if needed. Open **Live control** with the sound you want to play already selected. Close other MIDI editors first. You can use this mode without a bank file or a firmware download.
+On Android, connect the instrument, open **Banks**, select its port and choose **Read instrument**. Select **SHRUB** manually if needed. Open **Live control** with the sound you want to play already selected. Close other MIDI editors first. You can use this mode without a bank file or a firmware download.
 
+- **Jr-106 0.7** on SMK-37 Pro uses the built-in JUNO editor. Select Jr-106 manually and turn off recording. Live reads track 1 and verifies each change. Loading a patch keeps the current sequence, arpeggiator, routing and global settings.
+- **JPT-8 Live v1.8-L1** on SMK-37 Pro or Elite edits the part selected on the keyboard. Close WRITE and COMPARE first. Load a single patch from the library to audition its sound on that part. Select performances on the keyboard before opening Live. The original JPT-8 1.8 supports bank transfers only. The Live build is experimental and has only been tested in simulation. Export the USER bank and make a full backup before switching. From stock V016, install the matching JPT-8 Live package from Awesome FM-1 through **Tasks**.
 - **[InfeKt-FM1 1.32.2](https://j0kerpack.github.io/InfeKt-FM1/app.html)** opens the selected part’s edit buffer. Adjust the synth, modulation and effects while playing. Available controls follow the extensions reported by the instrument.
 - **[SHRUB V2.75](https://shrub.audio/editor/)** reads the working patch and sends individual synth parameters. Category belongs to the saved preset and stays in the file editor.
 - **[SUPER16 1.0.2](https://danzaimusic.com/firmware/super16/midi-mapper/)** supports four mixer levels, tempo and seven relative knobs. The knobs act on the page displayed on the FM-1. Enable JAM on the FM-1 before connecting to access part selection, part volume, loop length and loop selection. A dash means the current value is unknown. Moving a slider sends its absolute MIDI value. Sample ADSR and GAIN remain in the bank editor.
 
-For InfeKt and SHRUB, choose **Load** in Live. Search **My copies** by bank, sound name or program number. Select one sound and confirm. Loading replaces the current edit buffer, so save any changes you want to keep first. Stored slots and library files stay unchanged. After the FM-1 responds, the controls show the values read back from the instrument. Loading the same sound again discards edits made since the last load.
+For InfeKt, SHRUB, JPT-8 Live and Jr-106, choose **Load** in Live. Search **My copies** by bank, sound name or program number. Select one sound and confirm. Loading replaces the current edit buffer, so save any changes you want to keep first. Stored slots and library files stay unchanged. After the instrument responds, the controls show the values read back from the instrument. Loading the same sound again discards edits made since the last load.
 
 InfeKt loads the selected program and its extension into the current part. SHRUB loads synthesis parameters from either a preset or a filled bank slot. Sequences, drum patterns and wavetable banks remain untouched. If a custom wavetable is missing or differs, Live stops before replacing the sound. Use the regular preset transfer separately if you want to install the table. SUPER16 has no single-sound Live loader.
 
-For InfeKt or SHRUB, tap **Save to library**, enter the sound name and confirm. Flasher sends pending edits, reads the current sound back over USB and adds a new entry to **My copies**. Keep the FM-1 connected until the confirmation appears. You can continue playing and save another variation under the same name. Each copy is independent.
+For InfeKt, SHRUB, JPT-8 Live or Jr-106, tap **Save to library**, enter the sound name and confirm. Flasher sends pending edits, reads the current sound back over USB and adds a new entry to **My copies**. Keep the instrument connected until the confirmation appears. You can continue playing and save another variation under the same name. Each copy is independent.
 
+- JPT-8 Live saves the selected part as a single .jpt8 patch with a name up to 14 characters. Jr-106 saves the sound and its first 16 steps in a JUNO JSON patch with a name up to 12 characters. Use WRITE on the keyboard to store changes in its user memory. A panel change can end the current session. Reconnect to read the new values.
 - InfeKt saves a single program in a `.syx` file. Choose A001–A128 for its position in the file. Choose the destination bank later if you send it to the instrument.
 - SHRUB saves a `.shrub` preset with the sound category, synthesis parameters and any referenced user wavetables. Use a bank backup for patterns and drum data.
 - SUPER16 provides live controls without a readable sample edit buffer. Use **Export to file → Read from FM-1** to back up the sample bank. This does not capture mixer or JAM settings.
@@ -521,7 +526,25 @@ Use the regular Devices and Tasks screens for MIDI installation. Enable **Experi
 4. Export the backups you need. Add the package to **Tasks**, review the selected model and file, then confirm the model and backup when starting. Grant USB permission if prompted.
 5. After each planned restart, confirm the same returning keyboard in **Tasks**. Android requires the original serial to agree and a single eligible endpoint. A missing serial, ambiguous return or interrupted process leaves the operation stopped or unconfirmed.
 
+With stock **V016**, you can also download **JPT-8 1.8** (Pro or Elite) or **Jr-106 0.7** (Pro) from Awesome FM-1 and install it through **Tasks**. Both are beta. The publisher reports that the Elite build is untested. Save a full backup first. The first start clears shared settings. To return to V016 from these synths use M-UPGRADE with the original package for your keyboard. [JPT-8](https://fabiolopesmusic.github.io/JPT-8/) · [Jr-106](https://github.com/fabiolopesmusic/Jr-106)
+
 For OPEN, completion requires the corresponding family code (Pro 8, Elite 9), the expected build, a ready application and a verified bank status. An existing valid bank stays intact, including intentionally empty slots. Use the M-VAVE workbench to initialize uninitialized sample storage. For V016, the app verifies the returning firmware and writes and reads back the official USR resource. If that USR step fails, reconnect the same keyboard and retry official V016 recovery in the workbench. [M-VAVE workbench](https://open.m-vave.com/smk37-workbench)
+
+For live editing on either model, refresh **Awesome FM-1** in **Library** and download **JPT-8 Live 1.8-L1** for your exact keyboard. Install it through **Tasks** from stock V016. Both [unofficial Live builds](https://github.com/ekim-pl/awesome-fm1/releases/tag/jpt8-live-v1.8-L1) have only been tested in simulation. Export your USER bank and make a full backup before switching.
+
+### JPT-8 patches and performances
+
+On Android, open **Banks → JPT-8**. Use **Export → JPT-8 · USB MIDI** to read the 64 USER slots into a local copy. Export it as a JSON bank compatible with the [publisher’s patch page](https://fabiolopesmusic.github.io/JPT-8/patches.html). The app checks for the JPT-8 editor protocol each time. If the keyboard still has another firmware’s data, review the first WRITE prompt on its panel before using the editor.
+
+Import a bank, a single 160-byte `.jpt8` record or a SYSTEM-8 JUPITER-8 plug-out `.s8p` file. S8P conversion approximates the synth parameters with unity trim. Effects, velocity and automatic loudness matching are omitted. Use **Edit** to copy, rename, rearrange or extract a patch or performance. Sending a single record replaces the chosen slot. Sending a full bank replaces all 64 slots, including empty ones. The app saves a local copy before writing and checks each written slot by reading it back.
+
+### Jr-106 patches and banks
+
+On Android, connect the SMK-37 Pro with Jr-106 0.7, identify the keyboard and select **Banks → Jr-106**. Choose **Export → Jr-106 · USB MIDI → Read from Jr-106** to save the 32 user slots in **My copies**. The app checks the JUNO engine and parameter layout before each transfer. Factory groups A–D stay on the keyboard.
+
+Use **New Jr-106 bank → Edit** to create an INIT patch, edit parameters, rename sounds or copy them from another Jr-106 file. Select a filled slot and **Save patch as JSON** to extract it. The app reads and writes JUNO bank and patch files in the [Felucca editor](https://github.com/fabiolopesmusic/Jr-106/blob/v0.7/web/editor.html) library v1 JSON format. It also imports current-track JSON from **Save to file**. A U slot holds a 12-character name, 111 parameters and the first note of each of the first 16 steps. Global settings stay on the device.
+
+Stop playback before sending. **Send to Jr-106** replaces the selected slot for a single patch. A full restore clears any U slots missing from the file. The app saves the previous bank, skips identical slots and verifies each change by reading it back. The keyboard saves each change immediately. If interrupted, read the bank again and restore the saved copy if needed.
 
 ### Choose a backup and recovery path
 

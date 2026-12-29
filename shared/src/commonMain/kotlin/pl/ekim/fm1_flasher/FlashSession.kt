@@ -88,6 +88,8 @@ class FlashSession(
         val progress = { percent: Int -> report(msg("firmware_sounds_sending"), percent) }
         progress(0)
         return when (request.bank) {
+            FirmwareSounds.JR106 -> Jr106Transfer(link, now, ::validatePort, progress).install(custom, requireNotNull(backup))
+            FirmwareSounds.JPT8 -> Jpt8Transfer(link, now, ::validatePort, progress).install(custom, requireNotNull(backup))
             FirmwareSounds.SHRUB -> ShrubTransfer(link, now, ::validatePort, progress).install(custom, requireNotNull(backup))
             FirmwareSounds.INFEKT -> InfektTransfer(link, now, ::validatePort, progress).install(custom)
             FirmwareSounds.SUPER16 -> DanZaiTransfer(link, now, ::validatePort, progress)
@@ -108,6 +110,8 @@ class FlashSession(
         progress(0)
         val data = when (request.bank) {
             FirmwareSounds.INFEKT -> InfektTransfer(link, now, ::validatePort, progress).read(request.infektBanks)
+            FirmwareSounds.JR106 -> Jr106Transfer(link, now, ::validatePort, progress).read()
+            FirmwareSounds.JPT8 -> Jpt8Transfer(link, now, ::validatePort, progress).read()
             FirmwareSounds.SHRUB -> ShrubTransfer(link, now, ::validatePort, progress).read()
             FirmwareSounds.SUPER16 -> DanZaiTransfer(link, now, ::validatePort, progress).readSuper16()
             FirmwareSounds.BANG_BANG, FirmwareSounds.BANG_BANG_203 -> error("Unsupported bank")
@@ -133,7 +137,8 @@ class FlashSession(
         }
         validate(link.endpoint)
         check(device.serial == null || device.serial == link.unitSerial) { failed(msg("fleet_serial_changed")) }
-        val expected = checkNotNull(FirmwareIdentity.fromProduct(bank.product))
+        val expected = if (bank.smkEditor) checkNotNull(device.identity)
+            else checkNotNull(FirmwareIdentity.fromProduct(bank.product))
         val actual = installedIdentity(link, expected)
         check(actual == expected) { failed(msg("banks_version_mismatch", actual, expected)) }
     }
@@ -143,7 +148,7 @@ class FlashSession(
         val progress = { percent: Int -> report(msg("firmware_sounds_sending"), percent) }
         progress(0)
         return when (bank) {
-            FirmwareSounds.SHRUB -> error("No installation sound pack")
+            FirmwareSounds.SHRUB, FirmwareSounds.JPT8, FirmwareSounds.JR106 -> error("No installation sound pack")
             FirmwareSounds.SUPER16 -> DanZaiTransfer(link, now, verify, progress).sendSuper16(sounds)
             FirmwareSounds.BANG_BANG, FirmwareSounds.BANG_BANG_203 -> DanZaiTransfer(link, now, verify, progress).sendVocals(sounds)
             FirmwareSounds.INFEKT -> InfektTransfer(link, now, verify, progress).install(sounds, options)
@@ -174,10 +179,11 @@ class FlashSession(
             image.requireMidiPlan()
             val openTag = Fm1Open.targetTag(image.identity, image.sha256)
             val smk = SmkRelease.find(image.identity.toString(), image.sha256)
+            val synth = SmkSynth.find(image.identity.toString(), image.sha256)
             fun verifyUnit() {
                 checkTime()
                 validate(link.endpoint)
-                if (smk != null) check(!serial.isNullOrBlank() && serial == link.unitSerial) {
+                if (smk != null || synth != null) check(!serial.isNullOrBlank() && serial == link.unitSerial) {
                     failed(msg("install_continuity_required"))
                 }
             }
@@ -211,6 +217,7 @@ class FlashSession(
                 verifyUnit()
                 val loader = identify(link)
                 val allowed = when {
+                    synth != null -> loader.toString() == "ota-${synth.product}"
                     smk != null -> loader.toString() in setOf("ota-FM-1_015", "ota-$current", "ota-SMK37${smk.buildId.take(16)}") ||
                         loader.isLoader && loader.reportedModel in setOf(current.instrumentModel, InstrumentModel.SMK37_PRO)
                     current.isFm1Open -> loader.toString() == "ota-FM-1_015" ||

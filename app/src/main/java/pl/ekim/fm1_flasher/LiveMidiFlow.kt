@@ -8,6 +8,7 @@ internal class LiveMidiFlow(val view: LiveView) {
     private data class Change(val key: Int, val code: Int) : Event
     data class Capture(val name: String, val slot: Int) : Event
     data class Load(val id: String, val address: Int) : Event
+    private val canCopy = view.firmware.smkEditor || view.firmware == FirmwareSounds.INFEKT || view.firmware == FirmwareSounds.SHRUB
     private val queue = ArrayDeque<Event>()
     @Volatile var stopped = false
         private set
@@ -22,14 +23,14 @@ internal class LiveMidiFlow(val view: LiveView) {
 
     // A capture separates two gestures even if both use the same slider.
     @Synchronized fun requestSave(name: String, slot: Int): Boolean {
-        if (stopped || overflow || view.firmware !in listOf(FirmwareSounds.INFEKT, FirmwareSounds.SHRUB) ||
+        if (stopped || overflow || !canCopy ||
             queue.any { it !is Change }) return false
         queue.addLast(Capture(name, slot))
         return true
     }
 
     @Synchronized fun requestLoad(id: String, address: Int): Boolean {
-        if (stopped || overflow || view.firmware !in listOf(FirmwareSounds.INFEKT, FirmwareSounds.SHRUB) ||
+        if (stopped || overflow || !canCopy ||
             queue.any { it !is Change }) return false
         queue.addLast(Load(id, address))
         return true

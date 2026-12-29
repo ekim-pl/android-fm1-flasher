@@ -13,13 +13,17 @@ internal enum class BankFamily(val label: String, val formats: String, val pack:
     DX7("DX7", "SYX · BIN · ZIP", null),
     INFEKT("InfeKt", "SYX · MID", FirmwareSounds.INFEKT),
     SUPER16("SUPER16", "S16BANK", FirmwareSounds.SUPER16),
+    JR106("Jr-106", "Jr-106 · JSON", FirmwareSounds.JR106),
+    JPT8("JPT-8", "JPT8 · JSON · S8P", FirmwareSounds.JPT8),
     SHRUB("SHRUB", "SHRUB · SHRUBBANK", FirmwareSounds.SHRUB);
+
+    val smkEditor get() = pack?.smkEditor == true
 
     companion object {
         fun identify(device: FleetDevice?) = when (FirmwareSounds.forDevice(device?.identity)) {
             FirmwareSounds.INFEKT -> INFEKT
             FirmwareSounds.SUPER16 -> SUPER16
-            else -> DX7
+            else -> if (FirmwareSounds.JPT8.candidate(device?.identity)) JPT8 else DX7
         }
     }
 }
@@ -76,6 +80,14 @@ internal fun BankFilePanel(state: AppSnapshot, language: String, backend: AppBac
                 backend.startLive(checkNotNull(device), checkNotNull(family.pack))
             }, enabled = idle && available) { Text(t("live_title")) }
         }
+        if (family == BankFamily.JR106) {
+            TextButton({ backend.perform(AppAction(AppActionKind.NEW_JR106)) }, enabled = idle) { Text(t("jr106_new")) }
+            Text(t("jr106_profile"), style = MaterialTheme.typography.bodySmall)
+        }
+        if (family == BankFamily.JPT8) {
+            TextButton({ backend.perform(AppAction(AppActionKind.NEW_JPT8)) }, enabled = idle) { Text(t("jpt8_new")) }
+            Text(t("jpt8_profile"), style = MaterialTheme.typography.bodySmall)
+        }
         if (family == BankFamily.SHRUB) {
             TextButton({ backend.perform(AppAction(AppActionKind.NEW_SHRUB)) }, enabled = idle) { Text(t("shrub_new")) }
             Text(t("shrub_profile"), style = MaterialTheme.typography.bodySmall)
@@ -83,6 +95,8 @@ internal fun BankFilePanel(state: AppSnapshot, language: String, backend: AppBac
         when {
             dx && !state.experimental -> Text(t("banks_dx_experimental"), style = MaterialTheme.typography.bodySmall)
             dx && !canRead -> Text(t("dx_device"), style = MaterialTheme.typography.bodySmall)
+            family == BankFamily.JR106 && !available -> Text(t("jr106_connect"), style = MaterialTheme.typography.bodySmall)
+            family == BankFamily.JPT8 && !available -> Text(t("jpt8_connect"), style = MaterialTheme.typography.bodySmall)
             !dx && family != BankFamily.SHRUB && !available -> Text(t("banks_connect", checkNotNull(family.pack).product), style = MaterialTheme.typography.bodySmall)
             !dx && device != null -> FactoryBankButton(state, device, language, idle, backend::perform)
         }
@@ -141,9 +155,9 @@ private data class ExportSource(val label: String, val action: BankAction? = nul
 @Composable private fun BankExportDialog(family: BankFamily, language: String, enabled: Boolean,
                                          library: BankLibraryView?, copies: List<SoundBank>, canRead: Boolean,
                                          dismiss: () -> Unit, save: (ExportSource) -> Unit, read: (Set<Int>) -> Unit) {
-    val sources = remember(library, copies, canRead) {
+    val sources = remember(family, library, copies, canRead) {
         buildList {
-            if (canRead) add(ExportSource("FM-1 · USB MIDI"))
+            if (canRead) add(ExportSource(if (family.smkEditor) "${family.label} · USB MIDI" else "FM-1 · USB MIDI"))
             copies.forEach { add(ExportSource("${it.filename} · ${it.id.take(6)}", soundId = it.id)) }
             library?.local?.forEach { add(ExportSource("${it.name} · SYX", BankAction(BankOp.EXPORT, it.id))) }
             library?.sets?.forEach { add(ExportSource("${it.name} · ZIP", BankAction(BankOp.EXPORT_SET, it.id))) }
@@ -154,7 +168,7 @@ private data class ExportSource(val label: String, val action: BankAction? = nul
     val all = when (family) {
         BankFamily.DX7 -> (0..3).toSet()
         BankFamily.INFEKT -> (0..5).toSet()
-        BankFamily.SUPER16, BankFamily.SHRUB -> emptySet()
+        BankFamily.SUPER16, BankFamily.SHRUB, BankFamily.JPT8, BankFamily.JR106 -> emptySet()
     }
     var selection by remember(family) { mutableStateOf(all) }
     AlertDialog(
@@ -170,6 +184,8 @@ private data class ExportSource(val label: String, val action: BankAction? = nul
                 if (!source.local) Text(t(when (family) {
                     BankFamily.DX7 -> "banks_dx_read"
                     BankFamily.INFEKT -> "banks_infekt_read"
+                    BankFamily.JR106 -> "jr106_read"
+                    BankFamily.JPT8 -> "jpt8_read"
                     BankFamily.SHRUB -> "shrub_read"
                     BankFamily.SUPER16 -> "banks_super_read"
                 }))
@@ -190,7 +206,12 @@ private data class ExportSource(val label: String, val action: BankAction? = nul
         confirmButton = {
             TextButton({ if (source.local) save(source) else read(selection) },
                 enabled = enabled && (source.local || all.isEmpty() || selection.isNotEmpty())) {
-                Text(t(if (source.local) "banks_save" else "banks_read"))
+                Text(t(when {
+                    source.local -> "banks_save"
+                    family == BankFamily.JR106 -> "jr106_receive"
+                    family == BankFamily.JPT8 -> "jpt8_receive"
+                    else -> "banks_read"
+                }))
             }
         },
         dismissButton = { TextButton(dismiss) { Text(t("cancel")) } },
@@ -247,6 +268,9 @@ private data class ExportSource(val label: String, val action: BankAction? = nul
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val file = preview.file
     val infekt = file.firmware == FirmwareSounds.INFEKT
+    val jpt8 = file.firmware == FirmwareSounds.JPT8
+    val jr106 = file.firmware == FirmwareSounds.JR106
+    fun slotName(slot: Int) = if (jr106) SoundBank.jr106Position(slot) else (slot + 1).toString()
     fun sourceLabel(code: Int) = ('A' + (code - 3)).toString()
     var source by remember(preview) { mutableStateOf(fixed?.source ?: file.names.keys.singleOrNull()) }
     var destination by remember(preview) { mutableStateOf(fixed?.slot ?: if (infekt || file.singlePreset) null else 0) }
@@ -257,12 +281,12 @@ private data class ExportSource(val label: String, val action: BankAction? = nul
     fun dismiss() = send(AppAction(AppActionKind.DISMISS_BANK))
     AlertDialog(
         onDismissRequest = ::dismiss,
-        title = { Text(t("banks_only")) },
+        title = { Text(t(if (jr106) "jr106_send" else if (jpt8) "jpt8_send" else "banks_only")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("${preview.device.displayAlias} · ${file.firmware.product}")
                 if (preview.filename.isNotBlank()) Text(preview.filename, style = MaterialTheme.typography.bodyMedium)
-                Text(t("banks_only_help"))
+                if (!file.firmware.smkEditor) Text(t("banks_only_help"))
                 if (fixed != null) Text(t("banks_destination") + " · " + fixed.label())
                 else if (infekt) {
                     if (file.names.size > 1) Choice(t("banks_source"),
@@ -273,10 +297,15 @@ private data class ExportSource(val label: String, val action: BankAction? = nul
                         (0..5).map { it.toString() to ('A' + it).toString() },
                         { destination = it.toInt() }, enabled = source != null)
                 }
-                if (fixed == null && file.singlePreset) Choice(t("banks_destination"), destination?.let { (it + 1).toString() } ?: "—",
-                    (0..127).map { it.toString() to (it + 1).toString() }, { destination = it.toInt() })
+                if (fixed == null && file.singlePreset) {
+                    val slots = when { jr106 -> 0..31; jpt8 -> 0..63; else -> 0..127 }
+                    Choice(t(if (jr106) "jr106_slot" else if (jpt8) "jpt8_slot" else "banks_destination"), destination?.let(::slotName) ?: "—",
+                        slots.map { it.toString() to slotName(it) }, { destination = it.toInt() })
+                }
                 if (entries != null) {
                     StatusNotice(when {
+                        jr106 -> t(if (file.singlePreset) "jr106_one" else "jr106_replace")
+                        jpt8 -> t(if (file.singlePreset) "jpt8_one" else "jpt8_replace")
                         file.singlePreset -> t("shrub_one")
                         file.shrubBank -> t("shrub_replace", entries.size, 128 - entries.size)
                         infekt -> t("banks_patch_count", entries.size)
@@ -284,7 +313,8 @@ private data class ExportSource(val label: String, val action: BankAction? = nul
                     }, NoticeTone.Warning)
                     val names = remember(entries) {
                         entries.entries.joinToString("\n") { (slot, name) ->
-                            "${(slot + 1).toString().padStart(3, '0')}  ${name.ifBlank { "—" }}"
+                            val label = if (jr106 && file.singlePreset) "Jr-106" else slotName(slot).padStart(3, '0')
+                            "$label  ${name.ifBlank { "—" }}"
                         }
                     }
                     Text(names, style = MaterialTheme.typography.bodySmall)

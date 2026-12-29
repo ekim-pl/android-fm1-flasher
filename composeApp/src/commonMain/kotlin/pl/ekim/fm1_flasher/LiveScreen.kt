@@ -23,7 +23,7 @@ import kotlin.math.roundToInt
     val buffer = view.buffer
     val synth = buffer?.synth
     if (synth != null) {
-        val label = if (synth.infekt) "InfeKt" else "SHRUB"
+        val label = if (view.firmware.smkEditor) view.firmware.product else if (synth.infekt) "InfeKt" else "SHRUB"
         var naming by remember { mutableStateOf(false) }
         var browsing by remember { mutableStateOf(false) }
         val notice = remember { SnackbarHostState() }
@@ -116,7 +116,7 @@ import kotlin.math.roundToInt
 @Composable private fun LiveLoadDialog(sounds: List<SoundBank>, firmware: FirmwareSounds, language: String,
                                        dismiss: () -> Unit, load: (String, Int) -> Unit) {
     fun t(key: String) = resolveCoreText(msg(key), language)
-    val banks = remember(sounds, firmware) { sounds.filter { it.firmware == firmware && it.voices.isNotEmpty() } }
+    val banks = remember(sounds, firmware) { sounds.filter { it.firmware == firmware && it.voices.values.any { voice -> !voice.synth.isJpt8Performance } } }
     var query by remember { mutableStateOf("") }
     var selected by remember(banks) { mutableStateOf<Pair<SoundBank, Int>?>(null) }
     val choice = selected
@@ -140,7 +140,9 @@ import kotlin.math.roundToInt
         banks.mapNotNull { bank ->
             val all = bank.name.contains(term, true)
             val addresses = bank.voices.keys.filter {
-                all || bank.voices.getValue(it).name.contains(term, true) || bank.position(it).contains(term, true)
+                val voice = bank.voices.getValue(it)
+                !voice.synth.isJpt8Performance &&
+                    (all || voice.name.contains(term, true) || bank.position(it).contains(term, true))
             }
             if (addresses.isEmpty()) null else bank to addresses
         }
@@ -175,7 +177,7 @@ import kotlin.math.roundToInt
                                        save: (String, Int) -> Unit) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val infekt = checkNotNull(buffer.synth).infekt
-    val limit = if (infekt) 10 else 16
+    val limit = buffer.nameLimit
     var name by remember { mutableStateOf(buffer.name.substringAfter(" · ").ifBlank { "Live" }.take(limit)) }
     var slot by remember { mutableIntStateOf(0) }
     AlertDialog(onDismissRequest = dismiss, title = { Text(t("live_save")) },

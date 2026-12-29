@@ -50,8 +50,11 @@ private val defaults = byteArrayOf(0, 0, 100, 64, 0, 0, 0, 57, 0, 0, 0, 0, 0, 0,
 
 /** A private copy of a single patch or sample descriptor. Never includes sample audio. */
 class SynthPatch private constructor(val infekt: Boolean, private val data: ByteArray,
-                                     internal val shrub: ShrubTone? = null) {
-    val super16 get() = !infekt && shrub == null
+                                     internal val shrub: ShrubTone? = null, val jpt8: Boolean = false,
+                                     internal val jr106: Jr106Patch? = null) {
+    val isJpt8Performance get() = jpt8 && byte(0) == Jpt8Bank.PERFORMANCE
+    val isJr106 get() = jr106 != null
+    val super16 get() = !infekt && shrub == null && !jpt8 && jr106 == null
     val shrubSize get() = shrub?.patch?.size ?: 0
     companion object {
         // The remote buffer stores routing codes inline and wave glide at 264.
@@ -70,10 +73,14 @@ class SynthPatch private constructor(val infekt: Boolean, private val data: Byte
             return SynthPatch(true, bytes)
         }
 
+        internal fun jr106Patch(patch: Jr106Patch) = SynthPatch(false, byteArrayOf(), jr106 = patch)
+
         internal fun shrubPatch(tone: ShrubTone) =
             SynthPatch(false, byteArrayOf(tone.category.toByte()) + tone.patch, tone)
 
         internal fun read(file: UserBank, bank: Int, slot: Int): SynthPatch {
+            file.jr106?.let { return jr106Patch(checkNotNull(it.slots[slot])) }
+            file.jpt8?.let { return SynthPatch(false, checkNotNull(it.slots[slot]), jpt8 = true) }
             file.shrub?.let { return shrubPatch(checkNotNull(it.slots[slot]).tone) }
             val image = file.samples
             if (image != null) {
@@ -89,11 +96,13 @@ class SynthPatch private constructor(val infekt: Boolean, private val data: Byte
         fun tune(pitch: Int, cents: Int): Int = (pitch * 2.0.pow(cents / 1200.0)).roundToInt()
     }
 
-    override fun equals(other: Any?) = other is SynthPatch && (shrub == null) == (other.shrub == null) && data.contentEquals(other.data)
-    override fun hashCode() = data.contentHashCode()
+    override fun equals(other: Any?) = other is SynthPatch && jr106 == other.jr106 && (shrub == null) == (other.shrub == null) && data.contentEquals(other.data)
+    override fun hashCode() = jr106?.hashCode() ?: data.contentHashCode()
 
     private fun byte(index: Int) = data[index].toInt() and 255
     val controls: List<SynthControl> get() = when {
+        jr106 != null -> Jr106Patch.controls
+        jpt8 -> Jpt8Bank.controls(byte(0) == Jpt8Bank.PERFORMANCE)
         shrub != null -> shrubControls
         !infekt -> superControls
         byte(112) in 2..4 -> reverbControls
@@ -101,6 +110,8 @@ class SynthPatch private constructor(val infekt: Boolean, private val data: Byte
     }
 
     operator fun get(id: Int): Int {
+        if (jr106 != null) return jr106.params[id]
+        if (jpt8) return if (id < Jpt8Bank.SIZE) byte(id) else Jpt8Bank.switchValue(data, id)
         shrub?.let { return it[id] }
         if (infekt) {
             val index = routes.indexOf(id)
@@ -145,8 +156,17 @@ class SynthPatch private constructor(val infekt: Boolean, private val data: Byte
     }
 
     fun edit(changes: Map<Int, Int>): SynthPatch {
+        jr106?.let { return jr106Patch(it.edit(changes)) }
         shrub?.let { return shrubPatch(it.edit(changes)) }
         val out = data.copyOf()
+        if (jpt8) {
+            val specs = controls.associateBy { it.id }
+            for ((id, value) in changes) {
+                require(specs[id]?.accepts(value) == true)
+                if (id < Jpt8Bank.SIZE) out[id] = value.toByte() else Jpt8Bank.switchValue(out, id, value)
+            }
+            return SynthPatch(false, out, jpt8 = true)
+        }
         val specs = if (infekt && (changes[112] ?: byte(112)) in 2..4) reverbControls
             else if (infekt) delayControls else superControls
         fun bits(index: Int, mask: Int, value: Int) {
@@ -171,6 +191,16 @@ class SynthPatch private constructor(val infekt: Boolean, private val data: Byte
             }
         }
         return SynthPatch(infekt, out)
+    }
+
+    internal fun jpt8Record(rename: String?): ByteArray {
+        require(jpt8)
+        return data.copyOf().also {
+            if (rename != null) {
+                it.fill(0, 4, 18)
+                rename.encodeToByteArray().copyInto(it, 4)
+            }
+        }
     }
 
     internal fun writeSample(out: ByteArray, offset: Int) {

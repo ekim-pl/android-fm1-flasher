@@ -4,6 +4,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LiveMidiTest {
+    @Test fun smkLiveEditsAreQueuedBeforeSavingAndLoading() {
+        for (firmware in listOf(FirmwareSounds.JPT8, FirmwareSounds.JR106)) {
+            val flow = LiveMidiFlow(LiveView(9, firmware, "SMK"))
+            val cutoff = if (firmware == FirmwareSounds.JPT8) 76 else 107
+            repeat(80) { flow.offer(cutoff, it) }
+            assertTrue(flow.requestSave("Tone", 0))
+            assertNull(flow.takeSave())
+            assertEquals(mapOf(cutoff to 79), flow.take())
+            assertEquals("Tone", flow.takeSave()?.name)
+            assertTrue(flow.requestLoad("copy", 0))
+            flow.offer(cutoff, 100)
+            assertEquals("copy", flow.takeLoad()?.id)
+            assertTrue(flow.take().isEmpty())
+        }
+    }
+
     @Test fun onlyMapperLinkReceivesCC119AcrossReadsAndRunningStatus() {
         val input = MidiFrames(false, mapper = true)
         val standard = MidiFrames(false)

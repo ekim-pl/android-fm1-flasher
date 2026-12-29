@@ -108,7 +108,8 @@ import androidx.compose.ui.semantics.semantics
                         Text(t(if (device.identity?.isLoader == true) "ekim_loader_read_only" else "ekim_read_only"))
                 } else {
                     if (openBanks != null && (device.identity == Dx7Transfer.profile ||
-                            !state.isIos && (FirmwareSounds.forDevice(device.identity) != null || FirmwareSounds.SHRUB.candidate(device.identity)))) {
+                            !state.isIos && (FirmwareSounds.forDevice(device.identity) != null || FirmwareSounds.SHRUB.candidate(device.identity) ||
+                                FirmwareSounds.JPT8.candidate(device.identity)))) {
                         OutlinedButton({ openBanks(portId) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
                             Text(t("banks_tab"))
                         }

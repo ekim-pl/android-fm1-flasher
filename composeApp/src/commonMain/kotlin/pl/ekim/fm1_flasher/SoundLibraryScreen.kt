@@ -31,10 +31,10 @@ internal fun LazyListScope.soundCopies(state: AppSnapshot, language: String, cop
                 val enough = copies.count(SoundMigration::supports) >= 2
                 FilledTonalButton(migrate, enabled = idle && enough) { Text(t("sm_title")) }
                 if (!enough) Text(t("sm_need"), style = MaterialTheme.typography.bodySmall)
-            } else if (copies.isNotEmpty()) {
+            } else if (copies.isNotEmpty() && !family.smkEditor) {
                 Text(t(if (family == BankFamily.SHRUB) "sm_shrub" else "sm_super"), style = MaterialTheme.typography.bodySmall)
             }
-            if (copies.isEmpty()) Text(t("sound_empty")) else {
+            if (copies.isEmpty()) Text(t(if (family.smkEditor) "jpt8_empty" else "sound_empty")) else {
                 OutlinedTextField(query, { search(it.take(96)) }, label = { Text(t("sound_search")) },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (matches.isEmpty()) Text(t("dx_none"))
@@ -50,6 +50,8 @@ internal fun LazyListScope.soundCopies(state: AppSnapshot, language: String, cop
             Text(t("banks_count", bank.voices.size) + " · " + bank.id.take(6), style = MaterialTheme.typography.labelMedium)
             if (bank.missingTables.isNotEmpty()) StatusNotice(t("sm_missing") + " · " +
                 bank.missingTables.sorted().joinToString(), NoticeTone.Warning)
+            if (bank.jr106) Text(if (bank.singlePreset) ".json · 1" else ".json · U11–U48", style = MaterialTheme.typography.labelMedium)
+            if (bank.jpt8) Text(if (bank.singlePreset) ".jpt8" else ".json · 64", style = MaterialTheme.typography.labelMedium)
             if (bank.shrub) Text(if (bank.singlePreset) ".shrub" else ".shrubbank · 128", style = MaterialTheme.typography.labelMedium)
             if (sounds.isNotEmpty()) Text(sounds.entries.take(if (expanded) sounds.size else 4).joinToString("\n") { (index, voice) ->
                 bank.position(index) + "  " + voice.name.ifBlank { "—" }
@@ -57,13 +59,13 @@ internal fun LazyListScope.soundCopies(state: AppSnapshot, language: String, cop
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (sounds.size > 4) TextButton({ expanded = !expanded }) { Text(t(if (expanded) "dx_close" else "dx_info")) }
                 if (bank.shrub) Text(t("kit_shrub"), style = MaterialTheme.typography.bodySmall)
-                else SetBank.choices(bank).firstOrNull()?.let { SetAction(language, SetSeed(bank = it)) }
+                else if (!bank.firmware.smkEditor) SetBank.choices(bank).firstOrNull()?.let { SetAction(language, SetSeed(bank = it)) }
                 FilledTonalButton({ edit(bank.id) }, enabled = idle) { Text(t("dx_edit")) }
                 OutlinedButton({ backend.perform(AppAction(AppActionKind.SAVE_BANKS, bank.id)) }, enabled = idle) {
                     Text(t("dx_export"))
                 }
                 OutlinedButton({ backend.perform(AppAction(AppActionKind.PREVIEW_SOUND, bank.id, checkNotNull(device).id)) },
-                    enabled = idle && canSend) { Text(t("sound_send")) }
+                    enabled = idle && canSend) { Text(t(if (bank.jr106) "jr106_send" else if (bank.jpt8) "jpt8_send" else "sound_send")) }
                 TextButton({ deleting = true }, enabled = idle) { Text(t("sound_remove")) }
             }
         }
@@ -156,7 +158,7 @@ internal fun LazyListScope.soundCopies(state: AppSnapshot, language: String, cop
                             enabled = enabled && selected != null) { Text(t("sound_clear")) }
                     }
                 }
-                if (selected == null && base.shrub && !base.singlePreset) {
+                if (selected == null && (base.shrub || base.jr106) && !base.singlePreset) {
                     Button({ edits = edits + SoundEdit(SoundEditKind.INIT, to) }, enabled = enabled) { Text(t("shrub_init")) }
                 }
                 if (selected != null) {
@@ -174,15 +176,15 @@ internal fun LazyListScope.soundCopies(state: AppSnapshot, language: String, cop
         item {
             EkimCard {
                 Text(t("banks_count", draft.voices.size))
-                if (!base.infekt) Text("${draft.bytes} / ${draft.limit} B")
+                if (!base.infekt && !base.jr106) Text("${draft.bytes} / ${draft.limit} B")
                 if (!draft.valid) StatusNotice(t(if (base.shrub) "shrub_size" else if (draft.voices.isEmpty()) "sound_empty_bank" else "sound_over"), NoticeTone.Warning)
                 if (edits.size >= 256) Text(t("sound_limit"))
-                if (base.shrub && !base.singlePreset && selected != null) {
+                if ((base.shrub || base.firmware.smkEditor) && !base.singlePreset && selected != null) {
                     OutlinedButton({
                         backend.perform(AppAction(AppActionKind.EDIT_SOUND, base.id, base.name,
-                            soundEdits = edits, shrubSlot = to))
+                            soundEdits = edits, presetSlot = to))
                     }, enabled = draft.valid && !state.busy && !state.queueRunning) {
-                        Text(t("shrub_extract") + " · " + base.position(to))
+                        Text(t(if (base.jr106) "jr106_extract" else if (base.jpt8) "jpt8_extract" else "shrub_extract") + " · " + base.position(to))
                     }
                 }
                 OutlinedTextField(name, { name = it.take(96) }, label = { Text(t("dx_name")) },

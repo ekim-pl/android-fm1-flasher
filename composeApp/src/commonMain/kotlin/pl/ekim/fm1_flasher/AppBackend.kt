@@ -79,7 +79,7 @@ data class AppSnapshot(
 )
 enum class AppActionKind {
     HISTORY_RETENTION, HISTORY_CLEAR, ANALYTICS_PREFERENCE, LOG_EXPORT, LOG_CLEAR, LOG_RETENTION, CLEAR_DOWNLOADS,
-    UNDO_REMOVE, DEVICE_COLOR, DEVICE_ALIAS, DEVICE_CHIP, DEVICE_PAIR, PICK_BANK, NEW_SHRUB, COPY_FACTORY_SOUNDS, EDIT_SOUND, REMOVE_SOUND, PREVIEW_SOUND, DISMISS_BANK, SEND_BANKS, READ_BANKS, SAVE_BANKS, DISCARD_BANKS, QUEUE_ADD, QUEUE_REMOVE, QUEUE_START, QUEUE_STOP,
+    UNDO_REMOVE, DEVICE_COLOR, DEVICE_ALIAS, DEVICE_CHIP, DEVICE_PAIR, PICK_BANK, NEW_SHRUB, NEW_JPT8, NEW_JR106, COPY_FACTORY_SOUNDS, EDIT_SOUND, REMOVE_SOUND, PREVIEW_SOUND, DISMISS_BANK, SEND_BANKS, READ_BANKS, SAVE_BANKS, DISCARD_BANKS, QUEUE_ADD, QUEUE_REMOVE, QUEUE_START, QUEUE_STOP,
     AUTH_LOGIN, SOURCE_COLOR, SOURCE_MOVE, SOURCE_ENABLE, SOURCE_CHECK, SOURCE_REMOVE, SOURCE_RESTORE, SOURCE_SAVE, BACKGROUND_SYNC,
     PORTS_REFRESH, REFRESH, OFFLINE, FAVORITE, DOWNLOAD, USE, REMOVE, UPDATE_ALL, CONNECT, CHIP, FLASH, RECONNECT,
     EXPERIMENTAL, LOGGER_PORT, LOGGER_TOGGLE, LOGGER_CLEAR, LOGGER_EXPORT, LOGGER_REFRESH,
@@ -92,7 +92,7 @@ data class SourceConfiguration(val name: String, val url: String, val hours: Int
 data class AppAction(val kind: AppActionKind, val id: String = "", val value: String = "", val source: SourceConfiguration? = null, val forceUnknown: Boolean = false, val confirmedHash: String = "",
     val romPort: String? = null, val board: RomBoard? = null, val bootUri: String? = null, val soundJobs: Set<Pair<String, SoundOption>> = emptySet(),
     val bankTransfer: BankTransferRequest? = null, val bankRead: BankReadRequest? = null,
-    val soundEdits: List<SoundEdit> = emptyList(), val shrubSlot: Int? = null,
+    val soundEdits: List<SoundEdit> = emptyList(), val presetSlot: Int? = null,
     val recovery: RecoveryRequest? = null, val discovered: DiscoveredFirmware? = null, val build: FirmwareBuild? = null)
 interface AppBackend {
     val hub: HubBackend? get() = null

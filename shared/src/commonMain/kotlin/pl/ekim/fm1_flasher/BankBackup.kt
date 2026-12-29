@@ -7,7 +7,7 @@ data class BankReadRequest(
 ) {
     internal fun validSelection() = when (bank) {
         FirmwareSounds.INFEKT -> infektBanks.isNotEmpty() && infektBanks.all { it in 0..5 }
-        FirmwareSounds.SUPER16, FirmwareSounds.SHRUB -> infektBanks.isEmpty()
+        FirmwareSounds.SUPER16, FirmwareSounds.SHRUB, FirmwareSounds.JPT8, FirmwareSounds.JR106 -> infektBanks.isEmpty()
         FirmwareSounds.BANG_BANG, FirmwareSounds.BANG_BANG_203 -> false
     }
 
@@ -34,6 +34,8 @@ class BankBackup internal constructor(request: BankReadRequest, private val data
                 val letters = file.names.keys.sorted().joinToString("") { ('A' + (it - 3)).toString() }
                 "InfeKt_Backup_$letters.syx"
             }
+            FirmwareSounds.JR106 -> "Jr-106-backup.json"
+            FirmwareSounds.JPT8 -> "JPT-8-backup.json"
             FirmwareSounds.SHRUB -> "SHRUB-backup.shrubbank"
             FirmwareSounds.SUPER16 -> "SUPER16-bank.s16bank"
             FirmwareSounds.BANG_BANG, FirmwareSounds.BANG_BANG_203 -> error("Unsupported bank")

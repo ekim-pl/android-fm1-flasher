@@ -687,6 +687,8 @@ class ComposeActivity : ComponentActivity(), AppBackend {
             }
             AppActionKind.COPY_FACTORY_SOUNDS -> active.copyFactorySounds(action.id)
             AppActionKind.NEW_SHRUB -> active.newShrub()
+            AppActionKind.NEW_JR106 -> active.newJr106()
+            AppActionKind.NEW_JPT8 -> active.newJpt8()
             AppActionKind.EDIT_SOUND -> active.editSound(action)
             AppActionKind.REMOVE_SOUND -> active.removeSound(action.id)
             AppActionKind.PREVIEW_SOUND -> {

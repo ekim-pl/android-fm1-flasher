@@ -13,6 +13,12 @@ FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. S
 
 [Ekim](https://ekim-pl.github.io/) · [Download an APK](https://github.com/ekim-pl/android-fm1-flasher/releases) · [User guide](docs/user-guide.md) · [日本語](website/ja/documentation.md)
 
+## 0.29.0 development build
+
+On Android, refresh **Awesome FM-1** to install **JPT-8** or **JPT-8 Live** on SMK-37 Pro and Elite, or **Jr-106** on Pro. Open **Banks** to back up, edit and restore patches and banks. Live control requires JPT-8 Live or Jr-106. The original JPT-8 supports bank transfers only.
+
+These installations require stock **V016** and have been tested in simulation only. Back up your instrument and export your USER bank before switching. [Installation guide](docs/user-guide.md#experimental-smk-37-pro-and-elite) · [Verification](docs/verification.md#smk-37-synths-0290-development-build)
+
 ## 0.28.3 development build
 
 Refresh your sources to reuse a saved firmware copy after its catalog ID changes. When the source, repository, firmware identity and SHA-256 match, the current offer can use the existing download in Flash Analyzer and Devices. [SOL-1 example](docs/faq.md#why-does-sol-1-036-appear-withdrawn) · [Verification](docs/verification.md#renamed-firmware-offers-0283-development-build)
@@ -80,7 +86,7 @@ Move one finger to adjust two parameters over USB MIDI. You can use it without i
 ## Install firmware over MIDI
 
 1. **Library** — Download a package from its details or choose **Import FWSC file…** to open a local file. Android checks its contents and keeps a private copy for offline use.
-2. **Devices** — Connect the instrument with a USB data cable and OTG adapter. Read the instrument, grant USB access and select the saved package. For FM-1, check the flash-memory type. For SMK-37, match the Pro or Elite marking on the case to the official package.
+2. **Devices** — Connect the instrument with a USB data cable and OTG adapter. Read the instrument, grant USB access and select the saved package. For FM-1, check the flash-memory type. For SMK-37, match the Pro or Elite marking on the case to the selected package.
 3. **Tasks** — Add each instrument to the plan, review names, versions and hashes, then start installation. Use a powered hub for several instruments. Keep power and USB connected through verification. If prompted after a restart, confirm the returning instrument on its task card.
 
 Back up instrument data before updating over MIDI. MIDI updates can change settings and do not automatically create a backup.
@@ -95,9 +101,9 @@ For one connected instrument, enable **Experimental features** and open **Device
 | --- | --- |
 | FM-1 | MIDI updates and queue, experimental USB touch panel, X/Y controller, ROM installation, backup, restore and bootloader tools. |
 | MiniFM | Experimental ROM plans in the FM-1 family. Check the physical model before changing the reported model. |
-| SMK-37 Pro and Elite | Official V016 ↔ OPEN V01 MIDI packages for each model, OPEN MIDI archives and experimental ROM plans in the SMK family. |
+| SMK-37 Pro and Elite | Official V016 ↔ OPEN V01, V016 → JPT-8 1.8 or JPT-8 Live 1.8-L1 (both models) or Jr-106 0.7 (Pro), OPEN MIDI archives and experimental ROM plans in the SMK family. |
 
-[Android SMK-37 installation and recovery](docs/user-guide.md#experimental-smk-37-pro-and-elite)
+[Android SMK-37 installation and recovery](docs/user-guide.md#experimental-smk-37-pro-and-elite) · [JPT-8 patches and banks](docs/user-guide.md#jpt-8-patches-and-performances) · [Jr-106 patches and banks](docs/user-guide.md#jr-106-patches-and-banks) · [JPT-8 Live build](firmware/jpt8-live/README.md)
 
 ## iPhone
 

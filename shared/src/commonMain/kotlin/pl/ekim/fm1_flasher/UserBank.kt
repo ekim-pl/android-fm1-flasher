@@ -1,5 +1,8 @@
 package pl.ekim.fm1_flasher
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+
 /** A validated, in-memory snapshot of a user file. Never reopen the URI after approval. */
 class UserBank private constructor(
     val firmware: FirmwareSounds,
@@ -7,24 +10,46 @@ class UserBank private constructor(
     internal val samples: ByteArray?,
     val names: Map<Int, Map<Int, String>>,
     internal val shrub: ShrubFile? = null,
+    internal val jr106: Jr106Bank? = null,
+    internal val jpt8: Jpt8Bank? = null,
 ) {
-    val singlePreset get() = shrub?.single == true
+    val singlePreset get() = shrub?.single == true || jpt8?.single == true || jr106?.single == true
     val shrubBank get() = shrub != null && !singlePreset
-    fun extractShrub(slot: Int) = checkNotNull(shrub).extract(slot)
+    fun extractPreset(slot: Int) = when {
+        jr106 != null -> Jr106Bank(listOf(checkNotNull(jr106.slots[slot]))).encode()
+        jpt8 != null -> checkNotNull(jpt8.slots[slot]).copyOf()
+        else -> checkNotNull(shrub).extract(slot)
+    }
 
     companion object {
         const val MAX_BYTES = 300288
         const val FILE_LIMIT = ShrubFile.LIMIT
+
+        fun newJr106Bank() = Jr106Bank(List(Jr106Bank.COUNT) { null }).encode()
+        fun newJpt8Bank() = Jpt8Bank(List(Jpt8Bank.COUNT) { null }).encode()
 
         fun newShrubBank(): ByteArray = ShrubFile.capture(List(128) { null }, List(3) { null },
             List(128) { 16383 }, null).let {
                 kotlinx.serialization.json.JsonObject(it.json - "midiMap").toString().encodeToByteArray()
             }
 
+        private fun fromJpt8(bank: Jpt8Bank) =
+            UserBank(FirmwareSounds.JPT8, emptyMap(), null, mapOf(0 to bank.names), jpt8 = bank)
+
         fun parse(bytes: ByteArray): UserBank {
             require(bytes.size in 4..FILE_LIMIT)
+            if (bytes.size == Jpt8Bank.SIZE && bytes.u(0) in setOf(Jpt8Bank.PATCH, Jpt8Bank.PERFORMANCE)) {
+                return fromJpt8(Jpt8Bank(listOf(bytes.copyOf())))
+            }
             if (bytes.firstOrNull { it.toInt() !in 9..10 && it.toInt() != 13 && it.toInt() != 32 } == '{'.code.toByte()) {
-                val shrub = ShrubFile.parse(bytes)
+                val json = Json.parseToJsonElement(bytes.decodeToString(throwOnInvalidSequence = true)).jsonObject
+                val format = json.string("format")
+                if (format == Jr106Bank.FORMAT || format == "felucca-patch") {
+                    val bank = if (format == Jr106Bank.FORMAT) Jr106Bank.parse(json) else Jr106Bank.fromTrack(json)
+                    return UserBank(FirmwareSounds.JR106, emptyMap(), null, mapOf(0 to bank.names), jr106 = bank)
+                }
+                if (json.string("format") == Jpt8Bank.FORMAT) return fromJpt8(Jpt8Bank.parse(json))
+                val shrub = ShrubFile(json)
                 return UserBank(FirmwareSounds.SHRUB, emptyMap(), null, mapOf(0 to shrub.names), shrub)
             }
             require(bytes.size <= MAX_BYTES)
@@ -83,6 +108,10 @@ data class UserBankSelection(val file: UserBank, val source: Int, val destinatio
     internal fun valid(bank: FirmwareSounds): Boolean = file.firmware == bank && when (bank) {
         FirmwareSounds.INFEKT -> source in file.patches && destination in 0..5
         FirmwareSounds.SUPER16 -> source == 0 && destination == 0 && file.samples != null
+        FirmwareSounds.JR106 -> source == 0 && file.jr106 != null &&
+            (if (file.singlePreset) destination in 0 until Jr106Bank.COUNT else destination == 0)
+        FirmwareSounds.JPT8 -> source == 0 && file.jpt8 != null &&
+            (if (file.singlePreset) destination in 0 until Jpt8Bank.COUNT else destination == 0)
         FirmwareSounds.SHRUB -> source == 0 && file.shrub != null &&
             (if (file.singlePreset) destination in 0..127 else destination == 0)
         FirmwareSounds.BANG_BANG, FirmwareSounds.BANG_BANG_203 -> false
