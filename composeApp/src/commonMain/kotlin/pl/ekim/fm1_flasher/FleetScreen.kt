@@ -44,18 +44,31 @@ import androidx.compose.ui.semantics.semantics
                 TextButton(tasks) { Text(t("fleet_plan_count", state.jobs.count { it.outcome == JobOutcome.QUEUED })) }
             }
         }
-        if (state.experimental && openHub != null) item {
-            FilledTonalButton(openHub, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("MIDI Hub") }
+        item {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val width = maxWidth / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+                val columns = when {
+                    width >= 640.dp -> 3
+                    width >= 440.dp -> 2
+                    else -> 1
+                }
+                FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = columns,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (state.experimental && openHub != null) {
+                        FilledTonalButton(openHub, Modifier.weight(1f), enabled = !state.busy) { Text("MIDI Hub") }
+                    }
+                    if (state.usbRecovery || state.firmwareImportAvailable) {
+                        FilledTonalButton(midiTools, Modifier.weight(1f)) { Text(t("device_midi_tools")) }
+                    }
+                    if (state.usbRecovery && state.experimental) {
+                        FilledTonalButton(tools, Modifier.weight(1f)) { Text(t("device_tools")) }
+                    }
+                    FilledTonalButton(backups, Modifier.weight(1f)) { Text(t("bm_title")) }
+                    OutlinedButton({ inspector("") }, Modifier.weight(1f)) { Text(t("di_title")) }
+                    OutlinedButton({ history("") }, Modifier.weight(1f)) { Text(t("fh_title")) }
+                }
+            }
         }
-        if (state.usbRecovery || state.firmwareImportAvailable) item {
-            FilledTonalButton(midiTools, modifier = Modifier.fillMaxWidth()) { Text(t("device_midi_tools")) }
-        }
-        if (state.usbRecovery && state.experimental) item {
-            FilledTonalButton(tools, modifier = Modifier.fillMaxWidth()) { Text(t("device_tools")) }
-        }
-        item { FilledTonalButton(backups, modifier = Modifier.fillMaxWidth()) { Text(t("bm_title")) } }
-        item { OutlinedButton({ inspector("") }, modifier = Modifier.fillMaxWidth()) { Text(t("di_title")) } }
-        item { OutlinedButton({ history("") }, modifier = Modifier.fillMaxWidth()) { Text(t("fh_title")) } }
         if (online.isEmpty()) item {
             OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(t("fleet_connect_title"), style = MaterialTheme.typography.titleLarge)
@@ -187,5 +200,5 @@ import androidx.compose.ui.semantics.semantics
             }
         }
     }, confirmButton = { TextButton(confirm, enabled = enabled && acknowledged) { Text(t("force_unknown")) } },
-        dismissButton = { TextButton(dismiss) { Text(t("back")) } })
+        dismissButton = { TextButton(dismiss) { Text(t("close")) } })
 }

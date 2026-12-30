@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,13 +73,19 @@ internal fun FirmwareLibraryScreen(
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(horizontal = 22.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp)) {
             item {
-                LibraryHeading(t(when (tab) {
-                    LibraryTab.DOWNLOADS -> "tab_downloads"
-                    LibraryTab.FAVORITES -> "tab_favorites"
-                    else -> "fleet_library"
-                }), results.rows.size, results.totalInTab,
-                    if (results.rows.size == results.totalInTab) t("results_count", results.rows.size)
-                    else t("filtered_results_count", results.rows.size, results.totalInTab))
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    itemVerticalAlignment = Alignment.CenterVertically) {
+                    LibraryHeading(t(when (tab) {
+                        LibraryTab.DOWNLOADS -> "tab_downloads"
+                        LibraryTab.FAVORITES -> "tab_favorites"
+                        else -> "fleet_library"
+                    }), results.rows.size, results.totalInTab,
+                        if (results.rows.size == results.totalInTab) t("results_count", results.rows.size)
+                        else t("filtered_results_count", results.rows.size, results.totalInTab))
+                    LibraryTools(state, language, downloaded, discover, history, watches, analyze,
+                        importFile = { send(AppActionKind.IMPORT_FIRMWARE) },
+                        updateAll = { send(AppActionKind.UPDATE_ALL) })
+                }
                 Spacer(Modifier.height(16.dp))
                 when {
                     online.size > 1 -> DeviceSummaryCard(t("fleet_devices"), t("ekim_connected"),
@@ -141,22 +148,6 @@ internal fun FirmwareLibraryScreen(
                     }
                     LibraryChip(t("tab_favorites"), favorite) {
                         choose(filters.copy(favoritesOnly = !favorite, downloadedOnly = downloaded))
-                    }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (state.firmwareImportAvailable) TextButton({ send(AppActionKind.IMPORT_FIRMWARE) }, enabled = !state.busy) {
-                        Text(t("import_fwsc"), style = type.labelMedium)
-                    }
-                    TextButton(discover, enabled = !state.busy) { Text("Firmware Discovery", style = type.labelMedium) }
-                    TextButton(history, enabled = !state.busy) { Text(t("fh_archive"), style = type.labelMedium) }
-                    SetAction(language, SetSeed(), "kit_title")
-                    TextButton(watches) {
-                        val unread = state.catalog?.watch?.unread ?: 0
-                        Text(t("fw_title") + if (unread == 0) "" else " · $unread", style = type.labelMedium)
-                    }
-                    TextButton(analyze, enabled = !state.busy) { Text("Flash Analyzer", style = type.labelMedium) }
-                    if (downloaded) TextButton({ send(AppActionKind.UPDATE_ALL) }, enabled = !state.busy && !state.offline) {
-                        Text(t("updates_count", CatalogBrowser.updates(state.catalog, state.downloads).size))
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -285,5 +276,56 @@ internal fun LibraryChip(label: String, active: Boolean, click: () -> Unit) {
         contentColor = if (active) Color(0xFF19210F) else MaterialTheme.colorScheme.onSurfaceVariant,
         border = if (active) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Text(label, Modifier.padding(horizontal = 14.dp, vertical = 9.dp), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+private fun LibraryTools(
+    state: AppSnapshot, language: String, downloaded: Boolean,
+    discover: () -> Unit, history: () -> Unit, watches: () -> Unit, analyze: () -> Unit,
+    importFile: () -> Unit, updateAll: () -> Unit,
+) {
+    fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
+    val openSets = LocalSetAction.current
+    val focus = LocalFocusManager.current
+    val unread = state.catalog?.watch?.unread ?: 0
+    var expanded by remember { mutableStateOf(false) }
+
+    @Composable fun tool(label: String, icon: EkimIcon, enabled: Boolean = true, action: () -> Unit) {
+        DropdownMenuItem(
+            text = { Text(label) },
+            leadingIcon = { EkimGlyph(icon, sizeDp = 20) },
+            enabled = enabled,
+            onClick = { expanded = false; action() },
+        )
+    }
+
+    Box {
+        BadgedBox(badge = {
+            if (unread > 0) Badge(containerColor = LocalEkim.current.green, contentColor = MaterialTheme.colorScheme.onPrimary) {
+                Text(unread.toString())
+            }
+        }) {
+            TextButton({ focus.clearFocus(); expanded = true }) {
+                Text(t("ekim_library_tools"))
+                Spacer(Modifier.width(6.dp))
+                Box(Modifier.rotate(if (expanded) -90f else 90f)) { EkimGlyph(EkimIcon.Right, sizeDp = 16) }
+            }
+        }
+        DropdownMenu(expanded, { expanded = false }, shape = MaterialTheme.shapes.medium,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+            if (state.firmwareImportAvailable) tool(t("import_fwsc"), EkimIcon.Download, !state.busy, importFile)
+            tool("Firmware Discovery", EkimIcon.Search, !state.busy, discover)
+            if (downloaded) {
+                val count = remember(state.catalog, state.downloads) { CatalogBrowser.updates(state.catalog, state.downloads).size }
+                tool(t("updates_count", count), EkimIcon.Update, !state.busy && !state.offline, updateAll)
+            }
+            HorizontalDivider()
+            tool(t("fw_title") + if (unread == 0) "" else " · $unread", EkimIcon.Bell, action = watches)
+            tool(t("fh_archive"), EkimIcon.Library, !state.busy, history)
+            tool(t("kit_title"), EkimIcon.Keyboard) { openSets(SetSeed()) }
+            HorizontalDivider()
+            tool("Flash Analyzer", EkimIcon.Wave, !state.busy, analyze)
+        }
     }
 }

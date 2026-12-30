@@ -243,6 +243,7 @@ internal val androidResourceKeys = mapOf(
     R.string.ekim_detected to "ekim_detected",
     R.string.ekim_all to "ekim_all",
     R.string.ekim_packages to "ekim_packages",
+    R.string.ekim_library_tools to "ekim_library_tools",
     R.string.ekim_filters to "ekim_filters",
     R.string.ekim_saved to "ekim_saved",
     R.string.ekim_clear to "ekim_clear",

@@ -7,9 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
@@ -19,7 +17,6 @@ internal fun packSettings(settings: Map<Int, Int>) =
 internal fun unpackSettings(data: IntArray) =
     data.indices.step(2).associate { data[it] to data[it + 1] }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable internal fun SynthEditor(title: String, original: SynthPatch, language: String, enabled: Boolean,
                                      close: () -> Unit, live: LivePatch? = null,
                                      send: (Int, Int) -> Unit = { _, _ -> }, liveActions: (@Composable () -> Unit)? = null,
@@ -39,25 +36,22 @@ internal fun unpackSettings(data: IntArray) =
     var section by rememberSaveable { mutableStateOf(controls.first().section) }
     var leaving by remember { mutableStateOf(false) }
     fun leave() { if (live != null || changes.isEmpty()) close() else leaving = true }
-    BackHandler { leave() }
     if (leaving) AlertDialog(onDismissRequest = { leaving = false }, title = { Text(t("sound_leave")) },
         confirmButton = { TextButton(close) { Text(t("sound_discard")) } },
         dismissButton = { TextButton({ leaving = false }) { Text(t("cancel")) } })
     val sections = remember(controls) { controls.map { it.section }.distinct() }
     val groups = rememberLazyListState()
     val list = rememberLazyListState()
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (liveActions != null) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton({ leave() }) { Text(t("live_close")) }
-            liveActions()
-        } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton({ leave() }) { Text(t("cancel")) }
-            Spacer(Modifier.weight(1f))
+    PageLayout(title, t("back"), ::leave, Modifier.padding(horizontal = 16.dp), actions = {
+        if (liveActions == null) {
             Button({ apply(changes) }, enabled = enabled && changes.isNotEmpty()) {
                 Text(t("synth_apply") + " · " + changes.size)
             }
         }
-        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+    }) {
+        if (liveActions != null) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            liveActions()
+        }
         LazyRow(state = groups, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             items(sections) { item ->
                 val edited = controls.any { it.section == item && it.id in changes }
@@ -69,6 +63,7 @@ internal fun unpackSettings(data: IntArray) =
                 }
             }
         }
+        Spacer(Modifier.height(6.dp))
         LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {

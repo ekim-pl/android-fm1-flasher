@@ -1,10 +1,10 @@
 # Choose a release channel
 
-The [0.16.2 release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.2) includes a signed Android APK and an unsigned iPhone IPA. Choose the files for your platform and keep the matching checksums.
+The [0.30.0 release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.30.0) includes a signed Android APK and an unsigned iPhone IPA. Choose the files for your platform and keep the matching checksums.
 
 ## Android 14 and later
 
-For stable updates, add the [project’s F-Droid repository](https://ekim-pl.github.io/android-fm1-flasher/fdroid/repo/) to your client or [download the stable APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.2/fm1-flasher-v0.16.2-fdroid.apk). This repository is separate from the official F-Droid catalog. The APK contains no Firebase SDK.
+For stable updates, add the [project’s F-Droid repository](https://ekim-pl.github.io/android-fm1-flasher/fdroid/repo/) to your client or [download the stable APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.30.0/fm1-flasher-v0.30.0-fdroid.apk). This repository is separate from the official F-Droid catalog. The APK contains no Firebase SDK.
 
 Download `SHA256SUMS` and `fdroid-manifest.json` from the same release. Compare the package name and version, then check the APK in the download directory.
 

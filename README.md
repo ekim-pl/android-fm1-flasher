@@ -13,6 +13,16 @@ FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. S
 
 [Ekim](https://ekim-pl.github.io/) · [Download an APK](https://github.com/ekim-pl/android-fm1-flasher/releases) · [User guide](docs/user-guide.md) · [日本語](website/ja/documentation.md)
 
+## 0.30.0 stable
+
+[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.30.0/fm1-flasher-v0.30.0-fdroid.apk) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.30.0)
+
+The Android build requires Android 14+ and includes the experimental X/Y controller. On iOS 15+, [sign the IPA locally](docs/ios/iphone.md) before installation.
+
+Use **← Back** to return to the previous screen. **Library → Tools** now groups FWSC import, Firmware Discovery, the firmware archive, instrument sets, Watching and Flash Analyzer. The package list follows the filters directly.
+
+[What changed since the previous stable release](publication/github-release-0.30.0.txt)
+
 ## 0.29.0 development build
 
 On Android, refresh **Awesome FM-1** to install **JPT-8** or **JPT-8 Live** on SMK-37 Pro and Elite, or **Jr-106** on Pro. Open **Banks** to back up, edit and restore patches and banks. Live control requires JPT-8 Live or Jr-106. The original JPT-8 supports bank transfers only.
@@ -33,7 +43,7 @@ On Android, download **BANG BANG 2.0.3 (The Crew)** and select vocals in **Tasks
 
 ## 0.27.0 development build
 
-Open **Library → Instrument sets** to keep an exact firmware revision, bank destinations and a MIDI profile together. Check the files offline, compare revisions and review each hardware step separately. [Instrument sets](docs/user-guide.md#instrument-sets) · [Verification](docs/verification.md#instrument-sets-0270-development-build)
+Open **Library → Tools → Instrument sets** to keep an exact firmware revision, bank destinations and a MIDI profile together. Check the files offline, compare revisions and review each hardware step separately. [Instrument sets](docs/user-guide.md#instrument-sets) · [Verification](docs/verification.md#instrument-sets-0270-development-build)
 
 ## 0.26.0 development build
 
@@ -41,7 +51,7 @@ On Android, open **Banks → InfeKt → My copies → Move sounds** to combine p
 
 ## 0.25.0 development build
 
-Select **Watch** in firmware details, then open **Library → Watching** to review changes from your existing sources. Track a specific offer or a repository, check replacement hashes and see explicit blocks. Android alerts are optional. [Watching guide](docs/user-guide.md#watching-firmware) · [Verification](docs/verification.md#watching-firmware-0250-development-build)
+Select **Watch** in firmware details, then open **Library → Tools → Watching** to review changes from your existing sources. Track a specific offer or a repository, check replacement hashes and see explicit blocks. Android alerts are optional. [Watching guide](docs/user-guide.md#watching-firmware) · [Verification](docs/verification.md#watching-firmware-0250-development-build)
 
 ## 0.24.0 development build
 
@@ -53,23 +63,17 @@ Open **Devices → Backup Manager** to check local copies, filter by instrument 
 
 ## 0.22.0 development build
 
-Open **Devices → History and rollback** or **Library → Firmware archive** to review previous installations, pin an exact FWSC and compare versions offline. Review an FM-1 rollback in Recovery Assistant and confirm each step in Tasks. Back up sounds and settings separately. [History and retention](docs/user-guide.md#firmware-history-and-rollback) · [Verification](docs/verification.md#firmware-history-and-rollback-0220-development-build)
+Open **Devices → History and rollback** or **Library → Tools → Firmware archive** to review previous installations, pin an exact FWSC and compare versions offline. Review an FM-1 rollback in Recovery Assistant and confirm each step in Tasks. Back up sounds and settings separately. [History and retention](docs/user-guide.md#firmware-history-and-rollback) · [Verification](docs/verification.md#firmware-history-and-rollback-0220-development-build)
 
 ## 0.21.0 development build
 
-Open **Library → Firmware Discovery** to inspect saved HTML installers, find FWSC links on a public HTTPS page, or browse GitHub releases and repository files. Review each package and choose whether to save it for offline use. [Discovery and build information](docs/user-guide.md#firmware-discovery) · [Verification](docs/verification.md#firmware-discovery-0210-development-build)
+Open **Library → Tools → Firmware Discovery** to inspect saved HTML installers, find FWSC links on a public HTTPS page, or browse GitHub releases and repository files. Review each package and choose whether to save it for offline use. [Discovery and build information](docs/user-guide.md#firmware-discovery) · [Verification](docs/verification.md#firmware-discovery-0210-development-build)
 
 Open **Devices → Recovery Assistant** to review a recovery plan for an FM-1. The assistant can finish a supported loader transfer, suggest a compatible stock package before a community installation, or direct you to Android USB ROM tools. Each MIDI step needs separate confirmation in **Tasks**. [Recovery instructions](docs/user-guide.md#recovery-assistant) · [Verification and limits](docs/verification.md#recovery-assistant-0200-development-build)
 
-Open **Library → Flash Analyzer** to inspect local FWSC packages and full BIN or ZIP backups without connecting an instrument. Compare two files, check the sector map and see which data regions overlap a firmware image. [Flash Analyzer guide](docs/user-guide.md#flash-analyzer) · [Verification](docs/verification.md#flash-analyzer-0190-development-build)
+Open **Library → Tools → Flash Analyzer** to inspect local FWSC packages and full BIN or ZIP backups without connecting an instrument. Compare two files, check the sector map and see which data regions overlap a firmware image. [Flash Analyzer guide](docs/user-guide.md#flash-analyzer) · [Verification](docs/verification.md#flash-analyzer-0190-development-build)
 
 [Smart Flash](docs/user-guide.md#smart-flash) checks the embedded MIDI writer and image size on the installation review screen. It also handles FM-1 OPEN update approval and explains likely causes of verification timeouts. [Hardware test and limitations](docs/verification.md#smart-flash-0180-development-build)
-
-## 0.16.2 stable
-
-[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.2/fm1-flasher-v0.16.2-fdroid.apk) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.2)
-
-The Android build requires Android 14+ and includes the experimental X/Y controller. On iOS 15+, [sign the IPA locally](docs/ios/iphone.md) before installation.
 
 ## X/Y MIDI controller for FM-1
 
@@ -85,7 +89,7 @@ Move one finger to adjust two parameters over USB MIDI. You can use it without i
 
 ## Install firmware over MIDI
 
-1. **Library** — Download a package from its details or choose **Import FWSC file…** to open a local file. Android checks its contents and keeps a private copy for offline use.
+1. **Library** — Download a package from its details or choose **Tools → Import FWSC file…** to open a local file. Android checks its contents and keeps a private copy for offline use.
 2. **Devices** — Connect the instrument with a USB data cable and OTG adapter. Read the instrument, grant USB access and select the saved package. For FM-1, check the flash-memory type. For SMK-37, match the Pro or Elite marking on the case to the selected package.
 3. **Tasks** — Add each instrument to the plan, review names, versions and hashes, then start installation. Use a powered hub for several instruments. Keep power and USB connected through verification. If prompted after a restart, confirm the returning instrument on its task card.
 
@@ -107,7 +111,7 @@ For one connected instrument, enable **Experimental features** and open **Device
 
 ## iPhone
 
-For iPhone (iOS 15+), check the [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.2) for the unsigned IPA. Sign it locally before installation.
+For iPhone (iOS 15+), check the [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.30.0) for the unsigned IPA. Sign it locally before installation.
 
 The [iPhone guide](docs/ios/iphone.md) covers installation from Linux and the first checks. See [build verification](docs/verification.md#iphone). The iOS app uses the Devices, Library and Tasks screens. It can queue several FM-1 instruments over Core MIDI and update them one at a time. Keep the app in the foreground. Start with one instrument and verify its identity again after reconnecting.
 

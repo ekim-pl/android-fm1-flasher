@@ -5,6 +5,7 @@
     <string name="ekim_detected">Wykryto</string>
     <string name="ekim_all">Wszystkie</string>
     <string name="ekim_packages">Pakiety firmware</string>
+    <string name="ekim_library_tools">Narzędzia</string>
     <string name="ekim_filters">Filtry</string>
     <string name="ekim_saved">Pobrano</string>
     <string name="ekim_clear">Wyczyść filtry</string>

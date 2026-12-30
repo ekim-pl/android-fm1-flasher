@@ -10,15 +10,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.unit.dp
 
 internal fun number(i: Int) = (i + 1).toString().padStart(2, '0')
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: AppBackend, bankPort: String?) {
+internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: AppBackend, bankPort: String?,
+    editBank: (String) -> Unit, editSound: (String) -> Unit, migrate: () -> Unit) {
     val view = state.banks ?: return
     fun t(key: String) = resolveCoreText(msg("dx_$key"), language)
     val enabled = !state.busy
@@ -29,17 +27,6 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
     var choice by key(bankPort) { rememberSaveable { mutableStateOf<BankFamily?>(null) } }
     val family = if (state.isIos) BankFamily.DX7 else choice ?: BankFamily.identify(identified)
     val copies = state.sounds.filter { it.firmware == family.pack }
-    var migrating by rememberSaveable { mutableStateOf(false) }
-    if (migrating) {
-        SoundMigrationScreen(state, language, backend) { migrating = false }
-        return
-    }
-    var editingSound by rememberSaveable { mutableStateOf<String?>(null) }
-    val edited = state.sounds.singleOrNull { it.id == editingSound }
-    if (edited != null) {
-        SoundEditor(edited, state, language, backend) { editingSound = null }
-        return
-    }
     var soundQuery by rememberSaveable(family) { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf(view.query) }
     var filter by rememberSaveable { mutableIntStateOf(view.filter) }
@@ -68,12 +55,6 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
                 requested = emptyList()
             }
         }
-    }
-    var editing by rememberSaveable { mutableStateOf<String?>(null) }
-    local[editing]?.takeIf { view.voices[it.id]?.size == 32 }?.let { target ->
-        BackHandler { editing = null }
-        VoiceEditor(target, state, language, backend) { editing = null }
-        return
     }
     val choices = view.local.map { it.id to "${it.name} · ${it.sha256.take(8)}" }
     fun select(index: Int, search: String) {
@@ -105,7 +86,7 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
         }
         if (family != BankFamily.DX7) {
             soundCopies(state, language, copies, identified?.takeIf { family.pack?.candidate(it.identity) == true },
-                soundQuery, { soundQuery = it }, { editingSound = it }, backend, family) { migrating = true }
+                soundQuery, { soundQuery = it }, editSound, backend, family, migrate)
             return@LazyColumn
         }
         if (state.experimental) item { BankTransferPanel(state, language, backend, slots, port) }
@@ -218,7 +199,7 @@ internal fun BankLibraryScreen(state: AppSnapshot, language: String, backend: Ap
                                         backend.bank(BankAction(BankOp.DOWNLOAD, key, entry!!.sha256))
                                     }
                                 } else {
-                                    if (canEdit) EkimIconButton(EkimIcon.Edit, t("edit"), enabled) { editing = ref.id }
+                                    if (canEdit) EkimIconButton(EkimIcon.Edit, t("edit"), enabled) { editBank(ref.id) }
                                     EkimIconButton(EkimIcon.Export, t("export") + " SYX", enabled) { action(BankOp.EXPORT, ref.id) }
                                 }
                             }
@@ -333,7 +314,21 @@ internal fun BankTransferPanel(state: AppSnapshot, language: String, backend: Ap
 }
 
 @Composable
-private fun VoiceEditor(target: BankRef, state: AppSnapshot, language: String, backend: AppBackend, close: () -> Unit) {
+internal fun BankEditorPage(name: String, state: AppSnapshot, language: String,
+    settings: () -> Unit, back: () -> Unit, content: @Composable () -> Unit) {
+    fun t(key: String) = resolveCoreText(msg(key), language)
+    PageLayout(t("dx_edit") + " · " + name, t("back"), back, actions = {
+        EkimIconButton(EkimIcon.Settings, t("settings"), onClick = settings)
+    }) {
+        OperationProgress(state.busy, state.progress)
+        OperationStatus(state.operationStatus(language))
+        content()
+    }
+}
+
+@Composable
+internal fun VoiceEditor(target: BankRef, state: AppSnapshot, language: String, backend: AppBackend,
+    settings: () -> Unit, close: () -> Unit) {
     val view = state.banks ?: return
     fun t(key: String) = resolveCoreText(msg("dx_$key"), language)
     var sourceId by rememberSaveable(target.id) { mutableStateOf(target.id) }
@@ -352,27 +347,27 @@ private fun VoiceEditor(target: BankRef, state: AppSnapshot, language: String, b
     val sources = view.local.filter { view.voices[it.id]?.size == 32 }
     val input = choices(view.voices.getValue(source))
     val output = choices(voices)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
-            TextButton(close) { Text(t("close")) }
-            Text(t("edit") + " · " + target.name, style = MaterialTheme.typography.headlineSmall)
-            Choice(t("source"), sources.single { it.id == source }.name,
-                sources.map { it.id to "${it.name} · ${it.sha256.take(8)}" }, { sourceId = it })
-            Choice(t("from"), input[from].second, input, { from = it.toInt() })
-            Choice(t("to"), output[index].second, output, { index = it.toInt() })
-            FlowRow {
-                Button({ draft = edits + VoiceEdit(index, source, from) }, enabled = edits.size < 256) { Text(t("copy")) }
-                TextButton({ draft = edits.dropLast(1) }, enabled = edits.isNotEmpty()) { Text(t("undo")) }
+    BankEditorPage(target.name, state, language, settings, close) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                Choice(t("source"), sources.single { it.id == source }.name,
+                    sources.map { it.id to "${it.name} · ${it.sha256.take(8)}" }, { sourceId = it })
+                Choice(t("from"), input[from].second, input, { from = it.toInt() })
+                Choice(t("to"), output[index].second, output, { index = it.toInt() })
+                FlowRow {
+                    Button({ draft = edits + VoiceEdit(index, source, from) }, enabled = edits.size < 256) { Text(t("copy")) }
+                    TextButton({ draft = edits.dropLast(1) }, enabled = edits.isNotEmpty()) { Text(t("undo")) }
+                }
+                OutlinedTextField(name, { name = it.take(128) }, label = { Text(t("name")) }, singleLine = true)
+                PrimaryAction(t("new"), edits.isNotEmpty() && name.isNotBlank() && !state.busy) {
+                    backend.bank(BankAction(BankOp.EDIT, target.id, name, edits = edits))
+                }
             }
-            OutlinedTextField(name, { name = it.take(128) }, label = { Text(t("name")) }, singleLine = true)
-            PrimaryAction(t("new"), edits.isNotEmpty() && name.isNotBlank() && !state.busy) {
-                backend.bank(BankAction(BankOp.EDIT, target.id, name, edits = edits))
+            items(32) { i ->
+                val modified = edits.any { it.index == i }
+                Text((if (modified) "• " else "") + output[i].second, fontFamily = FontFamily.Monospace,
+                    color = if (modified) LocalEkim.current.cyan else MaterialTheme.colorScheme.onSurface)
             }
-        }
-        items(32) { i ->
-            val modified = edits.any { it.index == i }
-            Text((if (modified) "• " else "") + output[i].second, fontFamily = FontFamily.Monospace,
-                color = if (modified) LocalEkim.current.cyan else MaterialTheme.colorScheme.onSurface)
         }
     }
 }

@@ -20,6 +20,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 
 internal enum class EkimIcon(data: String) {
+    Bell("M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3Z M10 20a2 2 0 0 0 4 0"),
     Update("M12 17V7M7 12L12 7L17 12M22 12A10 10 0 1 1 12 2M17 3L21 3L21 7"),
     External("M5 19L19 5M6 5H19V18"),
     Keyboard("M3 4H21Q22 4 22 5V19Q22 20 21 20H3Q2 20 2 19V5Q2 4 3 4Z M7 4V20 M12 4V20 M17 4V20 M6 4V12H8V4 M16 4V12H18V4"),
@@ -28,7 +29,6 @@ internal enum class EkimIcon(data: String) {
     Search("M18 10.5A7.5 7.5 0 1 1 3 10.5A7.5 7.5 0 1 1 18 10.5M16 16L21 21"),
     Filter("M3 7H8M12 7H21M3 17H13M17 17H21M12 7A2.5 2.5 0 1 1 7 7A2.5 2.5 0 1 1 12 7M17 17A2.5 2.5 0 1 1 12 17A2.5 2.5 0 1 1 17 17"),
     Right("M9 6L15 12L9 18"),
-    Back("M20 12H4M11 5L4 12L11 19"),
     Arrow("M4 12H20M13 5L20 12L13 19"),
     Check("M5 12L10 17L19 7"),
     Confirm("M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M7.5 12L10.5 15L16.5 9"),

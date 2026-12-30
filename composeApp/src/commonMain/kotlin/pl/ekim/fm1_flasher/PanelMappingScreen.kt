@@ -1,8 +1,6 @@
 package pl.ekim.fm1_flasher
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -84,10 +82,7 @@ internal fun PanelMappingScreen(backend: PanelBackend, device: FleetDevice, lang
         confirmButton = { TextButton({ deleting = false; selected?.let { persist(it,true) } }) { Text(deleteText) } },
         dismissButton = { TextButton({ deleting = false }) { Text(resolveCoreText(msg("cancel"),language)) } })
 
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TextButton(close) { Text("‹ " + resolveCoreText(msg("back"),language)) }
-        Text("MIDI Learn",style = MaterialTheme.typography.headlineMedium)
+    SettingsPage("MIDI Learn", resolveCoreText(msg("back"), language), close) {
         Text(model.productName + " · " + version.ifBlank { "?" })
         selected?.takeIf { it in saved }?.let { SetAction(language, SetSeed(profile = it)) }
         val new = t("New profile","Nowy profil","新建配置")

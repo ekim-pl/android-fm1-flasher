@@ -2,6 +2,10 @@
 
 The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
 
+## Navigation and Library 0.30.0
+
+Android 14 emulator tests covered the shared Back button, Android system Back, nested device tools and the Library tools menu. We also checked localized layouts and large text. These checks cover the interface only. Hardware limitations for each feature are listed below.
+
 ## SMK-37 synths 0.29.0 development build
 
 We checked the two JPT-8, two JPT-8 Live and one Jr-106 packages against the Android catalog reader and simulated USB installation from V016. The installer checks the package hash and model. Tests reject a different serial number or an unexpected loader during reconnection.

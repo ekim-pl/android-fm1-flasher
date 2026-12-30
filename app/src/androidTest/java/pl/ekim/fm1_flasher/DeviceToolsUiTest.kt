@@ -32,6 +32,20 @@ class DeviceToolsUiTest : InstrumentationTestCase() {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as ComposeActivity
         fun nodes() = roots.filter { it.view.isAttachedToWindow }.flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
         fun find(label: String) = nodes().lastOrNull { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true && node.config.getOrNull(SemanticsActions.OnClick) != null }
+        fun awaitPage(title: String) {
+            repeat(60) {
+                var ready = false
+                instrumentation.runOnMainSync {
+                    ready = nodes().any { node ->
+                        node.config.contains(SemanticsProperties.Heading) &&
+                            node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == title } == true
+                    }
+                }
+                if (ready) return
+                Thread.sleep(50)
+            }
+            error("Missing page heading $title")
+        }
         fun locate(label: String, click: Boolean = true) {
             repeat(35) {
                 if (!backend.state.value.busy) instrumentation.waitForIdleSync()
@@ -54,6 +68,14 @@ class DeviceToolsUiTest : InstrumentationTestCase() {
             instrumentation.runOnMainSync { activity.setContent { FlasherApp(backend) } }
             locate("Devices")
             locate("Instrument tools")
+            locate("MIDI and backups")
+            awaitPage("MIDI and backups")
+            locate("Connection log")
+            awaitPage("App log")
+            locate("← Back")
+            awaitPage("MIDI and backups")
+            instrumentation.runOnMainSync { activity.onBackPressedDispatcher.onBackPressed() }
+            awaitPage("Instrument tools")
             locate("Back up")
             locate("Read and back up ROM flash")
             assertEquals(AppActionKind.TOOLS_READ, actions.last().kind)

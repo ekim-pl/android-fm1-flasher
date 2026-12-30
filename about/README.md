@@ -2,7 +2,7 @@
 
 An independent firmware manager for **M-VAVE FM-1**. Android organizes several instruments connected through an OTG hub into **Devices · Library · Tasks**, with one firmware write at a time.
 
-Download firmware in **Library** or choose **Import FWSC file…** to save a local package. Android checks the package contents and keeps a private copy for offline installation. SMK-37 Pro and Elite imports must match an official V016 or OPEN V01 package for that model.
+Download firmware in **Library** or choose **Tools → Import FWSC file…** to save a local package. Android checks the package contents and keeps a private copy for offline installation. SMK-37 Pro and Elite imports must match an official V016 or OPEN V01 package for that model.
 
 ## X/Y MIDI controller
 
@@ -48,7 +48,7 @@ Open **Devices → Instrument tools**. Choose **Install firmware**, **Back up**,
 
 Normal ROM firmware changes keep the current bootloader. Full restore includes the saved bootloader by default. Choose **Keep current bootloader** to exclude it. Check the UID and factory changes before restoring. Bootloader options include the board-specific 3.1 build, a custom .boot and stock boot from a compatible FWSC. A failed boot write may require hardware repair.
 
-Android requires **14+**, USB Host/OTG, MIDI, a data cable and stable power. A powered hub is recommended. For iPhone (iOS 15+), check the [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.2) for the unsigned IPA. Sign it locally before installation. The iPhone app supports public catalogs, FWSC imports, queued FM-1 updates and DX7 bank reception. Keep it open during transfers.
+Android requires **14+**, USB Host/OTG, MIDI, a data cable and stable power. A powered hub is recommended. For iPhone (iOS 15+), check the [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.30.0) for the unsigned IPA. Sign it locally before installation. The iPhone app supports public catalogs, FWSC imports, queued FM-1 updates and DX7 bank reception. Keep it open during transfers.
 
 ## Privacy and licenses
 

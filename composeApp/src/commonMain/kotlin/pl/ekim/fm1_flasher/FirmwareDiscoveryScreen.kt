@@ -66,7 +66,7 @@ internal fun FirmwareDiscoveryScreen(state: AppSnapshot, language: String, backe
             scope.launch { list.scrollToItem(0) }
         }
     }
-    SettingsPage("Firmware Discovery", t(if (parent != null) "fd_results" else "back"), ::close,
+    SettingsPage("Firmware Discovery", t("back"), ::close,
         scroll = null, busy = loading || state.busy) {
         val current = page
         LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(14.dp)) {

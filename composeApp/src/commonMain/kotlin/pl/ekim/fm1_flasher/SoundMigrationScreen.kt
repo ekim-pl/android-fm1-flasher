@@ -39,7 +39,7 @@ internal fun SoundMigrationScreen(state: AppSnapshot, language: String, backend:
     }
     fun back() { if (review) review = false else close() }
     SettingsPage(t("sm_title"), t("back"), ::back, scroll = null, busy = state.busy,
-        status = resolveCoreText(state.status, language)) {
+        status = state.operationStatus(language)) {
         if (source == null || target == null) {
             Text(t("sm_need"))
             return@SettingsPage

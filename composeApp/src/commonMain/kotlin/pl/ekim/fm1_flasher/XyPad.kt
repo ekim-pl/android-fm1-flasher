@@ -60,7 +60,7 @@ internal fun XyPad(host: PanelBackend, language: String, back: () -> Unit) {
         mapping = it
         settings = false
     }
-    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val available = maxWidth / LocalDensity.current.fontScale.coerceAtLeast(1f)
             val inline = available >= 560.dp
@@ -80,19 +80,16 @@ internal fun XyPad(host: PanelBackend, language: String, back: () -> Unit) {
                     }
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(back) { Text(label("back")) }
-                    Text(if (inline && compact) "CH ${mapping.channel}" else "X/Y  ·  $channel",
-                        modifier = Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.titleMedium)
-                    if (inline) Readouts(Modifier.weight(1f))
+            Column {
+                PageHeader(if (inline && compact) "CH ${mapping.channel}" else "X/Y  ·  $channel",
+                    label("back"), back) {
+                    if (inline) Readouts(Modifier.width(this@BoxWithConstraints.maxWidth * .50f))
                     FilledTonalButton({ settings = true }) { Text(label("settings")) }
                 }
-                if (!inline) Readouts(Modifier.fillMaxWidth())
+                if (!inline) Readouts(Modifier.fillMaxWidth().padding(top = 8.dp))
             }
         }
-        XySurface(Modifier.weight(1f).fillMaxWidth(), x, y, host to mapping, !settings) { point, previous ->
+        XySurface(Modifier.weight(1f).fillMaxWidth().padding(12.dp), x, y, host to mapping, !settings) { point, previous ->
             x = point.x
             y = point.y
             host.sendXy(mapping, point, previous)

@@ -248,6 +248,7 @@ class FleetUiTest : InstrumentationTestCase() {
                 override suspend fun artwork(entry: CatalogEntry): androidx.compose.ui.graphics.ImageBitmap? = null
             }
             withFleetScreen(backend) { _, click ->
+                click("Tools")
                 click("Import FWSC file…")
                 assertEquals(listOf(AppAction(AppActionKind.IMPORT_FIRMWARE)), actions)
                 assertTrue(store.jobs.isEmpty())
@@ -404,6 +405,7 @@ class FleetUiTest : InstrumentationTestCase() {
                     visible
                 })
                 instrumentation.runOnMainSync { backend.state.value = backend.state.value.copy(tools = null) }
+                click("← ${t("back")}")
             }
         } finally {
             instrumentation.runOnMainSync { activity.finish(); ViewRootForTest.onViewCreatedCallback = previous }

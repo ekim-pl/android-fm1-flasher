@@ -265,7 +265,9 @@ class SettingsUiTest : InstrumentationTestCase() {
                     assertTrue(texts.contains("MIT license body"))
                     assertFalse(texts.contains("LICENSE.md"))
                 }
-                back(); assertPage()
+                back(); awaitText(t("tab_about")); assertPage()
+                click("← ${t("back")}"); awaitText(t("settings_interface"))
+                back()
                 click(t("fleet_devices"))
             }
         } finally {

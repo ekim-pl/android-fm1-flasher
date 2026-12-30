@@ -63,7 +63,7 @@ internal fun FirmwareHistoryScreen(
     }
 
     SettingsPage(t("fh_title"), t("back"), back, scroll = null, busy = state.busy || picking,
-        status = resolveCoreText(state.status, language)) {
+        status = state.operationStatus(language)) {
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { StatusNotice(t("fh_warning"), NoticeTone.Warning) }
             error?.let { item { StatusNotice(resolveCoreText(it, language), NoticeTone.Error) } }

@@ -9,29 +9,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlin.time.Duration.Companion.milliseconds
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable internal fun SettingsPage(
     title: String, backLabel: String, back: () -> Unit,
     scroll: ScrollState? = rememberScrollState(), busy: Boolean = false, status: String? = null,
+    progress: Int = -1, actions: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    BackHandler(onBack = back)
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(back) { Text("← $backLabel") }
-            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 8.dp).semantics { heading() })
-        }
-        HorizontalDivider()
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    PageLayout(title, backLabel, back, actions = actions) {
+        OperationProgress(busy, progress)
         OperationStatus(status)
         Column(Modifier.weight(1f).fillMaxWidth().then(if (scroll != null) Modifier.verticalScroll(scroll) else Modifier).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().then(if (scroll == null) Modifier.fillMaxHeight() else Modifier).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
@@ -42,11 +34,11 @@ import kotlin.time.Duration.Companion.milliseconds
 @Composable internal fun SettingsScreen(
     state: AppSnapshot, language: String, scroll: ScrollState, send: (AppAction) -> Unit,
     back: () -> Unit, sources: () -> Unit, privacy: () -> Unit,
-    confirm: (AppAction, AppText) -> Unit, navigate: (LibraryTab) -> Unit,
+    confirm: (AppAction, AppText) -> Unit, navigate: (Subpage) -> Unit,
 ) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val pinned = state.jobs.any { it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }
-    SettingsPage(t("settings"), t("back"), back, scroll, state.busy, resolveCoreText(state.status, language)) {
+    SettingsPage(t("settings"), t("back"), back, scroll, state.busy, state.operationStatus(language)) {
         SettingsCard(t("settings_interface")) {
             val languages = listOf("pl" to "Polski", "en" to "English", "zh" to "简体中文", "ja" to "日本語")
             val themes = listOf("SYSTEM" to t("system_default"), "LIGHT" to t("theme_light"), "DARK" to t("theme_dark"))
@@ -80,8 +72,8 @@ import kotlin.time.Duration.Companion.milliseconds
             Text(t(if (state.usbRecovery) "experimental_help" else "ios_experimental_help"), style = MaterialTheme.typography.bodySmall)
             if (state.experimental) {
                 if (state.fleetAvailable) {
-                    if (state.usbRecovery) OutlinedButton({ navigate(LibraryTab.FLASHER) }, Modifier.fillMaxWidth()) { Text(t("device_tools")) }
-                    OutlinedButton({ navigate(LibraryTab.LOGGER) }, Modifier.fillMaxWidth()) { Text(t("tab_logger")) }
+                    if (state.usbRecovery) OutlinedButton({ navigate(Subpage.TOOLS) }, Modifier.fillMaxWidth()) { Text(t("device_tools")) }
+                    OutlinedButton({ navigate(Subpage.LOGGER) }, Modifier.fillMaxWidth()) { Text(t("tab_logger")) }
                 }
                 HorizontalDivider()
                 Text(t("operation_log_title"), style = MaterialTheme.typography.titleMedium)
@@ -96,7 +88,7 @@ import kotlin.time.Duration.Companion.milliseconds
             }
         }
         SettingsCard(t("settings_app")) {
-            if (state.fleetAvailable) OutlinedButton({ navigate(LibraryTab.ABOUT) }, Modifier.fillMaxWidth()) { Text(t("tab_about")) }
+            if (state.fleetAvailable) OutlinedButton({ navigate(Subpage.ABOUT) }, Modifier.fillMaxWidth()) { Text(t("tab_about")) }
             OutlinedButton(privacy, Modifier.fillMaxWidth()) { Text(t("privacy_title")) }
             state.appBuild?.let { Text(t("about_version", it.version), style = MaterialTheme.typography.bodySmall) }
             state.appUpdate?.let { update ->

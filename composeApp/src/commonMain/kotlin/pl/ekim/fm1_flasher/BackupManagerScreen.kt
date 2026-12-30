@@ -6,6 +6,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -27,13 +29,13 @@ internal fun BackupManagerScreen(
     var scanning by remember { mutableStateOf(true) }
     var picking by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
-    var filters by remember { mutableStateOf(false) }
-    var defaultApplied by remember { mutableStateOf(false) }
-    var kind by remember { mutableStateOf("") }
-    var health by remember { mutableStateOf("") }
-    var instrument by remember { mutableStateOf("") }
-    var recent by remember { mutableStateOf("") }
-    var query by remember { mutableStateOf("") }
+    var filters by rememberSaveable { mutableStateOf(false) }
+    var defaultApplied by rememberSaveable { mutableStateOf(false) }
+    var kind by rememberSaveable { mutableStateOf("") }
+    var health by rememberSaveable { mutableStateOf("") }
+    var instrument by rememberSaveable { mutableStateOf("") }
+    var recent by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     val info = state.diagnostics
     val enabled = !scanning && !picking && !state.busy && !state.flashing
 
@@ -132,31 +134,42 @@ internal fun BackupManagerScreen(
     }
 
     SettingsPage(t("bm_title"), t("back"), back, scroll = null, busy = !enabled,
-        status = resolveCoreText(state.status, language)) {
+        status = state.operationStatus(language)) {
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Text(t("bm_help"), style = MaterialTheme.typography.bodySmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton({ refresh++ }, enabled = enabled) { Text(t("bm_scan")) }
-                    OutlinedButton(::inspect, enabled = enabled) { Text(t("bm_file")) }
+                EkimCard {
+                    Text(t("bm_help"), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton({ refresh++ }, enabled = enabled) { Text(t("bm_scan")) }
+                        OutlinedButton(::inspect, enabled = enabled) { Text(t("bm_file")) }
+                    }
+                    if (error) StatusNotice(t("bm_invalid"), NoticeTone.Error)
                 }
-                if (error) StatusNotice(t("bm_invalid"), NoticeTone.Error)
             }
             external?.let { file ->
                 item { Text(t("bm_external"), style = MaterialTheme.typography.titleMedium) }
                 item { card(file) }
             }
             item {
-                Text("${t("bm_local")} · ${selected.size} / ${copies.size}", style = MaterialTheme.typography.titleLarge)
-                val total = selected.sumOf { it.size }
-                val damaged = selected.count { !it.valid }
-                Text("${total / 1024} KiB · ${t("bm_match")} · ${selected.size - damaged}/${selected.size}",
-                    style = MaterialTheme.typography.bodyMedium)
-                if (checked > 0) Text("${t("bm_checked")} · ${formatCatalogTime(checked)}", style = MaterialTheme.typography.bodySmall)
                 val activeFilters = listOf(kind, health, instrument, recent, query).count { it.isNotBlank() }
-                TextButton({ filters = !filters }) {
-                    Text(t("bm_filter") + if (activeFilters > 0) " · $activeFilters" else "")
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(t("bm_local") + if (copies.isEmpty()) "" else " · ${selected.size} / ${copies.size}",
+                        style = MaterialTheme.typography.titleLarge, modifier = Modifier.align(Alignment.CenterVertically))
+                    if (copies.isNotEmpty() || filters || activeFilters > 0) {
+                        FilterChip(filters, { filters = !filters }, {
+                            Text(t("bm_filter") + if (activeFilters > 0) " · $activeFilters" else "")
+                        })
+                    }
                 }
+                if (selected.isNotEmpty()) {
+                    val total = selected.sumOf { it.size }
+                    val valid = selected.count { it.valid }
+                    Text("${total / 1024} KiB · ${t("bm_match")} · $valid/${selected.size}",
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+                if (checked > 0) Text("${t("bm_checked")} · ${formatCatalogTime(checked)}",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (filters) item {
                 val all = "" to t("logger_all")

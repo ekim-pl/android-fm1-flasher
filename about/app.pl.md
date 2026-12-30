@@ -2,7 +2,7 @@
 
 Niezależny menedżer oprogramowania sprzętowego dla **M-VAVE FM-1**. Wymaga Androida 14 lub nowszego, USB Host/OTG, MIDI, kabla do transmisji danych i stabilnego zasilania. Zalecany jest zasilany hub.
 
-W **Bibliotece** pobierz firmware lub wybierz **Importuj plik FWSC…**. Android sprawdza zawartość pliku i zapisuje prywatną kopię do instalacji offline. Dla SMK-37 Pro i Elite można importować oficjalne paczki V016 i OPEN V01 zgodne z modelem.
+W **Bibliotece** pobierz firmware lub wybierz **Narzędzia → Importuj plik FWSC…**. Android sprawdza zawartość pliku i zapisuje prywatną kopię do instalacji offline. Dla SMK-37 Pro i Elite można importować oficjalne paczki V016 i OPEN V01 zgodne z modelem.
 
 Dotknij logo Ekim, aby otworzyć [stronę wydawcy](https://ekim-pl.github.io/). W zakładce **Banki DX7** możesz porządkować brzmienia, edytować je i zapisywać zestawy banków A–D.
 

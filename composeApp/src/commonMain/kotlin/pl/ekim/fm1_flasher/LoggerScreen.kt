@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 
-@Composable internal fun LoggerScreen(state: AppSnapshot, language: String, backend: AppBackend) {
+@Composable internal fun LoggerScreen(state: AppSnapshot, language: String, backend: AppBackend, showTitle: Boolean = true) {
     fun text(key: String) = resolveCoreText(msg(key), language)
     fun send(kind: AppActionKind, id: String = "") = backend.perform(AppAction(kind, id))
     var paused by rememberSaveable { mutableStateOf(false) }
@@ -35,7 +35,7 @@ import kotlinx.coroutines.*
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.heightIn(max = controlsHeight).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text("tab_logger"), style = MaterialTheme.typography.headlineSmall)
+                if (showTitle) Text(text("tab_logger"), style = MaterialTheme.typography.headlineSmall)
                 Text(text("logger_help"), style = MaterialTheme.typography.bodySmall)
                 Row(Modifier.horizontalScroll(rememberScrollState())) {
                     Button({ send(AppActionKind.LOGGER_TOGGLE) }, enabled = !state.busy && !state.monitorDraining) { Text(text(if (state.monitorRunning) "logger_stop" else "logger_start")) }

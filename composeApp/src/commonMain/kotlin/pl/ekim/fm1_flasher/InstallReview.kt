@@ -8,8 +8,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 
@@ -48,7 +46,6 @@ internal data class ReviewTarget(
     else AppAction(AppActionKind.FLASH, requireNotNull(port).id, entry.sha256, forceUnknown = force)
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun InstallReview(target: ReviewTarget, state: AppSnapshot, backend: AppBackend, language: String,
     back: () -> Unit, submit: () -> Unit) {
@@ -58,7 +55,6 @@ internal fun InstallReview(target: ReviewTarget, state: AppSnapshot, backend: Ap
     val entry = target.entry
     var details by remember(target) { mutableStateOf(false) }
     var confirm by remember(target) { mutableStateOf(false) }
-    BackHandler(onBack = back)
     if (!target.current(state)) {
         LaunchedEffect(target) { back() }
         return
@@ -87,8 +83,7 @@ internal fun InstallReview(target: ReviewTarget, state: AppSnapshot, backend: Ap
         confirmButton = { TextButton({ if (confirm) { confirm = false; submit() } }) { Text(t("install_this_device")) } },
         dismissButton = { TextButton({ confirm = false }) { Text(t("cancel")) } }
     )
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    SettingsPage(t("ekim_review"), t("back"), back) {
         Row(Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically) {
             listOf("ekim_device", "ekim_package", "ekim_summary").forEachIndexed { index, key ->
@@ -103,7 +98,6 @@ internal fun InstallReview(target: ReviewTarget, state: AppSnapshot, backend: Ap
                 }
             }
         }
-        Text(t("ekim_review"), style = type.headlineMedium)
         DeviceSummaryCard(target.label, t("ekim_connected"), t("ekim_midi"),
             target.identity.instrumentModel == InstrumentModel.FM1, connected = true)
         EkimCard {

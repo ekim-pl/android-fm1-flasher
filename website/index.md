@@ -1,16 +1,16 @@
 <span id="fm-1-flasher-for-android"></span>
 <span id="fm-1-flasher-for-android-and-iphone"></span>
 
-[Stable · 0.16.2](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.2){.release #0162-stable}
+[Stable · 0.30.0](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.30.0){.release #0300-stable}
 
 # Update your<span translate="no" class="notranslate"> FM-1 </span>over USB MIDI
 
 Choose firmware for each M-VAVE FM-1, save a copy offline and follow the update from your phone.
 
-[Download Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.2/fm1-flasher-v0.16.2-fdroid.apk){.button} [iPhone setup →](../docs/ios/iphone.md){.secondary}
+[Download Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.30.0/fm1-flasher-v0.30.0-fdroid.apk){.button} [iPhone setup →](../docs/ios/iphone.md){.secondary}
 {: .actions}
 
-Android 14+ · [F-Droid repository](https://ekim-pl.github.io/android-fm1-flasher/fdroid/repo/) · [Checksums](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.2)
+Android 14+ · [F-Droid repository](https://ekim-pl.github.io/android-fm1-flasher/fdroid/repo/) · [Checksums](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.30.0)
 {: .meta}
 
 <!-- end-hero -->

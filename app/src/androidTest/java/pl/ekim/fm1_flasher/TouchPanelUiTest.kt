@@ -130,6 +130,7 @@ class TouchPanelUiTest : InstrumentationTestCase() {
                 if (node == null && (label == "Touch panel" || label == "触控面板")) {
                     roots.filter { it.view.isAttachedToWindow }
                         .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+                        .filter { it.config.contains(SemanticsActions.ScrollToIndex) }
                         .firstNotNullOfOrNull { it.config.getOrNull(SemanticsActions.ScrollBy)?.action }?.invoke(0f,300f)
                 }
                 found = node != null && (!click || node.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true)
@@ -213,7 +214,7 @@ class TouchPanelUiTest : InstrumentationTestCase() {
         click("OK")
         waitFor("X   CC11   64")
         assertEquals(XyMapping(1, 11, 71), fake.xyMapping)
-        click("Back")
+        click("← Back")
         click("Disconnect")
     }
 

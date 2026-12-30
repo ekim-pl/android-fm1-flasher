@@ -189,10 +189,38 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         fail("Missing $label in $visible")
     }
 
+    fun testLibraryToolsAreOutsideTheListAndUpdatesFollowDownloads() {
+        scenario {
+            await("Pakiety firmware")
+            fun labels() = roots.filter { it.view.isAttachedToWindow }
+                .flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
+                .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+            instrumentation.runOnMainSync {
+                val visible = labels()
+                assertTrue("Narzędzia" in visible)
+                assertFalse(visible.any { it in listOf("Firmware Discovery", "Archiwum firmware",
+                    "Zestawy", "Obserwowane", "Flash Analyzer") })
+            }
+            await("Narzędzia", true)
+            await("Archiwum firmware")
+            instrumentation.runOnMainSync {
+                assertFalse(labels().any { it.startsWith("Aktualizuj paczki") })
+            }
+            await("Archiwum firmware", true)
+            await("Historia i powrót")
+            await("← Wróć", true)
+            await("Pobrane", true)
+            await("Narzędzia", true)
+            await("Aktualizuj paczki (0)", true)
+            assertEquals(listOf(AppAction(AppActionKind.UPDATE_ALL)), actions)
+        }
+    }
+
     fun testDiscoveryFetchesOnlyChosenLinkAndChecksBuildOnRequest() {
         snapshot.value = snapshot.value.copy(downloads = emptyList(), ready = null, firmwareImportAvailable = true)
         scenario {
             await(entry.name)
+            await("Narzędzia", true)
             await("Firmware Discovery", true)
             await("Szukaj firmware")
             instrumentation.runOnMainSync {
@@ -221,6 +249,7 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         snapshot.value = snapshot.value.copy(downloads = emptyList(), ready = null, offline = true, firmwareImportAvailable = true)
         scenario {
             await(entry.name)
+            await("Narzędzia", true)
             await("Firmware Discovery", true)
             await("Otwórz plik HTML", true)
             await("FM-1_900")
@@ -301,6 +330,7 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         analysisFiles += PickedFile("two.bin", raw.copyOf().apply { this[0xff000] = 1 })
         scenario {
             await(entry.name)
+            await("Narzędzia", true)
             await("Flash Analyzer", true)
             await("Otwórz plik A", true)
             await("one.bin")
@@ -322,6 +352,7 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         analysisFiles += PickedFile("partial.bin", ByteArray(128))
         scenario {
             await(entry.name)
+            await("Narzędzia", true)
             await("Flash Analyzer", true)
             await("Zapisane kopie", true)
             await("Full export", true)
@@ -329,6 +360,36 @@ class InstallReviewUiTest : InstrumentationTestCase() {
             await("Otwórz plik B", true)
             await("Nie można odczytać pliku. Sprawdź jego format, rozmiar i integralność.")
             await("full.bin")
+            assertTrue(actions.isEmpty())
+        }
+    }
+
+    fun testMidiPageAtLargeFontHasOneBackButtonAndNoCatalogStatus() {
+        viewport.value = Viewport(320, 2f)
+        snapshot.value = snapshot.value.copy(usbRecovery = true, status = msg("catalog_checked", 2))
+        scenario {
+            await("Urządzenia", true)
+            await("MIDI i kopie zapasowe", true)
+            await("Połączenie MIDI")
+            instrumentation.runOnMainSync {
+                val nodes = roots.filter { it.view.isAttachedToWindow }.flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
+                fun bounds(text: String) = nodes.single { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true
+                }.boundsInRoot
+                val back = bounds("← Wróć")
+                val title = bounds("MIDI i kopie zapasowe")
+                val banks = bounds("Banki")
+                assertTrue(back.width > 0 && title.width > 0 && banks.width > 0)
+                assertTrue(back.right <= title.left && title.bottom <= banks.top)
+                assertFalse(nodes.any { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text.startsWith("Katalog sprawdzony") } == true
+                })
+            }
+            await("← Wróć", true)
+            await("Menedżer kopii", true)
+            await("Brak pasujących kopii")
+            await("← Wróć", true)
+            await("MIDI i kopie zapasowe")
             assertTrue(actions.isEmpty())
         }
     }
@@ -388,6 +449,7 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         analysisFiles.add(PickedFile("demo.fwsc", raw))
         analysisFiles.add(PickedFile("demo.fwsc", raw))
         scenario {
+            await("Narzędzia", true)
             await("Zestawy", true)
             await("Sprawdź pliki lokalne", true)
             await("✓ Pliki dostępne")
@@ -415,6 +477,7 @@ class InstallReviewUiTest : InstrumentationTestCase() {
             val watch = catalog.watch.sync(source, listOf(entry.copy(sha256 = "c".repeat(64))), 2)
             snapshot.value = snapshot.value.copy(catalog = catalog.copy(watch = watch))
             await("← Wróć", true)
+            await("Narzędzia", true)
             await("Obserwowane · 1", true)
             await("Oznacz jako przeczytane", true)
             await("Zmiany · 0")

@@ -8,14 +8,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.delay
 import kotlin.math.*
@@ -36,7 +33,6 @@ private val PanelPort.label get() = "$name · #$portNumber · ID ${endpoint.id}"
 private val PanelPort.key get() = "${endpoint.id}:${endpoint.generation}:$portNumber"
 
 @Composable
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 internal fun TouchPanelScreen(host: PanelBackend, device: FleetDevice, language: String, close: () -> Unit) {
     val t = remember(language) { PanelText(language) }
     val state by host.panelState.collectAsState()
@@ -71,7 +67,6 @@ internal fun TouchPanelScreen(host: PanelBackend, device: FleetDevice, language:
             else -> { host.disconnect(); close() }
         }
     }
-    BackHandler { back() }
     LaunchedEffect(off) {
         if (off) { xy = false; editor = false; zoom = false; full = false; details = false }
     }
@@ -80,10 +75,9 @@ internal fun TouchPanelScreen(host: PanelBackend, device: FleetDevice, language:
         return
     }
     if (active && editor && state.mode == PanelMode.MIDI) {
-        PanelMappingScreen(host, selected, language) { editor = false }
+        PanelMappingScreen(host, selected, language, ::back)
         return
     }
-    val colors = LocalEkim.current
     val enabled = state.remoteControls + state.mapped
     val status = listOf(t("image") to state.image, t("controls") to state.remoteControls.isNotEmpty(),
         "LED" to state.leds, "MIDI" to state.mapped.isNotEmpty()).joinToString("  ") { (name, yes) ->
@@ -114,28 +108,18 @@ internal fun TouchPanelScreen(host: PanelBackend, device: FleetDevice, language:
                     Text(t("from") + "\n" + it.from.label)
                 }
             }
-        }, confirmButton = { TextButton({ details = false }) { Text(resolveCoreText(msg("back"), language)) } })
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 5.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(48.dp).clip(MaterialTheme.shapes.small).background(colors.lime)
-                .clickable(onClick = ::back).semantics { contentDescription = resolveCoreText(msg("back"), language) },
-                contentAlignment = Alignment.Center) {
-                EkimGlyph(if (off || full || zoom) EkimIcon.Back else EkimIcon.Wave, Color(0xff182509), 27)
-            }
-            Column(Modifier.weight(1f)) {
-                Text(if (off) t("title") else model?.productName ?: device.displayAlias,
-                    style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (active) status else device.displayAlias, style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        }, confirmButton = { TextButton({ details = false }) { Text(resolveCoreText(msg("close"), language)) } })
+    PageLayout(if (off) t("title") else model?.productName ?: device.displayAlias,
+        resolveCoreText(msg("back"), language), ::back, Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+        subtitle = if (active) status else device.displayAlias,
+        actions = {
             if (active && state.mode == PanelMode.MIDI && model == InstrumentModel.FM1) {
                 FilledTonalButton({ releaseAll(); xy = true }) { Text("X/Y") }
             }
             if (active) FilledTonalButton({ details = true }, contentPadding = PaddingValues(10.dp)) {
                 Text("USB ${route?.to?.portNumber ?: ""} ↕")
             }
-        }
-        Spacer(Modifier.height(8.dp))
+        }) {
         if (off) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(endpoint.usbPath, style = MaterialTheme.typography.bodySmall)
@@ -168,7 +152,7 @@ internal fun TouchPanelScreen(host: PanelBackend, device: FleetDevice, language:
                     }, Modifier.fillMaxWidth(), enabled = route != null) { Text("X/Y · MIDI CC") }
                 }
             }
-            return@Column
+            return@PageLayout
         }
         if (!active) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {

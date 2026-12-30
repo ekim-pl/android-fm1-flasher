@@ -7,9 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 
@@ -88,9 +86,8 @@ internal fun LazyListScope.soundCopies(state: AppSnapshot, language: String, cop
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable internal fun SoundEditor(base: SoundBank, state: AppSnapshot, language: String,
-                                     backend: AppBackend, close: () -> Unit) {
+                                     backend: AppBackend, settings: () -> Unit, close: () -> Unit) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
     val sources = state.sounds.filter { it.firmware == base.firmware }
     var edits by rememberSaveable(base.id, stateSaver = listSaver<List<SoundEdit>, Any>(
@@ -115,7 +112,6 @@ internal fun LazyListScope.soundCopies(state: AppSnapshot, language: String, cop
         if (savingAfter != null && state.sounds.firstOrNull()?.id != savingAfter) close()
     }
     fun leave() { if (edits.isEmpty() && name == base.name.take(90) + " 2") close() else leaving = true }
-    BackHandler { leave() }
     if (leaving) AlertDialog(onDismissRequest = { leaving = false }, title = { Text(t("sound_leave")) },
         confirmButton = { TextButton(close) { Text(t("sound_discard")) } },
         dismissButton = { TextButton({ leaving = false }) { Text(t("cancel")) } })
@@ -133,74 +129,72 @@ internal fun LazyListScope.soundCopies(state: AppSnapshot, language: String, cop
     val options = remember(draft) { base.addresses.map { it.toString() to label(base, it, draft.voices[it]) } }
     val sourceOptions = remember(source, input) { input.keys.sorted().map { it.toString() to label(source, it, input[it]) } }
     fun title(item: SoundBank) = if (item == base) t("sound_draft") else item.name + " · " + item.id.take(6)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
-            TextButton({ leave() }) { Text(t("dx_close")) }
-            Text(t("dx_edit") + " · " + base.name, style = MaterialTheme.typography.headlineSmall)
-            if (!base.singlePreset) Text(t("sound_hint"), style = MaterialTheme.typography.bodySmall)
-        }
-        item {
-            EkimCard {
-                if (!base.singlePreset) {
-                    Choice(t("dx_source"), title(source), sources.map { it.id to title(it) }, {
-                        sourceId = it
-                        picked = -1
-                    })
-                    Choice(t("dx_from"), from?.let { label(source, it, input[it]) } ?: "—",
-                        sourceOptions, { picked = it.toInt() }, enabled = input.isNotEmpty())
-                    Choice(t("dx_to"), label(base, to, selected), options, { to = it.toInt() })
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Button({ edits = edits + SoundEdit(SoundEditKind.COPY, to, checkNotNull(from), source.id) },
-                            enabled = enabled && from != null && (!own || from != to)) { Text(t("dx_copy")) }
-                        OutlinedButton({ edits = edits + SoundEdit(SoundEditKind.SWAP, to, checkNotNull(from)) },
-                            enabled = enabled && own && from != null && from != to) { Text(t("sound_swap")) }
-                        TextButton({ edits = edits + SoundEdit(SoundEditKind.CLEAR, to) },
-                            enabled = enabled && selected != null) { Text(t("sound_clear")) }
+    BankEditorPage(base.name, state, language, settings, ::leave) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (!base.singlePreset) item { Text(t("sound_hint"), style = MaterialTheme.typography.bodySmall) }
+            item {
+                EkimCard {
+                    if (!base.singlePreset) {
+                        Choice(t("dx_source"), title(source), sources.map { it.id to title(it) }, {
+                            sourceId = it
+                            picked = -1
+                        })
+                        Choice(t("dx_from"), from?.let { label(source, it, input[it]) } ?: "—",
+                            sourceOptions, { picked = it.toInt() }, enabled = input.isNotEmpty())
+                        Choice(t("dx_to"), label(base, to, selected), options, { to = it.toInt() })
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Button({ edits = edits + SoundEdit(SoundEditKind.COPY, to, checkNotNull(from), source.id) },
+                                enabled = enabled && from != null && (!own || from != to)) { Text(t("dx_copy")) }
+                            OutlinedButton({ edits = edits + SoundEdit(SoundEditKind.SWAP, to, checkNotNull(from)) },
+                                enabled = enabled && own && from != null && from != to) { Text(t("sound_swap")) }
+                            TextButton({ edits = edits + SoundEdit(SoundEditKind.CLEAR, to) },
+                                enabled = enabled && selected != null) { Text(t("sound_clear")) }
+                        }
                     }
-                }
-                if (selected == null && (base.shrub || base.jr106) && !base.singlePreset) {
-                    Button({ edits = edits + SoundEdit(SoundEditKind.INIT, to) }, enabled = enabled) { Text(t("shrub_init")) }
-                }
-                if (selected != null) {
-                    FilledTonalButton({ synthesis = true }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-                        Text(t("synth_parameters") + " · " + base.position(to))
+                    if (selected == null && (base.shrub || base.jr106) && !base.singlePreset) {
+                        Button({ edits = edits + SoundEdit(SoundEditKind.INIT, to) }, enabled = enabled) { Text(t("shrub_init")) }
                     }
-                    OutlinedTextField(rename, { rename = it.filter { ch -> ch.code in 32..126 }.take(base.nameLimit) },
-                        label = { Text(t("sound_name", base.nameLimit)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    TextButton({ edits = edits + SoundEdit(SoundEditKind.RENAME, to, value = rename.trim()) },
-                        enabled = enabled && rename.isNotBlank() && rename.trim() != selected.name) { Text(t("sound_rename")) }
-                }
-                TextButton({ edits = edits.dropLast(1) }, enabled = !state.busy && edits.isNotEmpty()) { Text(t("dx_undo")) }
-            }
-        }
-        item {
-            EkimCard {
-                Text(t("banks_count", draft.voices.size))
-                if (!base.infekt && !base.jr106) Text("${draft.bytes} / ${draft.limit} B")
-                if (!draft.valid) StatusNotice(t(if (base.shrub) "shrub_size" else if (draft.voices.isEmpty()) "sound_empty_bank" else "sound_over"), NoticeTone.Warning)
-                if (edits.size >= 256) Text(t("sound_limit"))
-                if ((base.shrub || base.firmware.smkEditor) && !base.singlePreset && selected != null) {
-                    OutlinedButton({
-                        backend.perform(AppAction(AppActionKind.EDIT_SOUND, base.id, base.name,
-                            soundEdits = edits, presetSlot = to))
-                    }, enabled = draft.valid && !state.busy && !state.queueRunning) {
-                        Text(t(if (base.jr106) "jr106_extract" else if (base.jpt8) "jpt8_extract" else "shrub_extract") + " · " + base.position(to))
+                    if (selected != null) {
+                        FilledTonalButton({ synthesis = true }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+                            Text(t("synth_parameters") + " · " + base.position(to))
+                        }
+                        OutlinedTextField(rename, { rename = it.filter { ch -> ch.code in 32..126 }.take(base.nameLimit) },
+                            label = { Text(t("sound_name", base.nameLimit)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        TextButton({ edits = edits + SoundEdit(SoundEditKind.RENAME, to, value = rename.trim()) },
+                            enabled = enabled && rename.isNotBlank() && rename.trim() != selected.name) { Text(t("sound_rename")) }
                     }
-                }
-                OutlinedTextField(name, { name = it.take(96) }, label = { Text(t("dx_name")) },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true)
-                PrimaryAction(t("dx_new"), draft.valid && name.isNotBlank() && !state.busy && !state.queueRunning) {
-                    savingAfter = state.sounds.first().id
-                    backend.perform(AppAction(AppActionKind.EDIT_SOUND, base.id, name, soundEdits = edits))
+                    TextButton({ edits = edits.dropLast(1) }, enabled = !state.busy && edits.isNotEmpty()) { Text(t("dx_undo")) }
                 }
             }
-        }
-        items(options) { (key, text) ->
-            val index = key.toInt()
-            val modified = base.voices[index] != draft.voices[index]
-            Text((if (modified) "• " else "") + text, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.fillMaxWidth().clickable { to = index }.padding(vertical = 5.dp),
-                color = if (modified || index == to) LocalEkim.current.cyan else MaterialTheme.colorScheme.onSurface)
+            item {
+                EkimCard {
+                    Text(t("banks_count", draft.voices.size))
+                    if (!base.infekt && !base.jr106) Text("${draft.bytes} / ${draft.limit} B")
+                    if (!draft.valid) StatusNotice(t(if (base.shrub) "shrub_size" else if (draft.voices.isEmpty()) "sound_empty_bank" else "sound_over"), NoticeTone.Warning)
+                    if (edits.size >= 256) Text(t("sound_limit"))
+                    if ((base.shrub || base.firmware.smkEditor) && !base.singlePreset && selected != null) {
+                        OutlinedButton({
+                            backend.perform(AppAction(AppActionKind.EDIT_SOUND, base.id, base.name,
+                                soundEdits = edits, presetSlot = to))
+                        }, enabled = draft.valid && !state.busy && !state.queueRunning) {
+                            Text(t(if (base.jr106) "jr106_extract" else if (base.jpt8) "jpt8_extract" else "shrub_extract") + " · " + base.position(to))
+                        }
+                    }
+                    OutlinedTextField(name, { name = it.take(96) }, label = { Text(t("dx_name")) },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    PrimaryAction(t("dx_new"), draft.valid && name.isNotBlank() && !state.busy && !state.queueRunning) {
+                        savingAfter = state.sounds.first().id
+                        backend.perform(AppAction(AppActionKind.EDIT_SOUND, base.id, name, soundEdits = edits))
+                    }
+                }
+            }
+            items(options) { (key, text) ->
+                val index = key.toInt()
+                val modified = base.voices[index] != draft.voices[index]
+                Text((if (modified) "• " else "") + text, fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.fillMaxWidth().clickable { to = index }.padding(vertical = 5.dp),
+                    color = if (modified || index == to) LocalEkim.current.cyan else MaterialTheme.colorScheme.onSurface)
+            }
         }
     }
 }

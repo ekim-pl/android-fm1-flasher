@@ -5,6 +5,7 @@
     <string name="ekim_detected">検出済み</string>
     <string name="ekim_all">すべて</string>
     <string name="ekim_packages">ファームウェアパッケージ</string>
+    <string name="ekim_library_tools">ツール</string>
     <string name="ekim_filters">フィルター</string>
     <string name="ekim_saved">ダウンロード済み</string>
     <string name="ekim_clear">フィルターをリセット</string>

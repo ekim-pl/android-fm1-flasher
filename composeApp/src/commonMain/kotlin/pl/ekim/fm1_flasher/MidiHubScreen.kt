@@ -8,15 +8,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 internal class HubText(private val language: String) {
     operator fun invoke(key: String, vararg args: Any) = resolveCoreText(msg(key,*args),language)
 }
 
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun MidiHubScreen(host: HubBackend, language: String, close: () -> Unit) {
     val state by host.state.collectAsState()
@@ -43,16 +40,13 @@ fun MidiHubScreen(host: HubBackend, language: String, close: () -> Unit) {
             else -> { host.stop(); close() }
         }
     }
-    BackHandler { back() }
-    Column(Modifier.fillMaxSize().padding(if (fullscreen) 6.dp else 12.dp),
-        verticalArrangement=Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            TextButton(::back) { Text(t("back")) }
-            Text(when {
-                target != null -> target.name + " · CH " + target.route.channel
-                outputs -> t("hub_outputs")
-                else -> "MIDI Hub"
-            },Modifier.weight(1f),style=MaterialTheme.typography.titleMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
+    val title = when {
+        target != null -> target.name + " · CH " + target.route.channel
+        outputs -> t("hub_outputs")
+        else -> "MIDI Hub"
+    }
+    PageLayout(title, t("back"), ::back, Modifier.padding(if (fullscreen) 6.dp else 12.dp),
+        actions = {
             if (state.locked) {
                 Button({ host.stop() },enabled=state.phase!=HubPhase.CLOSING,
                     colors=ButtonDefaults.buttonColors(containerColor=MaterialTheme.colorScheme.error,
@@ -63,8 +57,8 @@ fun MidiHubScreen(host: HubBackend, language: String, close: () -> Unit) {
                         else -> t("cancel")
                     })
                 }
-            } else if (!outputs && target == null) TextButton({ outputs=true }) { Text(t("hub_outputs")) }
-        }
+            } else if (!outputs && target == null && state.selected.isNotEmpty()) TextButton({ outputs=true }) { Text(t("hub_outputs")) }
+        }) {
         if (!fullscreen) {
             state.error?.let { Text(t(it),color=MaterialTheme.colorScheme.error) }
             if (state.phase == HubPhase.OPENING) Text(t("hub_open",state.opened,state.selected.size))
@@ -130,7 +124,7 @@ fun MidiHubScreen(host: HubBackend, language: String, close: () -> Unit) {
                 }
             }
             val valid = !s.scanning && s.decision==ClockDecision.READY
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            if (s.selected.isNotEmpty()) Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 if (!s.locked) OutlinedButton({ host.connect(false) },Modifier.weight(1f),enabled=valid) { Text(t("hub_connect")) }
                 if (!s.locked || s.phase==HubPhase.READY)
                     Button({ host.connect(true) },Modifier.weight(1f),enabled=valid && s.hasClock) { Text("Start") }

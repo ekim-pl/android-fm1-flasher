@@ -45,7 +45,7 @@ internal fun WatchButton(entry: CatalogEntry, state: AppSnapshot, language: Stri
                 }
             }
         },
-        confirmButton = { TextButton({ choosing = false }) { Text(t("back")) } },
+        confirmButton = { TextButton({ choosing = false }) { Text(t("close")) } },
     )
 }
 

@@ -84,17 +84,21 @@ internal fun PackageDetails(state: AppSnapshot, key: String, preferLocal: Boolea
             }
             state.catalog?.downloadBlock(latest)?.let { Text(resolveCoreText(it, language), style = MaterialTheme.typography.bodySmall) }
         }
-        TextButton({ send(AppActionKind.FAVORITE) }, enabled = !state.busy) {
-            Text(t(if (key in state.favorites) "favorite_remove" else "favorite_add"))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton({ send(AppActionKind.FAVORITE) }, enabled = !state.busy) {
+                Text(t(if (key in state.favorites) "favorite_remove" else "favorite_add"))
+            }
+            if (latest != null) WatchButton(latest, state, language, backend)
+            if (saved?.entry?.sha256 == entry.sha256) SetAction(language, SetSeed(saved = saved))
         }
-        if (saved?.entry?.sha256 == entry.sha256) SetAction(language, SetSeed(saved = saved))
-        if (latest != null) WatchButton(latest, state, language, backend)
-        val installerUrl = entry.installerUrl ?: latest?.installerUrl
-        val projectUrl = installerUrl ?: entry.sourceUrl
-        if (projectUrl.isNotEmpty()) TextButton({ send(AppActionKind.OPEN_LINK, projectUrl) }) {
-            Text(t(if (installerUrl != null) "open_browser_installer" else "author_repository"))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val installerUrl = entry.installerUrl ?: latest?.installerUrl
+            val projectUrl = installerUrl ?: entry.sourceUrl
+            if (projectUrl.isNotEmpty()) TextButton({ send(AppActionKind.OPEN_LINK, projectUrl) }) {
+                Text(t(if (installerUrl != null) "open_browser_installer" else "author_repository"))
+            }
+            TextButton({ technical = !technical }) { Text(t("ekim_technical")) }
         }
-        TextButton({ technical = !technical }) { Text(t("ekim_technical")) }
         if (technical) {
             val versions = listOfNotNull(saved?.entry, latest).distinctBy { it.sha256 }
             versions.forEach { version ->

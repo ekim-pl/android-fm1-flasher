@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -23,7 +24,7 @@ internal fun DeviceInspectorScreen(
     val choices = online.mapIndexed { i, d -> d.id to "${d.displayAlias} · MIDI #${i + 1}" } +
         rows.distinctBy { it.owner }.filter { row -> online.none { it.id == row.owner } }
             .map { (it.owner ?: "") to (it.alias?.let { name -> "$name · ${formatCatalogTime(it.time)}" } ?: t("di_rom")) }
-    var selected by remember { mutableStateOf(initial.ifEmpty { choices.firstOrNull()?.first.orEmpty() }) }
+    var selected by rememberSaveable { mutableStateOf(initial.ifEmpty { choices.firstOrNull()?.first.orEmpty() }) }
     val key = selected.takeIf { id -> choices.any { it.first == id } } ?: choices.firstOrNull()?.first.orEmpty()
     val device = online.singleOrNull { it.id == key }
     val port = device?.endpoint
@@ -32,7 +33,7 @@ internal fun DeviceInspectorScreen(
     val index = rows.indexOfFirst { it.owner.orEmpty() == key }
     val sample = rows.getOrNull(index)
     val row = sample?.forDisplay(device)
-    var page by remember(key) { mutableStateOf("di_now") }
+    var page by rememberSaveable(key) { mutableStateOf("di_now") }
     val unknown = t("di_none")
     fun fields(r: DeviceReading) = linkedMapOf(
         t("di_source") to r.source.name,
@@ -43,7 +44,7 @@ internal fun DeviceInspectorScreen(
         t("di_capacity") to (r.capacity?.let { "$it B" } ?: unknown),
         t("di_loader") to (r.loader ?: unknown),
     )
-    SettingsPage(t("di_title"), t("back"), back, busy = state.busy, status = resolveCoreText(state.status, language)) {
+    SettingsPage(t("di_title"), t("back"), back, busy = state.busy, status = state.operationStatus(language)) {
         if (choices.isNotEmpty()) Choice(t("bm_device"), choices.first { it.first == key }.second,
             choices, { selected = it }, selectedId = key)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

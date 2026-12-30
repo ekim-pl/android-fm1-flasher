@@ -17,6 +17,9 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,20 +38,54 @@ internal fun Modifier.ekimBackdrop(dark: Boolean) = drawWithCache {
     }
 }
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-internal fun EkimHeader(name: String, settings: String, openLink: (String) -> Unit,
-    backLabel: String? = null, back: () -> Unit = {}, open: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = if (backLabel == null) 22.dp else 8.dp, end = 10.dp).heightIn(min = 53.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        if (backLabel != null) EkimIconButton(EkimIcon.Back, backLabel, onClick = back)
-        else BrandMark(34)
-        Spacer(Modifier.width(if (backLabel == null) 8.dp else 0.dp))
-        Text(buildAnnotatedString {
-            if (backLabel != null) append(name) else {
-                append(name.substringBefore(' '))
-                withStyle(SpanStyle(color = LocalEkim.current.green)) { append(" " + name.substringAfter(' ', "")) }
+internal fun PageHeader(
+    title: String, backLabel: String, back: () -> Unit,
+    subtitle: String? = null, actions: (@Composable () -> Unit)? = null,
+) {
+    androidx.compose.ui.backhandler.BackHandler(onBack = back)
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        val stack = actions != null && maxWidth < 300.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale
+        Column {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(back) { Text("← $backLabel") }
+                Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                    Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                if (!stack) actions?.invoke()
             }
-        }, Modifier.weight(1f), fontSize = if (backLabel == null) 19.sp else 16.sp, letterSpacing = (-.8).sp, fontWeight = FontWeight.ExtraBold)
+            if (stack) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { actions?.invoke() }
+        }
+    }
+    HorizontalDivider()
+}
+
+@Composable
+internal fun PageLayout(
+    title: String, backLabel: String, back: () -> Unit,
+    modifier: Modifier = Modifier, subtitle: String? = null,
+    actions: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        PageHeader(title, backLabel, back, subtitle, actions)
+        Column(Modifier.weight(1f).fillMaxWidth().then(modifier), content = content)
+    }
+}
+
+@Composable
+internal fun EkimHeader(name: String, settings: String, openLink: (String) -> Unit, open: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 10.dp).heightIn(min = 53.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        BrandMark(34)
+        Spacer(Modifier.width(8.dp))
+        Text(buildAnnotatedString {
+            append(name.substringBefore(' '))
+            withStyle(SpanStyle(color = LocalEkim.current.green)) { append(" " + name.substringAfter(' ', "")) }
+        }, Modifier.weight(1f), fontSize = 19.sp, letterSpacing = (-.8).sp, fontWeight = FontWeight.ExtraBold)
         if (androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.5f) {
             Image(painterResource(Res.drawable.ekim_logo), "Ekim",
                 Modifier.width(55.dp).height(48.dp).clickable(role = Role.Button) {

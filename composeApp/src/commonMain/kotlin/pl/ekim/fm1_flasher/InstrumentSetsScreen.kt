@@ -11,9 +11,9 @@ internal data class SetSeed(val saved: LocalPackage? = null, val bank: SetBank? 
                             val profile: PanelMidiProfile? = null)
 internal val LocalSetAction = staticCompositionLocalOf<(SetSeed) -> Unit> { {} }
 
-@Composable internal fun SetAction(language: String, seed: SetSeed, label: String = "kit_add") {
+@Composable internal fun SetAction(language: String, seed: SetSeed) {
     val open = LocalSetAction.current
-    TextButton({ open(seed) }) { Text(resolveCoreText(msg(label), language)) }
+    TextButton({ open(seed) }) { Text(resolveCoreText(msg("kit_add"), language)) }
 }
 
 private fun newId() = FirmwarePackage.sha256(Random.nextBytes(16)).take(32)
@@ -65,7 +65,7 @@ private fun SetBank.description() = "$format · $name" + (if (format == "INFEKT"
     val edit = draft
     key(edit?.id, item?.id, item?.revision) {
         SettingsPage(t("kit_title"), t("back"), ::leave, busy = state.busy,
-            status = resolveCoreText(state.status, language)) {
+            status = state.operationStatus(language)) {
             when {
                 state.setsDamaged -> StatusNotice(t("kit_damaged"), NoticeTone.Warning)
                 edit != null -> SetEditor(edit, packages, profiles, state, language, { draft = it }) {

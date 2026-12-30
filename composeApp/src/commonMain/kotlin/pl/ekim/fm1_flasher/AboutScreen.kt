@@ -17,7 +17,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 
 @Composable internal fun AboutScreen(
-    document: String, title: String, build: AppBuildInfo?, language: String, platformLimits: String?,
+    document: String, title: String?, build: AppBuildInfo?, language: String, platformLimits: String?,
     privacyTitle: String, privacySummary: String, privacyAction: String,
     onPrivacy: () -> Unit, open: (String) -> Unit,
 ) {
@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                     Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+                        if (title != null) Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
                         if (build != null) {
                             Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surface.copy(alpha = .7f)) {
                                 Text(resolveCoreText(msg("about_version", build.version), language),

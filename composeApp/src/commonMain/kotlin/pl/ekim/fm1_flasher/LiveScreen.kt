@@ -8,13 +8,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable internal fun LiveScreen(view: LiveView, sounds: List<SoundBank>, language: String, backend: AppBackend) {
     fun t(key: String) = resolveCoreText(msg(key), language)
     fun close() = backend.stopLive(view.token)
@@ -54,17 +51,11 @@ import kotlin.math.roundToInt
         }
         return
     }
-    BackHandler { close() }
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(::close) { Text(t("live_close")) }
-            Spacer(Modifier.weight(1f))
-            Text(t("live_title"), color = LocalEkim.current.cyan)
-        }
+    PageLayout(t("live_title"), t("back"), ::close, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         if (buffer == null) {
             Text(t("banks_checking"))
             LinearProgressIndicator(Modifier.fillMaxWidth())
-            return@Column
+            return@PageLayout
         }
         Text("SUPER16 · " + view.device, style = MaterialTheme.typography.titleLarge)
         val levels = remember { mutableStateMapOf<Int, Int>() }
@@ -131,7 +122,7 @@ import kotlin.math.roundToInt
                 }
             },
             confirmButton = { Button({ load(bank.id, address) }) { Text(t("live_load")) } },
-            dismissButton = { TextButton({ selected = null }) { Text(t("back")) } })
+            dismissButton = { TextButton({ selected = null }) { Text(t("close")) } })
         return
     }
 

@@ -1,0 +1,12 @@
+FM-1 Flasher 0.30.0 brings the recent nightly features to the stable channel.
+
+- Use **← Back** on detail screens to return to the previous view. In **Library**, the package list now follows the filters directly. Open **Tools** for FWSC import, Firmware Discovery, the firmware archive, instrument sets, Watching and Flash Analyzer.
+- Discover firmware from installers and public pages, watch for updates and keep earlier versions offline. Save firmware, banks and MIDI profiles together in instrument sets.
+- Check backups in Backup Manager, compare sessions in Device Inspector and review installation checks in Smart Flash. Recovery Assistant guides you through supported interrupted FM-1 updates.
+- Android adds experimental JPT-8 and JPT-8 Live support on SMK-37 Pro and Elite, and Jr-106 on Pro. These installations require stock V016 and have only been tested in simulation. Back up your instrument and export your USER bank before switching.
+
+**Android 14+** · Install the signed F-Droid APK for stable updates. If you use Nightly, update through the Nightly channel.
+
+**iPhone with iOS 15+** · The IPA is unsigned. [Sign it locally before installing](https://github.com/ekim-pl/android-fm1-flasher/blob/v0.30.0/docs/ios/iphone.md).
+
+[User guide](https://github.com/ekim-pl/android-fm1-flasher/blob/v0.30.0/docs/user-guide.md) · [Verification and hardware limits](https://github.com/ekim-pl/android-fm1-flasher/blob/v0.30.0/docs/verification.md) · [USB FAQ](https://github.com/ekim-pl/android-fm1-flasher/blob/v0.30.0/docs/faq.md)

@@ -10,7 +10,7 @@ Android supports MIDI installation tasks, a local library and experimental USB R
 
 ## Platform support
 
-**0.16.2 stable** · [Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.16.2/fm1-flasher-v0.16.2-fdroid.apk) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.2)
+**0.30.0 stable** · [Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.30.0/fm1-flasher-v0.30.0-fdroid.apk) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.30.0)
 
 Android requires version 14 or later, USB Host/OTG and MIDI. For iPhone, see [iPhone installation](ios/iphone.md).
 
@@ -29,7 +29,7 @@ Open the gear to select **App language** and **App theme** from separate expanda
 Add the [project repository](https://ekim-pl.github.io/android-fm1-flasher/fdroid/repo/) to an F-Droid client to install and update the app, or download an APK from [GitHub releases](https://github.com/ekim-pl/android-fm1-flasher/releases). The project repository is separate from the official F-Droid catalog. Switching distributions requires compatible signing certificates.
 
 1. Install the APK on Android 14 or newer. Updating requires the same signing certificate; a Google Play build may use a different certificate from local test builds.
-2. Open **Library**, download firmware from its detail screen or choose **Import FWSC file…** to select a local package.
+2. Open **Library**, download firmware from its detail screen or choose **Tools → Import FWSC file…** to select a local package.
 3. Connect instruments with data-capable cables and an OTG hub. A separately powered hub is recommended. The app cannot measure or certify hub power quality.
 4. In **Devices**, use **Read instrument** on each card and grant Android USB access when requested. Android offers experimental installation for recognized SMK-37 Pro and Elite models with a matching supported package.
 5. Open **Details** to set a useful instrument name. Choose a local package for that instrument. For FM-1, select the memory type based on known hardware information. A package compatible with both supported memory types can be allowed even when memory type is unknown; explicitly incompatible packages remain blocked; unknown compatibility requires the separate force confirmation described below.
@@ -40,9 +40,11 @@ Preserve power and USB connections until verification finishes. Use firmware-spe
 
 **Android USB access:** Some FM-1 firmware exposes an audio input alongside MIDI. If Android denies USB access or a plan stays queued after you start it, turn on **Microphone access** in Android Quick Settings. Keep it on until verification finishes for every instrument. See the [USB and installation FAQ](faq.md).
 
+To check for updates to saved packages, select **Downloads** in **Library**, then choose **Tools → Update packages**. This action refreshes the catalog and downloads available updates.
+
 ## Instrument sets
 
-1. Open **Library → Instrument sets → New set**, or choose **Add to set** on a local firmware package, a sound copy, an expanded DX7 bank or a saved MIDI profile. **From last confirmed install** fills in the package and instrument hint when the exact file is available. Choose banks and the profile separately.
+1. Open **Library → Tools → Instrument sets → New set**, or choose **Add to set** on a local firmware package, a sound copy, an expanded DX7 bank or a saved MIDI profile. **From last confirmed install** fills in the package and instrument hint when the exact file is available. Choose banks and the profile separately.
 2. Enter a name, optional notes and a hint. Select the FWSC by source, product and hash. Assign each bank a different destination. Android supports InfeKt A–F and SUPER16 for the recognized firmware hashes, and DX7 A–D for FM-1_016. The shared SHRUB 901 identifier cannot establish the exact build, so SHRUB banks stay in the bank library. iOS supports local DX7 checks. Panel profiles and bank writes require Android.
 3. Save and open **Check local files**. This checks the FWSC and bank contents against the saved revision. The catalog can only report withdrawals it has already received. Refresh sources online for current information. Replace missing items explicitly in **New revision**. Reusing the same filename or editing a panel profile does not update a saved revision.
 4. Choose the connected instrument and read it again. A matching MIDI version cannot prove the device contains the exact firmware or sounds. Review the FM-1 plan in Recovery Assistant. For SMK-37, the normal review requires the exact active download. After a confirmed restart, reopen the set and read the device again. If the previous install is unconfirmed, check Recovery Assistant first.
@@ -56,9 +58,9 @@ Open a firmware offer in **Library** and select **Watch**. If several sources li
 
 - **This offer only** tracks the source and its entry ID. Another ID with the same name starts a different offer.
 - **Repository** tracks the repository identifier supplied by that source, including new offer IDs. Choose all channels, beta only or non-beta. Non-beta includes offers without a beta flag. Without a repository identifier, only the exact offer is available.
-- **Library → Watching → My watches** shows source status, last successful check and controls for stopping a watch. Stopping leaves earlier messages in the inbox. On Android you can enable notifications here. The inbox works without notification permission. Background catalog refresh is a separate setting. On iOS refresh the catalog in the foreground.
+- **Library → Tools → Watching → My watches** shows source status, last successful check and controls for stopping a watch. Stopping leaves earlier messages in the inbox. On Android you can enable notifications here. The inbox works without notification permission. Background catalog refresh is a separate setting. On iOS refresh the catalog in the foreground.
 
-The current catalog snapshot supplies the initial baseline. Later successful refreshes record changes. A version label is descriptive and does not guarantee upgrade order. The same label with different bytes triggers a warning with both SHA-256 values. Compare the files before deciding what to install. Changes to descriptions or source priority produce no new release alert.
+The badge on **Tools** shows the number of unread changes. The current catalog snapshot supplies the initial baseline. Later successful refreshes record changes. A version label is descriptive and does not guarantee upgrade order. The same label with different bytes triggers a warning with both SHA-256 values. Compare the files before deciding what to install. Changes to descriptions or source priority produce no new release alert.
 
 **Changes** keeps the latest 200 events across watches. Unread blocks appear first. A catalog can explicitly mark an offer with a boolean `withdrawn` or `blocked` flag. Missing entries alone do not generate withdrawal alerts. Existing installation safeguards still apply to missing files. Opening a current offer may show a more recent version than the recorded event. Marking a change as read leaves downloads and installation plans untouched.
 
@@ -89,7 +91,7 @@ Open **Devices → Backup Manager**. Opening this screen reads local files in th
 
 ## Firmware history and rollback
 
-1. Open **Devices → History and rollback** on the instrument card, or **Library → Firmware archive**. Select an instrument to filter its tasks. The archive below the history is shared by all instruments. A task records the expected starting identity, intended target, date and result. Only a confirmed task received the expected response after restart.
+1. Open **Devices → History and rollback** on the instrument card, or **Library → Tools → Firmware archive**. Select an instrument to filter its tasks. The archive below the history is shared by all instruments. A task records the expected starting identity, intended target, date and result. Only a confirmed task received the expected response after restart.
 2. **Pin** a downloaded FWSC to keep it through updates and download cleanup. When a download replaces a different file under the same offer, the app retains the two most recent unpinned previous downloads plus pinned revisions. Older tasks may have only a digest. Choose **File missing** to import the original FWSC. A different SHA-256 is rejected even if the filename matches.
 3. **Compare** opens Flash Analyzer. When a newer download exists under the same key it opens as A and the selected historical revision as B. Otherwise select another file manually. Check the addresses that both files actually contain.
 4. Identify the connected FM-1 and choose **Review rollback**. Check the physical instrument, flash memory, product and full digest. Recovery Assistant checks the selected revision and any required intermediate package. Confirm each step separately in Tasks. Stop after an unconfirmed restart and identify the instrument again.
@@ -99,7 +101,7 @@ The archive counts unique FWSC bytes and prompts for review above 128 MiB. Unpin
 
 ## Firmware Discovery
 
-Open **Library → Firmware Discovery**. You can inspect firmware without connecting an instrument or adding a catalog source.
+Open **Library → Tools → Firmware Discovery**. You can inspect firmware without connecting an instrument or adding a catalog source.
 
 - **Open HTML file** reads a saved installer offline. For example, [M-VAVE Workbench V14](https://github.com/m-vave/fm1_open/releases/tag/V14) contains both OPEN V14 and stock V15. The app scans for Base64 packages and checks their internal format and checksums. Duplicate packages appear once. Relative links in a local file have no website address to resolve against.
 - **Find firmware** accepts a public HTTPS page, a direct FWSC link, a GitHub repository URL or a name such as `m-vave/fm1_open`. On GitHub it lists FWSC files on the default branch and `gh-pages`, and FWSC and HTML assets from up to 30 recent releases. Repository files use a specific commit. GitHub may limit anonymous requests.
@@ -129,7 +131,7 @@ A second step is only a suggestion. The app never starts it on its own. If the p
 
 ## Flash Analyzer
 
-Open **Library → Flash Analyzer**, or choose **Flash Analyzer** in the details of a downloaded package to start with that saved version in A. No instrument or experimental setting is required. The analyzer reads files locally. Closing it clears the comparison and leaves the library and installation queue unchanged.
+Open **Library → Tools → Flash Analyzer**, or choose **Flash Analyzer** in the details of a downloaded package to start with that saved version in A. No instrument or experimental setting is required. The analyzer reads files locally. Closing it clears the comparison and leaves the library and installation queue unchanged.
 
 1. Choose **Open file A** for a local FWSC, a raw 1 MiB BIN or a full backup ZIP exported by this app. You can also pick downloaded firmware. Android offers **Saved backups** for full copies on the phone. User-data archives and sound banks are outside the scope of this tool.
 2. Check the application and boot area, SHA-256, address ranges and sector map. Each square represents 4 KiB. Tap one or use the slider to read its address, region and available bytes. A faded sector has no bytes in this file. Unknown areas may still contain important data. For ZIP backups, the displayed digest covers the extracted flash image. For firmware it covers the entire FWSC.
@@ -152,7 +154,7 @@ If verification stalls on community firmware, the message can suggest a size, lo
 
 ## Local files and offline use
 
-On Android, open **Library → Import FWSC file… → Downloads** and select the file saved by your browser. The app reads the product and version from the file, computes its SHA-256 and checks for matching catalog records. It keeps a private copy identified by that hash. You can delete the browser download and use the copy offline after restarting the app.
+On Android, open **Library → Tools → Import FWSC file… → Downloads** and select the file saved by your browser. The app reads the product and version from the file, computes its SHA-256 and checks for matching catalog records. It keeps a private copy identified by that hash. You can delete the browser download and use the copy offline after restarting the app.
 
 In **Devices**, select the package for the matching instrument. A custom FM-1 package marked **User file** can have unknown flash-memory compatibility. Check memory compatibility with the firmware author before confirming. The confirmation applies to that instrument and package hash. For SMK-37 Pro and Elite, the MIDI queue supports V016 ↔ OPEN V01 and the specific synth packages listed below. Open **Tasks**, review the instruments and versions, and start installation when ready.
 
@@ -313,7 +315,7 @@ Android has adapters behind the shared `CatalogProvider` interface:
 
 The `catalog-json` adapter preserves existing custom JSON subscriptions. Adding providers does not discard old source IDs, favorites, local packages or history. Save a manual source, use **Check now**, and enable it to make its offers available. Checks are bounded; a failed/incomplete import preserves the previous snapshot. GitHub pagination and asset responses respect retry delays. Large repositories may need authentication to fit GitHub rate limits.
 
-For repository assets, GitHub SHA-256 digests are used when available; the app reads a package prefix for its product identity. Older assets without a digest require fetching and validating the package to compute its hash. A direct package check also fetches and validates the package. These checks may transfer binary bytes without marking a package as downloaded for offline use. Choose **Download** to save a catalog package, or **Import FWSC file…** to save a file you already have.
+For repository assets, GitHub SHA-256 digests are used when available; the app reads a package prefix for its product identity. Older assets without a digest require fetching and validating the package to compute its hash. A direct package check also fetches and validates the package. These checks may transfer binary bytes without marking a package as downloaded for offline use. Choose **Download** to save a catalog package, or **Tools → Import FWSC file…** to save a file you already have.
 
 Manual providers do not infer supported flash chips from filenames. After checking a source, open **Edit → Package compatibility**, confirm the publisher information for each SHA-256, return and save. The declaration updates metadata for matching bytes, including a matching local copy; it does not apply to another binary at the same URL or another release. Unknown compatibility blocks normal installation; forcing requires a separate warning and risk confirmation. An unknown declaration does not contradict known metadata; contradictory explicit identities/chip declarations still block use.
 
@@ -468,7 +470,7 @@ See [implementation and reproducible test commands](../MIGRATION.md), [acceptanc
 
 ## iOS development
 
-For iPhone (iOS 15+), check the [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.16.2) for the unsigned IPA. Sign it locally before installation. See the [installation guide](ios/iphone.md). Keep the app in the foreground during FM-1 updates. You can import FWSC files, use saved packages offline and receive DX7 banks over MIDI. Writing DX7 banks to the instrument, USB ROM recovery and authenticated sources require Android.
+For iPhone (iOS 15+), check the [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.30.0) for the unsigned IPA. Sign it locally before installation. See the [installation guide](ios/iphone.md). Keep the app in the foreground during FM-1 updates. You can import FWSC files, use saved packages offline and receive DX7 banks over MIDI. Writing DX7 banks to the instrument, USB ROM recovery and authenticated sources require Android.
 
 ## Privacy and attribution
 

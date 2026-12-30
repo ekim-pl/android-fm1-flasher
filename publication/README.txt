@@ -1,10 +1,11 @@
-FM-1 Flasher 0.21.0 — base versionCode 64
+FM-1 Flasher 0.30.0 — base versionCode 75
 Application ID: pl.ekim.fm1_flasher. Android 14+; target/compile SDK 36.
 Languages: English, Polish, Simplified Chinese, Japanese. Publisher: Ekim (ekim-pl).
 
-Android 0.16.2 fixes installation of SOL-1 0.3.6 after a catalog ID change.
+See github-release-0.30.0.txt for stable release notes.
+Library → Tools groups six shortcuts above the search and filters.
 
-EXPERIMENTAL NIGHTLY
+EARLIER DEVELOPMENT BUILDS
 Version 0.21.0 adds Firmware Discovery in the Library. Open saved HTML
 installers, search a public page or GitHub repository, check build records
 and save individual packages for offline use.

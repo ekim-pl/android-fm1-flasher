@@ -61,6 +61,19 @@ internal fun StatusNotice(text: String, tone: NoticeTone) {
     }
 }
 
+// Keep routine catalog refresh messages in the library. Errors and operation results stay visible.
+internal fun AppSnapshot.operationStatus(language: String): String? =
+    when ((status as? AppText.Resource)?.key) {
+        "catalog_checked", "loading_catalog", "library_ready" -> null
+        else -> resolveCoreText(status, language)
+    }
+
+@Composable
+internal fun OperationProgress(busy: Boolean, progress: Int = -1) {
+    if (progress >= 0) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
+    else if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+}
+
 // A short status should not take focus as an independent scrolling area.
 @Composable
 internal fun OperationStatus(text: String?) {
