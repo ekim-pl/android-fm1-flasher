@@ -9,9 +9,31 @@ class MbootClientTest {
         override val endpoint = Endpoint(1, "test")
         val sent = mutableListOf<ByteArray>(); val replies = ArrayDeque<ByteArray>()
         override fun send(bytes: ByteArray) { sent += bytes }
-        override fun receive(timeoutMs: Long) = replies.removeFirstOrNull()
+        val waits = mutableListOf<Long>()
+        override fun receive(timeoutMs: Long): ByteArray? { waits += timeoutMs; return replies.removeFirstOrNull() }
         override fun close() = Unit
     }
+    @Test fun automaticProbeIsBoundedReadOnlyAndLimitedToFm1() {
+        val link = Link()
+        val client = MbootClient(link)
+        for (model in listOf("SMK-37 Pro", "ota-FM1C", "ota-FM-1"))
+            assertNull(client.probeFm1(FirmwareIdentity(model, "015")))
+        assertTrue(link.sent.isEmpty())
+        val fm = FirmwareIdentity("FM-1", "920")
+        assertNull(client.probeFm1(fm))
+        link.replies += Protocol.frame(0x12, info().copyOf(23))
+        assertNull(client.probeFm1(fm))
+        link.replies += Protocol.frame(0x12, info().also { it[8] = 0 })
+        assertNull(client.probeFm1(fm))
+        link.replies += Protocol.frame(0x12, info())
+        assertEquals(0xB36014L, client.probeFm1(fm)?.flashId)
+        link.replies += Protocol.frame(0x12, info().also { it[16] = 0x85.toByte() })
+        assertEquals(0x856014L, client.probeFm1(FirmwareIdentity("ota-FM-1", "900"))?.flashId)
+        assertEquals(5, link.sent.size)
+        link.sent.forEach { assertContentEquals(Protocol.frame(0x12, byteArrayOf()), it) }
+        assertTrue(link.waits.all { it in 1..500 })
+    }
+
     @Test fun handshakeIsMandatoryAndReadMustEchoExactRange() {
         val link = Link(); val client = MbootClient(link)
         assertFails { client.read(0, 32) }; assertTrue(link.sent.isEmpty())

@@ -58,6 +58,14 @@ class LocalLibraryTest {
         assertEquals(1, library.list().size)
     }
 
+    @Test fun queuedMidiOverrideCannotBypassTheRunningLoaderCheck() = withLibrary { _, library ->
+        val entry = library.importFirmware(testPackage(), null).entry
+        val job = FlashJob("1", "device", "unit", Endpoint(1, "usb"), entry.key, entry.sha256, entry.name,
+            entry.version, FirmwareIdentity("FM-1", "615024"), FlashChip.NEW, forceUnknown = true)
+        val failure = assertThrows(OperationFailed::class.java) { library.loadForJob(job, null, null) }
+        assertEquals(msg("smart_loader_rom"), failure.text)
+    }
+
     @Test fun queuePreflightRejectsFactoryOverlapEvenWhenChipOverrideIsApproved() = withLibrary { _, library ->
         val entry = library.importFirmware(testPackage(flash = ByteArray(0x100000)), null).entry
         val job = FlashJob("1", "device", "unit", Endpoint(1, "usb"), entry.key, entry.sha256, entry.name,

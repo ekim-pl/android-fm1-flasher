@@ -8,6 +8,13 @@ internal class RomSource(val operation: FlashOperation, val label: String, val h
     fun conflicting(flashId: Long) = productConflict || "unsupported" in chips ||
         ("old" in chips && ("new" in chips || flashId == 0xB36014L))
 
+    fun allowsAutomatic(report: BoardReport, flashId: Long, expected: FlashChip): Boolean {
+        val detected = flashChipForJedec(flashId)
+        return operation == FlashOperation.FIRMWARE && report.certain && report.board == RomBoard.FM1 &&
+            detected != FlashChip.UNKNOWN && (expected == FlashChip.UNKNOWN || expected == detected) &&
+            !conflicting(flashId)
+    }
+
     fun checkedBytes() = read().also {
         check(FirmwarePackage.sha256(it) == hash) { "ROM • source SHA-256 changed" }
     }

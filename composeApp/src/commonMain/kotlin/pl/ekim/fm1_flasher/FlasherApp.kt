@@ -370,7 +370,7 @@ fun FlasherApp(backend: AppBackend) {
                             Column(Modifier.weight(1f)) {
                                 when (tab) {
                                     LibraryTab.DEVICES -> screenState.SaveableStateProvider("fleet") {
-                                        FleetScreen(state, language, requestedKey, backend::perform, { review = it },
+                                        FleetScreen(state, language, requestedKey, backend, { review = it },
                                             { tabName = LibraryTab.CATALOG.name }, { tabName = LibraryTab.TASKS.name },
                                             { openPage(Subpage.TOOLS) }, { openPage(Subpage.MIDI) },
                                             assist = ::assist, history = { historyDevice = it },

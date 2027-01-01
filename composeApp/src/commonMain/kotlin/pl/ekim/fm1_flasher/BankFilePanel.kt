@@ -23,7 +23,11 @@ internal enum class BankFamily(val label: String, val formats: String, val pack:
         fun identify(device: FleetDevice?) = when (FirmwareSounds.forDevice(device?.identity)) {
             FirmwareSounds.INFEKT -> INFEKT
             FirmwareSounds.SUPER16 -> SUPER16
-            else -> if (FirmwareSounds.JPT8.candidate(device?.identity)) JPT8 else DX7
+            else -> when {
+                device?.shrubVersion != null && FirmwareSounds.SHRUB.candidate(device.identity) -> SHRUB
+                FirmwareSounds.JPT8.candidate(device?.identity) -> JPT8
+                else -> DX7
+            }
         }
     }
 }
@@ -90,7 +94,7 @@ internal fun BankFilePanel(state: AppSnapshot, language: String, backend: AppBac
         }
         if (family == BankFamily.SHRUB) {
             TextButton({ backend.perform(AppAction(AppActionKind.NEW_SHRUB)) }, enabled = idle) { Text(t("shrub_new")) }
-            Text(t("shrub_profile"), style = MaterialTheme.typography.bodySmall)
+            Text(device?.shrubVersion?.let { "SHRUB $it" } ?: t("shrub_profile"), style = MaterialTheme.typography.bodySmall)
         }
         when {
             dx && !state.experimental -> Text(t("banks_dx_experimental"), style = MaterialTheme.typography.bodySmall)

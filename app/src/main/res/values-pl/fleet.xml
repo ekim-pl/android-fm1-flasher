@@ -20,7 +20,7 @@
     <string name="fleet_serial_observed">Numer seryjny USB odczytano lokalnie. Nie zweryfikowano sprzętowo jego unikalności między trybami; nie włącza on automatycznego parowania.</string>
     <string name="fleet_unidentified">Podłączony · tożsamość nieodczytana</string>
     <string name="fleet_identify">Odczytaj instrument</string>
-    <string name="fleet_chip_evidence">Typ pamięci wskazujesz dla tego połączenia. Odczyt ROM jest osobny i nigdy nie przypisuje się automatycznie.</string>
+    <string name="fleet_chip_evidence">Przy połączeniu Android sprawdza pamięć przez MBOOT. W razie potrzeby USB ROM sprawdzi ją ponownie dla wybranej instalacji.</string>
     <string name="fleet_package">Firmware dla tego instrumentu</string>
     <string name="fleet_add">Dodaj do planu</string>
     <string name="fleet_in_plan">Dodano do planu</string>

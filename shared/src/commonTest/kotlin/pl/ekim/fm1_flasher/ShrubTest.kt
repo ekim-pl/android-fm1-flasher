@@ -21,6 +21,277 @@ class ShrubTest {
         return SoundDraft(base, listOf(base), edits.toList()).encode("Edited") { file }
     }
 
+    @Test fun detectedFieldsUseOnlyObservedValuesAndKeepRecordOrder() {
+        fun patch(low: Byte) = byteArrayOf(-1, 3, -1, low, -128, 10, 1, 4, 149.toByte(), 3, 7, 8, 9)
+        val rows = MutableList<ByteArray?>(128) { null }
+        rows[1] = row("ONE", patch(1))
+        rows[2] = row("TWO", patch(2))
+        rows[3] = row("THREE", byteArrayOf())
+        val bank = ShrubFile.capture(rows, empty, map, patterns).bytes()
+        val voices = SoundBank.describe("a", "Bank", UserBank.parse(bank)).voices
+        val synth = voices.getValue(1).synth
+        val fields = synth.detectedShrubFields
+        assertEquals(setOf(149, 510), fields.map { it.id }.toSet())
+        assertTrue(fields.single { it.id == 149 }.choices.isEmpty())
+        val field = fields.single { it.id == 510 }
+        assertEquals(setOf(32769, 32770), field.choices.keys)
+        assertEquals(32769, field.value)
+        assertFails { synth.edit(mapOf(510 to 32771)) }
+        assertFails { voices.getValue(3).synth.edit(mapOf(510 to 32769)) }
+        val changed = edit(bank, SoundEdit(SoundEditKind.SYNTH, 1, parameters = mapOf(510 to 32770)))
+        val saved = ShrubFile.parse(changed)
+        assertContentEquals(patch(2), saved.slots[1]!!.tone.patch)
+        assertContentEquals(rows[2], saved.slots[2]!!.raw)
+        assertContentEquals(rows[1], ShrubFile.parse(bank).slots[1]!!.raw)
+    }
+
+    @Test fun detectedFieldsExcludeTableNamesAndKeepAmbiguousRecordsReadOnly() {
+        val rows = MutableList<ByteArray?>(128) { null }
+        rows[1] = row("ONE", byteArrayOf(-1, 3, 61, 65, 0, -22, 1, 0, -21, 1, 0, -70, 1, 2))
+        rows[2] = row("TWO", byteArrayOf(-22, 2, 1, 0, -21, 1, 1, -21, 1, 2, -70, 1, 4))
+        val file = UserBank.parse(ShrubFile.capture(rows, empty, map, patterns).bytes())
+        val patch = SynthPatch.read(file, 0, 1)
+        assertEquals(setOf(234, 235, 186), patch.detectedShrubFields.map { it.id }.toSet())
+        assertTrue(patch.detectedShrubFields.all { it.choices.isEmpty() })
+        assertFails { patch.edit(mapOf(235 to 1)) }
+        assertFails { patch.edit(mapOf(186 to 4)) }
+    }
+
+    @Test fun liveOffersDeviceValuesChecksReadbackAndRebasesAfterLoad() {
+        fun patch(low: Byte) = byteArrayOf(-1, 3, -1, low, -128)
+        val device = compatibleUpdate().apply {
+            live = patch(1)
+            rows[7] = row("OTHER", patch(2) + byteArrayOf(-1, 2, -2, 1))
+            rows[8] = row("THIRD", patch(3) + byteArrayOf(-1, 2, -2, 2))
+        }
+        session().liveSession(device, device.target, FirmwareSounds.SHRUB).use { live ->
+            val field = live.start().synth!!.detectedShrubFields.single()
+            assertEquals(setOf(32769, 32770, 32771), field.choices.keys)
+            assertTrue(field.choices.getValue(32770).contains("008 OTHER"))
+            assertFails { live.change(mapOf(510 to 32772, 10 to 1)) }
+            assertFails { live.change(mapOf(509 to 1)) }
+            assertTrue(device.flags.isEmpty())
+            live.change(mapOf(510 to 32770))
+            assertContentEquals(patch(2), ShrubFile.parse(live.capture("CHECK")).slots[0]!!.tone.patch)
+            live.change(mapOf(510 to 32769))
+            assertContentEquals(patch(1), device.live)
+            assertEquals(listOf(0, 0), device.flags)
+            val pages = device.requests.count { it == 37 }
+            val loaded = live.load(UserBank.parse(preset(byteArrayOf(-1, 2, -2, 1))), 0)
+            assertEquals(setOf(1, 2), loaded.synth!!.detectedShrubFields.single().choices.keys)
+            assertEquals(pages, device.requests.count { it == 37 })
+            assertFails { live.change(mapOf(510 to 32770)) }
+            device.ignoreEdit = true
+            assertFailsWith<OperationFailed> { live.change(mapOf(509 to 2)) }
+            device.generation++
+            assertFailsWith<OperationFailed> { live.change(mapOf(509 to 2)) }
+            assertEquals(listOf(0, 0, 1, 0), device.flags)
+        }
+        assertEquals(0, device.writes)
+        assertFalse(46 in device.requests)
+    }
+
+    @Test fun liveBlocksConflictingWidthsDuplicatesAndIncompleteBankReads() {
+        for (incomplete in listOf(false, true)) {
+            val device = compatibleUpdate().apply {
+                this.incomplete = incomplete
+                live = byteArrayOf(-22, 2, 1, 0, -21, 1, 1, -21, 1, 2, -1, 2, -1, 1)
+                rows[7] = row("OTHER", byteArrayOf(-22, 1, 2, -21, 1, 3, -1, 2, -1, 2))
+            }
+            session().liveSession(device, device.target, FirmwareSounds.SHRUB).use { live ->
+                val fields = live.start().synth!!.detectedShrubFields
+                assertEquals(if (incomplete) emptyList() else listOf(510),
+                    fields.filter { it.choices.isNotEmpty() }.map { it.id })
+                assertFails { live.change(mapOf(234 to 2)) }
+                assertFails { live.change(mapOf(235 to 3)) }
+                if (incomplete) assertFails { live.change(mapOf(510 to 2)) }
+                assertTrue(device.flags.isEmpty())
+                live.change(mapOf(10 to 1))
+            }
+        }
+    }
+
+    @Test fun detectedRangesAllowIntermediateCodesAndKeepSignedCurveOrder() {
+        val raw = byteArrayOf(-4, 2, 1, 0, -1, 2, 93, -1, -1, 2, 91, 4, -22, 1, 1)
+        val patch = SynthPatch.read(UserBank.parse(preset(raw)), 0, 0)
+        val fields = patch.detectedShrubFields.associateBy { it.id }
+        val curve = assertNotNull(fields.getValue(348).range)
+        assertEquals(-1, curve.position(255))
+        assertEquals(129, curve.code(-127))
+        assertEquals(0, curve.code(0))
+        assertEquals(127, curve.code(127))
+        val parameters = mapOf(252 to 43210, 348 to 129, 346 to 27, 234 to 0)
+        val saved = edit(preset(raw), SoundEdit(SoundEditKind.SYNTH, 0, parameters = parameters))
+        assertContentEquals(byteArrayOf(-4, 2, -54, -88, -1, 2, 93, -127, -1, 2, 91, 27, -22, 1, 0),
+            ShrubFile.parse(saved).slots[0]!!.tone.patch)
+        for ((key, value) in listOf(252 to -1, 252 to 65536, 348 to 128, 348 to 256, 348 to -1,
+            346 to 22, 346 to 23, 346 to 28, 234 to 2, 253 to 10)) {
+            assertFails { patch.edit(mapOf(key to value)) }
+        }
+    }
+
+    @Test fun liveAcceptsFullRangesAndCanLeaveAnOmittedDefault() {
+        val device = compatibleUpdate().apply { live = byteArrayOf(-4, 2, 1, 0) }
+        session().liveSession(device, device.target, FirmwareSounds.SHRUB).use { live ->
+            live.start()
+            assertFails { live.change(mapOf(252 to 65536)) }
+            assertTrue(device.flags.isEmpty())
+            live.change(mapOf(252 to 43210))
+            assertContentEquals(byteArrayOf(-4, 2, -54, -88), device.live)
+            live.change(mapOf(252 to 0))
+            assertTrue(device.live.isEmpty())
+            live.change(mapOf(252 to 65535))
+            assertContentEquals(byteArrayOf(-4, 2, -1, -1), device.live)
+            device.live = byteArrayOf()
+            assertFailsWith<OperationFailed> { live.change(mapOf(252 to 1)) }
+            assertEquals(3, device.flags.size)
+        }
+    }
+
+    @Test fun detectedRangesExcludeMalformedAndDrawnFields() {
+        val raw = byteArrayOf(-4, 2, 1, 0, -1, 4, 75, 1, 2, 3, -1, 2, 93, -128, -22, 2, 1, 0)
+        val patch = SynthPatch.read(UserBank.parse(preset(raw)), 0, 0)
+        assertTrue(patch.detectedShrubFields.all { it.choices.isEmpty() && it.range == null })
+        for (id in listOf(252, 330, 348, 234)) assertFails { patch.edit(mapOf(id to 1)) }
+    }
+
+    private val drawing = byteArrayOf(-1, 17, 75, 3, 0, 0, 1, 0, -128, 0, 64, 2, 0, 7, -1, -1, 3, 0, -128)
+    private val harmonics = byteArrayOf(-107, 48) + ByteArray(48) { it.toByte() }
+
+    @Test fun editsHarmonicsPointsAndRackTogetherWithoutTouchingOtherBytes() {
+        val original = harmonics + drawing + byteArrayOf(-70, 1, 1, -1, 2, -1, 13)
+        val file = UserBank.parse(preset(original))
+        val synth = SynthPatch.read(file, 0, 0)
+        val groups = synth.shrubGroups.associateBy { it.id }
+        val rack = groups.getValue(186)
+        val osc = groups.getValue(149)
+        val shape = groups.getValue(330)
+        assertEquals(listOf(1, 5, 6, 7, 8, 0, 0), rack.slots())
+        val changes = mapOf(osc.key(23) to 255, osc.key(47) to 128, shape.key(3) to 0,
+            shape.key(4) to 50000, shape.key(5) to 200, rack.key(0) to rack.assign(0, 5))
+        val saved = edit(preset(original), SoundEdit(SoundEditKind.SYNTH, 0, parameters = changes))
+        val patch = ShrubFile.parse(saved).slots[0]!!.tone.patch
+        val expected = original.copyOf()
+        expected[25] = -1
+        expected[49] = -128
+        byteArrayOf(0, 0, 80, -61, -56).copyInto(expected, 59)
+        expected[71] = 5
+        assertContentEquals(expected + byteArrayOf(-69, 1, 1), patch)
+        val loaded = SynthPatch.read(UserBank.parse(saved), 0, 0)
+        assertEquals(listOf(5, 1, 6, 7, 8, 0, 0), loaded.shrubGroups.single { it.id == 186 }.slots())
+        for ((key, value) in listOf(osc.key(23) to 256, shape.key(0) to 1, shape.key(6) to 65534,
+            shape.key(4) to -1, shape.key(5) to 256, rack.key(0) to 17, rack.key(0) to 12, 330 to 4))
+            assertFails { synth.edit(mapOf(key to value)) }
+    }
+
+    @Test fun malformedGroupsStayOpaqueAndVerticalSegmentsAreValid() {
+        val old = preset(drawing).decodeToString().replace("2.75", "2.50").encodeToByteArray()
+        val legacy = SynthPatch.read(UserBank.parse(old), 0, 0)
+        assertTrue(legacy.shrubGroups.isEmpty())
+        assertFails { legacy.edit(mapOf(330 * 128 + 1 to 5)) }
+        for (invalid in listOf(harmonics + harmonics, byteArrayOf(-107, 1, 1),
+            drawing.copyOf().apply { this[3] = 4 }, drawing.copyOf().apply { this[4] = 1 },
+            byteArrayOf(-70, 1, 5), byteArrayOf(-70, 1, 14), byteArrayOf(-70, 1, 1, -70, 1, 1))) {
+            assertTrue(SynthPatch.read(UserBank.parse(preset(invalid)), 0, 0).shrubGroups.isEmpty())
+        }
+        val vertical = drawing.copyOf().apply { this[10] = 0 }
+        assertEquals(330, SynthPatch.read(UserBank.parse(preset(vertical)), 0, 0).shrubGroups.single().id)
+    }
+
+    @Test fun insertAndDeletePointsRoundTripWithOtherRecordsAndSidecars() {
+        val second = drawing.copyOf().apply { this[2] = 76 }
+        val original = drawing + harmonics + second + raw
+        val bank = bank(row("TEST", original)).bytes()
+        val synth = SynthPatch.read(UserBank.parse(bank), 0, 7)
+        val shape = synth.shrubGroups.single { it.id == 330 }
+        val other = synth.shrubGroups.single { it.id == 331 }
+        val added = shape.insertAfter(0)
+        assertEquals(listOf(8192, 1, 128), added.values.subList(3, 6))
+        assertEquals(shape.values, added.removePoint(1).values)
+        val edits = added.drawingParameters() + other.removePoint(1).drawingParameters() +
+            (149 * 128 to 191) + (10 to -4)
+        val saved = edit(bank, SoundEdit(SoundEditKind.SYNTH, 7, parameters = edits))
+        val next = SynthPatch.read(UserBank.parse(saved), 0, 7)
+        val groups = next.shrubGroups.associateBy { it.id }
+        assertEquals(added.values, groups.getValue(330).values)
+        assertEquals(other.removePoint(1).values, groups.getValue(331).values)
+        assertEquals(191, groups.getValue(149).values[0])
+        assertEquals(-4, next[10])
+        val before = ShrubFile.parse(bank).slots[7]!!
+        val after = ShrubFile.parse(saved).slots[7]!!
+        assertEquals(before.raw.takeLast(patterns.size + 5), after.raw.takeLast(patterns.size + 5))
+        val resized = synth.edit(added.drawingParameters())
+        assertEquals(synth.shrubSize + 5, resized.shrubSize)
+        assertEquals(synth, resized.edit(shape.drawingParameters()))
+        assertFails { synth.edit(added.drawingParameters() - added.key(1)) }
+        assertFails { synth.edit(added.drawingParameters() + (added.key(15) to 0)) }
+    }
+
+    @Test fun pointBoundsAndVerticalSegmentsArePreserved() {
+        val original = ShrubTone(0, drawing).groups.single()
+        assertFails { original.removePoint(0) }
+        assertFails { original.removePoint(2) }
+        assertFails { original.insertAfter(2) }
+        val two = original.removePoint(1)
+        assertFails { two.removePoint(1) }
+        val vertical = original.updated(mapOf(original.key(3) to 0))
+        assertEquals(0, vertical.insertAfter(0).values[3])
+        var shape = two
+        repeat(31) { shape = shape.insertAfter(0) }
+        assertEquals(33, shape.pointCount)
+        assertFails { shape.insertAfter(1) }
+        assertEquals(166, shape.payloads().getValue(330).size)
+    }
+
+    @Test fun liveReplacesWholeDrawingAcrossSizeChangesAndChecksReadback() {
+        val device = compatibleUpdate().apply { live = drawing.copyOf() }
+        session().liveSession(device, device.target, FirmwareSounds.SHRUB).use { live ->
+            val start = live.start().synth!!.shrubGroups.single()
+            var shape = start
+            repeat(30) { shape = shape.insertAfter(1) }
+            live.change(shape.drawingParameters())
+            assertEquals(169, device.live.size)
+            live.change(mapOf(shape.key(94) to 4567))
+            assertEquals(4567, ShrubTone(0, device.live).groups.single().values[94])
+            live.change(start.removePoint(1).drawingParameters())
+            assertEquals(14, device.live.size)
+            live.change(start.drawingParameters())
+            assertContentEquals(drawing, device.live)
+            device.ignoreEdit = true
+            assertFailsWith<OperationFailed> { live.change(start.insertAfter(0).drawingParameters()) }
+            assertEquals(List(5) { 0 }, device.flags)
+            assertEquals(0, device.writes)
+        }
+    }
+
+    @Test fun liveChangesOneWholeDrawingAndChecksItsReadback() {
+        val device = compatibleUpdate().apply { live = drawing.copyOf() }
+        session().liveSession(device, device.target, FirmwareSounds.SHRUB).use { live ->
+            val shape = live.start().synth!!.shrubGroups.single()
+            assertFails { live.change(mapOf(shape.key(0) to 1)) }
+            assertFails { live.change(mapOf(58 to 123)) }
+            assertTrue(device.flags.isEmpty())
+            live.change(mapOf(shape.key(4) to 65535))
+            assertContentEquals(drawing.copyOf().apply { this[11] = -1; this[12] = -1 }, device.live)
+            device.ignoreEdit = true
+            assertFailsWith<OperationFailed> { live.change(mapOf(shape.key(4) to 100)) }
+            assertEquals(listOf(0, 0), device.flags)
+            assertEquals(0, device.writes)
+        }
+    }
+
+    @Test fun liveDetectsUnknownFieldsWithoutSendingAnEdit() {
+        val device = compatibleUpdate().apply { live = byteArrayOf(-1, 2, -1, 12) }
+        session().liveSession(device, device.target, FirmwareSounds.SHRUB).use { live ->
+            val synth = assertNotNull(live.start().synth)
+            val field = synth.detectedShrubFields.single()
+            assertEquals(510, field.id)
+            assertTrue(field.choices.isEmpty())
+            assertFails { live.change(mapOf(510 to 1)) }
+            assertFalse(35 in device.requests)
+        }
+    }
+
     @Test fun singlePatchUpdatesSignedWideAndExtendedFieldsWithoutLosingUnknownData() {
         val original = UserBank.parse(preset())
         assertTrue(original.singlePreset)
@@ -109,10 +380,15 @@ class ShrubTest {
         override val endpoint = Endpoint(3, "usb", 1)
         val requests = mutableListOf<Int>()
         var version = "V2.75"
+        var parameterCount = 511
+        var layout = 1
+        var protocol = 8
+        var helloTail = byteArrayOf()
         var response: ByteArray? = null
         var backedUp = false
         var incomplete = false
         var ignoreCommit = false
+        var ignoreEdit = false
         var writes = 0
         var midi = map
         var kit = patterns
@@ -145,8 +421,8 @@ class ShrubTest {
             val cmd = bytes.u(4)
             requests += cmd
             val body = when (cmd) {
-                32 -> num(8) + num(1, 5) + num(511) + num(100) + num(128) + num(90) + 0.toByte() +
-                    version.encodeToByteArray() + 0.toByte()
+                32 -> num(protocol) + num(layout, 5) + num(parameterCount) + num(100) + num(128) + num(90) + 0.toByte() +
+                    version.encodeToByteArray() + 0.toByte() + helloTail
                 33 -> num(2) + num(128) + byteArrayOf(category, 0) + liveName + num(live.size) + num(generation)
                 34 -> {
                     val offset = bytes.at(6)
@@ -159,7 +435,14 @@ class ShrubTest {
                     val records = unpacked(bytes, 7)
                     assertTrue(records.size <= 256)
                     ShrubTone(0, records) // every frame must end at a record boundary
-                    live += records
+                    if (!ignoreEdit) {
+                        // Model replacement when the working patch contains just the edited record.
+                        val sameDrawing = live.size >= 3 && records.size >= 3 && live[0] == (-1).toByte() &&
+                            records[0] == live[0] && live.u(2) in 75..78 && live[2] == records[2]
+                        live = if (bytes.u(6) == 0 && (sameDrawing ||
+                            live.size == records.size && live.take(2) == records.take(2))) records else live + records
+                    }
+                    if (live.contentEquals(byteArrayOf(-4, 2, 0, 0))) live = byteArrayOf()
                     num(++generation)
                 }
                 37 -> {
@@ -250,18 +533,153 @@ class ShrubTest {
         override fun close() = Unit
         val target = FleetDevice("fm", "FM", endpoint = endpoint, identity = FirmwareIdentity.fromProduct("FM-1_901"))
         fun read() = session().readBanks(this, BankReadRequest(target, FirmwareSounds.SHRUB))
-        fun sendBank(raw: ByteArray, slot: Int = 0, failBackup: Boolean = false): SoundTransferResult {
+        fun sendBank(raw: ByteArray, slot: Int = 0, failBackup: Boolean = false,
+                     afterBackup: () -> Unit = {}): SoundTransferResult {
             val selection = UserBankSelection(UserBank.parse(raw), 0, slot)
             val request = BankTransferRequest(target, FirmwareSounds.SHRUB, emptySet(), selection)
             return session().sendBanks(this, request, null) {
                 if (failBackup) error("Disk full")
                 assertContentEquals(rows[7], ShrubFile.parse(it).slots[7]?.raw)
                 backedUp = true
+                afterBackup()
             }
         }
     }
 
     private fun session() = FlashSession({ _, _ -> error("No reconnect") }, { _, _ -> }, now = { 0L })
+
+    @Test fun shrub291LiveAndBankExportsKeepFirmwareVersion() {
+        val device = Device().apply {
+            version = "V2.91"
+            parameterCount = 517
+            live = byteArrayOf()
+        }
+        session().liveSession(device, device.target, FirmwareSounds.SHRUB).use { live ->
+            val init = live.start()
+            assertFalse(init.controls(assertNotNull(init.synth)).any { it.id >= 511 })
+            assertFails { live.change(mapOf(511 to 1)) }
+            live.change(mapOf(10 to -7))
+            val saved = live.capture("Check")
+            val file = ShrubFile.parse(saved)
+            assertEquals("2.91", file.json.getValue("shrub").jsonPrimitive.content)
+            assertEquals(-7, file.slots.first()!!.tone[10])
+            val edited = edit(saved, SoundEdit(SoundEditKind.SYNTH, 0, parameters = mapOf(10 to -5)))
+            assertEquals(-5, live.load(UserBank.parse(edited), 0).synth!![10])
+        }
+        val copy = ShrubFile.parse(device.read().bytes())
+        assertEquals("2.91", ShrubFile.parse(copy.extract(7)).json.getValue("shrub").jsonPrimitive.content)
+        assertEquals(0, device.writes)
+        assertEquals(SoundTransferResult.INSTALLED, device.sendBank(copy.bytes()))
+        assertEquals(0, device.writes)
+        assertEquals(SoundTransferResult.INSTALLED, device.sendBank(copy.extract(7), 12))
+        assertContentEquals(device.rows[7], device.rows[12])
+        assertEquals(1, device.writes)
+    }
+
+    @Test fun changingToAnotherSupportedShrubVersionAfterBackupStopsTheWrite() {
+        val device = Device()
+        assertFailsWith<OperationFailed> {
+            device.sendBank(preset()) {
+                device.version = "V2.91"
+                device.parameterCount = 517
+            }
+        }
+        assertTrue(device.backedUp)
+        assertEquals(32, device.requests.last())
+        assertEquals(0, device.writes)
+    }
+
+    private fun compatibleUpdate() = Device().apply {
+        version = "V2.92"
+        parameterCount = 517
+        layout = 0x156B444B
+        live = byteArrayOf()
+    }
+
+    @Test fun compatibleUpdatesUseTheReportedVersionForLiveAndBanks() {
+        for (version in listOf("2.92", "2.93", "2.94", "2.100", "2.91.1")) {
+            val device = compatibleUpdate().apply {
+                this.version = "V$version"
+                if (version == "2.93") helloTail = byteArrayOf(0, 1, 2, 3, 9)
+                if (version == "2.94") helloTail = byteArrayOf(0, 1, 2, 3, 9, 0, 127, 42)
+            }
+            val probe = session()
+            assertNull(probe.probeShrub(device, FirmwareIdentity("FM-1", "900")))
+            assertTrue(device.requests.isEmpty())
+            assertEquals(version, probe.probeShrub(device, device.target.identity!!))
+            assertEquals(listOf(32), device.requests)
+            probe.liveSession(device, device.target, FirmwareSounds.SHRUB).use { live ->
+                assertEquals(version, live.start().shrubVersion)
+                live.change(mapOf(10 to -7))
+                val saved = live.capture("Updated")
+                val file = ShrubFile.parse(saved)
+                assertEquals(version, file.json.getValue("shrub").jsonPrimitive.content)
+                assertEquals(version, live.load(UserBank.parse(saved), 0).shrubVersion)
+            }
+            val bank = ShrubFile.parse(device.read().bytes())
+            val slot = bank.extract(7)
+            assertEquals(version, ShrubFile.parse(slot).json.getValue("shrub").jsonPrimitive.content)
+            assertEquals(SoundTransferResult.INSTALLED, device.sendBank(slot, 12))
+            assertContentEquals(device.rows[7], device.rows[12])
+        }
+    }
+
+    @Test fun appendedHelloFieldsMayChangeWithoutChangingIdentityOrExportedData() {
+        val device = compatibleUpdate().apply {
+            version = "V2.94"
+            helloTail = byteArrayOf(1, 2, 3, 4, 15)
+        }
+        val original = device.read().bytes()
+        device.helloTail += byteArrayOf(127)
+        assertContentEquals(original, device.read().bytes())
+        val result = device.sendBank(preset()) {
+            device.helloTail = device.helloTail.copyOf(5) + ByteArray(64) { it.toByte() }
+        }
+        assertEquals(SoundTransferResult.INSTALLED, result)
+        assertEquals(1, device.writes)
+    }
+
+    @Test fun changedShrubUnitAfterBackupStopsTheWriteEvenOnIdenticalFirmware() {
+        val device = compatibleUpdate().apply {
+            version = "V2.93"
+            helloTail = byteArrayOf(1, 0, 0, 0, 0, 42, 0)
+        }
+        assertFailsWith<OperationFailed> {
+            device.sendBank(preset()) { device.helloTail[0] = 2 }
+        }
+        assertTrue(device.backedUp)
+        assertEquals(0, device.writes)
+    }
+
+    @Test fun unknownLayoutProtocolOrVersionCannotAuthorizeEditing() {
+        val incompatible = listOf(
+            compatibleUpdate().apply { helloTail = ByteArray(4) },
+            compatibleUpdate().apply { helloTail = byteArrayOf(0, 1, 2, 3, 16) },
+            compatibleUpdate().apply { helloTail = byteArrayOf(0, 1, 2, 3, 16, 0, 0) },
+            compatibleUpdate().apply { layout++; helloTail = ByteArray(8) },
+            compatibleUpdate().apply { layout++ },
+            compatibleUpdate().apply { protocol++ },
+            compatibleUpdate().apply { parameterCount++ },
+            compatibleUpdate().apply { version = "V3.00" },
+            compatibleUpdate().apply { version = "V2.92-beta" },
+            compatibleUpdate().apply { version = "V2.92\u0000extra" },
+        )
+        for (device in incompatible) {
+            assertNull(session().probeShrub(device, device.target.identity!!))
+            assertFailsWith<OperationFailed> { device.sendBank(preset()) }
+            assertEquals(listOf(32, 32), device.requests)
+            assertEquals(0, device.writes)
+        }
+    }
+
+    @Test fun mismatchedShrubVersionsAndParameterCountsStopAtHello() {
+        for ((v, count) in listOf("V2.75" to 517, "V2.91" to 511, "V2.92" to 517)) {
+            val device = Device().apply { version = v; parameterCount = count }
+            assertFails { device.sendBank(preset()) }
+            assertEquals(listOf(32), device.requests)
+            assertEquals(0, device.writes)
+        }
+    }
 
     @Test fun verifyProfileAndBackupBeforeAnyWrite() {
         assertNull(FirmwareSounds.forDevice(FirmwareIdentity.fromProduct("FM-1_901")))

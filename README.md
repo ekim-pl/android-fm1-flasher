@@ -13,15 +13,15 @@ FM-1 Flasher manages firmware for the **M-VAVE FM-1** on Android 14 and newer. S
 
 [Ekim](https://ekim-pl.github.io/) · [Download an APK](https://github.com/ekim-pl/android-fm1-flasher/releases) · [User guide](docs/user-guide.md) · [日本語](website/ja/documentation.md)
 
-## 0.30.0 stable
+## 0.31.0 stable
 
-[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.30.0/fm1-flasher-v0.30.0-fdroid.apk) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.30.0)
+[Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.31.0/fm1-flasher-v0.31.0-fdroid.apk) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.31.0)
 
 The Android build requires Android 14+ and includes the experimental X/Y controller. On iOS 15+, [sign the IPA locally](docs/ios/iphone.md) before installation.
 
-Use **← Back** to return to the previous screen. **Library → Tools** now groups FWSC import, Firmware Discovery, the firmware archive, instrument sets, Watching and Flash Analyzer. The package list follows the filters directly.
+Android can identify the FM-1 memory chip and offer USB ROM when the running MIDI updater cannot install the selected package. The SHRUB editor recognizes compatible 2.x versions and lets you edit detected parameters, effects, harmonics and LFO points in Live or a bank copy.
 
-[What changed since the previous stable release](publication/github-release-0.30.0.txt)
+[What changed since the previous stable release](publication/github-release-0.31.0.txt)
 
 ## 0.29.0 development build
 
@@ -111,7 +111,7 @@ For one connected instrument, enable **Experimental features** and open **Device
 
 ## iPhone
 
-For iPhone (iOS 15+), check the [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.30.0) for the unsigned IPA. Sign it locally before installation.
+For iPhone (iOS 15+), check the [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.31.0) for the unsigned IPA. Sign it locally before installation.
 
 The [iPhone guide](docs/ios/iphone.md) covers installation from Linux and the first checks. See [build verification](docs/verification.md#iphone). The iOS app uses the Devices, Library and Tasks screens. It can queue several FM-1 instruments over Core MIDI and update them one at a time. Keep the app in the foreground. Start with one instrument and verify its identity again after reconnecting.
 

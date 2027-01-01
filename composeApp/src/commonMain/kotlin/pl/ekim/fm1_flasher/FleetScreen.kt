@@ -30,8 +30,9 @@ import androidx.compose.ui.semantics.semantics
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun FleetScreen(state: AppSnapshot, language: String, requestedKey: String?, send: (AppAction) -> Unit, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit, assist: (String, CatalogEntry?) -> Unit, openPanel: ((FleetDevice) -> Unit)? = null, openHub: (() -> Unit)? = null, openBanks: ((String) -> Unit)? = null, history: (String) -> Unit = {}, backups: () -> Unit = {}, inspector: (String) -> Unit = {}) {
+@Composable internal fun FleetScreen(state: AppSnapshot, language: String, requestedKey: String?, backend: AppBackend, review: (ReviewTarget) -> Unit, library: () -> Unit, tasks: () -> Unit, tools: () -> Unit, midiTools: () -> Unit, assist: (String, CatalogEntry?) -> Unit, openPanel: ((FleetDevice) -> Unit)? = null, openHub: (() -> Unit)? = null, openBanks: ((String) -> Unit)? = null, history: (String) -> Unit = {}, backups: () -> Unit = {}, inspector: (String) -> Unit = {}) {
     fun t(key: String, vararg args: Any) = resolveCoreText(msg(key, *args), language)
+    val send = backend::perform
     val online = state.fleet.filter { it.endpoint != null }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -127,14 +128,27 @@ import androidx.compose.ui.semantics.semantics
                             Text(t("banks_tab"))
                         }
                     }
-                    Choice(t("flash_chip_label"), t(device.chip.labelKey), FlashChip.entries.map { it.name to t(it.labelKey) },
-                        { send(AppAction(AppActionKind.DEVICE_CHIP, device.id, it)) }, enabled = !state.busy && !pinned)
+                    if (device.detectedJedec != null) {
+                        Text(t("chip_result_title") + " · " + t(device.chip.labelKey))
+                        Text("MBOOT MIDI · JEDEC " + FlashLayout.hex(checkNotNull(device.detectedJedec)))
+                    } else {
+                        Choice(t("flash_chip_label"), t(device.chip.labelKey), FlashChip.entries.map { it.name to t(it.labelKey) },
+                            { send(AppAction(AppActionKind.DEVICE_CHIP, device.id, it)) }, enabled = !state.busy && !pinned)
+                    }
                     if (expanded || state.isIos) Text(t(if (state.isIos) "ios_chip_help" else "fleet_chip_evidence"), style = MaterialTheme.typography.bodySmall)
                     Choice(t("fleet_package"), entry?.let(state::offerLabel) ?: t("no_package_selected"), state.downloads.map { it.entry.key to state.offerLabel(it.entry) }, { selected = it }, enabled = !state.busy && !pinned)
                     val block = entry?.let { state.installBlock(it) ?: InstallPolicy.block(device.identity, it, device.chip, device.serial) }
                     val reviewTarget = entry?.let { ReviewTarget(it, requireNotNull(device.identity), device.chip, device) }
-                    if (block != null) Text(resolveCoreText(block, language), color = MaterialTheme.colorScheme.error)
-                    if (entry != null && block != null && reviewTarget?.copy(force = true)?.current(state) == true) {
+                    val last = state.jobs.lastOrNull { it.deviceId == device.id }
+                    val candidate = entry?.takeIf { state.usbRecovery && reviewTarget?.identity?.model == "FM-1" &&
+                        !reviewTarget.identity.isFm1Open && state.installBlock(it) == null }
+                    val check = rememberLoaderCheck(backend, device, candidate)
+                    val route = candidate?.let { RecoveryAssistant.plan(device, it, listOf(it), last, check?.midi) }
+                    val romRequired = device.needsRomUpdate || route?.hint == "smart_loader_rom" ||
+                        route?.hint == "ra_rom" || route?.hint == "smart_no_requests"
+                    val preview = entry?.takeIf { route?.rom == true }?.let { state.romFirmwarePreview(device, it) }
+                    if (block != null && preview == null && check != null) Text(resolveCoreText(block, language), color = MaterialTheme.colorScheme.error)
+                    if (!romRequired && check != null && check.problem == null && preview == null && entry != null && block != null && reviewTarget?.copy(force = true)?.current(state) == true) {
                         OutlinedButton({ forceDialog = true }, enabled = !state.busy && !pinned) { Text(t("force_unknown")) }
                         if (forceDialog) ForceUnknownDialog(language, "${device.alias} · ${entry.name} · ${entry.version}\nSHA-256 ${entry.sha256}", !state.busy && !pinned,
                             { forceDialog = false }) {
@@ -143,7 +157,22 @@ import androidx.compose.ui.semantics.semantics
                         }
                     }
                     if (state.downloads.isEmpty()) TextButton(library) { Text(t("fleet_open_library")) }
-                    PrimaryAction(t(if (pinned) "fleet_in_plan" else "ekim_review"), reviewTarget?.current(state) == true) {
+                    if (check == null) {
+                        Text(t("checking_local_package"))
+                    } else if (check.problem != null) {
+                        StatusNotice(resolveCoreText(check.problem, language), NoticeTone.Error)
+                    } else if (preview != null && route != null) {
+                        Text(t(route.hint))
+                        if (entry.chip == "unknown") StatusNotice(t("chip_not_supported"), NoticeTone.Warning)
+                        RomPreviewButton(backend, device, entry, preview, last, tools, t("smart_rom_preview"))
+                    } else if (romRequired) {
+                        val hint = route?.takeIf { it.rom }?.hint
+                            ?: if (device.chip == FlashChip.UNKNOWN) "smart_detect_rom" else "smart_old_updater"
+                        StatusNotice(t(hint), NoticeTone.Warning)
+                        if (!state.experimental) Text(t("experimental_disabled"))
+                        else if (entry != null && block == null && !state.busy) Text(t(if (state.jobs.any {
+                            it.outcome == JobOutcome.QUEUED || it.outcome == JobOutcome.RUNNING }) "ra_queue" else "tools_connect"))
+                    } else PrimaryAction(t(if (pinned) "fleet_in_plan" else "ekim_review"), reviewTarget?.current(state) == true) {
                         reviewTarget?.let(review)
                     }
                 }

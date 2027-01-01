@@ -20,7 +20,7 @@
     <string name="fleet_serial_observed">已在本地读取 USB 序列号。尚未通过硬件验证跨模式的唯一性，不会据此启用自动配对。</string>
     <string name="fleet_unidentified">已连接 · 尚未读取身份</string>
     <string name="fleet_identify">读取乐器信息</string>
-    <string name="fleet_chip_evidence">存储芯片类型由您为本次连接指定。ROM 检测独立进行，不会自动关联。</string>
+    <string name="fleet_chip_evidence">连接时 Android 会通过 MBOOT 检测闪存。必要时，USB ROM 会针对本次安装再次检查。</string>
     <string name="fleet_package">此乐器的固件</string>
     <string name="fleet_add">添加到计划</string>
     <string name="fleet_in_plan">已添加到计划</string>

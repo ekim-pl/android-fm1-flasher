@@ -30,6 +30,8 @@ class InstallReviewUiTest : InstrumentationTestCase() {
         catalog = Catalog(offers, "", 0, true), ready = entry,
         favorites = setOf(offers[0].key, offers[2].key),
         downloads = listOf(LocalPackage(entry, 1, 1000), LocalPackage(offers[2], 1, 1000))))
+    private val liveDrawings = mutableListOf<ShrubGroup>()
+    private val liveChanges = mutableListOf<Pair<Int, Int>>()
     private val roots = mutableListOf<ViewRootForTest>()
 
     // Local, synthetic cover art for the reference screenshots. The stock row tests the fallback.
@@ -71,6 +73,16 @@ class InstallReviewUiTest : InstrumentationTestCase() {
     private fun scenario(block: () -> Unit) {
         val backend = object : AppBackend {
             override val state = snapshot
+            override fun liveDrawing(token: Long, revision: Long, drawing: ShrubGroup) {
+                val live = checkNotNull(state.value.liveSynth)
+                check(token == live.token && revision == live.revision)
+                liveDrawings += drawing
+            }
+            override fun liveChange(token: Long, revision: Long, key: Int, code: Int) {
+                val live = checkNotNull(state.value.liveSynth)
+                check(token == live.token && revision == live.revision)
+                liveChanges += key to code
+            }
             override suspend fun analysisBackup(id: String): PickedFile {
                 check(id == "full")
                 return PickedFile("full.bin", ByteArray(FlashLayout.SIZE))
@@ -279,6 +291,110 @@ class InstallReviewUiTest : InstrumentationTestCase() {
             assertEquals(AppActionKind.QUEUE_ADD, actions.single().kind)
             assertEquals(stock.sha256, actions.single().recovery?.first?.hash)
             assertNull(actions.single().recovery?.next)
+        }
+    }
+
+    private fun bluesBoxWithLoader(writer: MidiWriter, experimental: Boolean = true): CatalogEntry {
+        val blues = device.copy(identity = FirmwareIdentity("FM-1", "615024"), chip = FlashChip.NEW)
+        val midi = port.copy(id = "1:test:1")
+        val target = offers[2].copy(product = "FM-1_901", name = "renamed.fwsc", chip = "new")
+        inspection = SmartFlash(writer, 0x93000)
+        snapshot.value = snapshot.value.copy(fleet = listOf(blues), ready = target, identity = blues.identity,
+            usbRecovery = true, experimental = experimental, target = midi, ports = listOf(midi),
+            catalog = Catalog(listOf(target), "", 0, true), downloads = listOf(LocalPackage(target, 1, 1000)))
+        return target
+    }
+
+    fun testBluesBoxChoosesRomBeforeMidiEvenWithKnownChip() {
+        val target = bluesBoxWithLoader(MidiWriter.UNKNOWN)
+        scenario {
+            await("Urządzenia", true)
+            await("Przełącz na USB ROM, zrób kopię i pokaż plan", true, itemKey = device.id)
+            await("Narzędzia instrumentu")
+            val action = actions.single()
+            assertEquals(AppActionKind.TOOLS_PREPARE, action.kind)
+            assertEquals(FlashChip.NEW, action.autoFirmwareChip)
+            assertEquals("1:test:1", action.romPort)
+            assertEquals(target.sha256, action.confirmedHash)
+        }
+    }
+
+    fun testBluesBoxRecoveryAndDisabledRomDoNotQueueMidi() {
+        bluesBoxWithLoader(MidiWriter.UNKNOWN, experimental = false)
+        scenario {
+            await("Urządzenia", true)
+            await("Najpierw włącz funkcje eksperymentalne w ustawieniach.", itemKey = device.id)
+            assertTrue(actions.isEmpty())
+            snapshot.value = snapshot.value.copy(experimental = true)
+            await("Recovery Assistant", true, itemKey = device.id)
+            await("Przełącz na USB ROM, zrób kopię i pokaż plan", true)
+            assertEquals(AppActionKind.TOOLS_PREPARE, actions.single().kind)
+        }
+    }
+
+    fun testBluesBoxWithCompatibleLoaderKeepsMidi() {
+        bluesBoxWithLoader(MidiWriter.FELUCCA)
+        scenario {
+            await("Urządzenia", true)
+            await("Przed instalacją", true, itemKey = device.id)
+            await("Kontrola przed zapisem")
+            assertTrue(actions.isEmpty())
+        }
+    }
+
+    fun testDetectedOldChipKeepsCompatibleMidiReview() {
+        val fm = device.copy(identity = FirmwareIdentity("FM-1", "920"), oldChipUpdater = true, detectedJedec = 0x856014L)
+        val midi = port.copy(id = "1:test:1")
+        val coral = entry.copy(product = "FM-1_930", chip = "new")
+        snapshot.value = snapshot.value.copy(fleet = listOf(fm), ready = coral, identity = fm.identity,
+            usbRecovery = true, experimental = true, target = midi, ports = listOf(midi),
+            catalog = Catalog(listOf(coral), "", 0, true), downloads = listOf(LocalPackage(coral, 1, 1000)))
+        scenario {
+            await("Urządzenia", true)
+            await("MBOOT MIDI · JEDEC 0x856014", itemKey = fm.id)
+            await("Przed instalacją", true, itemKey = fm.id)
+            await("Kontrola przed zapisem")
+            assertTrue(actions.isEmpty())
+        }
+    }
+
+    fun testUnknownJ6SelectsRomFromDevicesWithoutManualChipOrAssistant() {
+        val j6 = device.copy(identity = FirmwareIdentity("FM-1", "920"), chip = FlashChip.UNKNOWN, oldChipUpdater = true)
+        val midi = port.copy(id = "1:test:1")
+        val coral = entry.copy(product = "FM-1_930", chip = "new")
+        snapshot.value = snapshot.value.copy(fleet = listOf(j6), ready = coral, identity = j6.identity,
+            usbRecovery = true, experimental = true, target = midi, ports = listOf(midi),
+            catalog = Catalog(listOf(coral), "", 0, true), downloads = listOf(LocalPackage(coral, 1, 1000)))
+        scenario {
+            await("Urządzenia", true)
+            await("Przełącz na USB ROM, zrób kopię i pokaż plan", true, itemKey = j6.id)
+            await("Narzędzia instrumentu")
+            val action = actions.single()
+            assertEquals(FlashChip.UNKNOWN, action.autoFirmwareChip)
+            assertEquals(AppActionKind.TOOLS_PREPARE, action.kind)
+            assertEquals(midi.id, action.romPort)
+            assertEquals(coral.sha256, action.confirmedHash)
+        }
+    }
+
+    fun testJ6OnNewFlashPreparesOnlyTheSelectedRomPlan() {
+        val j6 = device.copy(identity = FirmwareIdentity("FM-1", "920"), chip = FlashChip.NEW, oldChipUpdater = true)
+        val midi = port.copy(id = "1:test:1")
+        val shrub = offers[2].copy(product = "FM-1_901", chip = "unknown")
+        snapshot.value = snapshot.value.copy(fleet = listOf(j6), ready = shrub, identity = j6.identity,
+            usbRecovery = true, experimental = true, target = midi, ports = listOf(midi),
+            catalog = Catalog(listOf(shrub), "", 0, true), downloads = listOf(LocalPackage(shrub, 1, 1000)))
+        scenario {
+            await("Urządzenia", true)
+            await("Recovery Assistant", true, itemKey = j6.id)
+            await("Przełącz na USB ROM, zrób kopię i pokaż plan", true)
+            await("Narzędzia instrumentu")
+            val action = actions.single()
+            assertEquals(AppActionKind.TOOLS_PREPARE, action.kind)
+            assertEquals(FlashOperation.FIRMWARE.name, action.value)
+            assertEquals(midi.id, action.romPort)
+            assertEquals(shrub.key, action.id)
+            assertEquals(shrub.sha256, action.confirmedHash)
         }
     }
 
@@ -563,6 +679,196 @@ class InstallReviewUiTest : InstrumentationTestCase() {
             await("Beta 2")
             assertEquals(516, migrations.single().rows.single { it.from == 386 }.to)
             assertTrue(actions.isEmpty())
+        }
+    }
+
+    private fun detectedShrubBank(vararg extraCodes: Int, id: Int = 260): SoundBank {
+        val data = org.json.JSONObject(UserBank.newShrubBank().decodeToString())
+        for ((i, code) in (intArrayOf(32769, 32770) + extraCodes).withIndex()) {
+            val row = ByteArray(25)
+            row[0] = 3
+            listOf("ONE", "TWO", "THREE", "FOUR")[i].encodeToByteArray().copyInto(row, 2)
+            row[18] = 5
+            byteArrayOf(-1, 3, (id - 255).toByte(), code.toByte(), (code ushr 8).toByte()).copyInto(row, 20)
+            data.getJSONArray("slots").put(i, android.util.Base64.encodeToString(row, android.util.Base64.NO_WRAP))
+        }
+        return SoundBank.describe("a", "Test", UserBank.parse(data.toString().encodeToByteArray()))
+    }
+
+    private fun moveDetectedSlider(from: Int, to: Int, count: Int, steps: Int = count - 2, label: String? = null) {
+        instrumentation.waitForIdleSync()
+        var range: ProgressBarRangeInfo? = null
+        var moved = false
+        instrumentation.runOnMainSync {
+            val slider = roots.filter { it.view.isAttachedToWindow }
+                .flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
+                .singleOrNull { it.config.contains(SemanticsActions.SetProgress) &&
+                    (label == null || it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true)
+                } ?: return@runOnMainSync
+            range = slider.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)
+            moved = slider.config[SemanticsActions.SetProgress].action?.invoke(to.toFloat()) == true
+        }
+        val info = checkNotNull(range) { "Expected one slider in Detected" }
+        assertEquals(0f..(count - 1).toFloat(), info.range)
+        assertEquals(steps, info.steps)
+        assertEquals(from.toFloat(), info.current, 0f)
+        assertTrue(moved)
+    }
+
+    private fun threePointLfo() = byteArrayOf(-1, 17, 75, 3, 0, 0, 1, 0, -128, 0, 64, 2, 0, 7, -1, -1, 3, 0, -128)
+
+    fun testShrubDraftAddsPoint() {
+        val data = org.json.JSONObject(UserBank.newShrubBank().decodeToString())
+        val drawing = threePointLfo()
+        val row = ByteArray(20 + drawing.size)
+        row[0] = 3
+        "ONE".encodeToByteArray().copyInto(row, 2)
+        row[18] = drawing.size.toByte()
+        drawing.copyInto(row, 20)
+        data.getJSONArray("slots").put(0, android.util.Base64.encodeToString(row, android.util.Base64.NO_WRAP))
+        val bank = SoundBank.describe("a", "Test", UserBank.parse(data.toString().encodeToByteArray()))
+        snapshot.value = snapshot.value.copy(sounds = listOf(bank), ports = emptyList(), fleet = emptyList(),
+            target = null, identity = null, offline = true)
+        scenario {
+            await("Banki", true)
+            await("DX7")
+            await("SHRUB", true)
+            await("Edytuj kopię", true)
+            await("Parametry syntezy · 001", true)
+            await("Wykryte · 1", true)
+            await("Dodaj punkt", true)
+            await("Punkt 2 / 4")
+            moveDetectedSlider(1, 42000, 65536, 0, "Punkt 2 · Y")
+            await("42000")
+            await("Zastosuj · 1", true)
+            await("Zapisz jako nowy bank", true)
+            val changes = actions.single().soundEdits.single().parameters
+            val next = bank.voices.getValue(0).synth.edit(changes).shrubGroups.single()
+            assertEquals(4, next.pointCount)
+            assertEquals(42000, next.values[4])
+        }
+    }
+
+    fun testShrubLiveAddsEditsRemovesAndRestoresPoints() {
+        val raw = threePointLfo()
+        val encoded = android.util.Base64.encodeToString(raw, android.util.Base64.NO_WRAP)
+        val json = """{"format":"shrub-patch","version":2,"shrub":"2.93","name":"TEST","patch":"$encoded"}"""
+        val synth = SoundBank.describe("a", "Test", UserBank.parse(json.encodeToByteArray())).voices.getValue(0).synth
+        snapshot.value = snapshot.value.copy(liveSynth = LiveView(19, FirmwareSounds.SHRUB, "FM-1",
+            LivePatch("TEST", synth, shrubVersion = "2.93"), revision = 2))
+        scenario {
+            await("Wykryte · 1", true)
+            await("Punkt 1 / 3")
+            await("Dodaj punkt", true)
+            await("Punkt 2 / 4")
+            moveDetectedSlider(1, 42000, 65536, 0, "Punkt 2 · Y")
+            await("42000")
+            await("Usuń punkt", true)
+            await("Punkt 1 / 3")
+            await("›", true)
+            await("Punkt 2 / 3")
+            await("Usuń punkt", true)
+            await("Punkt 1 / 2")
+            await("Przywróć kształt", true)
+            await("Punkt 1 / 3")
+            assertEquals(listOf(4, 4, 3, 2, 3), liveDrawings.map { it.pointCount })
+            assertEquals(42000, liveDrawings[1].values[4])
+            assertEquals(synth.shrubGroups.single().values, liveDrawings.last().values)
+            assertTrue(liveChanges.isEmpty() && actions.isEmpty())
+        }
+    }
+
+    fun testShrubLiveRackHarmonicsAndDrawingUseSeparateControls() {
+        val raw = byteArrayOf(-70, 1, 1, -107, 48) + ByteArray(48) { it.toByte() } +
+            threePointLfo()
+        val encoded = android.util.Base64.encodeToString(raw, android.util.Base64.NO_WRAP)
+        val json = """{"format":"shrub-patch","version":2,"shrub":"2.93","name":"TEST","patch":"$encoded"}"""
+        val synth = SoundBank.describe("a", "Test", UserBank.parse(json.encodeToByteArray())).voices.getValue(0).synth
+        val groups = synth.shrubGroups.associateBy { it.id }
+        snapshot.value = snapshot.value.copy(liveSynth = LiveView(19, FirmwareSounds.SHRUB, "FM-1",
+            LivePatch("TEST", synth, shrubVersion = "2.93")))
+        scenario {
+            await("Wykryte · 3", true)
+            await("HYPER/DIM", true)
+            await("CHORUS", true)
+            await("• FX · 1–7", true)
+            await("OSC A · Harmoniczne", true)
+            await("Harmoniczna 1 / 24")
+            moveDetectedSlider(0, 187, 256, 0, "Harmoniczna 1 · Poziom")
+            await("• OSC A · Harmoniczne", true)
+            await("LFO 1 · Kształt", true)
+            await("Punkt 1 / 3")
+            await("›", true)
+            await("Punkt 2 / 3")
+            moveDetectedSlider(2, 50000, 65536, 0, "Punkt 2 · Y")
+            val rack = groups.getValue(186)
+            assertEquals(listOf(rack.key(0) to rack.assign(0, 5), groups.getValue(149).key(0) to 187,
+                groups.getValue(330).key(4) to 50000), liveChanges)
+            assertTrue(actions.isEmpty())
+        }
+    }
+
+    fun testShrubLiveSliderUsesOnlySortedObservedCodes() {
+        val synth = detectedShrubBank(65535, 1, id = 510).voices.getValue(0).synth
+        snapshot.value = snapshot.value.copy(liveSynth = LiveView(19, FirmwareSounds.SHRUB, "FM-1",
+            LivePatch("ONE", synth, shrubVersion = "2.93"), revision = 2))
+        scenario {
+            await("Wykryte · 1", true)
+            await("0x8001 · 001 ONE")
+            moveDetectedSlider(1, 3, 4)
+            await("0xFFFF · 003 THREE")
+            await("−", true)
+            await("0x8002 · 002 TWO")
+            moveDetectedSlider(2, 0, 4)
+            await("0x0001 · 004 FOUR")
+            await("+", true)
+            await("0x8001 · 001 ONE")
+            assertEquals(listOf(65535, 32770, 1, 32769), liveChanges.map { it.second })
+            assertTrue(liveChanges.all { it.first == 510 })
+            assertTrue(actions.isEmpty())
+        }
+    }
+
+    fun testShrubDetectedFieldInLiveSendsSelectionAndRevert() {
+        val synth = detectedShrubBank().voices.getValue(0).synth
+        snapshot.value = snapshot.value.copy(liveSynth = LiveView(19, FirmwareSounds.SHRUB, "FM-1",
+            LivePatch("ONE", synth, shrubVersion = "2.93"), revision = 2))
+        scenario {
+            await("Wykryte · 1", true)
+            await("0x8001 · 001 ONE", true)
+            await("0x8002 · 002 TWO", true)
+            await("Przywróć")
+            moveDetectedSlider(32770, 32771, 65536, steps = 0)
+            await("32771")
+            await("+", true)
+            await("32772")
+            await("Przywróć", true)
+            await("0x8001 · 001 ONE")
+            assertEquals(listOf(260 to 32770, 260 to 32771, 260 to 32772, 260 to 32769), liveChanges)
+            assertTrue(actions.isEmpty())
+        }
+    }
+
+    fun testShrubFullRangeSliderSavesAnUnobservedValueIntoTheDraft() {
+        val bank = detectedShrubBank()
+        snapshot.value = snapshot.value.copy(sounds = listOf(bank), ports = emptyList(), fleet = emptyList(),
+            target = null, identity = null, offline = true)
+        scenario {
+            await("Banki", true)
+            // Wait for the bank selector. The outgoing catalog also has a clickable SHRUB entry.
+            await("DX7")
+            await("SHRUB", true)
+            await("Edytuj kopię", true)
+            await("Parametry syntezy · 001", true)
+            await("Wykryte · 1", true)
+            await("0x8001 · 001 ONE")
+            moveDetectedSlider(32769, 43210, 65536, steps = 0)
+            await("43210")
+            await("Zastosuj · 1", true)
+            await("Zapisz jako nowy bank", true)
+            val save = actions.single()
+            assertEquals(AppActionKind.EDIT_SOUND, save.kind)
+            assertEquals(mapOf(260 to 43210), save.soundEdits.single().parameters)
         }
     }
 

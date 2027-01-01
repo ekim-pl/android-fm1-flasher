@@ -8,8 +8,13 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+
+private const val DETECTED = "shrub_detected"
 
 internal fun packSettings(settings: Map<Int, Int>) =
     settings.entries.flatMap { listOf(it.key, it.value) }.toIntArray()
@@ -20,6 +25,7 @@ internal fun unpackSettings(data: IntArray) =
 @Composable internal fun SynthEditor(title: String, original: SynthPatch, language: String, enabled: Boolean,
                                      close: () -> Unit, live: LivePatch? = null,
                                      send: (Int, Int) -> Unit = { _, _ -> }, liveActions: (@Composable () -> Unit)? = null,
+                                     sendDrawing: (ShrubGroup) -> Unit = {}, slotOverhead: Int = 20,
                                      apply: (Map<Int, Int>) -> Unit) {
     fun t(key: String) = resolveCoreText(msg(key), language)
     var changes by rememberSaveable(stateSaver = Saver<Map<Int, Int>, IntArray>(
@@ -32,20 +38,37 @@ internal fun unpackSettings(data: IntArray) =
             else -> original
         }
     }
-    val controls = remember(live, patch.controls) { live?.controls(patch) ?: patch.controls }
+    val controls = remember(live, patch.controls, original) {
+        (live?.controls(patch) ?: patch.controls).filterNot { original.lockedByDrawing(it.id) }
+    }
     var section by rememberSaveable { mutableStateOf(controls.first().section) }
     var leaving by remember { mutableStateOf(false) }
     fun leave() { if (live != null || changes.isEmpty()) close() else leaving = true }
     if (leaving) AlertDialog(onDismissRequest = { leaving = false }, title = { Text(t("sound_leave")) },
         confirmButton = { TextButton(close) { Text(t("sound_discard")) } },
         dismissButton = { TextButton({ leaving = false }) { Text(t("cancel")) } })
-    val sections = remember(controls) { controls.map { it.section }.distinct() }
+    val detected = remember(original) { original.detectedShrubFields }
+    val compound = original.shrubGroups
+    val individual = remember(original) { detected.filterNot { field -> compound.any { field.id in it.recordIds } } }
+    val roomForPoint = if (compound.none { it.drawing }) false else {
+        val size = if (live == null) patch.shrubSize else original.shrubSize + compound.sumOf {
+            if (it.drawing) 5 * (it.updated(changes).pointCount - it.pointCount) else 0
+        }
+        size + slotOverhead + 5 <= 1536
+    }
+    val sections = remember(controls, detected) {
+        controls.map { it.section }.distinct().toMutableList().apply {
+            if (detected.isNotEmpty()) add(1, DETECTED)
+        }
+    }
     val groups = rememberLazyListState()
     val list = rememberLazyListState()
     PageLayout(title, t("back"), ::leave, Modifier.padding(horizontal = 16.dp), actions = {
         if (liveActions == null) {
             Button({ apply(changes) }, enabled = enabled && changes.isNotEmpty()) {
-                Text(t("synth_apply") + " · " + changes.size)
+                val drawings = compound.filter { it.replacedBy(changes) }
+                val edits = drawings.size + changes.keys.count { key -> drawings.none { it.owns(key) } }
+                Text(t("synth_apply") + " · " + edits)
             }
         }
     }) {
@@ -54,8 +77,10 @@ internal fun unpackSettings(data: IntArray) =
         }
         LazyRow(state = groups, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             items(sections) { item ->
-                val edited = controls.any { it.section == item && it.id in changes }
-                LibraryChip((if (edited) "• " else "") + item, section == item) {
+                val edited = if (item == DETECTED) detected.any { it.id in changes } || changes.keys.any(ShrubGroup::isGroupKey)
+                    else controls.any { it.section == item && it.id in changes }
+                val label = if (item == DETECTED) t(DETECTED) + " · " + detected.size else item
+                LibraryChip((if (edited) "• " else "") + label, section == item) {
                     if (section != item) {
                         section = item
                         list.requestScrollToItem(0)
@@ -67,8 +92,46 @@ internal fun unpackSettings(data: IntArray) =
         LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                Text(t(if (live == null) "synth_help" else if (original.jpt8 || original.isJr106) "smk_live_help" else "live_help"), style = MaterialTheme.typography.bodySmall)
+                val help = when {
+                    section == DETECTED && compound.isEmpty() && detected.none { it.choices.isNotEmpty() } -> "shrub_detected_read"
+                    section == DETECTED && live != null -> "shrub_detected_live"
+                    section == DETECTED -> "shrub_detected_copy"
+                    live == null -> "synth_help"
+                    original.jpt8 || original.isJr106 -> "smk_live_help"
+                    else -> "live_help"
+                }
+                Text(t(help), style = MaterialTheme.typography.bodySmall)
                 if (live == null && changes.isNotEmpty()) TextButton({ changes = emptyMap() }) { Text(t("synth_reset")) }
+            }
+            if (section == DETECTED && compound.isNotEmpty()) item(key = "shrub_groups") {
+                ShrubGroupEditor(compound, changes, enabled, roomForPoint, ::t, replace = { originalGroup, next ->
+                    val rest = changes.filterKeys { !originalGroup.owns(it) }
+                    changes = if (next.values == originalGroup.values) rest else rest + next.drawingParameters()
+                    if (live != null) sendDrawing(next)
+                }) { key, initial, code ->
+                    if ((changes[key] ?: initial) != code) {
+                        changes = if (code == initial) changes - key else changes + (key to code)
+                        if (live != null) send(key, code)
+                    }
+                }
+            }
+            if (section == DETECTED) items(individual) { field ->
+                EkimCard {
+                    val id = field.id
+                    if (field.choices.isEmpty()) {
+                        Text(field.label, style = MaterialTheme.typography.titleMedium)
+                        Text(field.raw, style = MaterialTheme.typography.bodyMedium, color = LocalEkim.current.cyan)
+                    } else {
+                        val initial = checkNotNull(field.value)
+                        fun set(code: Int) {
+                            if (code == (changes[id] ?: initial)) return
+                            changes = if (code == initial) changes - id else changes + (id to code)
+                            if (live != null) send(id, code)
+                        }
+                        DetectedSlider(field, changes[id] ?: initial, enabled, ::set)
+                        if (id in changes) TextButton({ set(initial) }, enabled = enabled) { Text(t("synth_revert")) }
+                    }
+                }
             }
             items(controls.filter { it.section == section }, key = { it.id }) { control ->
                 val id = control.id
@@ -130,5 +193,48 @@ internal fun unpackSettings(data: IntArray) =
                 }
             }
         }
+    }
+}
+
+@Composable private fun DetectedSlider(field: DetectedShrubField, value: Int, enabled: Boolean, set: (Int) -> Unit) {
+    val range = field.range
+    // Continuous parameters use their native scale. Index only sparse menus and unknown codes.
+    val indexed = remember(field) {
+        when {
+            range == null -> field.choices.keys.sorted()
+            range.options.isNotEmpty() -> range.options.keys.sorted()
+            else -> null
+        }
+    }
+    val options = remember(field) {
+        val sources = range?.options?.takeIf { it.isNotEmpty() } ?: field.choices
+        sources.keys.sortedBy { range?.position(it) ?: it }.map { it.toString() to sources.getValue(it) }
+    }
+    val position = indexed?.indexOf(value) ?: checkNotNull(range).position(value)
+    val min = if (indexed != null) 0 else checkNotNull(range).min
+    val max = indexed?.lastIndex ?: checkNotNull(range).max
+    fun move(next: Int) = set(indexed?.get(next) ?: checkNotNull(range).code(next))
+    val label = (if (value != field.value) "• " else "") + field.label
+    val current = range?.options?.get(value) ?: field.choices[value] ?: position.toString()
+    if (options.size > 1) {
+        Choice(label, current, options, { set(it.toInt()) }, enabled = enabled, selectedId = value.toString())
+    } else Text(label, style = MaterialTheme.typography.titleMedium)
+    if (indexed == null) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(min.toString(), style = MaterialTheme.typography.bodySmall)
+            Text(position.toString(), color = LocalEkim.current.cyan, style = MaterialTheme.typography.titleMedium)
+            Text(max.toString(), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedButton({ move(position - 1) }, enabled = enabled && position > min,
+            contentPadding = PaddingValues(6.dp)) { Text("−") }
+        Slider(position.toFloat(), { move(it.roundToInt()) },
+            modifier = Modifier.weight(1f).semantics {
+                contentDescription = field.label
+                stateDescription = if (indexed == null) position.toString() else current
+            }, enabled = enabled, valueRange = min.toFloat()..max.toFloat(), steps = indexed?.let { it.size - 2 } ?: 0)
+        OutlinedButton({ move(position + 1) }, enabled = enabled && position < max,
+            contentPadding = PaddingValues(6.dp)) { Text("+") }
     }
 }

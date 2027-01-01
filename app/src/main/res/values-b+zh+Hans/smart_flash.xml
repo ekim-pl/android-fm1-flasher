@@ -17,4 +17,10 @@
     <string name="smart_open_same">已安装此 OPEN 版本。</string>
     <string name="smart_open_refused">FM-1 OPEN 拒绝此固件包。传输未开始。</string>
     <string name="smart_open_build">重启后 OPEN 版本不匹配。安装未确认。</string>
+    <string name="smart_old_updater">当前固件仅在旧版闪存芯片上启动 MIDI 更新。已选择新版芯片，请在 Recovery Assistant 中查看 USB ROM 安装方案。</string>
+    <string name="smart_no_requests">FM-1 已响应身份查询，但未请求固件数据。请检查线缆和闪存芯片类型。如果问题仍然存在，请在 Recovery Assistant 中查看 USB ROM 安装方案。</string>
+    <string name="smart_rom_preview">切换到 USB ROM、备份并预览方案</string>
+    <string name="smart_detect_rom">USB ROM 将检测闪存类型、验证备份并检查固件包，然后请您确认写入。</string>
+    <string name="smart_rom_incompatible">无法确认设备型号、闪存类型或固件包兼容性。已阻止写入。</string>
+    <string name="smart_loader_rom">当前固件仅接受 M-VAVE 或 Felucca 更新加载器。此固件包使用其他加载器，请在 Android 上使用 USB ROM。</string>
 </resources>

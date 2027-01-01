@@ -23,7 +23,7 @@
     <string name="sm_verified">Nowa kopia zapisana i sprawdzona. Oba oryginały pozostały bez zmian.</string>
     <string name="sm_failed">Nie udało się zweryfikować plików lub zapisać kopii. Otwórz ponownie oba oryginały i spróbuj jeszcze raz.</string>
     <string name="sm_super">SUPER16 1.0.2 zastępuje wszystkie 200 pozycji wraz z próbkami. Użyj edytora kopii.</string>
-    <string name="sm_shrub">SHRUB 2.75 może wymagać własnych tablic fal. Użyj edytora kopii SHRUB.</string>
+    <string name="sm_shrub">SHRUB może wymagać własnych tablic fal. Użyj edytora kopii SHRUB.</string>
     <string name="sm_missing">Brakujące tablice fal</string>
     <string name="sm_dx">Do kopii DX7 użyj edytora DX7. Migracja między różnymi silnikami jest niedostępna.</string>
     <string name="sm_result">Brzmienia do skopiowania</string>

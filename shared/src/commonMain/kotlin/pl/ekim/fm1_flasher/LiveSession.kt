@@ -4,7 +4,8 @@ internal fun ByteArray.liveName(offset: Int, length: Int) =
     decodeToString(offset, offset + length).substringBefore('\u0000').filter { it in ' '..'~' }.trim()
 
 data class LivePatch(val name: String, val synth: SynthPatch? = null, val jam: Boolean = false,
-                     internal val length: Int = 0, internal val shimmer: Boolean = false) {
+                     internal val length: Int = 0, internal val shimmer: Boolean = false,
+                     val shrubVersion: String? = null) {
     val nameLimit get() = when {
         synth?.jr106 != null -> 12
         synth?.jpt8 == true -> 14
@@ -224,7 +225,7 @@ class LiveSession internal constructor(
 
     fun change(changes: Map<Int, Int>) {
         val view = checkNotNull(current)
-        require(changes.size in 1..16)
+        require(changes.size in 1..16 || firmware == FirmwareSounds.SHRUB && ShrubGroup.isDrawingReplacement(changes))
         when (firmware) {
             FirmwareSounds.JPT8 -> jpt8.editLive(changes)
             FirmwareSounds.JR106 -> jr106.editLive(changes)

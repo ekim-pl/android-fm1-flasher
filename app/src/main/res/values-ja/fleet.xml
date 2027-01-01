@@ -20,7 +20,7 @@
     <string name="fleet_serial_observed">USB シリアル番号を端末で取得しました。モードをまたいだ一意性は実機で未検証のため、自動での対応付けには使用しません。</string>
     <string name="fleet_unidentified">接続済み · 識別情報は未取得</string>
     <string name="fleet_identify">楽器の情報を読み取る</string>
-    <string name="fleet_chip_evidence">メモリの種類は今回の接続に対して手動で指定します。ROM モードでの検出は別の操作で、結果が自動で割り当てられることはありません。</string>
+    <string name="fleet_chip_evidence">Android は接続時に MBOOT でメモリを確認します。必要に応じて選択したインストールのために USB ROM で再確認します。</string>
     <string name="fleet_package">この楽器用のファームウェア</string>
     <string name="fleet_add">プランに追加</string>
     <string name="fleet_in_plan">プランに追加済み</string>

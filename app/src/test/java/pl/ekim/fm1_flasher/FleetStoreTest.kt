@@ -17,6 +17,96 @@ class FleetStoreTest {
         store.configure(id, alias = "Bass", chip = FlashChip.OLD)
         return store.devices.single()
     }
+    @Test fun shrubVersionIsBoundToOneLiveIdentification() = fixture { store, file ->
+        val device = ready(store)
+        val port = device.endpoint!!
+        val id = FirmwareIdentity("FM-1", "901")
+        store.identify(port, id, null, shrubVersion = "2.92")
+        assertEquals("2.92", store.devices.single().shrubVersion)
+        assertNull(FleetStore(file).devices.single().shrubVersion)
+        store.identify(port, id, null)
+        assertNull(store.devices.single().shrubVersion)
+        store.identify(port, id, null, shrubVersion = "2.92")
+        store.rebind(device.id, port.copy(generation = 10), id)
+        assertNull(store.devices.single().shrubVersion)
+    }
+
+    @Test fun oldChipUpdaterCannotQueueOnNewFlashAndDoesNotSurviveReboot() = fixture { store, file ->
+        val device = ready(store)
+        val port = device.endpoint!!
+        val id = FirmwareIdentity("FM-1", "920")
+        store.identify(port, id, null, oldChipUpdater = true)
+        store.configure(device.id, chip = FlashChip.NEW)
+        val entry = localEntry().copy(chip = "new")
+        assertThrows(OperationFailed::class.java) { store.enqueue(device.id, entry) }
+        assertFalse(FleetStore(file).devices.single().oldChipUpdater)
+        store.rebind(device.id, port.copy(generation = 10), id)
+        store.enqueue(device.id, entry)
+        assertEquals(JobOutcome.QUEUED, store.jobs.single().outcome)
+    }
+
+    @Test fun liveDetectionOverridesManualChoiceAndExpiresOnReconnect() = fixture { store, file ->
+        val device = ready(store)
+        val port = device.endpoint!!
+        val id = FirmwareIdentity("FM-1", "920")
+        store.identify(port, id, null, oldChipUpdater = true, jedec = 0xB36014L)
+        val detected = store.devices.single()
+        assertTrue(detected.needsRomUpdate)
+        assertEquals(FlashChip.NEW, detected.chip)
+        assertThrows(IllegalStateException::class.java) { store.configure(device.id, chip = FlashChip.OLD) }
+        assertNull(FleetStore(file).devices.single().detectedJedec)
+        assertEquals(FlashChip.UNKNOWN, FleetStore(file).devices.single().chip)
+        store.rebind(device.id, port.copy(generation = 10), id)
+        assertNull(store.devices.single().detectedJedec)
+        assertEquals(FlashChip.UNKNOWN, store.devices.single().chip)
+    }
+
+    @Test fun unknownLiveJedecCannotBeOverriddenOrQueuedAsAnUnprobedDevice() = fixture { store, _ ->
+        val device = ready(store)
+        store.identify(device.endpoint!!, device.identity!!, null, jedec = 0xEB6014L)
+        val current = store.devices.single()
+        assertEquals(FlashChip.UNKNOWN, current.chip)
+        assertThrows(IllegalStateException::class.java) { store.configure(device.id, chip = FlashChip.OLD) }
+        assertThrows(IllegalStateException::class.java) { store.enqueue(device.id, localEntry().copy(chip = "new")) }
+    }
+
+    @Test fun automaticRomRejectsMismatchedBoardAndIncompatibleOrUnknownHardware() {
+        val fm = BoardReport(RomBoard.FM1, true, emptyList(), null, null)
+        val old = RomSource(FlashOperation.FIRMWARE, "old", "hash", chips = setOf("old")) { error("no read") }
+        val both = RomSource(FlashOperation.FIRMWARE, "both", "hash", chips = setOf("new")) { error("no read") }
+        assertTrue(old.allowsAutomatic(fm, 0x856014L, FlashChip.UNKNOWN))
+        assertFalse(old.allowsAutomatic(fm, 0xB36014L, FlashChip.UNKNOWN))
+        assertTrue(both.allowsAutomatic(fm, 0xB36014L, FlashChip.UNKNOWN))
+        assertFalse(both.allowsAutomatic(fm, 0xB36014L, FlashChip.OLD))
+        assertTrue(both.allowsAutomatic(fm, 0xB36014L, FlashChip.NEW))
+        assertFalse(both.allowsAutomatic(fm, 0x1234L, FlashChip.UNKNOWN))
+        assertFalse(both.allowsAutomatic(fm.copy(certain = false), 0xB36014L, FlashChip.UNKNOWN))
+        assertFalse(both.allowsAutomatic(fm.copy(board = RomBoard.SMK37), 0xB36014L, FlashChip.UNKNOWN))
+    }
+
+    @Test fun romPreviewUsesOnlyTheConnectedInstrumentAndCurrentDownload() {
+        val endpoint = Endpoint(2, "usb/A", 9)
+        val device = FleetDevice("d", "FM", endpoint = endpoint, identity = FirmwareIdentity("FM-1", "920"),
+            chip = FlashChip.NEW, oldChipUpdater = true)
+        val entry = localEntry().copy(chip = "new")
+        val port = AppPort("2:usb/A:9", "FM")
+        val state = AppSnapshot(busy = false, experimental = true, usbRecovery = true, fleet = listOf(device),
+            ports = listOf(port), target = port, identity = device.identity, downloads = listOf(LocalPackage(entry, 1, 2000)))
+        val request = state.romFirmwarePreview(device, entry)!!
+        assertEquals(AppActionKind.TOOLS_PREPARE, request.kind)
+        assertEquals(FlashOperation.FIRMWARE.name, request.value)
+        assertEquals(FlashChip.NEW, request.autoFirmwareChip)
+        assertEquals(port.id, request.romPort)
+        assertEquals(entry.sha256, request.confirmedHash)
+        assertEquals(entry.key, request.id)
+        assertNull(state.copy(experimental = false).romFirmwarePreview(device, entry))
+        assertNull(state.copy(ports = emptyList()).romFirmwarePreview(device, entry))
+        assertNull(state.copy(target = port.copy(id = "2:usb/A:10")).romFirmwarePreview(device, entry))
+        assertNull(state.romFirmwarePreview(device, entry.copy(sha256 = "f".repeat(64))))
+        val old = entry.copy(chip = "old")
+        assertNull(state.copy(downloads = listOf(LocalPackage(old, 1, 2000))).romFirmwarePreview(device, old))
+    }
+
     @Test fun rememberedEliteKeepsItsModelWhenLastFirmwareReplyIsAmbiguous() = fixture { store, file ->
         val endpoint = Endpoint(2, "usb/A", 9)
         store.attach(listOf(endpoint))

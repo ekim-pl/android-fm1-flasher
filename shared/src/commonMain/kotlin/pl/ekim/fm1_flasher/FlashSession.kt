@@ -60,6 +60,12 @@ class FlashSession(
         failed(msg("flash_identity_missing"))
     }
 
+    /** A shared 901 product ID is insufficient to select the SHRUB editor. */
+    fun probeShrub(link: MidiConnection, identity: FirmwareIdentity): String? {
+        if (!FirmwareSounds.SHRUB.candidate(identity)) return null
+        return ShrubTransfer(link, now, { validate(link.endpoint) }) {}.probe()?.version
+    }
+
     var soundResult: SoundTransferResult? = null
         private set
 
@@ -176,7 +182,7 @@ class FlashSession(
             val serial = link.unitSerial
             recovery?.checkSession(link, current, image)
             InstallPolicy.block(current, image.identity, image.sha256, serial, recovery != null)?.let { failed(it) }
-            image.requireMidiPlan()
+            image.requireMidiPlan(current)
             val openTag = Fm1Open.targetTag(image.identity, image.sha256)
             val smk = SmkRelease.find(image.identity.toString(), image.sha256)
             val synth = SmkSynth.find(image.identity.toString(), image.sha256)

@@ -20,7 +20,7 @@
     <string name="fleet_serial_observed">USB serial observed locally. Cross-mode uniqueness has not been hardware-verified; it does not enable automatic pairing.</string>
     <string name="fleet_unidentified">Connected · identity not read</string>
     <string name="fleet_identify">Read instrument</string>
-    <string name="fleet_chip_evidence">Memory type is supplied by you for this attachment. ROM detection is separate and is never assigned automatically.</string>
+    <string name="fleet_chip_evidence">Android checks the flash chip via MBOOT on connection. When needed, USB ROM checks it again for the selected installation.</string>
     <string name="fleet_package">Firmware for this instrument</string>
     <string name="fleet_add">Add to plan</string>
     <string name="fleet_in_plan">Added to plan</string>

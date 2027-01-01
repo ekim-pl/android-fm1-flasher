@@ -33,7 +33,7 @@ class RecoveryRequest internal constructor(
                 failed(msg("local_package_changed"))
             }
             InstallPolicy.block(current, saved.entry, device.chip, device.serial, recovery = true)?.let { failed(it) }
-            image.requireMidiPlan()
+            image.requireMidiPlan(current, device.oldChipUpdater)
             check(image.smartFlash?.writer != MidiWriter.UNKNOWN) { failed(msg("ra_writer")) }
         }
         verify(first, checkNotNull(device.identity), firstImage)
@@ -67,7 +67,7 @@ class RecoveryAdvice internal constructor(
 }
 
 object RecoveryAssistant {
-    val refusals = setOf("smart_startup_refusal", "smart_loader_refusal", "smart_size_refusal")
+    val refusals = setOf("smart_no_requests", "smart_startup_refusal", "smart_loader_refusal", "smart_size_refusal")
     fun tagged(current: FirmwareIdentity?) = current?.model == "ota-FM1C"
     internal fun matchesTag(current: FirmwareIdentity, target: FirmwareIdentity?, hash: String) =
         tagged(current) && target != null && Fm1Open.targetTag(target, hash)?.take(16) == current.version
@@ -94,26 +94,46 @@ object RecoveryAssistant {
         return saved.singleOrNull(next::matches)
     }
 
-    fun plan(device: FleetDevice, target: CatalogEntry?, saved: List<CatalogEntry>, last: FlashJob? = null): RecoveryAdvice {
+    fun plan(device: FleetDevice, target: CatalogEntry?, saved: List<CatalogEntry>, last: FlashJob? = null,
+             midi: SmartFlash? = null): RecoveryAdvice {
         val current = device.identity ?: return RecoveryAdvice("ra_identify")
         if (device.endpoint == null) return RecoveryAdvice("ra_identify")
         if (current.isLoader && !tagged(current) && current != FirmwareIdentity("ota-FM-1", "900"))
             return RecoveryAdvice("ra_ambiguous", rom = true, selectable = false)
         if (!tagged(current) && current.instrumentModel != InstrumentModel.FM1 ||
             device.model != null && device.model != InstrumentModel.FM1) return RecoveryAdvice("ra_model", selectable = false)
-        if (device.chip == FlashChip.UNKNOWN) return RecoveryAdvice("ra_chip")
-        if (target == null || target !in saved) return RecoveryAdvice(if (tagged(current)) "ra_tag" else "ra_choose")
+        if (target == null || target !in saved) {
+            if (device.chip == FlashChip.UNKNOWN) return RecoveryAdvice("ra_chip")
+            return RecoveryAdvice(if (tagged(current)) "ra_tag" else "ra_choose")
+        }
         val destination = FirmwareIdentity.fromProduct(target.product)
         if (destination?.instrumentModel != InstrumentModel.FM1) return RecoveryAdvice("install_model_mismatch")
+        val refusal = last?.takeIf { it.failedOn(device) &&
+            it.hash == target.sha256 && it.packageKey == target.key }?.phase
+        if (!current.isLoader && !current.isFm1Open &&
+            (device.chip.allows(target) || target.chip == "unknown" ||
+                device.chip == FlashChip.UNKNOWN && target.chip == "old")) {
+            if (midi?.writer == MidiWriter.UNKNOWN && SmartFlash.restrictedUpdater(current, device.oldChipUpdater))
+                return RecoveryAdvice("smart_loader_rom", rom = true)
+            if (refusal == "smart_loader_refusal" || refusal == "smart_startup_refusal")
+                return RecoveryAdvice("ra_rom", rom = true)
+        }
+        // Only a live ROM read can resolve a missing JEDEC when compatibility depends on it.
+        if (!current.isLoader && !current.isFm1Open && device.chip == FlashChip.UNKNOWN &&
+            (device.needsRomUpdate || target.chip in setOf("old", "unknown")) &&
+            target.chip in setOf("old", "new", "unknown")) {
+            return RecoveryAdvice("smart_detect_rom", rom = true)
+        }
+        if (!current.isLoader && (device.needsRomUpdate || refusal == "smart_no_requests") &&
+            (device.chip.allows(target) || target.chip == "unknown")) {
+            return RecoveryAdvice(if (device.needsRomUpdate) "smart_old_updater" else "smart_no_requests", rom = true)
+        }
+        if (device.chip == FlashChip.UNKNOWN) return RecoveryAdvice("ra_chip")
         if (!device.chip.allows(target)) return RecoveryAdvice("chip_not_supported")
         if (current.isLoader) {
             if (tagged(current) && !matchesTag(current, destination, target.sha256)) return RecoveryAdvice("ra_tag")
             return RecoveryAdvice("ra_finish", target, source = device)
         }
-        val refusal = last?.takeIf { it.failedOn(device) &&
-            it.hash == target.sha256 && it.packageKey == target.key }?.phase
-        if (refusal == "smart_startup_refusal" || refusal == "smart_loader_refusal")
-            return RecoveryAdvice("ra_rom", rom = true)
         val sizeRefusal = refusal == "smart_size_refusal"
         if (sizeRefusal || current.isFm1Open && Fm1Open.targetTag(destination, target.sha256) == null) {
             val stock = saved.filter { entry ->

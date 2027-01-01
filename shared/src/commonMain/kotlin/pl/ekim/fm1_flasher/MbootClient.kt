@@ -3,9 +3,9 @@ package pl.ekim.fm1_flasher
 /** Read-only MIDI extensions. A validated MBOOT handshake is required for every connection. */
 class MbootClient(private val link: MidiConnection, private val now: () -> Long = ::monotonicMillis) {
     private var info: DeviceDiagnostics? = null
-    private fun exchange(command: Int, body: ByteArray): ByteArray {
+    private fun exchange(command: Int, body: ByteArray, timeout: Long = 3000): ByteArray {
         link.send(Protocol.frame(command, body))
-        val deadline = now() + 3000
+        val deadline = now() + timeout
         var packets = 0
         while (now() < deadline && packets++ < 128) {
             val frame = link.receive((deadline - now()).coerceAtLeast(1)) ?: break
@@ -14,6 +14,20 @@ class MbootClient(private val link: MidiConnection, private val now: () -> Long 
         }
         error("MBOOT reply missing")
     }
+    /** Optional read-only probe during identification. Most applications ignore MBOOT. */
+    fun probeFm1(identity: FirmwareIdentity): DeviceDiagnostics? {
+        if (identity.instrumentModel != InstrumentModel.FM1) return null
+        return try {
+            parseInfo(exchange(0x12, byteArrayOf(), 500)).takeIf { it.chipKey == 0x980F }
+        } catch (failure: OperationFailed) {
+            throw failure // a lost MIDI connection must still abort identification
+        } catch (_: IllegalArgumentException) {
+            null // malformed or unsupported diagnostic
+        } catch (_: IllegalStateException) {
+            null // unsupported command or no reply
+        }
+    }
+
     fun identify(): DeviceDiagnostics {
         info = null
         val body = exchange(0x12, byteArrayOf())

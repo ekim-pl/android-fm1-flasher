@@ -383,7 +383,8 @@ class FlasherService : Service() {
         if (state.busy) return
         libraryTask {
             val (saved, image) = library.load(packageKey, repository.cached(), recovery?.first?.hash)
-            image.requireMidiPlan()
+            val device = fleet.devices.single { it.id == id }
+            image.requireMidiPlan(device.identity ?: failed(msg("flash_missing_requirements")), device.oldChipUpdater)
             val entry = saved.entry
             check((!forceUnknown && confirmedHash.isEmpty()) || entry.sha256 == confirmedHash) { failed(msg("local_package_changed")) }
             recovery?.checkFiles(saved to image) { library.load(it, repository.cached(), recovery.next?.hash) }
@@ -511,6 +512,9 @@ class FlasherService : Service() {
         stopPanelThen { identify(endpoint) }
     }
 
+    private data class Identification(val identity: FirmwareIdentity, val oldChipUpdater: Boolean,
+                                      val memory: DeviceDiagnostics?, val shrubVersion: String?)
+
     private fun identify(endpoint: Endpoint) {
         if (state.busy) return
         val target = midi.devices().singleOrNull { it.endpoint == endpoint } ?: return
@@ -522,17 +526,25 @@ class FlasherService : Service() {
         execute {
             val measurement = analytics.begin(AnalyticsOperation.CONNECT)
             try {
-                val identity = midi.open(target).use { FlashSession({ _, _ -> failed(msg(R.string.not_applicable)) }, { _, _ -> }).identify(it) }
+                val (identity, oldChipUpdater, probe, shrubVersion) = midi.open(target).use { link ->
+                    val session = FlashSession({ _, _ -> failed(msg(R.string.not_applicable)) }, { _, _ -> })
+                    val id = session.identify(link)
+                    Identification(id, SmartFlash.oldChipUpdater(id, link), MbootClient(link).probeFm1(id),
+                        session.probeShrub(link, id))
+                }
                 check(identity.reportedModel != null || identity.model == "ota-SMK37") { failed(msg(R.string.wrong_device_identity, identity)) }
                 check(midi.devices().any { it.endpoint == endpoint } &&
                     getSystemService(UsbManager::class.java).hasPermission(target.usb)) { failed(msg("usb_port_gone")) }
-                fleet.identify(target.endpoint, identity, midi.unitSerial(target))
+                fleet.identify(target.endpoint, identity, midi.unitSerial(target), oldChipUpdater, probe?.flashId, shrubVersion)
                 publishFleet()
                 val identified = fleet.devices.single { it.endpoint == endpoint }
                 update { snapshot ->
                     if (snapshot.devices.none { it.endpoint == endpoint }) snapshot
-                    else snapshot.copy(identity = identity, chip = identified.chip,
-                        inspections = snapshot.inspections.midi(identified))
+                    else {
+                        val readings = snapshot.inspections.midi(identified)
+                        snapshot.copy(identity = identity, chip = identified.chip, diagnostics = probe,
+                            inspections = if (probe == null) readings else readings.memory(probe, identified))
+                    }
                 }
                 status(msg(R.string.connected_only, target.usb.deviceName, identity))
                 measurement.complete()
@@ -723,6 +735,12 @@ class FlasherService : Service() {
         val live = state.liveSynth ?: return
         if (live.loading || live.revision != revision) return
         liveFlow?.takeIf { it.view.token == token }?.offer(key, code)
+    }
+
+    @Synchronized fun liveDrawing(token: Long, revision: Long, drawing: ShrubGroup) {
+        val live = state.liveSynth ?: return
+        if (live.loading || live.revision != revision || live.firmware != FirmwareSounds.SHRUB) return
+        liveFlow?.takeIf { it.view.token == token }?.offerDrawing(drawing)
     }
 
     @Synchronized fun loadLive(token: Long, id: String, address: Int) {
@@ -1662,6 +1680,11 @@ class FlasherService : Service() {
                                 update { it.copy(tools = it.tools?.copy(board = report, manual = manual, romSession = epoch)) }
                                 stage = "ROM • plan"
                                 val source = romSource(intent, operation, report, manual, snapshot)
+                                intent.getStringExtra("autoFirmwareChip")?.let { expected ->
+                                    check(manual == null && source.allowsAutomatic(report, info.flashId, FlashChip.valueOf(expected))) {
+                                        failed(msg("smart_rom_incompatible"))
+                                    }
+                                }
                                 val plan = source.plan(before, info, manual)
                                 val token = if (plan.changedSectors.isEmpty()) null else java.util.UUID.randomUUID().toString()
                                 val target = FlashLayout.analyze(plan.targetImage(), info.chipKey)

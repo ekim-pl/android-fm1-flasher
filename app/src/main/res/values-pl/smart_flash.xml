@@ -17,4 +17,10 @@
     <string name="smart_open_same">Ta kompilacja OPEN jest już zainstalowana.</string>
     <string name="smart_open_refused">FM-1 OPEN odrzucił paczkę. Transfer nie rozpoczął się.</string>
     <string name="smart_open_build">Po restarcie wykryto inną kompilację OPEN. Instalacja niepotwierdzona.</string>
+    <string name="smart_old_updater">Obecny firmware uruchamia aktualizacje MIDI tylko na starszej kości pamięci. Dla wybranej nowszej kości otwórz Recovery Assistant i sprawdź plan instalacji przez USB ROM.</string>
+    <string name="smart_no_requests">FM-1 odpowiedział na pytanie o wersję, ale nie zażądał danych firmware. Sprawdź przewód i typ pamięci. Jeśli problem się powtarza, otwórz Recovery Assistant i sprawdź plan instalacji przez USB ROM.</string>
+    <string name="smart_rom_preview">Przełącz na USB ROM, zrób kopię i pokaż plan</string>
+    <string name="smart_detect_rom">USB ROM wykryje typ pamięci, zweryfikuje kopię i sprawdzi paczkę przed potwierdzeniem zapisu.</string>
+    <string name="smart_rom_incompatible">Nie udało się potwierdzić modelu, typu pamięci lub zgodności paczki. Zapis zablokowany.</string>
+    <string name="smart_loader_rom">Obecny firmware akceptuje tylko loadery M-VAVE lub Felucca. Ta paczka ma inny loader. Użyj USB ROM na Androidzie.</string>
 </resources>

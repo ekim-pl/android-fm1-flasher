@@ -17,4 +17,10 @@
     <string name="smart_open_same">This OPEN build is already installed.</string>
     <string name="smart_open_refused">FM-1 OPEN refused this package. Transfer was not started.</string>
     <string name="smart_open_build">The OPEN build after restart differs from the selected build. Installation unconfirmed.</string>
+    <string name="smart_old_updater">The running firmware only starts MIDI updates on the older flash chip. For the selected newer chip, use Recovery Assistant to review a USB ROM installation.</string>
+    <string name="smart_no_requests">The FM-1 answered the identity query but requested no firmware data. Check the cable and flash chip. If this persists, use Recovery Assistant to review a USB ROM installation.</string>
+    <string name="smart_rom_preview">Switch to USB ROM, back up and preview</string>
+    <string name="smart_detect_rom">USB ROM will detect the flash chip, verify a backup and check the package before you confirm writing.</string>
+    <string name="smart_rom_incompatible">The device model, flash chip or package compatibility could not be confirmed. Writing is blocked.</string>
+    <string name="smart_loader_rom">The running firmware only accepts M-VAVE or Felucca update loaders. This package uses a different loader. Use USB ROM on Android.</string>
 </resources>

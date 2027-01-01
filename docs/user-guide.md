@@ -10,7 +10,7 @@ Android supports MIDI installation tasks, a local library and experimental USB R
 
 ## Platform support
 
-**0.30.0 stable** · [Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.30.0/fm1-flasher-v0.30.0-fdroid.apk) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.30.0)
+**0.31.0 stable** · [Android APK](https://github.com/ekim-pl/android-fm1-flasher/releases/download/v0.31.0/fm1-flasher-v0.31.0-fdroid.apk) · [Checksums and manifests](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.31.0)
 
 Android requires version 14 or later, USB Host/OTG and MIDI. For iPhone, see [iPhone installation](ios/iphone.md).
 
@@ -125,7 +125,14 @@ HTML input is limited to 12 MiB, FWSC files to 4 MiB, and each results view to e
 | MBOOT (`ota-FM-1_900`) | Select the intended compatible package and send the full image again. |
 | OPEN loader (`ota-FM1C_…`) | Use the exact supported package matching its tag. The app recognizes official V15, V16 and the published OPEN V14 build. Resuming sends the full image again. |
 | Ambiguous loader such as `ota-FM-1_015` | Stop and check the physical model. An SMK keyboard can report the same identity. A standalone connection with this reply cannot authorize MIDI recovery. |
+| FM-1 answers identification but requests no firmware data | Check power, USB and the selected chip. ChoralRoot 0.23-j6 and 386DX 2.0 only start MIDI updates on the older chip. On a newer FM-1, use the Android USB ROM procedure below. |
 | No MIDI response, loader rejection or startup-code rejection | Check power, cable and package compatibility. On Android, review [USB ROM tools](#experimental-flash-inspection-and-writing) with experimental features enabled. ROM recovery has its own backup, verification and confirmation steps. |
+
+On Android, **Read instrument** also sends a read-only MBOOT query to a recognized FM-1. A supported reply selects the memory type for this connection and shows its JEDEC ID. A missing reply leaves the type unknown unless you selected it manually. Packages that support both chips can still use MIDI with a compatible updater. A live chip reading expires on reconnection.
+
+For **ChoralRoot 0.23-j6** or **386DX 2.0** with unknown or newer memory, enable **Settings → Experimental features** on Android. Connect one FM-1, read it in **Devices** and choose a compatible saved package. Leave the memory selector alone. The device card offers **Switch to USB ROM, back up and preview** directly. This switches the instrument to download mode, reads the chip and saves a verified backup. The automatic route requires a confirmed FM-1 board and a supported memory chip. A file with unknown compatibility still needs independent verification by the user. Review the device, file hash, affected sectors and resources before pressing **Write reviewed plan**. Keep the USB cable and power connected. A package marked for older chips only remains incompatible with that selection.
+
+If a publisher replaces the download at a fixed URL, the catalog hash can become stale. Refresh the source. If the hash still differs, wait for the updated catalog or verify the new release independently and use **Library → Tools → Import FWSC file**. For SHRUB, confirm that the ROM plan includes `res.bin` and review any data it will replace.
 
 A second step is only a suggestion. The app never starts it on its own. If the process exits, reconnect, identify the instrument and plan again from the current firmware. A queued recovery approval does not survive a restart.
 
@@ -141,6 +148,10 @@ Open **Library → Tools → Flash Analyzer**, or choose **Flash Analyzer** in t
 The comparison includes boot bytes in the files, `flash.bin` and unambiguous addressed type-101 resources. It skips absent bytes and ambiguous resources. Actual writes, including bootloader preservation, depend on the installer. Check the installation plan and back up the instrument before making changes. File checks cannot establish whether a backup belongs to your instrument or is safe to restore.
 
 ## Smart Flash
+
+**Blues Box 2.4.2 → SHRUB on Android.** Enable **Settings → Experimental features**, connect one instrument and choose **Read instrument** in **Devices**. Select the saved SHRUB package. The app checks its embedded update loader and offers **Switch to USB ROM, back up and preview** before any MIDI upgrade. Grant USB access when prompted. Check the memory type, backup, affected sectors and `res.bin` in the preview. Only **Write reviewed plan** starts writing.
+
+The app checks the actual package for M-VAVE and Felucca loaders when the running updater is Blues Box 2.4.2, 386DX 2.0 or a positively identified ChoralRoot 0.23-j6. With other loaders these updaters require USB ROM. A loader or startup refusal during MIDI verification also offers USB ROM for the same device, connection, firmware version and file. Android keeps the ROM button unavailable when the port is ambiguous, a job is pending or the package conflicts with known hardware. This route never retries a failed write automatically.
 
 Select a saved FM-1 package under **Devices → Before installation**. Smart Flash reads the local file without sending MIDI. The card shows the package writer, hexadecimal size of `flash.bin`, target identity, selected memory type and integrity checks. The writer comes from `ota.bin`. It can differ from the installed bootloader. Back up your instrument before any update. A MIDI installation does not make a backup.
 
@@ -193,7 +204,7 @@ Use **Export to file** to choose a source and **Read from FM-1** to start a USB 
 | SUPER16 1.0.2 | One S16BANK file with 200 slots and their samples. Songs are separate. Built-in sounds alone do not form an exportable bank. | All 200 slots are replaced, including empty slots. |
 | [Jr-106 0.7](#jr-106-patches-and-banks) | Read U11–U48 or extract one patch as Felucca JSON. | Replace one U slot or restore all 32 with backup and readback. |
 | [JPT-8 1.8](#jpt-8-patches-and-performances) | Read all 64 USER slots as JSON or extract a single .jpt8 patch or performance. | Replace one slot or restore all 64 with backup and readback. |
-| SHRUB 2.75 | Read 128 slots, user wavetables, MIDI assignments and drums as a SHRUBBANK. | Send a complete bank or choose one destination for a SHRUB patch. |
+| SHRUB 2.75, 2.91 and compatible later 2.x releases | Read 128 slots, user wavetables, MIDI assignments and drums as a SHRUBBANK. | Send a complete bank or choose one destination for a SHRUB patch. |
 
 ### Move sounds between InfeKt banks on Android
 
@@ -234,7 +245,29 @@ Select **Banks → SHRUB** on Android. Use **Import from file** for a `.shrubban
 
 Choose **Synth parameters** for a filled slot. The sections include oscillator wavetables, filters, envelopes, LFOs, modulation matrix, effects and arpeggiator. **Apply** changes the draft locally. **Save as new bank** keeps the whole draft. **Save slot as .shrub** saves only the selected sound in **My copies**. Use **Export** on a saved copy to create a file. Keep the whole bank for older single-pattern drum records that cannot be converted losslessly.
 
-For USB MIDI, use **Read instrument** and select **SHRUB**. Flasher requires the FM-1 running SHRUB V2.75 with editor protocol 8. **Export to file → Read from FM-1** creates a local backup. **Send to FM-1** first saves another backup, writes changes, then reads them back for verification. Keep USB connected and close other MIDI editors during transfer.
+On Android, use **Read instrument**. When the FM-1 confirms a compatible SHRUB editor, **Banks** automatically selects SHRUB and displays the detected version. Live checks again when it connects. The shared FM-1_901 identity alone cannot confirm SHRUB. If another tab is selected, choose **SHRUB** to retry the check when opening Live or starting a transfer.
+
+The editor supports 2.75 and 2.91. Later numeric 2.x releases work automatically when they report protocol 8, 128 writable slots and the same 517-parameter layout as 2.91. The app accepts older identification replies without a unit ID and ignores extra fields appended after the complete unit ID introduced in 2.93. If the ID is incomplete, the protocol changes or the layout is incompatible, the app stops before sending edits. New controls may require an editor update.
+
+**Detected** appears in **Synth parameters** and **Live control** when a SHRUB preset contains additional fields. The editor shows the field ID and a label when known. A preset can omit parameters set to their default values. An empty INIT patch may have no additional fields.
+
+Drag a slider in **Detected** or tap **−** and **+** to move one step at a time. Recognized fields have their full range even if a bank contains only one example. LFO shape parameters and Chaos rate use codes from 0 to 65,535. Matrix curves run from −127 to +127. AUX offers all valid source choices. The list above a numeric slider provides shortcuts to values already in the bank. Standalone presets also support recognized ranges.
+
+Some records need several controls. In **Detected**, choose the group at the top if more than one is present. The same controls work in a draft and in Live.
+
+- **FX · 1–7** lets you select a slot and assign an effect or EMPTY. Choosing a module already in the rack swaps the two positions. AUX INPUT and MERGE depend on the bus configuration and stay in place.
+- **Harmonics** shows the 24 levels for the selected oscillator. Use the arrows to select a harmonic, then adjust its level and phase independently.
+- **LFO · Shape** appears when the preset already contains a drawing. In Live or a bank copy, select a point with the arrows and adjust Y, the X position between its neighbours and the curve leading to the next point. The first and last X positions are fixed. The preview connects points with straight lines and the instrument applies the curve. Basic shape controls and SKEW are locked for that LFO to preserve the drawing.
+
+  Choose **Add point** to insert and select a point halfway between the selected point and the next one. The new segment starts straight, so inserting a point can change a curved section. **Remove point** deletes the selected interior point. **Restore shape** returns the whole drawing to its state at the start of editing.
+
+  A drawing can have 2 to 33 points. Each added point needs five free bytes in the preset. To add a point at the end, select the point just before the last one. An empty INIT patch has no drawing to edit.
+
+For unknown fields the editor only offers values from the original bank and the starting sound. These sliders skip gaps between observed codes. Unsupported structures, ambiguous encodings and unknown fields without alternatives stay read-only. See the [SHRUB Operation Guide](https://shrub.audio/guide/) for LFO drawing and modulation details.
+
+In **Live control → Detected**, the editor reads the connected FM-1’s preset bank the first time a sound has potentially editable scalar fields. It reuses that list during the session, even when you load a sound from a file. Choose a value to change the working sound immediately. The editor reads the field or complete group back to confirm the change. **Revert** restores the value from when you opened or loaded that sound. A value labelled **Live** comes from the starting sound. The stored presets stay unchanged. If the bank cannot be read, fields requiring that scan remain read-only.
+
+**Export to file → Read from FM-1** creates a local backup. **Send to FM-1** first saves another backup, writes changes, then reads them back for verification. Keep USB connected and close other MIDI editors during transfer.
 
 A single preset replaces one destination, adding required user wavetables if they fit and their names do not conflict. A full restore includes all 128 positions, including factory or empty slots, and replaces the user wavetable banks. An included MIDI map or drum bank also replaces the corresponding device data. A slot can hold up to 1,536 bytes including sequence and drum data. See the [SHRUB Operation Guide](https://shrub.audio/guide/) and [publisher’s editor](https://shrub.audio/editor/) for additional formats and live auditioning.
 
@@ -245,7 +278,7 @@ On Android, connect the instrument, open **Banks**, select its port and choose *
 - **Jr-106 0.7** on SMK-37 Pro uses the built-in JUNO editor. Select Jr-106 manually and turn off recording. Live reads track 1 and verifies each change. Loading a patch keeps the current sequence, arpeggiator, routing and global settings.
 - **JPT-8 Live v1.8-L1** on SMK-37 Pro or Elite edits the part selected on the keyboard. Close WRITE and COMPARE first. Load a single patch from the library to audition its sound on that part. Select performances on the keyboard before opening Live. The original JPT-8 1.8 supports bank transfers only. The Live build is experimental and has only been tested in simulation. Export the USER bank and make a full backup before switching. From stock V016, install the matching JPT-8 Live package from Awesome FM-1 through **Tasks**.
 - **[InfeKt-FM1 1.32.2](https://j0kerpack.github.io/InfeKt-FM1/app.html)** opens the selected part’s edit buffer. Adjust the synth, modulation and effects while playing. Available controls follow the extensions reported by the instrument.
-- **[SHRUB V2.75](https://shrub.audio/editor/)** reads the working patch and sends individual synth parameters. Category belongs to the saved preset and stays in the file editor.
+- **[SHRUB](https://shrub.audio/editor/)** reads the working patch and sends individual synth parameters. Category belongs to the saved preset and stays in the file editor.
 - **[SUPER16 1.0.2](https://danzaimusic.com/firmware/super16/midi-mapper/)** supports four mixer levels, tempo and seven relative knobs. The knobs act on the page displayed on the FM-1. Enable JAM on the FM-1 before connecting to access part selection, part volume, loop length and loop selection. A dash means the current value is unknown. Moving a slider sends its absolute MIDI value. Sample ADSR and GAIN remain in the bank editor.
 
 For InfeKt, SHRUB, JPT-8 Live and Jr-106, choose **Load** in Live. Search **My copies** by bank, sound name or program number. Select one sound and confirm. Loading replaces the current edit buffer, so save any changes you want to keep first. Stored slots and library files stay unchanged. After the instrument responds, the controls show the values read back from the instrument. Loading the same sound again discards edits made since the last load.
@@ -470,7 +503,7 @@ See [implementation and reproducible test commands](../MIGRATION.md), [acceptanc
 
 ## iOS development
 
-For iPhone (iOS 15+), check the [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.30.0) for the unsigned IPA. Sign it locally before installation. See the [installation guide](ios/iphone.md). Keep the app in the foreground during FM-1 updates. You can import FWSC files, use saved packages offline and receive DX7 banks over MIDI. Writing DX7 banks to the instrument, USB ROM recovery and authenticated sources require Android.
+For iPhone (iOS 15+), check the [GitHub release](https://github.com/ekim-pl/android-fm1-flasher/releases/tag/v0.31.0) for the unsigned IPA. Sign it locally before installation. See the [installation guide](ios/iphone.md). Keep the app in the foreground during FM-1 updates. You can import FWSC files, use saved packages offline and receive DX7 banks over MIDI. Writing DX7 banks to the instrument, USB ROM recovery and authenticated sources require Android.
 
 ## Privacy and attribution
 
@@ -483,7 +516,7 @@ App code: [MIT](../LICENSE.md). Original metadata from [Awesome FM-1](https://gi
 
 The memory selector uses descriptions: **Older memory** supports older firmware; **Newer memory** needs firmware with explicit support for the newer chip. **Unknown** means the instrument memory has not been identified. Firmware version alone does not identify the memory.
 
-Normal installation stays conservative. If the instrument memory is unknown and the package supports only older memory, or the package declares `chip: unknown`, select **Force installation (unknown compatibility)**. Review the instrument, package version and SHA-256, read the additional warning and tick the risk acknowledgement before confirming. On Android this adds a visibly marked task; review the plan in **Tasks** and explicitly start installation. The approval is saved only with that task, never as a global setting. On iOS the usual installation confirmation follows the additional warning.
+If the instrument memory is unknown and a package requires older memory, use the USB ROM preview on Android to check it first. When a MIDI override is available for unknown compatibility, **Force installation (unknown compatibility)** opens a separate review. Review the instrument, package version and SHA-256, read the additional warning and tick the risk acknowledgement before confirming. On Android this adds a visibly marked task; review the plan in **Tasks** and explicitly start installation. The approval is saved only with that task, never as a global setting. On iOS the usual installation confirmation follows the additional warning.
 
 Wrong firmware can leave the instrument unable to boot and require hardware recovery. Check with the firmware author and back up data first. Explicit incompatibility (older-only firmware on known newer memory), unsupported packages, withdrawn/conflicting packages, hash/product validation and device/reconnection checks cannot be bypassed. Removing the task requires a new approval for another forced attempt.
 

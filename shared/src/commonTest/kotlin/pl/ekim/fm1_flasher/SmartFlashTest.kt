@@ -60,12 +60,55 @@ class SmartFlashTest {
         return error.text to started
     }
 
+    @Test fun restrictedUpdaterChecksTheEmbeddedLoaderBeforeSendingUpgrade() {
+        val shrub = FirmwarePackage.inspect(testPackage("FM-1_901", flashSize = 0x93000))
+        val compatible = FirmwarePackage.inspect(testPackage("FM-1_901", flashSize = 0x93000, loader = felucca))
+        for (version in listOf("615024", "386020000")) {
+            assertEquals(msg("smart_loader_rom") to false, stopAfter(shrub, version, 3))
+            assertTrue(stopAfter(compatible, version, 3).second)
+        }
+        // Neither the target product number nor a shared community ID proves the updater type.
+        for (version in listOf("015", "016", "920", "930")) assertTrue(stopAfter(shrub, version, 3).second)
+    }
+
     @Test fun oversizedFeluccaStopsBeforeUpgradeButExactBoundaryRemainsUsable() {
         val bad = FirmwarePackage.inspect(testPackage(flashSize = 0x94000, loader = felucca))
         assertFalse(stopAfter(bad, "015", 0).second)
         val good = FirmwarePackage.inspect(testPackage(flashSize = 0x93000, loader = felucca))
         assertTrue(stopAfter(good, "015", 0).second)
         assertEquals(msg("flash_timeout"), stopAfter(good, "918", 2).first)
+    }
+
+    @Test fun shared920IdentityAloneDoesNotImplyTheJ6Updater() {
+        val captured = Protocol.hex("F0 7D 46 4C 01 43 68 6F 72 61 6C 52 6F 6F 74 20 30 2E 32 33 2D 6A 36 00 00 00 00 00 00 00 00 42 01 03 43 01 02 F7")
+        fun probe(version: String, reply: ByteArray?): Boolean {
+            val link = object : MidiConnection {
+                override val endpoint = Endpoint(1, "test")
+                var response: ByteArray? = null
+                override fun send(bytes: ByteArray) {
+                    assertContentEquals(Protocol.hex("F0 7D 46 4C 01 F7"), bytes)
+                    response = reply
+                }
+                override fun receive(timeoutMs: Long) = response.also { response = null }
+                override fun close() = Unit
+            }
+            return SmartFlash.oldChipUpdater(FirmwareIdentity("FM-1", version), link)
+        }
+        assertTrue(probe("920", captured))
+        assertTrue(probe("386020000", null))
+        assertFalse(probe("920", null))
+        assertFalse(probe("920", captured.copyOf().apply { this[19] = '4'.code.toByte() }))
+        assertFalse(probe("920", captured.copyOf(24)))
+        assertFalse(probe("930", captured))
+    }
+
+    @Test fun runningCommunityFirmwareCanAnswerIdentityButIgnoreUpgrade() {
+        val image = FirmwarePackage.inspect(testPackage("FM-1_615024", loader = felucca))
+        for (version in listOf("920", "386020000")) {
+            assertEquals(msg("smart_no_requests") to true, stopAfter(image, version, 0))
+            assertEquals(msg("flash_timeout"), stopAfter(image, version, 1).first)
+        }
+        assertEquals(msg("flash_timeout"), stopAfter(image, "016", 0).first)
     }
 
     @Test fun diagnoseOnlyLikelyVerificationRefusals() {

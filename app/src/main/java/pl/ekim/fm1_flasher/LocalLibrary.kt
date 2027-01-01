@@ -150,7 +150,7 @@ class LocalLibrary(private val directory: File, private val database: CatalogDat
         check(saved.entry.sha256 == job.hash) { failed(msg("local_package_changed")) }
         job.recovery?.checkFiles(saved to image) { load(it, catalog, job.recovery?.next?.hash) }
         InstallPolicy.block(job.expected, saved.entry, job.chip, serial, job.forceUnknown, job.recovery != null)?.let { failed(it) }
-        image.requireMidiPlan()
+        image.requireMidiPlan(job.expected)
         return image
     }
 

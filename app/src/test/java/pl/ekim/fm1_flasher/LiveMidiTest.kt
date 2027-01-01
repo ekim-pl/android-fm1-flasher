@@ -47,6 +47,40 @@ class LiveMidiTest {
         assertTrue(flow.take().isEmpty())
     }
 
+    @Test fun drawingResizesSeparateMovesAndFinishBeforeCapture() {
+        val raw = byteArrayOf(-1, 12, 75, 2, 0, 0, 1, 0, -128, -1, -1, 3, 0, -128)
+        val encoded = java.util.Base64.getEncoder().encodeToString(raw)
+        val json = """{"format":"shrub-patch","version":2,"shrub":"2.93","name":"TEST","patch":"$encoded"}"""
+        val synth = SoundBank.describe("a", "Test", UserBank.parse(json.encodeToByteArray())).voices.getValue(0).synth
+        val group = synth.shrubGroups.single()
+        val flow = LiveMidiFlow(LiveView(5, FirmwareSounds.SHRUB, "FM"))
+        flow.offer(group.key(4), 4)
+        flow.offerDrawing(group.insertAfter(0))
+        flow.offer(group.key(4), 5)
+        flow.offerDrawing(group)
+        assertTrue(flow.requestSave("New", 0))
+        assertEquals(mapOf(group.key(4) to 4), flow.take())
+        assertEquals(group.insertAfter(0).drawingParameters(), flow.take())
+        assertEquals(mapOf(group.key(4) to 5), flow.take())
+        assertNull(flow.takeSave())
+        assertEquals(group.drawingParameters(), flow.take())
+        assertEquals(LiveMidiFlow.Capture("New", 0), flow.takeSave())
+    }
+
+    @Test fun shrubCompoundRecordsStaySeparateAndCoalesceOnlyTheSameComponent() {
+        val flow = LiveMidiFlow(LiveView(5, FirmwareSounds.SHRUB, "FM"))
+        val x = 330 * 128 + 3
+        flow.offer(10, 1)
+        flow.offer(x, 100)
+        flow.offer(x, 200)
+        flow.offer(x + 1, 300)
+        flow.offer(11, 2)
+        assertEquals(mapOf(10 to 1), flow.take())
+        assertEquals(mapOf(x to 200), flow.take())
+        assertEquals(mapOf(x + 1 to 300), flow.take())
+        assertEquals(mapOf(11 to 2), flow.take())
+    }
+
     @Test fun captureWaitsForPriorBatchesAndSeparatesRepeatedSliderValues() {
         val flow = LiveMidiFlow(LiveView(5, FirmwareSounds.SHRUB, "FM"))
         repeat(17) { flow.offer(it, 5) }

@@ -31,7 +31,7 @@ internal data class ReviewTarget(
 
     fun current(state: AppSnapshot): Boolean {
         if (state.isIos && (force || chip == FlashChip.UNKNOWN || identity.instrumentModel != InstrumentModel.FM1)) return false
-        if (state.busy || state.flashing || !identity.supportsFirmwareInstall) return false
+        if (state.busy || state.flashing || device?.needsRomUpdate == true || !identity.supportsFirmwareInstall) return false
         if (state.downloads.none { it.entry.key == entry.key && it.entry.sha256 == entry.sha256 }) return false
         if (state.installBlock(entry) != null) return false
         if (InstallPolicy.block(identity, entry, chip, device?.serial, force) != null) return false
@@ -71,7 +71,7 @@ internal fun InstallReview(target: ReviewTarget, state: AppSnapshot, backend: Ap
             problem = failure.appMessage("local_file_invalid")
         }
     }
-    val block = problem ?: analysis?.block
+    val block = problem ?: analysis?.blockFor(target.identity, target.device?.oldChipUpdater == true)
     val ready = !fm1 || (analysis != null && block == null)
     if (confirm && ready) AlertDialog(
         onDismissRequest = { confirm = false },

@@ -884,6 +884,7 @@ class ComposeActivity : ComponentActivity(), AppBackend {
                         .putExtra("deviceName", device.deviceName).putExtra("deviceId", device.deviceId)
                         .putExtra("operation", action.value).putExtra("token", action.id).putExtra("sourceBackup", action.id)
                         .putExtra("packageKey", action.id).putExtra("packageHash", action.confirmedHash)
+                        .putExtra("autoFirmwareChip", action.autoFirmwareChip?.name)
                         .putExtra("board", action.board?.name).putExtra("bootUri", action.bootUri))
                 }
             }
@@ -991,6 +992,9 @@ class ComposeActivity : ComponentActivity(), AppBackend {
     override fun startLive(device: FleetDevice, firmware: FirmwareSounds) { service?.startLive(device, firmware) }
     override fun liveChange(token: Long, revision: Long, key: Int, code: Int) {
         service?.liveChange(token, revision, key, code)
+    }
+    override fun liveDrawing(token: Long, revision: Long, drawing: ShrubGroup) {
+        service?.liveDrawing(token, revision, drawing)
     }
     override fun loadLive(token: Long, id: String, address: Int) { service?.loadLive(token, id, address) }
     override fun saveLive(token: Long, name: String, slot: Int) { service?.saveLive(token, name, slot) }

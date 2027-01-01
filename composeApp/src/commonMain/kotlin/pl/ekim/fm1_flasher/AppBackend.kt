@@ -93,12 +93,15 @@ data class AppAction(val kind: AppActionKind, val id: String = "", val value: St
     val romPort: String? = null, val board: RomBoard? = null, val bootUri: String? = null, val soundJobs: Set<Pair<String, SoundOption>> = emptySet(),
     val bankTransfer: BankTransferRequest? = null, val bankRead: BankReadRequest? = null,
     val soundEdits: List<SoundEdit> = emptyList(), val presetSlot: Int? = null,
-    val recovery: RecoveryRequest? = null, val discovered: DiscoveredFirmware? = null, val build: FirmwareBuild? = null)
+    val recovery: RecoveryRequest? = null, val discovered: DiscoveredFirmware? = null, val build: FirmwareBuild? = null,
+    // Non-null only for an automatic FM-1 ROM preview. UNKNOWN requires a supported live reading.
+    val autoFirmwareChip: FlashChip? = null)
 interface AppBackend {
     val hub: HubBackend? get() = null
     val panel: PanelBackend? get() = null
     fun startLive(device: FleetDevice, firmware: FirmwareSounds) {}
     fun liveChange(token: Long, revision: Long, key: Int, code: Int) {}
+    fun liveDrawing(token: Long, revision: Long, drawing: ShrubGroup) {}
     fun loadLive(token: Long, id: String, address: Int) {}
     fun saveLive(token: Long, name: String, slot: Int) {}
     fun stopLive(token: Long) {}

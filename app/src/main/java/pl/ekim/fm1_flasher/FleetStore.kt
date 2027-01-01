@@ -89,9 +89,12 @@ class FleetStore(private val file: File, private val write: (File, ByteArray) ->
         jobs = FleetPolicy.interrupted(jobs)
         committedJobs = jobs
     }
+    private fun FleetDevice.clearProbe() = copy(oldChipUpdater = false, detectedJedec = null, shrubVersion = null,
+        chip = if (detectedJedec == null) chip else FlashChip.UNKNOWN)
+
     @Synchronized fun attach(current: List<Endpoint>) {
         if (loadFailed) return
-        var next = devices.map { if (it.endpoint != null && it.endpoint !in current) it.copy(endpoint = null) else it }
+        var next = devices.map { if (it.endpoint != null && it.endpoint !in current) it.clearProbe().copy(endpoint = null) else it }
         // Default names are temporary attachments; history keeps its own name and target.
         next = next.filter { device -> device.endpoint != null || device.remembered ||
             !device.alias.matches(Regex("FM-1 [0-9]+")) ||
@@ -102,14 +105,23 @@ class FleetStore(private val file: File, private val write: (File, ByteArray) ->
         }
         if (next != devices) { devices = next; persist() }
     }
-    @Synchronized fun identify(endpoint: Endpoint, identity: FirmwareIdentity, serial: String?) {
+    @Synchronized fun identify(endpoint: Endpoint, identity: FirmwareIdentity, serial: String?, oldChipUpdater: Boolean = false,
+                               jedec: Long? = null, shrubVersion: String? = null) {
         val model = identity.takeUnless { it.isLoader }?.instrumentModel
-        devices = devices.map { if (it.endpoint == endpoint) it.copy(identity = identity, serial = serial, model = model ?: it.model) else it }
+        devices = devices.map {
+            if (it.endpoint != endpoint) it else {
+                val live = it.clearProbe()
+                live.copy(identity = identity, serial = serial, model = model ?: it.model,
+                    oldChipUpdater = oldChipUpdater, detectedJedec = jedec, shrubVersion = shrubVersion,
+                    chip = if (jedec == null) live.chip else flashChipForJedec(jedec))
+            }
+        }
         persist()
     }
     @Synchronized fun configure(id: String, alias: String? = null, chip: FlashChip? = null, color: Int? = null) {
         require(color == null || color in DeviceColor.entries.indices)
-        require(devices.any { it.id == id })
+        val device = devices.single { it.id == id }
+        check(chip == null || device.detectedJedec == null || device.chip == chip) { failed(msg("fleet_plan_changed")) }
         check(jobs.none { it.deviceId == id && it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }) { failed(msg("fleet_device_pinned")) }
         devices = devices.map { if (it.id == id) it.copy(alias = alias?.trim()?.take(48)?.takeIf(String::isNotBlank) ?: it.alias, chip = chip ?: it.chip, color = color ?: it.color, remembered = it.remembered || color != null) else it }; persist()
     }
@@ -118,11 +130,11 @@ class FleetStore(private val file: File, private val write: (File, ByteArray) ->
         check(old.canPairWith(live)) { failed(msg("install_model_mismatch")) }
         check(jobs.none { it.deviceId in listOf(oldId, liveId) && it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) })
         // Pairing never restores chip evidence from an earlier physical connection.
-        devices = devices.filter { it.id != liveId }.map { if (it.id == oldId) live.copy(id = old.id, alias = old.alias, color = old.color, remembered = old.remembered, chip = FlashChip.UNKNOWN) else it }; persist()
+        devices = devices.filter { it.id != liveId }.map { if (it.id == oldId) live.copy(id = old.id, alias = old.alias, color = old.color, remembered = old.remembered, chip = flashChipForJedec(live.detectedJedec)) else it }; persist()
     }
     @Synchronized fun rebind(id: String, endpoint: Endpoint, identity: FirmwareIdentity? = null, durable: Boolean = true) {
         devices = devices.filter { it.id == id || it.endpoint != endpoint }.map {
-            if (it.id == id) it.copy(endpoint = endpoint, identity = identity ?: it.identity,
+            if (it.id == id) it.clearProbe().copy(endpoint = endpoint, identity = identity ?: it.identity,
                 model = identity?.takeUnless { reply -> reply.isLoader }?.instrumentModel ?: it.model) else it
         }; if (durable) persist()
     }
@@ -132,6 +144,9 @@ class FleetStore(private val file: File, private val write: (File, ByteArray) ->
         check(devices.count { it.endpoint?.usbPath == device.endpoint?.usbPath } == 1) { failed(msg("fleet_ports_ambiguous")) }
         check(device.endpoint != null) { failed(msg("flash_missing_requirements")) }
         FleetPolicy.checkRecoveryQueue(jobs, recovery)
+        check(!device.needsRomUpdate) {
+            failed(msg(if (device.unsupportedMemory) "smart_rom_incompatible" else "smart_old_updater"))
+        }
         recovery?.checkTarget(device, entry)
         InstallPolicy.block(device.identity, entry, device.chip, device.serial, forceUnknown, recovery != null)?.let { failed(it) }
         check(jobs.none { it.deviceId == deviceId && it.outcome in listOf(JobOutcome.QUEUED, JobOutcome.RUNNING) }) { failed(msg("fleet_device_pinned")) }
@@ -154,7 +169,7 @@ class FleetStore(private val file: File, private val write: (File, ByteArray) ->
         try {
             check(!loadFailed) { failed(msg("fleet_storage_error")) }
             val ds = JSONArray(); devices.forEach { ds.put(JSONObject().put("id", it.id).put("alias", it.alias).put("color", it.color).put("remembered", it.remembered)
-                .put("identity", it.identity?.json()).put("model", it.model?.name).put("chip", it.chip.name).put("serial", it.serial.orEmpty())) }
+                .put("identity", it.identity?.json()).put("model", it.model?.name).put("chip", it.clearProbe().chip.name).put("serial", it.serial.orEmpty())) }
             val js = JSONArray(); jobs.forEach { js.put(JSONObject().put("id", it.id).put("device", it.deviceId).put("alias", it.alias).put("color", it.color)
                 .put("midi", it.endpoint.id).put("path", it.endpoint.usbPath).put("generation", it.endpoint.generation)
                 .put("package", it.packageKey).put("hash", it.hash).put("title", it.title).put("version", it.version)

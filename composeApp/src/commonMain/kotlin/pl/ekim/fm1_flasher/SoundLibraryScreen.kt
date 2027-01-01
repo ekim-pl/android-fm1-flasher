@@ -120,7 +120,7 @@ internal fun LazyListScope.soundCopies(state: AppSnapshot, language: String, cop
         bank.position(index) + " · " + voice?.name.orEmpty().ifBlank { "—" }
     var synthesis by rememberSaveable { mutableStateOf(false) }
     if (synthesis && selected != null) {
-        SynthEditor(label(base, to, selected), selected.synth, language, enabled, { synthesis = false }) {
+        SynthEditor(label(base, to, selected), selected.synth, language, enabled, { synthesis = false }, slotOverhead = selected.size) {
             edits = edits + SoundEdit(SoundEditKind.SYNTH, to, parameters = it)
             synthesis = false
         }

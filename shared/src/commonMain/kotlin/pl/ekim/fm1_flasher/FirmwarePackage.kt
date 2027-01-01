@@ -14,6 +14,11 @@ class FirmwarePackage private constructor(
         if (identity.model == "FM-1") (smartFlash ?: failed(msg("ufw_missing_images"))).requireSafeSize()
     }
 
+    fun requireMidiPlan(current: FirmwareIdentity, oldChipUpdater: Boolean = false) {
+        requireMidiPlan()
+        smartFlash?.blockFor(current, oldChipUpdater)?.let { failed(it) }
+    }
+
     internal data class Resource(val name: String, val address: Long, val data: ByteArray)
 
     companion object {

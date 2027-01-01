@@ -1,9 +1,10 @@
-FM-1 Flasher 0.30.0 — base versionCode 75
+FM-1 Flasher 0.31.0 — base versionCode 76
 Application ID: pl.ekim.fm1_flasher. Android 14+; target/compile SDK 36.
 Languages: English, Polish, Simplified Chinese, Japanese. Publisher: Ekim (ekim-pl).
 
-See github-release-0.30.0.txt for stable release notes.
-Library → Tools groups six shortcuts above the search and filters.
+See github-release-0.31.0.txt for stable release notes.
+Android checks FM-1 memory and updater compatibility before installation.
+The SHRUB editor supports Live and bank edits for detected controls and LFO drawings.
 
 EARLIER DEVELOPMENT BUILDS
 Version 0.21.0 adds Firmware Discovery in the Library. Open saved HTML
@@ -82,7 +83,7 @@ and separate results for memory verification and instrument restart.
 
 After merging the tested source, dispatch from main with
   gh workflow run android-nightly.yml --ref main
-The workflow publishes 0.21.0-nightly.N with versionCode 1000000 + N and
+The workflow publishes 0.31.0-nightly.N with versionCode 1000000 + N and
 triggers GitHub Pages to update the signed F-Droid Nightly repository.
 Nightly includes test Firebase and shares the stable application ID. Back up
 local data before switching channels. Returning to stable may require uninstalling.

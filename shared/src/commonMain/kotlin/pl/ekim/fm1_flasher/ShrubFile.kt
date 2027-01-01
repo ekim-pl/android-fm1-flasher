@@ -3,6 +3,25 @@ package pl.ekim.fm1_flasher
 import kotlin.io.encoding.Base64
 import kotlinx.serialization.json.*
 
+internal data class ShrubFirmware(val version: String, val parameterCount: Int, val layout: Int, val unitId: Int?) {
+    companion object {
+        // HELLO layout hash observed on the FM-1 running V2.91. Counts alone cannot identify parameter IDs.
+        private const val LAYOUT_291 = 0x156B444B
+        private val release = Regex("""2\.([0-9]{2}|[1-9][0-9]{2})(?:\.[0-9]{1,3})?""")
+
+        fun recent(version: String) = (release.matchEntire(version)?.groupValues?.get(1)?.toInt() ?: 0) >= 91
+
+        fun detect(version: String, count: Int, layout: Int, unitId: Int?): ShrubFirmware? {
+            val compatible = when (version) {
+                "2.75" -> count == 511
+                "2.91" -> count == 517
+                else -> recent(version) && count == 517 && layout == LAYOUT_291
+            }
+            return if (compatible) ShrubFirmware(version, count, layout, unitId) else null
+        }
+    }
+}
+
 internal fun ByteArray.u(i: Int) = this[i].toInt() and 255
 private fun ByteArray.le(i: Int, size: Int) = Protocol.uint(this, i, size).toInt()
 private fun ByteArray.ascii(i: Int, size: Int) = decodeToString(i, i + size).substringBefore('\u0000')
@@ -17,14 +36,25 @@ private fun ByteArray.put16(i: Int, value: Int) = Protocol.little(value.toLong()
 internal fun shrubRecord(key: Int, value: Int): ByteArray {
     val field = shrubFields.getValue(key)
     require(key < 511 && field.spec.accepts(value))
-    val header = if (key < 255) byteArrayOf(key.toByte(), field.width.toByte())
-        else byteArrayOf(-1, (field.width + 1).toByte(), (key - 255).toByte())
-    return header + Protocol.little(value.toLong(), field.width)
+    return encodeShrubRecord(key, value, field.width)
+}
+
+internal fun encodeShrubRecord(key: Int, value: Int, width: Int) =
+    encodeShrubRecord(key, Protocol.little(value.toLong(), width))
+
+internal fun encodeShrubRecord(key: Int, data: ByteArray): ByteArray {
+    val width = data.size
+    require(key in 0..510 && width in 1..(if (key < 255) 255 else 254))
+    val header = if (key < 255) byteArrayOf(key.toByte(), width.toByte())
+        else byteArrayOf(-1, (width + 1).toByte(), (key - 255).toByte())
+    return header + data
 }
 
 /** Sparse, length-delimited records. Keep unedited parameters (including future compound fields) byte exact. */
 internal class ShrubTone(val category: Int, val patch: ByteArray) {
     val tableNames = mutableSetOf<String>()
+    val extra = mutableListOf<ShrubValue>()
+    val groups by lazy { ShrubGroup.read(this) }
     private val values = mutableMapOf<Int, Int>()
     private val spans = mutableMapOf<Int, IntRange>()
     init {
@@ -53,6 +83,8 @@ internal class ShrubTone(val category: Int, val patch: ByteArray) {
                 values[key] = if (field.spec.min < 0 && field.width < 4 && code >= 1 shl (field.width * 8 - 1))
                     code - (1 shl (field.width * 8)) else code
                 spans[key] = start until end
+            } else if (key != 316 && key != 317) {
+                extra += ShrubValue(key, at, end - at)
             }
             at = end
         }
@@ -82,7 +114,19 @@ internal class ShrubTone(val category: Int, val patch: ByteArray) {
         else -> values[id] ?: shrubFields.getValue(id).initial
     }
 
-    fun edit(changes: Map<Int, Int>): ShrubTone {
+    fun edit(changes: Map<Int, Int>, observed: Map<Int, ShrubEdit> = emptyMap()): ShrubTone {
+        val extras = changes.filterKeys { it !in shrubFields }
+        if (extras.isNotEmpty()) {
+            // Replace only an existing value in place. Never infer defaults or generate a record.
+            val edited = patch.copyOf()
+            for ((id, code) in extras) {
+                require(!hasDrawing(id) && observed[id]?.accepts(code) == true)
+                val field = extra.single { it.id == id }
+                Protocol.little(code.toLong(), field.width).copyInto(edited, field.offset)
+            }
+            val updated = ShrubTone(category, edited)
+            return if (extras.size == changes.size) updated else updated.edit(changes - extras.keys)
+        }
         val buffer = ByteArray(patch.size + changes.size * 7)
         var pos = 0
         var prev = 0
@@ -189,11 +233,13 @@ internal class ShrubFile(val json: JsonObject) {
     val drums: ByteArray?
     val names: Map<Int, String>
     val sidecars = listOf("comments", "fullLanes", "fullDrums")
+    val knownLayout = json["shrub"]?.jsonPrimitive?.content?.let { it == "2.75" || ShrubFirmware.recent(it) } ?: true
+    val observed by lazy { observedShrubValues(slots, knownLayout = knownLayout) }
     init {
         val version = json.getValue("version").jsonPrimitive.int
         if (single) {
             require(version == 2)
-            json["shrub"]?.jsonPrimitive?.content?.let {
+            json["shrub"]?.jsonPrimitive?.content?.takeUnless { ShrubFirmware.recent(it) }?.let {
                 val parts = it.split('.').map(String::toInt)
                 require(parts.size == 2 && parts[0] in 1..2 && parts[1] >= 0 && (parts[0] == 1 || parts[1] <= 75))
             }
@@ -306,7 +352,7 @@ internal class ShrubFile(val json: JsonObject) {
         return ShrubFile(buildJsonObject {
             put("format", "shrub-patch")
             put("version", 2)
-            put("shrub", "2.75")
+            put("shrub", json["shrub"] ?: JsonPrimitive("2.75"))
             put("name", record.name)
             put("category", record.tone.category)
             put("patch", record.tone.patch.encoded())
@@ -379,10 +425,12 @@ internal class ShrubFile(val json: JsonObject) {
             return ShrubFile(Json.parseToJsonElement(bytes.decodeToString(throwOnInvalidSequence = true)).jsonObject)
         }
 
-        fun capture(slots: List<ByteArray?>, waves: List<ByteArray?>, midi: List<Int>, drums: ByteArray?) =
+        fun capture(slots: List<ByteArray?>, waves: List<ByteArray?>, midi: List<Int>, drums: ByteArray?,
+                    firmware: ShrubFirmware? = null) =
             ShrubFile(buildJsonObject {
                 put("format", "shrub-bank")
                 put("version", 1)
+                if (firmware != null) put("shrub", firmware.version)
                 put("slots", JsonArray(slots.map { it.encoded() }))
                 put("banks", JsonArray(waves.map { it.encoded() }))
                 put("midiMap", buildJsonArray {

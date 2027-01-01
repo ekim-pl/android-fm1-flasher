@@ -2,6 +2,48 @@
 
 The results below apply to the builds and hardware listed in each section. For current downloads and package checks, see [release channels](../website/distribution.md).
 
+## SHRUB preset field discovery
+
+On 1 January 2027 Preview 12 ran on an Android 14 emulator connected to a physical FM-1 with SHRUB 2.93 through a local USB MIDI bridge. The Live test inserted a point, set its Y value to 42,000, removed it, removed an original interior point and restored the drawing. The MIDI queue then sent a 33-point drawing and restored the original three points. All seven readbacks matched the expected LFO, FX and harmonic data. The restored INIT patch and entire bank matched the originals byte for byte. Audio and direct phone USB were not tested.
+
+Across 46 drawings in a local bank copy, 303 insertions and 289 deletions each passed an edit and restore check. We edited 25 presets, exported the copy and verified that all 55 reopened voices matched the draft. Six Android UI tests passed, including inserting a point and adjusting its height in both Live and a bank draft.
+
+Preview 11 added controls for the other 12 IDs in the 2.93 test bank. A local copy contained 53 racks with explicit slot records, 46 drawn LFOs and one oscillator harmonic record. We checked 1,135 edits and reversions, exported the edited copy and compared every reopened voice with its draft. The 94 IDs refer to the whole bank. Individual presets contain different subsets.
+
+On 1 January 2027 the Android 14 emulator ran Preview 11 with a physical FM-1 through a local USB MIDI bridge. On a temporary patch, the test swapped HYPER/DIM and CHORUS, changed the level and phase of the first harmonic, and changed X, Y and curve on the second LFO point. After each of the six edits, all three groups matched the instrument readback. The restored INIT patch and full bank matched the originals byte for byte. Audio and direct phone USB were not tested.
+
+Preview 10 uses full ranges for recognized additional fields. We compared the raw codes, defaults and discrete choices of 106 parameter IDs in the publisher’s 2.75 and 2.93 editors. The 2.93 bank contained 94 distinct extra IDs. Across 51 presets, 82 IDs had full controls. A local copy passed 4,214 range and revert checks.
+
+On 1 January 2027 the Android 14 emulator ran Preview 10 against a physical FM-1 with SHRUB 2.93 through a local USB MIDI bridge. All 12 slider changes matched readback, including LFO 1 Start at 0, 1, 43,210 and 65,535 and M1 Curve at −127, −1, 0, 1 and 127. Each change preserved the other field. The initial INIT patch and entire bank matched the originals after restoration. This test covered MIDI values. It did not measure audio or test a direct USB connection from an Android phone.
+
+Preview 9 added stepped sliders. Three Android 14 emulator tests used Compose accessibility actions to check slider selection in a bank draft, Live selection from a list and revert, and Live slider and button changes across four unsorted, widely spaced codes. The test backend received only the expected codes. The 2.93 bank copy passed 4,403 offline edit and revert checks.
+
+On 1 January 2027 a separate Preview 9 test connected the Android 14 emulator to a physical FM-1 running SHRUB 2.93 through a local Linux USB MIDI bridge. Compose slider actions went through LiveMidiFlow and LiveSession. All seven individual changes to LFO 1 Start and M1 Curve matched the device readback and left the other field unchanged. Five rapid sweeps covered 50 slider steps. The queue combined these into 20 MIDI edits and all five final values matched. After each run the restored INIT patch and full bank export matched the originals byte for byte. This checked MIDI values only. Direct USB from a phone, touch gestures and audio output were outside this test.
+
+Preview 8 added Live editing of detected fields. On 1 January 2027 the shared editor used a Linux USB MIDI adapter to load two minimal test patches into the working buffer of a physical FM-1 running SHRUB 2.93. It found six choices for M1 Curve (ID 348) and 21 for LFO 1 Start (ID 252). Readback confirmed the one-byte change 4 → 12 → 4 and the two-byte change 26004 → 29871 → 26004. After each test the restored INIT patch and the entire bank export matched their originals byte for byte. An Android 14 emulator test checked the Polish Live selection and revert actions against a test backend. Direct USB MIDI from an Android phone was not tested.
+
+On 1 January 2027 the shared editor read a physical FM-1 running SHRUB 2.93. Of 55 occupied slots, 54 contained additional fields and 48 offered alternative values. Across the bank, 94 distinct extra IDs were detected and 54 had choices. On a local copy, 4,403 individual substitutions were reversed and compared with their original patches. A combined draft was encoded, reopened and compared with every edited voice. The second hardware bank read matched the first byte for byte.
+
+An Android 14 instrumentation test used two synthetic presets and selected an observed two-byte code in the Polish UI. It checked the draft save request. No data was sent to the FM-1 by this test.
+
+## Automatic SHRUB editor detection
+
+Preview 6 was tested with an FM-1 running 2.93. A Linux MIDI adapter simulated 2.94 by changing the incoming version and appending varying amounts of data after the unit ID. The Android bank selector recognized both replies. Live capture and reimport succeeded, and all 55 occupied slots exported and reopened. Changing the layout hash prevented automatic selection. Only the host received the simulated responses. No firmware or bank was written during this check.
+
+On 1 January 2027 we installed SHRUB 2.93 on an FM-1 through USB ROM. Two independent 2.91 backups matched, and a complete readback matched the planned 2.93 image. The FM-1 produced USB audio in response to a MIDI note. Preview 4 missed the device because the HELLO reply now includes a five-byte unit ID after the version string. Preview 5 accepts both reply formats and checks the ID again after a backup when present.
+
+Using a Linux MIDI adapter, the shared editor and Android bank selector identified 2.93 automatically. Live showed 264 controls. We raised oscillator A by one semitone, captured the patch, reset the parameter, reloaded the patch, and restored INIT. The working patch matched the original bytes. The 2.91 and 2.93 bank exports differed only in firmware version. All 55 populated slots passed offline export, reimport and editing. We did not test a USB connection from an Android phone or write persistent presets.
+
+On 1 January 2027 the Android bank selector and shared MIDI code selected SHRUB for a physical FM-1 running 2.91. Its HELLO reply reported layout hash `0x156B444B`. A host adapter then changed only the incoming version text to 2.92. The selector chose SHRUB, Live opened and the bank reader exported 55 patches with the simulated version. Changing one bit of the layout hash prevented automatic selection. The FM-1 stayed on 2.91 throughout. This was a host-side test, without an Android phone or an actual 2.92 installation.
+
+Simulated MIDI tests also cover 2.91.1, 2.100, a changed parameter count, an unknown protocol, malformed versions and a different major release. Android tests check that the detected version expires on reconnection.
+
+## SHRUB 2.91 editor on FM-1
+
+On 1 January 2027 the shared JVM editor connected to a physical FM-1 through a Linux raw MIDI adapter. The device reported `FM-1_901`, protocol 8, V2.91, 517 parameters and 128 slots. Live exposed 264 controls. We raised oscillator A by one semitone, captured the patch, reset the parameter and loaded the captured patch back into the working buffer. Readback confirmed the change. Restoring INIT returned the captured sound and bank to their original bytes.
+
+All 55 occupied slots passed individual preset export, reimport, patch and category comparison, and offline editing. These checks did not write persistent slots or test the USB connection from an Android phone. Simulated devices cover bank writes and rejection of mismatched firmware versions and parameter counts.
+
 ## Navigation and Library 0.30.0
 
 Android 14 emulator tests covered the shared Back button, Android system Back, nested device tools and the Library tools menu. We also checked localized layouts and large text. These checks cover the interface only. Hardware limitations for each feature are listed below.
@@ -61,6 +103,22 @@ The local JVM check used the [M-VAVE Workbench V14 release](https://github.com/m
 A live check with the Android HTTP client on the JVM found the Workbench release asset and fetched the same two packages. The [Teachie Beachie page](https://davydegravy.github.io/teachie-beachie-fm1/) provided a relative FWSC link. The [InfeKt repository](https://github.com/j0kerpack/InfeKt-FM1) returned a file identified as `FM-1_49013202`. No matching build records were returned for OPEN V14 or this InfeKt package. Tests with simulated GitHub responses cover matching and mismatched attestations. No firmware was installed.
 
 [Discovery instructions and limits](user-guide.md#firmware-discovery)
+
+## Blues Box 2.4.2 to SHRUB via USB MIDI
+
+On 1 January 2027 the physical FM-1 running `FM-1_615024` requested three 512-byte blocks at offsets `0x00000`, `0x00200` and `0x93400` for SHRUB 2.91. The third block was the start of `ota.bin`. It never requested the success acknowledgement. The shared session reported `smart_loader_refusal`. The two pre-test reads and full post-test read matched byte for byte. The FM-1 restarted with Blues Box. A host test of the Blues Box updater returned code `-7` for SHRUB 2.71 and 2.91 and accepted the CoralFlower 8.1 loader. The error code came from the host test.
+
+After the change, a read-only MIDI probe of the same FM-1 plus the shared planner selected ROM for both SHRUB files with all three chip settings. Android 14 emulator checks covered a renamed file with a known chip, disabled experimental features, Recovery Assistant and the compatible MIDI path. The probe did not start an upgrade. USB mode changes and writes from a physical Android phone remain untested.
+
+## FM-1 answers identification but ignores MIDI updates
+
+On 31 December 2026 a physical FM-1 with JEDEC `0xB36014` and m-bootloader 3.1 answered the standard query with `FM-1_920` and the read-only INFO query with `ChoralRoot 0.23-j6`. The update command produced zero data requests. The instrument still answered identification. The [J-6 flash check](https://github.com/EremanSim/ChoralRootj-6/blob/v0.23-j6/firmware/src/cr_shim.c) accepts only `0x856014` and the [main loop](https://github.com/EremanSim/ChoralRootj-6/blob/v0.23-j6/firmware/src/main.c) skips OTA otherwise. [386DX 2.0](https://github.com/seajaysec/386-DX-FM1-KaraokeBot/blob/v2.0/firmware/src/app/main_fm1.c) has the same restriction and was excluded from hardware writes.
+
+Two full ROM backups matched. M-Flasher 0.12.1 installed CoralFlower 8.1 over USB ROM and the unit reported `FM-1_930`. The shared JVM FlashSession with a Linux raw MIDI adapter then installed Blues Box 2.4.2 via `ota-FM-1_900`. The unit returned as `FM-1_615024` and the ROM plan for the same package found zero changed sectors. SHRUB 2.91 reported `FM-1_901`. M-Flasher 0.12.1's firmware command omitted its resource, so a separate write applied the shared ROM plan's 18 resource sectors at `0xEA000–0xFBFFF`. The complete readback matched that plan. The original 1 MiB backup was restored and compared byte for byte before reboot. INFO confirmed J-6 again.
+
+An offline replay using the original J-6 backup identified the FM-1 board from the boot tag and partition layout without manual selection. ROM plans for SHRUB, Blues Box and CoralFlower required 160, 131 and 141 changed sectors respectively. SHRUB included one resource. The Android identification probe uses a 500 ms read-only MBOOT query. A missing reply does not establish a chip type. Tests cover both JEDEC IDs, malformed replies, an unknown chip, stale attachments, incompatible packages and conflicting board evidence.
+
+These hardware checks covered the shared transfer and ROM planning code using Linux transport. Android USB permissions and physical reconnection, audio and preset behavior remain unverified. See the [recovery instructions](user-guide.md#recovery-assistant).
 
 ## Recovery Assistant 0.20.0 development build
 

@@ -20,7 +20,11 @@ import kotlin.math.roundToInt
     val buffer = view.buffer
     val synth = buffer?.synth
     if (synth != null) {
-        val label = if (view.firmware.smkEditor) view.firmware.product else if (synth.infekt) "InfeKt" else "SHRUB"
+        val label = when {
+            view.firmware.smkEditor -> view.firmware.product
+            synth.infekt -> "InfeKt"
+            else -> buffer.shrubVersion?.let { "SHRUB $it" } ?: "SHRUB"
+        }
         var naming by remember { mutableStateOf(false) }
         var browsing by remember { mutableStateOf(false) }
         val notice = remember { SnackbarHostState() }
@@ -30,7 +34,8 @@ import kotlin.math.roundToInt
         Box(Modifier.fillMaxSize()) {
             val title = listOf("Live", label, buffer.name, view.device).filter { it.isNotBlank() }.joinToString(" · ")
             key(view.revision) {
-                SynthEditor(title, synth, language, true, ::close, buffer, ::send, liveActions = {
+                SynthEditor(title, synth, language, true, ::close, buffer, ::send,
+                    sendDrawing = { backend.liveDrawing(view.token, view.revision, it) }, liveActions = {
                     OutlinedButton({ browsing = true }) { Text(t("live_load")) }
                     Button({ naming = true }) { Text(t("live_save")) }
                 }) {}

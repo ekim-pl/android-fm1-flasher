@@ -14,6 +14,57 @@ internal fun AppSnapshot.recoveryPackages() = revisionPackages().map { it.entry 
     FirmwareIdentity.fromProduct(it.product)?.instrumentModel == InstrumentModel.FM1 && installBlock(it) == null
 }
 
+internal data class LoaderCheck(val midi: SmartFlash? = null, val problem: AppText? = null)
+
+/** A new port or package must not briefly reuse the previous loader decision. */
+@Composable
+internal fun rememberLoaderCheck(backend: AppBackend, device: FleetDevice, entry: CatalogEntry?): LoaderCheck? {
+    val current = device.identity ?: return LoaderCheck()
+    if (entry == null || device.needsRomUpdate || !SmartFlash.restrictedUpdater(current, device.oldChipUpdater) ||
+        FirmwareIdentity.fromProduct(entry.product)?.model != "FM-1") return LoaderCheck()
+    var result by remember(backend, device, entry) { mutableStateOf<LoaderCheck?>(null) }
+    LaunchedEffect(backend, device, entry) {
+        result = try {
+            LoaderCheck(midi = backend.inspectMidi(entry))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            LoaderCheck(problem = error.appMessage("local_file_invalid"))
+        }
+    }
+    return result
+}
+
+/** Only prepare a backup and a plan. The ROM tools own the separate write confirmation. */
+fun AppSnapshot.romFirmwarePreview(device: FleetDevice, entry: CatalogEntry): AppAction? {
+    val endpoint = device.endpoint ?: return null
+    if (!usbRecovery || !experimental || busy || flashing || queueRunning || device !in fleet ||
+        jobs.any { it.outcome == JobOutcome.QUEUED || it.outcome == JobOutcome.RUNNING }) return null
+    val port = "${endpoint.id}:${endpoint.usbPath}:${endpoint.generation}"
+    if (target?.id != port || ports.singleOrNull()?.id != port || identity != device.identity ||
+        identity?.model != "FM-1" || FirmwareIdentity.fromProduct(entry.product)?.model != "FM-1") return null
+    if (downloads.singleOrNull { it.entry.key == entry.key }?.entry != entry || installBlock(entry) != null ||
+        !device.chip.allows(entry) && entry.chip != "unknown" &&
+        !(device.chip == FlashChip.UNKNOWN && entry.chip == "old")) return null
+    return AppAction(AppActionKind.TOOLS_PREPARE, entry.key, FlashOperation.FIRMWARE.name,
+        confirmedHash = entry.sha256, romPort = port, autoFirmwareChip = device.chip)
+}
+
+@Composable
+internal fun RomPreviewButton(backend: AppBackend, device: FleetDevice, entry: CatalogEntry,
+    preview: AppAction, last: FlashJob?, tools: () -> Unit, label: String) {
+    var preparing by remember(preview) { mutableStateOf(false) }
+    PrimaryAction(label, !preparing) {
+        val live = backend.state.value
+        if (!preparing && live.romFirmwarePreview(device, entry) == preview &&
+            last == live.jobs.lastOrNull { it.deviceId == device.id }) {
+            preparing = true
+            tools()
+            backend.perform(preview)
+        }
+    }
+}
+
 @Composable
 internal fun RecoveryAssistantScreen(
     state: AppSnapshot, language: String, backend: AppBackend, id: String, initial: CatalogEntry?,
@@ -36,13 +87,16 @@ internal fun RecoveryAssistantScreen(
                     ?: initial?.takeIf { !RecoveryAssistant.tagged(identity) })
             }
             val entry = selected?.takeIf { it in saved }
-            val advice = remember(device, entry, saved, last) { RecoveryAssistant.plan(device, entry, saved, last) }
+            val check = rememberLoaderCheck(backend, device, entry)
+            val advice = remember(device, entry, saved, last, check) {
+                RecoveryAssistant.plan(device, entry, saved, last, check?.midi)
+            }
             EkimCard {
                 Text(device.displayAlias, style = MaterialTheme.typography.titleLarge)
                 Text(identity.toString(), fontFamily = FontFamily.Monospace)
                 if (advice.selectable) {
                     Choice(t("flash_chip_label"), t(device.chip.labelKey), FlashChip.entries.map { it.name to t(it.labelKey) },
-                        { backend.perform(AppAction(AppActionKind.DEVICE_CHIP, id, it)) }, enabled = editable)
+                        { backend.perform(AppAction(AppActionKind.DEVICE_CHIP, id, it)) }, enabled = editable && device.detectedJedec == null)
                     Text(t(if (state.isIos) "ios_chip_help" else "fleet_chip_evidence"), style = MaterialTheme.typography.bodySmall)
                     if (saved.isNotEmpty()) Choice(t("fleet_package"), entry?.let(state::offerLabel) ?: t("no_package_selected"),
                         saved.mapIndexed { i, file -> i.toString() to "${state.offerLabel(file)} · ${file.sha256.take(8)}" },
@@ -50,6 +104,14 @@ internal fun RecoveryAssistantScreen(
                 }
             }
             if (locked) StatusNotice(t("ra_queue"), NoticeTone.Warning)
+            if (check == null) {
+                Text(t("checking_local_package"))
+                return@SettingsPage
+            }
+            if (check.problem != null) {
+                StatusNotice(resolveCoreText(check.problem, language), NoticeTone.Error)
+                return@SettingsPage
+            }
             Text(t(advice.hint), style = MaterialTheme.typography.titleMedium)
             val first = advice.first
             var failure by remember(advice) { mutableStateOf<AppText?>(null) }
@@ -61,7 +123,7 @@ internal fun RecoveryAssistantScreen(
                     try {
                         var from = identity
                         for (step in steps) {
-                            val info = backend.inspectMidi(step)
+                            val info = check.midi?.takeIf { step == entry } ?: backend.inspectMidi(step)
                             info.requireSafeSize()
                             if (info.writer == MidiWriter.UNKNOWN) failed(msg("ra_writer"))
                             if (info.overlapsV15Data(from)) overlap = true
@@ -97,7 +159,14 @@ internal fun RecoveryAssistantScreen(
                     }
                 }
             }
-            if (advice.rom || failure != null) RecoveryTools(state, tools, ::t)
+            if (advice.rom || failure != null) {
+                val preview = entry?.takeIf { advice.rom }?.let { state.romFirmwarePreview(device, it) }
+                if (entry != null && preview != null) {
+                    Text("${state.offerLabel(entry)} · ${entry.sha256.take(12)}")
+                    RomPreviewButton(backend, device, entry, preview, last, tools, t("smart_rom_preview"))
+                }
+                RecoveryTools(state, tools, ::t)
+            }
             if (first == null || failure != null) TextButton(library) { Text(t("fleet_open_library")) }
         }
     }

@@ -1,6 +1,6 @@
 package pl.ekim.fm1_flasher
 
-/** SHRUB 2.75 preset fields. IDs, sizes, initial codes and limits checked with the publisher's record API.
+/** Shared SHRUB 2.75 / 2.91 preset fields. 511 is a local category key, never a wire parameter.
  * System controls, wavetable references and compound records are never synthesized here. */
 internal data class ShrubField(val spec: SynthControl, val width: Int, val initial: Int)
 

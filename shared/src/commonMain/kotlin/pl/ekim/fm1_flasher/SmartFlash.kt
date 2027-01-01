@@ -38,12 +38,17 @@ data class SmartFlash(val writer: MidiWriter, val flashBytes: Int, private val p
         else -> null
     }
 
+    fun blockFor(current: FirmwareIdentity, oldChipUpdater: Boolean = false): AppText? =
+        block ?: if (writer == MidiWriter.UNKNOWN && restrictedUpdater(current, oldChipUpdater))
+            msg("smart_loader_rom") else null
+
     fun requireSafeSize() { block?.let { failed(it) } }
 
     // Only an idle first pass can suggest a refusal. A failed write is never diagnosed this way.
     internal fun refusal(current: FirmwareIdentity, reads: Int): AppText? {
         if (current.model != "FM-1" || current.isFm1Open || (current.version.toLongOrNull() ?: 0) < 700) return null
         return when {
+            reads == 0 -> msg("smart_no_requests")
             reads == 2 && flashBytes != APP_END -> msg("smart_size_refusal")
             reads == 3 -> msg("smart_loader_refusal")
             reads == 4 && writer == MidiWriter.MVAVE -> msg("smart_startup_refusal")
@@ -51,7 +56,34 @@ data class SmartFlash(val writer: MidiWriter, val flashBytes: Int, private val p
         }
     }
 
-    private companion object { const val APP_END = 0x93000 }
+    companion object {
+        private const val APP_END = 0x93000
+
+        // Blues Box 2.4.2, 386DX 2.0 and the probed J-6 check ota.bin before
+        // accepting a transfer. FM-1_901 and FM-1_930 are shared by unrelated apps.
+        fun restrictedUpdater(current: FirmwareIdentity, oldChipUpdater: Boolean = false) =
+            current.model == "FM-1" && (current.version == "615024" || current.version == "386020000" ||
+                current.version == "920" && oldChipUpdater)
+
+        // ChoralRoot J-6 and 386DX 2.0 gate ota_session() on JEDEC 0x856014.
+        // Other ChoralRoot builds also report 920, so check the read-only INFO reply.
+        fun oldChipUpdater(identity: FirmwareIdentity, link: MidiConnection): Boolean {
+            if (identity.model != "FM-1") return false
+            if (identity.version == "386020000") return true
+            if (identity.version != "920") return false
+            val header = Protocol.hex("F0 7D 46 4C 01")
+            val prefix = header + "ChoralRoot 0.23-j6".encodeToByteArray() + 0.toByte()
+            link.send(header + 0xF7.toByte())
+            val deadline = monotonicMillis() + 500
+            while (true) {
+                val remaining = deadline - monotonicMillis()
+                if (remaining <= 0) return false
+                val packet = link.receive(remaining) ?: return false
+                if (packet.size > prefix.size && packet.last() == 0xF7.toByte() &&
+                    prefix.indices.all { packet[it] == prefix[it] }) return true
+            }
+        }
+    }
 }
 
 // Workbench uses the release build ID for OPEN, the file digest for stock.

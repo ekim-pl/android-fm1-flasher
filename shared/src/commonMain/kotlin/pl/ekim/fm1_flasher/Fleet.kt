@@ -7,7 +7,13 @@ data class FleetDevice(
     val chip: FlashChip = FlashChip.UNKNOWN, val serial: String? = null,
     val remembered: Boolean = false,
     val model: InstrumentModel? = identity?.takeUnless { it.isLoader }?.instrumentModel,
+    // Live probe only. Never persisted or reused across USB re-enumeration.
+    val oldChipUpdater: Boolean = false,
+    val detectedJedec: Long? = null,
+    val shrubVersion: String? = null,
 ) {
+    val unsupportedMemory get() = detectedJedec != null && flashChipForJedec(detectedJedec) == FlashChip.UNKNOWN
+    val needsRomUpdate get() = unsupportedMemory || oldChipUpdater && chip != FlashChip.OLD && identity?.model == "FM-1"
     val displayAlias get() = defaultAlias.matchEntire(alias)?.let { "#${it.groupValues[1]}" } ?: alias
 
     fun canPairWith(live: FleetDevice) = endpoint == null && live.endpoint != null &&
@@ -45,7 +51,7 @@ object FleetPolicy {
     fun interrupted(jobs: List<FlashJob>) = jobs.map {
         if (it.outcome == JobOutcome.RUNNING) it.copy(outcome = JobOutcome.UNCONFIRMED, phase = "fleet_interrupted", progress = -1) else it
     }
-    fun ready(job: FlashJob, device: FleetDevice?) = device != null && device.id == job.deviceId &&
+    fun ready(job: FlashJob, device: FleetDevice?) = device != null && !device.needsRomUpdate && device.id == job.deviceId &&
         device.endpoint == job.endpoint && device.identity?.sameAs(job.expected) == true && device.chip == job.chip &&
         job.recovery?.matchesDevice(device) != false
     fun pinned(jobs: List<FlashJob>, key: String) = jobs.any {

@@ -1,0 +1,11 @@
+FM-1 Flasher 0.31.0 improves FM-1 installation checks and the SHRUB editor.
+
+- On Android, **Read instrument** checks the FM-1 memory chip when the instrument supports identification. The app checks the selected package against the running updater and offers USB ROM for known incompatibilities, including Blues Box 2.4.2 to SHRUB. Enable experimental features for USB ROM, verify the backup and review the plan before writing.
+- The editor recognizes SHRUB 2.91, 2.93 and compatible later 2.x versions. Open **Detected** in Live or in a bank copy to adjust additional parameters. Recognized controls use their full range. Unknown fields use values found in the bank.
+- Edit the seven FX slots, harmonic levels and phases, and existing LFO drawings. Add or remove interior points, adjust curves and restore the original shape. Each drawing supports 2 to 33 points, subject to preset space.
+
+**Android 14+** · Install the signed F-Droid APK for stable updates. If you use Nightly, update through the Nightly channel.
+
+**iPhone with iOS 15+** · The IPA is unsigned. [Sign it locally before installing](https://github.com/ekim-pl/android-fm1-flasher/blob/v0.31.0/docs/ios/iphone.md).
+
+[User guide](https://github.com/ekim-pl/android-fm1-flasher/blob/v0.31.0/docs/user-guide.md) · [Verification and hardware limits](https://github.com/ekim-pl/android-fm1-flasher/blob/v0.31.0/docs/verification.md) · [USB FAQ](https://github.com/ekim-pl/android-fm1-flasher/blob/v0.31.0/docs/faq.md)

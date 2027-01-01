@@ -23,7 +23,7 @@
     <string name="sm_verified">新副本已保存并验证。两个原件未更改。</string>
     <string name="sm_failed">无法验证文件或保存副本。请重新打开两个原件再试。</string>
     <string name="sm_super">SUPER16 1.0.2 会替换全部 200 个音色及其采样。请使用副本编辑器。</string>
-    <string name="sm_shrub">SHRUB 2.75 可能需要自定义波表。请使用 SHRUB 副本编辑器。</string>
+    <string name="sm_shrub">SHRUB 可能需要自定义波表。请使用 SHRUB 副本编辑器。</string>
     <string name="sm_missing">缺少波表</string>
     <string name="sm_dx">请使用 DX7 编辑器。暂不支持跨引擎迁移。</string>
     <string name="sm_result">待复制音色</string>

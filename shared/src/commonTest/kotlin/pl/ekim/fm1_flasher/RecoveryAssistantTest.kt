@@ -38,6 +38,76 @@ class RecoveryAssistantTest {
         assertNull(RecoveryAssistant.plan(open.copy(identity = FirmwareIdentity("SMK-37 Pro", "016")), v15, saved).first)
     }
 
+    @Test fun incompatibleRunningUpdaterRoutesToRomBeforeTheFirstAttempt() {
+        val j6 = open.copy(identity = FirmwareIdentity("FM-1", "920"), chip = FlashChip.NEW, oldChipUpdater = true)
+        val advice = RecoveryAssistant.plan(j6, custom, saved)
+        assertTrue(advice.rom)
+        assertNull(advice.first)
+        assertEquals(custom, RecoveryAssistant.plan(j6.copy(chip = FlashChip.OLD), custom, saved).first)
+        assertEquals(custom, RecoveryAssistant.plan(j6.copy(oldChipUpdater = false), custom, saved).first)
+    }
+
+    @Test fun automaticRouteNeverGuessesAnUnknownChip() {
+        val j6 = open.copy(identity = FirmwareIdentity("FM-1", "920"), chip = FlashChip.UNKNOWN, oldChipUpdater = true)
+        val ordinary = j6.copy(oldChipUpdater = false)
+        val imported = custom.copy(chip = "unknown")
+        for (file in listOf(custom, v15, imported)) {
+            val advice = RecoveryAssistant.plan(j6, file, listOf(file))
+            assertTrue(advice.rom)
+            assertNull(advice.first)
+        }
+        assertTrue(RecoveryAssistant.plan(ordinary, v15, saved).rom)
+        assertFalse(RecoveryAssistant.plan(ordinary, custom, saved).rom)
+        assertFalse(RecoveryAssistant.plan(j6.copy(chip = FlashChip.NEW), v15, saved).rom)
+        assertFalse(RecoveryAssistant.plan(j6.copy(chip = FlashChip.OLD), custom, saved).rom)
+        assertFalse(RecoveryAssistant.plan(j6.copy(identity = FirmwareIdentity("ota-FM-1", "900")), v15, saved).rom)
+    }
+
+    @Test fun silentUpgradeSuggestsRomOnlyForTheFailedConnectionAndPackage() {
+        val app = open.copy(identity = FirmwareIdentity("FM-1", "920"), chip = FlashChip.UNKNOWN)
+        val job = FlashJob("j", "d", "FM", app.endpoint!!, custom.key, custom.sha256, "CF", "8.1",
+            app.identity!!, app.chip, JobOutcome.UNCONFIRMED, "smart_no_requests")
+        val advice = RecoveryAssistant.plan(app, custom, saved, job)
+        assertTrue(advice.rom)
+        assertNull(advice.first)
+        assertFalse(RecoveryAssistant.plan(app, v16, saved, job).rom)
+        assertFalse(RecoveryAssistant.plan(app.copy(endpoint = job.endpoint.copy(generation = 4)), custom, saved, job).rom)
+        assertFalse(RecoveryAssistant.plan(app, custom, saved, job.copy(outcome = JobOutcome.CONFIRMED)).rom)
+    }
+
+    @Test fun loaderContentsSelectRomForRestrictedUpdatersOnly() {
+        val blues = open.copy(identity = FirmwareIdentity("FM-1", "615024"))
+        val writer = SmartFlash(MidiWriter.UNKNOWN, 0x93000)
+        val file = custom.copy(product = "FM-1_901", name = "renamed.fwsc")
+        for (chip in FlashChip.entries) for (claim in listOf("new", "unknown")) {
+            val target = file.copy(chip = claim)
+            val plan = RecoveryAssistant.plan(blues.copy(chip = chip), target, listOf(target), midi = writer)
+            assertTrue(plan.rom)
+            assertEquals("smart_loader_rom", plan.hint)
+            assertNull(plan.first)
+        }
+        for (kind in listOf(MidiWriter.FELUCCA, MidiWriter.MVAVE)) {
+            assertEquals(file, RecoveryAssistant.plan(blues, file, listOf(file), midi = writer.copy(writer = kind)).first)
+        }
+        val shared = blues.copy(identity = FirmwareIdentity("FM-1", "920"))
+        assertFalse(RecoveryAssistant.plan(shared, file, listOf(file), midi = writer).rom)
+        assertTrue(RecoveryAssistant.plan(shared.copy(oldChipUpdater = true), file, listOf(file), midi = writer).rom)
+        assertFalse(RecoveryAssistant.plan(blues.copy(chip = FlashChip.NEW), v15, saved, midi = writer).rom)
+        assertFalse(RecoveryAssistant.plan(blues.copy(identity = FirmwareIdentity("ota-FM-1", "900")), file, listOf(file), midi = writer).rom)
+        assertFalse(RecoveryAssistant.plan(blues, file, saved, midi = writer).rom)
+    }
+
+    @Test fun confirmedLoaderRefusalAlsoRoutesWithMissingChipOrImportedPackage() {
+        val device = open.copy(identity = FirmwareIdentity("FM-1", "930"), chip = FlashChip.UNKNOWN)
+        val job = FlashJob("j", device.id, "FM", device.endpoint!!, custom.key, custom.sha256, "CF", "8",
+            device.identity!!, device.chip, JobOutcome.UNCONFIRMED, "smart_loader_refusal")
+        assertTrue(RecoveryAssistant.plan(device, custom, saved, job).rom)
+        assertFalse(RecoveryAssistant.plan(device, custom, saved, job.copy(hash = v16.sha256)).rom)
+        val imported = custom.copy(chip = "unknown")
+        assertTrue(RecoveryAssistant.plan(device.copy(chip = FlashChip.NEW), imported, listOf(imported),
+            job.copy(chip = FlashChip.NEW)).rom)
+    }
+
     @Test fun mbootAndRecentRefusalsHaveDifferentRoutes() {
         val app = open.copy(identity = FirmwareIdentity("FM-1", "918"))
         val job = FlashJob("j", "d", "FM", app.endpoint!!, v16.key, v16.sha256, "V16", "16",

@@ -109,6 +109,10 @@ import androidx.compose.ui.unit.dp
         if (view != null) {
             HorizontalDivider()
             Text(t("tools_snapshot", view.backupId.take(8)), style = MaterialTheme.typography.titleMedium)
+            if (view.info.transport == "ROM" && view.board?.board == RomBoard.FM1 && view.board.certain) {
+                val chip = flashChipForJedec(view.info.flashId)
+                if (chip != FlashChip.UNKNOWN) Text(t("chip_result_title") + " · " + t(chip.labelKey))
+            }
             view.analysis?.let { BackupHealth(it, language) }
             view.operation?.let { op ->
                 val summary = buildList {

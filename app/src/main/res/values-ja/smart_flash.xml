@@ -17,4 +17,10 @@
     <string name="smart_open_same">この OPEN ビルドはインストール済みです。</string>
     <string name="smart_open_refused">FM-1 OPEN がパッケージを拒否しました。転送は開始されていません。</string>
     <string name="smart_open_build">再起動後の OPEN ビルドが一致しません。インストールを確認できません。</string>
+    <string name="smart_old_updater">現在のファームウェアは旧型フラッシュチップでのみ MIDI 更新を開始します。選択した新型チップでは Recovery Assistant で USB ROM のインストール計画を確認してください。</string>
+    <string name="smart_no_requests">FM-1 は識別要求に応答しましたが、ファームウェアデータを要求しませんでした。ケーブルとチップの種類を確認し、改善しない場合は Recovery Assistant で USB ROM のインストール計画を確認してください。</string>
+    <string name="smart_rom_preview">USB ROM に切り替えてバックアップし、計画を確認</string>
+    <string name="smart_detect_rom">USB ROM でメモリの種類を検出し、バックアップとパッケージを確認してから書き込みの承認を求めます。</string>
+    <string name="smart_rom_incompatible">機種、メモリの種類、またはパッケージの互換性を確認できないため書き込めません。</string>
+    <string name="smart_loader_rom">現在のファームウェアは M-VAVE または Felucca の更新ローダーのみ対応しています。このパッケージは別のローダーを使うため、Android の USB ROM を使用してください。</string>
 </resources>

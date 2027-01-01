@@ -51,11 +51,19 @@ private val defaults = byteArrayOf(0, 0, 100, 64, 0, 0, 0, 57, 0, 0, 0, 0, 0, 0,
 /** A private copy of a single patch or sample descriptor. Never includes sample audio. */
 class SynthPatch private constructor(val infekt: Boolean, private val data: ByteArray,
                                      internal val shrub: ShrubTone? = null, val jpt8: Boolean = false,
-                                     internal val jr106: Jr106Patch? = null) {
+                                     internal val jr106: Jr106Patch? = null,
+                                     private val observed: Map<Int, ShrubEdit> = emptyMap(),
+                                     private val knownLayout: Boolean = true) {
     val isJpt8Performance get() = jpt8 && byte(0) == Jpt8Bank.PERFORMANCE
     val isJr106 get() = jr106 != null
     val super16 get() = !infekt && shrub == null && !jpt8 && jr106 == null
     val shrubSize get() = shrub?.patch?.size ?: 0
+    fun lockedByDrawing(id: Int) = shrub?.hasDrawing(id) == true
+    val shrubGroups: List<ShrubGroup> get() = if (knownLayout) shrub?.groups.orEmpty() else emptyList()
+    val detectedShrubFields: List<DetectedShrubField> get() = shrub?.let { tone ->
+        tone.extra.map { it.describe(tone.patch, if (tone.hasDrawing(it.id)) null else observed[it.id]) }
+            .sortedWith(compareBy({ it.choices.isEmpty() }, { it.id }))
+    }.orEmpty()
     companion object {
         // The remote buffer stores routing codes inline and wave glide at 264.
         internal fun infektLive(raw: ByteArray): SynthPatch {
@@ -75,13 +83,13 @@ class SynthPatch private constructor(val infekt: Boolean, private val data: Byte
 
         internal fun jr106Patch(patch: Jr106Patch) = SynthPatch(false, byteArrayOf(), jr106 = patch)
 
-        internal fun shrubPatch(tone: ShrubTone) =
-            SynthPatch(false, byteArrayOf(tone.category.toByte()) + tone.patch, tone)
+        internal fun shrubPatch(tone: ShrubTone, observed: Map<Int, ShrubEdit> = emptyMap(), knownLayout: Boolean = true) =
+            SynthPatch(false, byteArrayOf(tone.category.toByte()) + tone.patch, tone, observed = observed, knownLayout = knownLayout)
 
         internal fun read(file: UserBank, bank: Int, slot: Int): SynthPatch {
             file.jr106?.let { return jr106Patch(checkNotNull(it.slots[slot])) }
             file.jpt8?.let { return SynthPatch(false, checkNotNull(it.slots[slot]), jpt8 = true) }
-            file.shrub?.let { return shrubPatch(checkNotNull(it.slots[slot]).tone) }
+            file.shrub?.let { return shrubPatch(checkNotNull(it.slots[slot]).tone, it.observed, it.knownLayout) }
             val image = file.samples
             if (image != null) {
                 val start = 32 + slot * 40
@@ -157,7 +165,14 @@ class SynthPatch private constructor(val infekt: Boolean, private val data: Byte
 
     fun edit(changes: Map<Int, Int>): SynthPatch {
         jr106?.let { return jr106Patch(it.edit(changes)) }
-        shrub?.let { return shrubPatch(it.edit(changes)) }
+        shrub?.let { tone ->
+            val groups = changes.filterKeys(ShrubGroup::isGroupKey)
+            require(groups.isEmpty() || knownLayout)
+            val edited = if (groups.isEmpty()) tone else tone.editGroups(groups)
+            val simple = changes - groups.keys
+            require(simple.keys.none(edited::hasDrawing))
+            return shrubPatch(if (simple.isEmpty()) edited else edited.edit(simple, observed), observed, knownLayout)
+        }
         val out = data.copyOf()
         if (jpt8) {
             val specs = controls.associateBy { it.id }
